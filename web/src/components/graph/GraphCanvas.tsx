@@ -8,7 +8,8 @@
  *
  * - Nodes and edges are plain React Flow objects (see @xyflow/react types). Read-only: nodes can't be dragged
  *   into new positions that are saved anywhere, and nothing can be connected or deleted.
- * - Node positions change smoothly (CSS transition on the node transform) unless the user prefers reduced motion.
+ * - Live force physics (useForcePhysics): nodes settle in with a spring, push apart so they don't overlap, and
+ *   pull their neighbours along when dragged. Reduced motion settles them instantly.
  * - `fitKey`: when it changes, the view re-fits to the nodes (with a short animation).
  * - `minimapColor(node)`: colour for a node in the minimap; defaults to node.data.color.
  */
@@ -16,6 +17,7 @@ import "@xyflow/react/dist/style.css";
 import "./graph.css";
 
 import { useEffect } from "react";
+import { useForcePhysics } from "./useForcePhysics";
 import {
   Background,
   BackgroundVariant,
@@ -49,6 +51,16 @@ function prefersReducedMotion(): boolean {
   return typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 }
 
+/** Re-fits once the live layout has settled, so nodes pushed apart by the physics stay in view. */
+export function FitOnSettle({ settled }: { settled: number }) {
+  const flow = useReactFlow();
+  useEffect(() => {
+    if (!settled) return;
+    void flow.fitView({ padding: 0.12, duration: prefersReducedMotion() ? 0 : 600 });
+  }, [settled, flow]);
+  return null;
+}
+
 function FitOnChange({ fitKey }: { fitKey?: string | number }) {
   const flow = useReactFlow();
   useEffect(() => {
@@ -71,11 +83,14 @@ export function GraphCanvas({
   minimap = true,
   minimapColor,
 }: Props) {
+  const physics = useForcePhysics(nodes, edges);
   return (
-    <div className="graph-canvas" style={{ height }} role="figure" aria-label={ariaLabel}>
+    <div className="graph-canvas is-live" style={{ height }} role="figure" aria-label={ariaLabel}>
       <ReactFlowProvider>
         <ReactFlow
-          nodes={nodes}
+          nodes={physics.nodes}
+          onNodesChange={physics.onNodesChange}
+          onNodeDragStop={physics.onNodeDragStop}
           edges={edges}
           nodeTypes={nodeTypes}
           edgeTypes={edgeTypes}
@@ -106,6 +121,7 @@ export function GraphCanvas({
             />
           ) : null}
           <FitOnChange fitKey={fitKey} />
+          <FitOnSettle settled={physics.settled} />
         </ReactFlow>
       </ReactFlowProvider>
     </div>

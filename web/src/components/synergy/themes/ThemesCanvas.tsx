@@ -19,6 +19,8 @@ import {
 } from "@xyflow/react";
 import styles from "./themes.module.css";
 import { themeNodeTypes } from "./ThemeNodes";
+import { useForcePhysics } from "@/components/graph/useForcePhysics";
+import { FitOnSettle } from "@/components/graph/GraphCanvas";
 
 type Props = {
   nodes: Node[];
@@ -56,11 +58,14 @@ function FitToTheme({ fitIds, fitKey }: { fitIds: string[]; fitKey: string }) {
 }
 
 export function ThemesCanvas({ nodes, edges, ariaLabel, fitIds, fitKey }: Props) {
+  const physics = useForcePhysics(nodes, edges, { padding: 6 });
   return (
-    <div className={`graph-canvas ${styles.canvas}`} role="figure" aria-label={ariaLabel}>
+    <div className={`graph-canvas is-live ${styles.canvas}`} role="figure" aria-label={ariaLabel}>
       <ReactFlowProvider>
         <ReactFlow
-          nodes={nodes}
+          nodes={physics.nodes}
+          onNodesChange={physics.onNodesChange}
+          onNodeDragStop={physics.onNodeDragStop}
           edges={edges}
           nodeTypes={themeNodeTypes}
           forceColorMode="dark"
@@ -68,7 +73,7 @@ export function ThemesCanvas({ nodes, edges, ariaLabel, fitIds, fitKey }: Props)
           fitViewOptions={{ padding: 0.15 }}
           minZoom={0.2}
           maxZoom={2.5}
-          nodesDraggable={false}
+          nodesDraggable
           nodesConnectable={false}
           elementsSelectable={false}
           edgesFocusable={false}
@@ -78,6 +83,7 @@ export function ThemesCanvas({ nodes, edges, ariaLabel, fitIds, fitKey }: Props)
           <Background variant={BackgroundVariant.Dots} gap={22} size={1.2} color="var(--border)" />
           <Controls showInteractive={false} position="bottom-left" />
           <FitToTheme fitIds={fitIds} fitKey={fitKey} />
+          <FitOnSettle settled={physics.settled} />
         </ReactFlow>
       </ReactFlowProvider>
     </div>

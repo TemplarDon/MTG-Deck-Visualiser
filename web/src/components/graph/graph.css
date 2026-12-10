@@ -25,6 +25,8 @@
   transition: transform 450ms cubic-bezier(0.22, 1, 0.36, 1), opacity 250ms ease-out;
 }
 .graph-canvas .react-flow__node.dragging { transition: none; }
+/* With live physics the simulation moves nodes every frame, so a transform transition would only make them lag. */
+.graph-canvas.is-live .react-flow__node { transition: opacity 250ms ease-out; }
 .graph-canvas .react-flow__edge-path { transition: stroke-width 200ms ease-out, opacity 250ms ease-out; }
 
 /* Faded = not related to the current selection. */
