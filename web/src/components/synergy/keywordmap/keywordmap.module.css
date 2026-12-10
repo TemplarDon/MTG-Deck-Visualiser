@@ -1,0 +1,93 @@
+/* Keyword map pills and card-pair labels. Colours come from tokens.css; each keyword sets --kw-color inline. */
+.node {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: calc(4px * var(--kw-scale));
+  padding: calc(7px * var(--kw-scale)) calc(12px * var(--kw-scale)) calc(7px * var(--kw-scale)) calc(10px * var(--kw-scale));
+  border: 1.5px solid var(--kw-color);
+  border-left-width: 6px;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: calc(14px * var(--kw-scale));
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+/* Engine keywords are solid. */
+.engine {
+  background: var(--kw-color);
+  color: var(--bg);
+}
+/* Support keywords are outlined and muted. */
+.support {
+  background: var(--surface);
+  color: var(--text-soft);
+}
+/* The ring around the selected keyword. */
+.selected {
+  box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--kw-color);
+}
+.label {
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+.meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-end;
+}
+.code {
+  font: 700 10px var(--font-mono);
+  letter-spacing: 0.4px;
+  opacity: 0.85;
+}
+.count {
+  font: 600 12px var(--font-mono);
+  min-width: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  text-align: center;
+  background: var(--bg-header);
+  color: var(--text);
+}
+.engine .count {
+  background: var(--bg);
+  color: var(--text-strong);
+}
+
+/* Hit area for a card-pair line: the group takes the click, so the wide invisible stroke counts. */
+.edgeHit {
+  cursor: pointer;
+}
+.edgeLabel {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: all;
+  min-width: 34px;
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-header);
+  color: var(--text);
+  font: 600 12px var(--font-mono);
+  cursor: pointer;
+}
+.edgeLabel:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.edgeLabelOn {
+  border-color: var(--text-strong);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .node {
+    transition: none;
+  }
+}

@@ -1,8 +1,11 @@
 "use client";
-/** Keyword map: keyword circles linked by card-pair counts, with a side panel for the selected keyword or pair. */
-import { useMemo, useState } from "react";
+/**
+ * Keyword map: keywords as pills linked by card-pair counts, drawn on the React Flow canvas, with a side panel
+ * for the selected keyword or pair. Full keyword names are shown everywhere.
+ */
+import { useState } from "react";
 import type { AnalysedCard } from "@/api/client";
-import { MirrorList, CardRow, KeywordPill, onActivateKey } from "./parts";
+import { MirrorList, CardRow, KeywordPill } from "./parts";
 import {
   cardsForKeyword,
   keywordOf,
@@ -10,7 +13,7 @@ import {
   pairsFor,
   type SynergyModel,
 } from "./model";
-import { MAP_CENTRE, MAP_RADIUS, MAP_SIZE, mapNodeRadius, pairStrokeWidth, ringPositions } from "./layout";
+import { KeywordMapCanvas } from "./keywordmap/KeywordMapCanvas";
 import styles from "./synergy.module.css";
 
 type Props = {
@@ -26,136 +29,36 @@ type Props = {
 export function KeywordMapView({ model, kw, card, onKeyword, onCard }: Props) {
   // The selected pair is kept here, not in the URL. Leaving the view clears it, as in the mockup.
   const [pairIndex, setPairIndex] = useState<number | null>(null);
-  const positions = useMemo(
-    () => ringPositions(model.mapKeywords.map((k) => k.keyword), MAP_CENTRE, MAP_RADIUS),
-    [model],
-  );
+  // Choosing empty canvas clears the highlight. The side panel keeps its keyword, which the URL and chips need.
+  const [cleared, setCleared] = useState(false);
   const pair = pairIndex === null ? undefined : model.pairs[pairIndex];
 
   function selectKeyword(id: string) {
     setPairIndex(null);
+    setCleared(false);
     onKeyword(id);
   }
 
   return (
     <div className={styles.split}>
       <div className={styles.mainCol}>
-        <div className={styles.canvasWrap}>
-          <svg
-            role="group"
-            aria-label="Keyword map"
-            width={MAP_SIZE.width}
-            height={MAP_SIZE.height}
-            viewBox={`0 0 ${MAP_SIZE.width} ${MAP_SIZE.height}`}
-          >
-            {model.pairs.map((p, i) => {
-              const a = positions.get(p.a);
-              const b = positions.get(p.b);
-              if (!a || !b) return null;
-              const selected = pairIndex === i;
-              const involved = !selected && (p.a === kw || p.b === kw);
-              const stroke = selected ? "var(--text-strong)" : involved ? keywordOf(model, kw).color : "var(--border-strong)";
-              return (
-                <line
-                  key={`line-${i}`}
-                  x1={a.x}
-                  y1={a.y}
-                  x2={b.x}
-                  y2={b.y}
-                  style={{ stroke, strokeWidth: pairStrokeWidth(p.weight, model.maxWeight), opacity: selected || involved ? 0.8 : 0.45 }}
-                />
-              );
-            })}
-            {model.pairs.map((p, i) => {
-              const a = positions.get(p.a);
-              const b = positions.get(p.b);
-              if (!a || !b) return null;
-              const mx = (a.x + b.x) / 2;
-              const my = (a.y + b.y) / 2;
-              const selected = pairIndex === i;
-              const label = `${keywordOf(model, p.a).name} and ${keywordOf(model, p.b).name}: ${p.weight} card pairs`;
-              return (
-                <g
-                  key={`label-${i}`}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={label}
-                  aria-pressed={selected}
-                  className={styles.svgButton}
-                  onClick={() => setPairIndex(i)}
-                  onKeyDown={onActivateKey(() => setPairIndex(i))}
-                >
-                  <rect
-                    x={mx - 22}
-                    y={my - 14}
-                    width={44}
-                    height={28}
-                    rx={14}
-                    style={{ fill: "var(--bg)", stroke: selected ? "var(--text-strong)" : "var(--border-strong)" }}
-                  />
-                  <text
-                    x={mx}
-                    y={my}
-                    textAnchor="middle"
-                    dominantBaseline="central"
-                    className="mono"
-                    style={{ fill: selected ? "var(--text)" : "var(--text-muted)", fontSize: 12, fontWeight: 600 }}
-                  >
-                    {p.weight}
-                  </text>
-                </g>
-              );
-            })}
-            {model.mapKeywords.map((k) => {
-              const p = positions.get(k.keyword);
-              if (!p) return null;
-              const def = keywordOf(model, k.keyword);
-              const r = mapNodeRadius(k.count);
-              const selected = k.keyword === kw;
-              return (
-                <g
-                  key={k.keyword}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={`${def.name}, ${k.count} cards`}
-                  aria-pressed={selected}
-                  className={styles.svgButton}
-                  onClick={() => selectKeyword(k.keyword)}
-                  onKeyDown={onActivateKey(() => selectKeyword(k.keyword))}
-                >
-                  {selected ? (
-                    <circle cx={p.x} cy={p.y} r={r + 6} fill="none" style={{ stroke: def.color, strokeWidth: 2 }} />
-                  ) : null}
-                  <circle cx={p.x} cy={p.y} r={r} style={{ fill: def.color }} />
-                  <text
-                    x={p.x}
-                    y={p.y}
-                    textAnchor="middle"
-                    dominantBaseline="central"
-                    className="mono"
-                    style={{ fill: "var(--bg)", fontSize: 14, fontWeight: 600 }}
-                  >
-                    {def.abbr}
-                  </text>
-                  <text
-                    x={p.x}
-                    y={p.y + r + 18}
-                    textAnchor="middle"
-                    style={{ fill: selected ? "var(--text-strong)" : "var(--text-soft)", fontSize: 13, fontWeight: 600 }}
-                  >
-                    {def.name} · {k.count}
-                  </text>
-                </g>
-              );
-            })}
-          </svg>
-        </div>
+        <KeywordMapCanvas
+          model={model}
+          focus={cleared ? null : kw}
+          pairIndex={pairIndex}
+          onKeyword={selectKeyword}
+          onPair={setPairIndex}
+          onClear={() => setCleared(true)}
+        />
         <MirrorList
           label="Keywords in a rule, with card counts:"
           items={model.mapKeywords.map((k) => `${keywordOf(model, k.keyword).name}, ${k.count} cards`)}
         />
         <div className={styles.caption}>
-          <span>Circle size: cards with the keyword. Line weight and number: linked card pairs. Select a number to compare both sides.</span>
+          <span>
+            Pill size: cards with the keyword. Line width and the number on it: linked card pairs. Select a line or its
+            number to compare both sides.
+          </span>
         </div>
         {model.looseKeywords.length > 0 ? (
           <p className={styles.loose}>
@@ -181,11 +84,7 @@ export function KeywordMapView({ model, kw, card, onKeyword, onCard }: Props) {
 
       <aside className={styles.panel} aria-label="Keyword details">
         {pair ? (
-          <PairPanel
-            model={model}
-            pairIndex={pairIndex!}
-            onBack={() => selectKeyword(pair.a)}
-          />
+          <PairPanel model={model} pairIndex={pairIndex!} onBack={() => selectKeyword(pair.a)} />
         ) : (
           <KeywordPanel model={model} kw={kw} card={card} onPair={setPairIndex} onCard={onCard} />
         )}
@@ -267,7 +166,11 @@ function PairPanel({ model, pairIndex, onBack }: { model: SynergyModel; pairInde
   const right = names(pair.b_ids);
   return (
     <>
-      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+      <div
+        role="group"
+        aria-label={`${a.name} × ${b.name}`}
+        style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}
+      >
         <KeywordPill keyword={a} />
         <span className="muted">×</span>
         <KeywordPill keyword={b} />
