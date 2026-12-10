@@ -5,7 +5,6 @@ Flow for a job's oracle_ids:
   2. Send the rest to the card model in batches. A valid, high-confidence answer is saved at once.
      A low-confidence, invalid or missing answer goes to escalation; a low-confidence answer is kept as a fallback.
   3. Escalate those cards to the escalation model in batches. A valid answer is saved; an invalid one is skipped.
-     If the escalation budget is spent, the kept low-confidence answers are saved instead.
 """
 
 from __future__ import annotations
@@ -17,7 +16,7 @@ from typing import Any
 from llm.config import rules_dir
 from llm.keywords import Keyword, load_keywords
 from llm.prompts import card_schema, card_system_prompt, card_user_message
-from llm.types import Budget, BudgetExceeded, CardInput, ChatResult, LLMClient, LLMError, Repo
+from llm.types import CardInput, ChatResult, LLMClient, LLMError, Repo, UsageLog
 
 REASON_WORDS = 15
 
@@ -32,7 +31,7 @@ class _Cleaned:
     confidence: str
 
 
-def run_card_pass(payload: dict[str, Any], *, settings, repo: Repo, client: LLMClient, budget: Budget,
+def run_card_pass(payload: dict[str, Any], *, settings, repo: Repo, client: LLMClient, usage_log: UsageLog,
                   job_id: int | None) -> dict[str, int]:
     """Check the tags of the cards in payload["oracle_ids"]. Returns counts of checked, saved, escalated, skipped."""
     ids = list(payload["oracle_ids"])
@@ -40,19 +39,19 @@ def run_card_pass(payload: dict[str, Any], *, settings, repo: Repo, client: LLMC
     stored = repo.current_card_results(ids, settings.card_prompt_version)
     todo = [c for c in cards if stored.get(c.oracle_id) != c.oracle_text_hash]
     keywords = load_keywords(rules_dir())
-    run = _CardPass(keywords=keywords, settings=settings, repo=repo, client=client, budget=budget, job_id=job_id)
+    run = _CardPass(keywords=keywords, settings=settings, repo=repo, client=client, usage_log=usage_log, job_id=job_id)
     return run.run(todo)
 
 
 class _CardPass:
     """One run of the card pass. Holds the prompts, the answers kept for fallback, and the counts."""
 
-    def __init__(self, *, keywords: list[Keyword], settings, repo: Repo, client: LLMClient, budget: Budget,
+    def __init__(self, *, keywords: list[Keyword], settings, repo: Repo, client: LLMClient, usage_log: UsageLog,
                  job_id: int | None) -> None:
         self.settings = settings
         self.repo = repo
         self.client = client
-        self.budget = budget
+        self.usage_log = usage_log
         self.job_id = job_id
         self.roles = {k.id: k.roles for k in keywords}
         self.system = card_system_prompt(keywords)
@@ -94,13 +93,10 @@ class _CardPass:
         return escalate
 
     def _escalation_pass(self, escalate: list[CardInput]) -> None:
-        """Ask the escalation model. An invalid or missing answer is skipped; a budget stop keeps the cheap answers."""
+        """Ask the escalation model. An invalid or missing answer is skipped; if the call fails, the cheap answers are kept."""
         for batch in _chunks(escalate, self.settings.batch_size):
             try:
                 answers, model = self._ask("escalation", self.settings.models["escalation"], batch)
-            except BudgetExceeded:
-                self._keep_low_answers()
-                return
             except Exception:
                 self._keep_low_answers()
                 raise
@@ -111,8 +107,7 @@ class _CardPass:
                 self.pending_low.pop(card.oracle_id, None)
 
     def _ask(self, purpose: str, model: str, batch: list[CardInput]) -> tuple[dict[str, Any], str]:
-        """One model call for a batch, with budget check and usage record. Returns answers by oracle_id, and the model."""
-        self.budget.check(purpose)
+        """One model call for a batch, with its token counts logged. Returns answers by oracle_id, and the model."""
         result: ChatResult = self.client.chat_json(
             model=model,
             system=self.system,
@@ -120,7 +115,7 @@ class _CardPass:
             schema_name="card_tags",
             schema=self.schema,
         )
-        self.budget.record(purpose, result.model, result.usage, self.job_id)
+        self.usage_log.record(purpose, result.model, result.usage, self.job_id)
         return _answers_by_id(result.data), result.model
 
     def _clean(self, entry: Any, card: CardInput) -> _Cleaned | None:

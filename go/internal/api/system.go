@@ -19,11 +19,12 @@ type serviceStatus = struct {
 	Ok   bool   `json:"ok"`
 }
 
-// systemAI is SystemStatus.ai (an anonymous struct in the generated code): this month's AI spend.
+// systemAI is SystemStatus.ai (an anonymous struct in the generated code): this month's AI token usage.
 type systemAI = struct {
-	CapUsd   float32 `json:"cap_usd"`
-	Enabled  bool    `json:"enabled"`
-	SpentUsd float32 `json:"spent_usd"`
+	Calls        int  `json:"calls"`
+	Enabled      bool `json:"enabled"`
+	InputTokens  int  `json:"input_tokens"`
+	OutputTokens int  `json:"output_tokens"`
 }
 
 // healthTimeout is how long one service gets to answer the status page.
@@ -112,7 +113,7 @@ func (s *Server) aiUsage(ctx context.Context) *systemAI {
 		return nil
 	}
 	u := resp.JSON200
-	return &systemAI{CapUsd: u.CapUsd, Enabled: u.Enabled, SpentUsd: u.SpentUsd}
+	return &systemAI{Calls: u.Calls, Enabled: u.Enabled, InputTokens: u.InputTokens, OutputTokens: u.OutputTokens}
 }
 
 // latestIngest returns the newest ingest run, or nil when there is none or ingest is down.

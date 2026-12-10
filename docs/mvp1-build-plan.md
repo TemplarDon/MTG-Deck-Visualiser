@@ -379,10 +379,11 @@ Checks on main: Go tests (carddb, importer, api), 117 analysis tests, 7 ingest t
 
 ## 11. MVP2 as built (2026-12-10)
 
-- **AI** runs in a new Python service `llm` (port 8005) through any OpenAI-compatible chat completions API. The key and base URL are in
-  `.env` (`LLM_API_KEY`, `LLM_BASE_URL`); models, prices, batch size, prompt versions and the US$5 monthly cap are in `rules/llm.yaml`.
-  Defaults: `gpt-6-luna` (card pass, summary), `gpt-6.1-terra` (low-confidence cards), `gpt-6.2-sol` (deep review, on request only).
-  No key → every AI status is "off" and the app works as in MVP1.
+- **AI** runs in a new Python service `llm` (port 8005) through any OpenAI-compatible chat completions API. Every provider
+  setting is required in `.env`, with no defaults: `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_CARD_MODEL`, `LLM_ESCALATION_MODEL`,
+  `LLM_SUMMARY_MODEL`, `LLM_DEEP_MODEL`. If any is missing, the AI is off and the app names the missing variables.
+  There is no spending cap and no pricing (Donovan's decision); token counts per call are logged in `llm.usage`.
+  `rules/llm.yaml` only holds the batch size and prompt versions.
 - **Flow:** new deck version → api queues the card pass → llm checks only uncached cards (cache key: oracle_id + Oracle text hash +
   prompt version) → llm calls `POST /api/v1/internal/ai-ready` → api re-runs analysis (effective tags = baseline − AI removals + AI
   additions with reasons) and queues the summary review (cached by decklist hash).

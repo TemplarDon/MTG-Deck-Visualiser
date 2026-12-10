@@ -347,7 +347,7 @@ func newLLMStub(t *testing.T) *llmStub {
 		reviews: map[string]map[string]any{},
 		cardsAI: map[string]map[string]any{},
 		status:  commonapi.AIStatus{State: commonapi.AIStatusStateReady, CardsTotal: 99, CardsDone: 99},
-		usage:   llmapi.Usage{Enabled: true, Month: "2026-12", SpentUsd: 1.5, CapUsd: 20, Calls: 4},
+		usage:   llmapi.Usage{Enabled: true, Month: "2026-12", Calls: 4, InputTokens: 1200, OutputTokens: 300},
 	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /jobs/card-pass", func(w http.ResponseWriter, r *http.Request) {

@@ -3,7 +3,7 @@ import s from "./ai.module.css";
 
 /**
  * Line under the header that says what the AI is doing with this deck. Hidden when the AI is ready.
- * Busy states show a progress bar; off, over-budget and failed states show one plain sentence.
+ * Busy states show a progress bar; off and failed states show one plain sentence (off names the missing .env settings).
  */
 export function AIStatusBar({ ai }: { ai: AIStatus | undefined }) {
   if (!ai || ai.state === "ready") return null;
@@ -25,15 +25,7 @@ export function AIStatusBar({ ai }: { ai: AIStatus | undefined }) {
   if (ai.state === "off") {
     return (
       <div className={s.statusBar}>
-        <span className={s.muted}>AI is off. Add an API key to .env to turn it on.</span>
-      </div>
-    );
-  }
-
-  if (ai.state === "over_budget") {
-    return (
-      <div className={`${s.statusBar} ${s.statusWarn}`} role="status">
-        This month&apos;s AI budget is used up. Results already made still show.
+        <span className={s.muted}>{ai.message || "AI is off. Set the LLM_ settings in .env to turn it on."}</span>
       </div>
     );
   }

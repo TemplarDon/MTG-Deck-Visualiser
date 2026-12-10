@@ -17,11 +17,13 @@ class Health(BaseModel):
 
 
 class Usage(BaseModel):
-    enabled: bool = Field(..., description="False when no API key is set.")
+    enabled: bool = Field(
+        ..., description="False when a required LLM_ variable is missing."
+    )
     month: str = Field(..., description="YYYY-MM in UTC.")
-    spent_usd: float
-    cap_usd: float
     calls: int
+    input_tokens: int
+    output_tokens: int
     models: dict[str, str] | None = Field(
         None, description="Task to model id: card, escalation, summary, deep."
     )

@@ -442,11 +442,12 @@ export interface components {
             data_version: string;
             sources: components["schemas"]["DataVersion"][];
             last_ingest?: components["schemas"]["IngestRunSummary"];
-            /** @description AI spend this month (null when the llm service is down). */
+            /** @description AI usage this month (null when the llm service is down). Information only; there is no cap. */
             ai?: {
                 enabled: boolean;
-                spent_usd: number;
-                cap_usd: number;
+                calls: number;
+                input_tokens: number;
+                output_tokens: number;
             } | null;
             services: {
                 name: string;
@@ -732,15 +733,15 @@ export interface components {
         /** @description Where the AI card pass and deck summary are for one deck version. */
         AIStatus: {
             /**
-             * @description off = no API key set; over_budget = the monthly cap is reached.
+             * @description off = a required LLM_ variable is missing (message names it).
              * @enum {string}
              */
-            state: "off" | "queued" | "running" | "ready" | "failed" | "over_budget";
+            state: "off" | "queued" | "running" | "ready" | "failed";
             /** @description Distinct commander + main cards in the version. */
             cards_total: number;
             /** @description Of those, cards that have a current AI result. */
             cards_done: number;
-            /** @description Plain sentence for the UI when failed, off or over_budget. */
+            /** @description Plain sentence for the UI when failed or off. */
             message?: string | null;
         };
         Error: {
@@ -788,7 +789,7 @@ export interface components {
             /** @enum {string} */
             level: "summary" | "deep";
             /** @enum {string} */
-            status: "off" | "queued" | "running" | "ready" | "failed" | "over_budget";
+            status: "off" | "queued" | "running" | "ready" | "failed";
             model?: string | null;
             sections?: components["schemas"]["ReviewSection"][];
             /** Format: date-time */
@@ -1111,7 +1112,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The review or its state (off, queued, running, failed, over_budget) */
+            /** @description The review or its state (off, queued, running, failed) */
             200: {
                 headers: {
                     [name: string]: unknown;

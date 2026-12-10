@@ -1,12 +1,31 @@
-"""Settings for the llm service: rules/llm.yaml, overridden by environment variables. Owned by step 0."""
+"""Settings for the llm service.
+
+Every AI setting comes from the environment (.env); there are no built-in defaults. If any required variable is
+missing, the AI stays off and `off_message` names what is missing. There is no spending cap or pricing: token
+counts are logged in llm.usage for information only. rules/llm.yaml holds non-provider tuning (batch size, prompt versions).
+
+Required variables (see .env.example):
+  LLM_BASE_URL            OpenAI-compatible base URL, e.g. https://api.openai.com/v1
+  LLM_API_KEY             the provider key (use any non-empty text for a local server that needs none)
+  LLM_CARD_MODEL          model for the card pass
+  LLM_ESCALATION_MODEL    model for low-confidence or invalid card answers
+  LLM_SUMMARY_MODEL       model for the automatic deck summary
+  LLM_DEEP_MODEL          model for the deep review (only when the user asks)
+"""
 
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import yaml
+
+PURPOSES = ("card", "escalation", "summary", "deep")
+REQUIRED = (
+    "LLM_BASE_URL", "LLM_API_KEY",
+    "LLM_CARD_MODEL", "LLM_ESCALATION_MODEL", "LLM_SUMMARY_MODEL", "LLM_DEEP_MODEL",
+)
 
 
 def rules_dir() -> Path:
@@ -15,54 +34,38 @@ def rules_dir() -> Path:
 
 
 @dataclass
-class Price:
-    input: float
-    cached_input: float
-    output: float
-
-
-@dataclass
 class Settings:
-    api_key: str                      # empty -> AI is off
+    api_key: str
     base_url: str
     models: dict[str, str]            # purpose -> model id (card, escalation, summary, deep)
-    monthly_cap_usd: float
-    expensive_stop_ratio: float
     batch_size: int
     card_prompt_version: str
     review_prompt_version: str
-    prices: dict[str, Price]
-    unknown_price: Price
     api_url: str                      # where to POST /api/v1/internal/ai-ready
+    missing: list[str] = field(default_factory=list)   # required variables that are not set
 
     @property
     def enabled(self) -> bool:
-        return bool(self.api_key.strip())
+        return not self.missing
 
-    def price(self, model: str) -> Price:
-        return self.prices.get(model, self.unknown_price)
+    @property
+    def off_message(self) -> str:
+        if not self.missing:
+            return ""
+        return "AI is off: set " + ", ".join(self.missing) + " in .env, then run docker compose up -d llm."
 
 
 def load(path: Path | str | None = None) -> Settings:
     p = Path(path) if path else rules_dir() / "llm.yaml"
     y = yaml.safe_load(p.read_text(encoding="utf-8"))
-    env = os.environ.get
-    models = dict(y["models"])
-    for purpose, var in (("card", "LLM_CARD_MODEL"), ("escalation", "LLM_ESCALATION_MODEL"),
-                         ("summary", "LLM_SUMMARY_MODEL"), ("deep", "LLM_DEEP_MODEL")):
-        if env(var):
-            models[purpose] = env(var)
-    cap = float(env("LLM_MONTHLY_CAP_USD") or y["monthly_cap_usd"])
+    env = {k: (os.environ.get(k) or "").strip() for k in REQUIRED}
     return Settings(
-        api_key=env("LLM_API_KEY", "") or "",
-        base_url=(env("LLM_BASE_URL") or "https://api.openai.com/v1").rstrip("/"),
-        models=models,
-        monthly_cap_usd=cap,
-        expensive_stop_ratio=float(y.get("expensive_stop_ratio", 0.8)),
+        api_key=env["LLM_API_KEY"],
+        base_url=env["LLM_BASE_URL"].rstrip("/"),
+        models={purpose: env[f"LLM_{purpose.upper()}_MODEL"] for purpose in PURPOSES},
         batch_size=int(y["card_pass"]["batch_size"]),
         card_prompt_version=y["card_pass"]["prompt_version"],
         review_prompt_version=y["review"]["prompt_version"],
-        prices={m: Price(**v) for m, v in (y.get("prices") or {}).items()},
-        unknown_price=Price(**y["unknown"]),
-        api_url=(env("API_URL") or "http://api:8000").rstrip("/"),
+        api_url=(os.environ.get("API_URL") or "http://api:8000").rstrip("/"),
+        missing=[k for k in REQUIRED if not env[k]],
     )

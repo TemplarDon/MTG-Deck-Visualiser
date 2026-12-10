@@ -1,4 +1,4 @@
-"""Fakes for the AI logic tests: an LLMClient, a Repo and a Budget held in memory, plus sample data. Owned by Q2.
+"""Fakes for the AI logic tests: an LLMClient, a Repo and a UsageLog held in memory, plus sample data. Owned by Q2.
 
 No database and no network. FakeClient calls `respond(call)` for each request, so a test decides each answer.
 """
@@ -9,7 +9,7 @@ import json
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
-from llm.types import BudgetExceeded, CardInput, ChatResult, Usage
+from llm.types import CardInput, ChatResult, Usage
 
 # ---- client ----------------------------------------------------------------------------------------------------
 
@@ -68,22 +68,14 @@ class FakeRepo:
         self.saved_reviews.append((decklist_hash, level, prompt_version, model, sections))
 
 
-class FakeBudget:
-    """Budget fake. Raises BudgetExceeded for the purposes in `exceed`. Records every check and usage."""
+class FakeUsageLog:
+    """UsageLog fake. Records every call's usage."""
 
-    def __init__(self, exceed: set[str] | None = None) -> None:
-        self.exceed = set(exceed or ())
-        self.checks: list[str] = []
+    def __init__(self) -> None:
         self.records: list[tuple[str, str, Usage, int | None]] = []
 
-    def check(self, purpose: str) -> None:
-        self.checks.append(purpose)
-        if purpose in self.exceed:
-            raise BudgetExceeded(purpose)
-
-    def record(self, purpose: str, model: str, usage: Usage, job_id: int | None) -> float:
+    def record(self, purpose: str, model: str, usage: Usage, job_id: int | None) -> None:
         self.records.append((purpose, model, usage, job_id))
-        return 0.0
 
 
 # ---- card answers ----------------------------------------------------------------------------------------------

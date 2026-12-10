@@ -1,7 +1,7 @@
 """Shared interfaces for the llm service. Owned by step 0; agents use them, never edit them.
 
 Two agents build this service in parallel:
-  - Q1 (infrastructure): client.py implements LLMClient, store.py implements Repo, budget.py implements Budget,
+  - Q1 (infrastructure): client.py implements LLMClient, store.py implements Repo, usage.py implements UsageLog,
     worker.py, app.py.
   - Q2 (AI logic): card_pass.py and review.py, which only talk to the world through these Protocols, so they can
     be tested with fakes.
@@ -31,10 +31,6 @@ class ChatResult:
 
 class LLMError(Exception):
     """The provider call failed for good (after retries), or the answer was not valid JSON."""
-
-
-class BudgetExceeded(Exception):
-    """The monthly cap (or the expensive-task share of it) is reached; the job ends as over_budget."""
 
 
 class LLMClient(Protocol):
@@ -78,11 +74,9 @@ class Repo(Protocol):
                     sections: list[dict[str, str]]) -> None: ...
 
 
-class Budget(Protocol):
-    def check(self, purpose: str) -> None:
-        """Raise BudgetExceeded if a call for this purpose must not be made now."""
-        ...
+class UsageLog(Protocol):
+    """Token counts per call, for information only. There is no spending cap (Donovan's decision, 2026-12-10)."""
 
-    def record(self, purpose: str, model: str, usage: Usage, job_id: int | None) -> float:
-        """Store the call in llm.usage and return its cost in USD."""
+    def record(self, purpose: str, model: str, usage: Usage, job_id: int | None) -> None:
+        """Store the call's token counts in llm.usage."""
         ...

@@ -180,7 +180,7 @@ export function AIReview({ deckId }: { deckId: number }) {
 
           {sum && summaryReady ? <Sections sections={sum.sections ?? []} /> : null}
 
-          {sum && (sum.status === "off" || sum.status === "over_budget" || sum.status === "failed") ? (
+          {sum && (sum.status === "off" || sum.status === "failed") ? (
             <Note
               warn={sum.status !== "off"}
               text={sum.message ?? defaultSummaryMessage(sum.status)}
@@ -206,7 +206,7 @@ export function AIReview({ deckId }: { deckId: number }) {
             </div>
           ) : null}
 
-          {!deepReady && deep.review && (deep.review.status === "failed" || deep.review.status === "over_budget") ? (
+          {!deepReady && deep.review && deep.review.status === "failed" ? (
             <Note warn text={deep.review.message ?? "The deep review could not be written."} />
           ) : null}
         </div>
@@ -226,6 +226,5 @@ function readOpenChoice(): boolean {
 
 function defaultSummaryMessage(status: DeckReview["status"]): string {
   if (status === "off") return "AI is off. Add an API key to .env to turn it on.";
-  if (status === "over_budget") return "This month's AI budget is used up. Results already made still show.";
   return "The summary could not be written.";
 }

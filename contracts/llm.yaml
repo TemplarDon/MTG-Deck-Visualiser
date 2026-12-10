@@ -5,7 +5,7 @@ info:
   description: |
     AI deck understanding through any OpenAI-compatible chat completions API (OpenAI, Claude's compatible
     endpoint, Ollama...). Port 8005, Compose network only. Work is queued in llm.jobs and run by one
-    background worker thread. With no LLM_API_KEY set, every status is "off" and nothing is sent.
+    background worker thread. If any required LLM_ variable is missing, every status is "off" (its message names what is missing) and nothing is sent.
 paths:
   /health:
     get:
@@ -105,11 +105,12 @@ components:
         status: { type: string, enum: [ok] }
     Usage:
       type: object
-      required: [enabled, month, spent_usd, cap_usd, calls]
+      description: 'Token counts this month, for information only (there is no spending cap).'
+      required: [enabled, month, calls, input_tokens, output_tokens]
       properties:
-        enabled: { type: boolean, description: False when no API key is set. }
+        enabled: { type: boolean, description: False when a required LLM_ variable is missing. }
         month: { type: string, description: 'YYYY-MM in UTC.' }
-        spent_usd: { type: number }
-        cap_usd: { type: number }
         calls: { type: integer }
+        input_tokens: { type: integer }
+        output_tokens: { type: integer }
         models: { type: object, additionalProperties: { type: string }, description: 'Task to model id: card, escalation, summary, deep.' }

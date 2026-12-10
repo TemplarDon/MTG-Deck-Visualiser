@@ -1,6 +1,20 @@
-"""Shared fixtures for the llm tests. Database tests use the mtg_test_llm database (TEST_DATABASE_URL)."""
+"""Shared fixtures for the llm tests."""
 
 from __future__ import annotations
+
+import os
+
+# Every AI setting must come from the environment (no built-in defaults). Tests use these fake values;
+# They override whatever Compose passed in from .env.
+for _k, _v in {
+    "LLM_BASE_URL": "http://fake", "LLM_API_KEY": "test-key",
+    "LLM_CARD_MODEL": "test-card-model", "LLM_ESCALATION_MODEL": "test-escalation-model",
+    "LLM_SUMMARY_MODEL": "test-summary-model", "LLM_DEEP_MODEL": "test-deep-model",
+}.items():
+    os.environ[_k] = _v  # always override: tests must never pick up the real key from .env
+
+"""Shared fixtures for the llm tests. Database tests use the mtg_test_llm database (TEST_DATABASE_URL)."""
+
 
 import dataclasses
 import os
@@ -26,7 +40,7 @@ def settings() -> Settings:
 
 @pytest.fixture
 def conn_factory():
-    """Opens a new connection to the test database for each call (repo and budget use it this way)."""
+    """Opens a new connection to the test database for each call (repo and usage log use it this way)."""
     return lambda: mtg_db.connect(TEST_URL, retries=3)
 
 

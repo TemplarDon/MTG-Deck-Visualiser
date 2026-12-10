@@ -117,7 +117,7 @@ paths:
       parameters:
         - { name: level, in: query, schema: { type: string, enum: [summary, deep], default: summary } }
       responses:
-        "200": { description: 'The review or its state (off, queued, running, failed, over_budget)', content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/DeckReview' } } } }
+        "200": { description: 'The review or its state (off, queued, running, failed)', content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/DeckReview' } } } }
         "404": { $ref: '#/components/responses/NotFound' }
         "503": { $ref: '#/components/responses/Unavailable' }
     post:
@@ -428,12 +428,13 @@ components:
         ai:
           type: object
           nullable: true
-          description: AI spend this month (null when the llm service is down).
-          required: [enabled, spent_usd, cap_usd]
+          description: AI usage this month (null when the llm service is down). Information only; there is no cap.
+          required: [enabled, calls, input_tokens, output_tokens]
           properties:
             enabled: { type: boolean }
-            spent_usd: { type: number }
-            cap_usd: { type: number }
+            calls: { type: integer }
+            input_tokens: { type: integer }
+            output_tokens: { type: integer }
         services:
           type: array
           items:

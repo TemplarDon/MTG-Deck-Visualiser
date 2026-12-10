@@ -75,20 +75,20 @@ type Health struct {
 // HealthStatus defines model for Health.Status.
 type HealthStatus string
 
-// Usage defines model for Usage.
+// Usage Token counts this month, for information only (there is no spending cap).
 type Usage struct {
-	Calls  int     `json:"calls"`
-	CapUsd float32 `json:"cap_usd"`
+	Calls int `json:"calls"`
 
-	// Enabled False when no API key is set.
-	Enabled bool `json:"enabled"`
+	// Enabled False when a required LLM_ variable is missing.
+	Enabled     bool `json:"enabled"`
+	InputTokens int  `json:"input_tokens"`
 
 	// Models Task to model id: card, escalation, summary, deep.
 	Models *map[string]string `json:"models,omitempty"`
 
 	// Month YYYY-MM in UTC.
-	Month    string  `json:"month"`
-	SpentUsd float32 `json:"spent_usd"`
+	Month        string `json:"month"`
+	OutputTokens int    `json:"output_tokens"`
 }
 
 // GetCardsAIJSONBody defines body for GetCardsAI for application/json ContentType.

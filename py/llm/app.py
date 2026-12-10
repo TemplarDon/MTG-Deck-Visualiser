@@ -23,21 +23,18 @@ from mtg_common.analysis_models import AIStatus, CardAITags, DeckAnalysis, DeckR
 from mtg_common.llm_models import Usage as UsageModel
 
 from llm import config
-from llm.budget import DbBudget, month_start
+from llm.usage import DbUsageLog, month_start
 from llm.client import OpenAICompatClient
 from llm.config import Settings
 from llm.store import DbRepo, Job
-from llm.types import BudgetExceeded
 from llm.worker import Worker
 
 log = logging.getLogger("llm.app")
 
-OFF_MESSAGE = "No AI key is set. Add LLM_API_KEY to .env to switch the AI on."
-OVER_BUDGET_MESSAGE = "The monthly AI budget is used up. The AI checks resume next month."
 FAILED_MESSAGE = "The AI check failed. The rest of the deck works as usual."
 
 # Job state -> AIStatus / DeckReview state. A finished card pass is "ready".
-JOB_STATE = {"queued": "queued", "running": "running", "done": "ready", "failed": "failed", "over_budget": "over_budget"}
+JOB_STATE = {"queued": "queued", "running": "running", "done": "ready", "failed": "failed"}
 STATUS_CODES = {404: "not_found", 422: "validation_failed", 503: "service_unavailable"}
 
 
@@ -68,7 +65,7 @@ def create_app(settings: Settings | None = None,
     settings = settings or config.load()
     connect = conn_factory or (lambda: mtg_db.connect())
     repo = DbRepo(connect)
-    budget = DbBudget(connect, settings)
+    usage_log = DbUsageLog(connect)
     stop = threading.Event()
 
     @asynccontextmanager
@@ -78,7 +75,7 @@ def create_app(settings: Settings | None = None,
         except Exception:  # the app must still start; stuck jobs are retried on the next restart
             log.exception("could not reset stuck jobs at startup")
         if settings.enabled:
-            worker = Worker(settings, repo, budget, OpenAICompatClient(settings))
+            worker = Worker(settings, repo, usage_log, OpenAICompatClient(settings))
             threading.Thread(target=worker.run_forever, args=(stop,), daemon=True, name="llm-worker").start()
         yield
         stop.set()
@@ -115,7 +112,7 @@ def create_app(settings: Settings | None = None,
         ids = list(dict.fromkeys(body.oracle_ids))
         if not settings.enabled:
             total, done = card_counts(ids)
-            return ai_status("off", total, done, OFF_MESSAGE)
+            return ai_status("off", total, done, settings.off_message)
         cards = repo.load_cards(ids)
         current = repo.current_card_results([c.oracle_id for c in cards], settings.card_prompt_version)
         done = sum(1 for c in cards if current.get(c.oracle_id) == c.oracle_text_hash)
@@ -130,7 +127,7 @@ def create_app(settings: Settings | None = None,
         ids = list(job.payload["oracle_ids"]) if job else []
         total, done = card_counts(ids) if ids else (0, 0)
         if not settings.enabled:
-            return ai_status("off", total, done, OFF_MESSAGE)
+            return ai_status("off", total, done, settings.off_message)
         if job is None:
             return ai_status("ready", 0, 0)
         return ai_status(JOB_STATE[job.status], total, done, job_message(job))
@@ -138,14 +135,10 @@ def create_app(settings: Settings | None = None,
     @app.post("/jobs/review", status_code=202)
     def queue_review(body: ReviewRequest) -> dict:
         if not settings.enabled:
-            return review_response(body.level, "off", message=OFF_MESSAGE)
+            return review_response(body.level, "off", message=settings.off_message)
         stored = repo.get_review(body.decklist_hash, body.level, settings.review_prompt_version)
         if stored is not None:
             return review_from_store(body.level, stored)
-        try:
-            budget.check(body.level)
-        except BudgetExceeded as e:
-            return review_response(body.level, "over_budget", message=str(e))
         repo.enqueue("review", body.deck_version_id, body.model_dump(mode="json"))
         return review_response(body.level, "queued")
 
@@ -158,7 +151,7 @@ def create_app(settings: Settings | None = None,
         if job is None:
             raise HTTPException(404, detail="No review has been requested for this deck.")
         if not settings.enabled:
-            return review_response(level, "off", message=OFF_MESSAGE)
+            return review_response(level, "off", message=settings.off_message)
         if job.status == "done":  # finished but nothing stored: treat as a failed run
             return review_response(level, "failed", message=FAILED_MESSAGE)
         return review_response(level, JOB_STATE[job.status], message=job_message(job))
@@ -179,14 +172,12 @@ def create_app(settings: Settings | None = None,
 
     @app.get("/usage")
     def get_usage() -> dict:
-        spent, calls = budget.month_usage()
+        totals = usage_log.month_totals()
         return UsageModel(
             enabled=settings.enabled,
             month=month_start().strftime("%Y-%m"),
-            spent_usd=round(spent, 6),
-            cap_usd=settings.monthly_cap_usd,
-            calls=calls,
             models=settings.models,
+            **totals,
         ).model_dump(mode="json")
 
     return app
@@ -208,8 +199,6 @@ def review_from_store(level: str, stored: dict[str, Any]) -> dict:
 
 
 def job_message(job: Job) -> str | None:
-    if job.status == "over_budget":
-        return OVER_BUDGET_MESSAGE
     if job.status == "failed":
         return FAILED_MESSAGE
     return None

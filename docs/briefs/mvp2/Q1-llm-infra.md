@@ -1,5 +1,7 @@
 # Agent Q1 · llm service infrastructure (Python)
 
+> **Superseded in part (2026-12-10):** the spend cap, prices and `budget.py` were removed at Donovan's request. Every provider setting is now required in `.env` with no defaults; token counts are logged by `usage.py`.
+
 Read `docs/briefs/STANDING-RULES.md` first and follow it. Its "never edit" list also covers `py/llm/types.py`,
 `py/llm/config.py`, `rules/llm.yaml` and `contracts/llm.yaml`.
 

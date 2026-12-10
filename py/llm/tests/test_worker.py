@@ -9,9 +9,9 @@ import types
 import httpx
 import pytest
 
-from llm.budget import DbBudget
+from llm.usage import DbUsageLog
 from llm.store import DbRepo
-from llm.types import BudgetExceeded, LLMError
+from llm.types import LLMError
 from llm.worker import Worker
 
 
@@ -24,7 +24,7 @@ def fake_module(monkeypatch, name: str, function_name: str, function) -> None:
 
 def build_worker(settings, db, *, ready_handler=None, client=None):
     transport = httpx.MockTransport(ready_handler or (lambda request: httpx.Response(200)))
-    return Worker(settings, DbRepo(db), DbBudget(db, settings), client or object(), ready_transport=transport)
+    return Worker(settings, DbRepo(db), DbUsageLog(db), client or object(), ready_transport=transport)
 
 
 def job_status(db, job_id: int) -> tuple[str, str | None]:
@@ -55,7 +55,7 @@ def test_card_pass_success_runs_the_job_and_posts_ai_ready(monkeypatch, db, sett
     assert payload == {"deck_version_id": 7, "oracle_ids": ["a", "b"]}
     assert kwargs["job_id"] == job_id
     assert kwargs["settings"] is settings
-    assert set(kwargs) == {"settings", "repo", "client", "budget", "job_id"}
+    assert set(kwargs) == {"settings", "repo", "client", "usage_log", "job_id"}
     assert ready_posts == [("http://api:8000/api/v1/internal/ai-ready", b'{"deck_version_id":7}')]
 
 
@@ -70,21 +70,6 @@ def test_ai_ready_failure_is_logged_not_raised(monkeypatch, db, settings):
 
     assert worker.process_next() is True
     assert job_status(db, job_id)[0] == "done"
-
-
-def test_budget_exceeded_marks_the_job_over_budget(monkeypatch, db, settings):
-    def run_card_pass(payload, **kwargs):
-        raise BudgetExceeded("The monthly AI budget is used up.")
-
-    posts = []
-    fake_module(monkeypatch, "card_pass", "run_card_pass", run_card_pass)
-    worker = build_worker(settings, db, ready_handler=lambda r: posts.append(r) or httpx.Response(200))
-    job_id = DbRepo(db).enqueue("card_pass", 7, {"oracle_ids": []})
-
-    worker.process_next()
-
-    assert job_status(db, job_id) == ("over_budget", "The monthly AI budget is used up.")
-    assert posts == []
 
 
 def test_llm_error_marks_the_job_failed_without_retry(monkeypatch, db, settings):

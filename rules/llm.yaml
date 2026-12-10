@@ -1,30 +1,10 @@
-# AI settings that are not secrets. The API key and base URL live in .env (LLM_API_KEY, LLM_BASE_URL).
-# Any OpenAI-compatible chat completions endpoint works: OpenAI, Claude's OpenAI-compatible endpoint,
-# Ollama (http://host.docker.internal:11434/v1), LM Studio... Env vars LLM_CARD_MODEL, LLM_ESCALATION_MODEL,
-# LLM_SUMMARY_MODEL, LLM_DEEP_MODEL and LLM_MONTHLY_CAP_USD override the values below.
-
-models:
-  card: gpt-6-luna          # card pass: cheap, narrow task
-  escalation: gpt-6.1-terra # second opinion on low-confidence or invalid card answers
-  summary: gpt-6-luna       # automatic deck summary
-  deep: gpt-6.2-sol         # optional deep review, only when the user asks
-
-monthly_cap_usd: 5.0
-# Escalation and deep reviews stop at this share of the cap, so the cheap passes keep running longest.
-expensive_stop_ratio: 0.8
+# AI tuning that is not provider configuration.
+# The provider URL, key and the four models have NO defaults: they must be set in .env
+# (see .env.example and py/llm/config.py). If any is missing, the AI stays off and the app says which.
+# There is no spending cap; token counts per call are logged in llm.usage for information.
 
 card_pass:
   batch_size: 25
   prompt_version: card-v1
 review:
   prompt_version: review-v1
-
-# USD per 1M tokens (OpenAI standard tier, checked 2026-12-10 at developers.openai.com/api/docs/pricing).
-# A model missing here is costed at `unknown` so the cap still protects you; set 0 for a free local model.
-prices:
-  gpt-6-luna:    { input: 0.10, cached_input: 0.01, output: 0.50 }
-  gpt-6.1-terra: { input: 1.00, cached_input: 0.05, output: 5.00 }
-  gpt-6.2-sol:   { input: 2.00, cached_input: 0.10, output: 10.00 }
-  gpt-5-nano:    { input: 0.05, cached_input: 0.005, output: 0.40 }
-  gpt-5-mini:    { input: 0.25, cached_input: 0.025, output: 2.00 }
-unknown: { input: 5.00, cached_input: 0.50, output: 30.00 }

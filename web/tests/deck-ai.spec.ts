@@ -51,7 +51,7 @@ test("the card panel shows the AI tag with its reason and a Card insight link", 
 test("no status bar is shown when the AI is ready", async ({ page }) => {
   await page.goto("/decks/1");
   await expect(page.getByRole("region", { name: "AI summary" })).toBeVisible();
-  await expect(page.getByText(/AI is reading your cards|AI is off|budget is used up/)).toHaveCount(0);
+  await expect(page.getByText(/AI is reading your cards|AI is off/)).toHaveCount(0);
 });
 
 test("a busy AI shows its progress line", async ({ page }) => {

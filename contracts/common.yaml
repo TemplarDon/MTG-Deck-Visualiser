@@ -424,11 +424,11 @@ components:
       properties:
         state:
           type: string
-          enum: [off, queued, running, ready, failed, over_budget]
-          description: 'off = no API key set; over_budget = the monthly cap is reached.'
+          enum: [off, queued, running, ready, failed]
+          description: 'off = a required LLM_ variable is missing (message names it).'
         cards_total: { type: integer, description: Distinct commander + main cards in the version. }
         cards_done: { type: integer, description: 'Of those, cards that have a current AI result.' }
-        message: { type: string, nullable: true, description: 'Plain sentence for the UI when failed, off or over_budget.' }
+        message: { type: string, nullable: true, description: 'Plain sentence for the UI when failed or off.' }
 
     ReviewSection:
       type: object
@@ -442,7 +442,7 @@ components:
       required: [level, status]
       properties:
         level: { type: string, enum: [summary, deep] }
-        status: { type: string, enum: [off, queued, running, ready, failed, over_budget] }
+        status: { type: string, enum: [off, queued, running, ready, failed] }
         model: { type: string, nullable: true }
         sections: { type: array, items: { $ref: '#/components/schemas/ReviewSection' } }
         created_at: { type: string, format: date-time, nullable: true }

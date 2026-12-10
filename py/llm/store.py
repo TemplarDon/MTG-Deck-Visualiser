@@ -18,7 +18,7 @@ from psycopg.types.json import Jsonb
 from llm.types import CardInput
 
 JOB_COLUMNS = "id, kind, deck_version_id, status, payload, attempts, error, created_at"
-FINAL_JOB_STATES = ("done", "failed", "over_budget")
+FINAL_JOB_STATES = ("done", "failed")
 STUCK_AFTER = "15 minutes"
 
 
@@ -178,7 +178,7 @@ class DbRepo:
         return _job(claimed)
 
     def finish(self, job_id: int, status: str, error: str | None = None) -> None:
-        """Set a running job to done, failed or over_budget."""
+        """Set a running job to done or failed."""
         if status not in FINAL_JOB_STATES:
             raise ValueError(f"not a final job state: {status}")
         with self._conn_factory() as conn:

@@ -15,7 +15,7 @@ import httpx
 
 from llm.config import Settings
 from llm.store import Job
-from llm.types import BudgetExceeded, LLMError
+from llm.types import LLMError
 
 log = logging.getLogger("llm.worker")
 
@@ -26,11 +26,11 @@ READY_TIMEOUT_SECONDS = 30
 class Worker:
     """Runs jobs. `ready_transport` exists so tests can stub the ai-ready call."""
 
-    def __init__(self, settings: Settings, repo: Any, budget: Any, client: Any, *,
+    def __init__(self, settings: Settings, repo: Any, usage_log: Any, client: Any, *,
                  ready_transport: httpx.BaseTransport | None = None):
         self.settings = settings
         self.repo = repo
-        self.budget = budget
+        self.usage_log = usage_log
         self.client = client
         self._ready_transport = ready_transport
 
@@ -56,9 +56,6 @@ class Worker:
     def _run(self, job: Job) -> None:
         try:
             self._dispatch(job)
-        except BudgetExceeded as e:
-            self.repo.finish(job.id, "over_budget", str(e))
-            return
         except LLMError as e:
             log.warning("job %s failed: %s", job.id, e)
             self.repo.finish(job.id, "failed", str(e))
@@ -83,7 +80,7 @@ class Worker:
 
     def _kwargs(self, job: Job) -> dict[str, Any]:
         return {"settings": self.settings, "repo": self.repo, "client": self.client,
-                "budget": self.budget, "job_id": job.id}
+                "usage_log": self.usage_log, "job_id": job.id}
 
     def _notify_ai_ready(self, deck_version_id: int) -> None:
         """Tell the api the card pass finished. Failures are logged, never raised, never retried."""

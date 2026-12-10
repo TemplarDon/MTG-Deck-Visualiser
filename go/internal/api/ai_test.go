@@ -291,7 +291,7 @@ func TestSystemStatusAI(t *testing.T) {
 	}
 	var reply publicapi.SystemStatus
 	decode(t, body, &reply)
-	if reply.Ai == nil || !reply.Ai.Enabled || reply.Ai.SpentUsd != 1.5 || reply.Ai.CapUsd != 20 {
+	if reply.Ai == nil || !reply.Ai.Enabled || reply.Ai.Calls != 4 || reply.Ai.InputTokens != 1200 {
 		t.Errorf("ai = %+v, want enabled with 1.5 spent of 20", reply.Ai)
 	}
 

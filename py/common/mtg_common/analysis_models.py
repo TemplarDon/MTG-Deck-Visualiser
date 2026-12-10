@@ -521,13 +521,11 @@ class State(StrEnum):
     running = "running"
     ready = "ready"
     failed = "failed"
-    over_budget = "over_budget"
 
 
 class AIStatus(BaseModel):
     state: State = Field(
-        ...,
-        description="off = no API key set; over_budget = the monthly cap is reached.",
+        ..., description="off = a required LLM_ variable is missing (message names it)."
     )
     cards_total: int = Field(
         ..., description="Distinct commander + main cards in the version."
@@ -536,7 +534,7 @@ class AIStatus(BaseModel):
         ..., description="Of those, cards that have a current AI result."
     )
     message: str | None = Field(
-        None, description="Plain sentence for the UI when failed, off or over_budget."
+        None, description="Plain sentence for the UI when failed or off."
     )
 
 
@@ -558,7 +556,6 @@ class Status4(StrEnum):
     running = "running"
     ready = "ready"
     failed = "failed"
-    over_budget = "over_budget"
 
 
 class DeckReview(BaseModel):

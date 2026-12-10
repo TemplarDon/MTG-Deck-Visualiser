@@ -115,7 +115,7 @@ type FocusGraphShape = {
 /** DeckReview from common.yaml (inlined into operations by openapi-typescript). */
 type ReviewShape = {
   level: "summary" | "deep";
-  status: "off" | "queued" | "running" | "ready" | "failed" | "over_budget";
+  status: "off" | "queued" | "running" | "ready" | "failed";
   model?: string | null;
   sections?: { heading: string; body: string }[];
   created_at?: string | null;

@@ -68,7 +68,7 @@ def enabled(settings, db):
 
 @pytest.fixture
 def disabled(settings, db):
-    return TestClient(create_app(settings=dataclasses.replace(settings, api_key=""), conn_factory=db))
+    return TestClient(create_app(settings=dataclasses.replace(settings, api_key="", missing=["LLM_API_KEY"]), conn_factory=db))
 
 
 def jobs(db) -> list[tuple]:
@@ -160,9 +160,6 @@ def test_status_follows_the_latest_job(enabled, db, two_cards):
     assert status.state == "failed"
     assert status.message
 
-    repo.finish(job_id, "over_budget", "cap")
-    assert AIStatus.model_validate(enabled.get("/status/8").json()).state == "over_budget"
-
 
 def test_status_without_a_job_is_ready_with_zero_counts(enabled):
     status = AIStatus.model_validate(enabled.get("/status/404").json())
@@ -206,17 +203,6 @@ def test_review_is_queued_then_visible_on_get(enabled, db, analysis_body):
     review = DeckReview.model_validate(enabled.get("/reviews/" + HASH, params={"level": "deep"}).json())
     assert review.status == "queued"
     assert review.level == "deep"
-
-
-def test_review_over_budget_is_not_queued(settings, db, analysis_body):
-    client = TestClient(create_app(settings=dataclasses.replace(settings, monthly_cap_usd=1.0), conn_factory=db))
-    with db() as conn:
-        conn.execute("INSERT INTO llm.usage (purpose, model, cost_usd) VALUES ('summary', 'gpt-6-luna', 1.0)")
-
-    response = client.post("/jobs/review", json=review_body(analysis_body))
-
-    assert DeckReview.model_validate(response.json()).status == "over_budget"
-    assert jobs(db) == []
 
 
 def test_get_review_reports_a_failed_job_and_404s_when_never_requested(enabled, db, analysis_body):
@@ -266,16 +252,15 @@ def test_cards_ai_returns_only_current_results(enabled, db, settings, two_cards)
 
 def test_usage_shape(enabled, db, settings):
     with db() as conn:
-        conn.execute("INSERT INTO llm.usage (purpose, model, cost_usd) VALUES ('card', 'gpt-6-luna', 0.25)")
+        conn.execute("INSERT INTO llm.usage (purpose, model, input_tokens, output_tokens) VALUES ('card', 'm', 1000, 200)")
 
     response = enabled.get("/usage")
 
     assert response.status_code == 200
     usage = UsageModel.model_validate(response.json())
     assert usage.enabled is True
-    assert usage.spent_usd == pytest.approx(0.25)
     assert usage.calls == 1
-    assert usage.cap_usd == settings.monthly_cap_usd
+    assert (usage.input_tokens, usage.output_tokens) == (1000, 200)
     assert usage.models == settings.models
     assert len(usage.month) == 7
 

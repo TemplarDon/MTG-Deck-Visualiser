@@ -13,8 +13,7 @@ from llm import config
 from llm.card_pass import run_card_pass
 from llm.config import rules_dir
 from llm.keywords import load_keywords
-from llm.tests.fakes import FakeBudget, FakeClient, FakeRepo, card_ids, card_responder, make_cards
-from llm.types import BudgetExceeded
+from llm.tests.fakes import FakeUsageLog, FakeClient, FakeRepo, card_ids, card_responder, make_cards
 
 SETTINGS = config.load()
 CARD_MODEL = SETTINGS.models["card"]
@@ -34,13 +33,13 @@ def _any_keyword_with(role: str) -> str:
     return next(k for k, roles in _keyword_roles().items() if role in roles)
 
 
-def _run(cards, respond, *, current=None, budget=None, ids=None):
+def _run(cards, respond, *, current=None, ids=None):
     repo = FakeRepo(cards, current)
     client = FakeClient(respond)
-    budget = budget or FakeBudget()
+    usage_log = FakeUsageLog()
     result = run_card_pass({"oracle_ids": ids or [c.oracle_id for c in cards]}, settings=SETTINGS, repo=repo,
-                           client=client, budget=budget, job_id=5)
-    return result, repo, client, budget
+                           client=client, usage_log=usage_log, job_id=5)
+    return result, repo, client, usage_log
 
 
 def _answer(oracle_id, **fields):
@@ -51,10 +50,9 @@ def _answer(oracle_id, **fields):
 
 def test_sixty_cards_in_batches_of_25_make_three_calls():
     cards = make_cards(60)
-    result, repo, client, budget = _run(cards, card_responder())
+    result, repo, client, usage_log = _run(cards, card_responder())
     assert [len(card_ids(c.user)) for c in client.calls] == [25, 25, 10]
     assert all(c.model == CARD_MODEL for c in client.calls)
-    assert budget.checks == ["card", "card", "card"]
     assert result == {"checked": 60, "saved": 60, "escalated": 0, "skipped": 0}
     assert len(repo.saved_cards) == 60
 
@@ -78,9 +76,8 @@ def test_a_stored_result_with_another_hash_is_sent_again():
 def test_no_cards_to_check_makes_no_call():
     cards = make_cards(3)
     current = {c.oracle_id: c.oracle_text_hash for c in cards}
-    result, _, client, budget = _run(cards, card_responder(), current=current)
+    result, _, client, usage_log = _run(cards, card_responder(), current=current)
     assert client.calls == []
-    assert budget.checks == []
     assert result == {"checked": 0, "saved": 0, "escalated": 0, "skipped": 0}
 
 
@@ -88,7 +85,7 @@ def test_unknown_keyword_is_escalated_and_the_escalation_answer_is_saved():
     cards = make_cards(3)
     bad = _answer("card-001", add=[{"keyword": "not_a_keyword", "role": "enabler", "reason": "Nope."}])
     respond = card_responder({(CARD_MODEL, "card-001"): bad})
-    result, repo, client, budget = _run(cards, respond)
+    result, repo, client, usage_log = _run(cards, respond)
     assert result == {"checked": 3, "saved": 3, "escalated": 1, "skipped": 0}
     assert [c.model for c in client.calls] == [CARD_MODEL, ESCALATION_MODEL]
     assert card_ids(client.calls[1].user) == ["card-001"]
@@ -124,7 +121,7 @@ def test_low_confidence_is_escalated_and_the_escalation_answer_is_saved():
         (CARD_MODEL, "card-000"): _answer("card-000", note="Cheap note.", confidence="low"),
         (ESCALATION_MODEL, "card-000"): _answer("card-000", note="Escalated note.", confidence="high"),
     })
-    result, repo, client, budget = _run(cards, respond)
+    result, repo, client, usage_log = _run(cards, respond)
     assert result == {"checked": 1, "saved": 1, "escalated": 1, "skipped": 0}
     assert len(repo.saved_cards) == 1               # the cheap answer is not saved on its own
     saved, _, model = repo.saved_cards[0]
@@ -132,39 +129,16 @@ def test_low_confidence_is_escalated_and_the_escalation_answer_is_saved():
     assert model == ESCALATION_MODEL
 
 
-def test_escalation_budget_exceeded_keeps_the_cheap_low_answer_and_skips_the_invalid_card():
-    cards = make_cards(2)
-    respond = card_responder({
-        (CARD_MODEL, "card-000"): _answer("card-000", confidence="low", note="Unsure."),
-        (CARD_MODEL, "card-001"): _answer("card-001", add=[{"keyword": "not_a_keyword", "role": "enabler",
-                                                              "reason": "Nope."}]),
-    })
-    result, repo, client, budget = _run(cards, respond, budget=FakeBudget(exceed={"escalation"}))
-    assert result == {"checked": 2, "saved": 1, "escalated": 2, "skipped": 1}
-    assert all(c.model == CARD_MODEL for c in client.calls)     # no escalation call was made
-    assert [r["oracle_id"] for r, _, _ in repo.saved_cards] == ["card-000"]
-    saved, _, model = repo.saved_cards[0]
-    assert saved["confidence"] == "low"
-    assert model == CARD_MODEL
-    assert "escalation" in budget.checks
-
-
 def test_usage_is_recorded_once_per_call_with_its_purpose():
     cards = make_cards(1)
     respond = card_responder({(CARD_MODEL, "card-000"): _answer("card-000", confidence="low")})
-    _, _, _, budget = _run(cards, respond)
-    assert [(purpose, model) for purpose, model, _, _ in budget.records] == [
+    _, _, _, usage_log = _run(cards, respond)
+    assert [(purpose, model) for purpose, model, _, _ in usage_log.records] == [
         ("card", CARD_MODEL),
         ("escalation", ESCALATION_MODEL),
     ]
-    assert all(job_id == 5 for _, _, _, job_id in budget.records)
-    assert all(usage.input_tokens == 1000 for _, _, usage, _ in budget.records)
-
-
-def test_card_budget_exceeded_propagates_before_any_call():
-    cards = make_cards(3)
-    with pytest.raises(BudgetExceeded):
-        _run(cards, card_responder(), budget=FakeBudget(exceed={"card"}))
+    assert all(job_id == 5 for _, _, _, job_id in usage_log.records)
+    assert all(usage.input_tokens == 1000 for _, _, usage, _ in usage_log.records)
 
 
 def test_missing_card_is_escalated():
