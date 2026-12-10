@@ -595,6 +595,7 @@ func (s *Server) AnswerImport(ctx context.Context, req publicapi.AnswerImportReq
 	if _, err := s.analyse(ctx, deckID, versionID); err != nil {
 		slog.WarnContext(ctx, "analysis after import failed; the deck page will retry", "deck_id", deckID, "err", err)
 	}
+	s.queueCardPass(ctx, versionID)
 	row.Normalised, row.State, row.Preview, row.Pending = deck, st, &d.Preview, &d.Pending
 	row.Status = statusDone
 	row.DeckID = &deckID

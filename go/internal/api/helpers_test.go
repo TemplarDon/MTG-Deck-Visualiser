@@ -29,6 +29,7 @@ import (
 	"mtgviz/internal/gen/commonapi"
 	"mtgviz/internal/gen/importerapi"
 	"mtgviz/internal/gen/ingestapi"
+	"mtgviz/internal/gen/llmapi"
 	"mtgviz/internal/gen/publicapi"
 	"mtgviz/internal/platform"
 )
@@ -168,6 +169,14 @@ func newCarddbStub(t *testing.T) *carddbStub {
 		}
 		platform.WriteJSON(w, http.StatusOK, map[string]any{"cards": found, "missing": missing})
 	})
+	mux.HandleFunc("GET /cards/{id}", func(w http.ResponseWriter, r *http.Request) {
+		c, ok := st.cards[r.PathValue("id")]
+		if !ok {
+			writeStubError(w, http.StatusNotFound, "not_found", "Card not found.")
+			return
+		}
+		platform.WriteJSON(w, http.StatusOK, c)
+	})
 	mux.HandleFunc("POST /combos/match", func(w http.ResponseWriter, r *http.Request) {
 		var body carddbapi.MatchCombosJSONBody
 		_ = json.NewDecoder(r.Body).Decode(&body)
@@ -230,6 +239,16 @@ type analysisStub struct {
 	dataVersion string
 	estimate    int
 	power       float64
+	override    map[string]any // keys replace the fake analysis's keys (the insight tests set cards, edges, bracket)
+}
+
+// reply is the analysis for one version: the fake analysis with any override keys replaced. Callers hold st.mu.
+func (st *analysisStub) reply(versionID int64) map[string]any {
+	out := fakeAnalysis(versionID, st.dataVersion, st.estimate, st.power)
+	for k, v := range st.override {
+		out[k] = v
+	}
+	return out
 }
 
 func newAnalysisStub(t *testing.T) *analysisStub {
@@ -242,21 +261,21 @@ func newAnalysisStub(t *testing.T) *analysisStub {
 		st.lastAnalyse = body
 		st.analyses++
 		st.analysed[body.DeckVersionId] = true
-		estimate, power, dv := st.estimate, st.power, st.dataVersion
+		reply := st.reply(body.DeckVersionId)
 		st.mu.Unlock()
-		platform.WriteJSON(w, http.StatusOK, fakeAnalysis(body.DeckVersionId, dv, estimate, power))
+		platform.WriteJSON(w, http.StatusOK, reply)
 	})
 	mux.HandleFunc("GET /analysis/{id}", func(w http.ResponseWriter, r *http.Request) {
 		id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
 		st.mu.Lock()
 		ok := st.analysed[id]
-		estimate, power, dv := st.estimate, st.power, st.dataVersion
+		reply := st.reply(id)
 		st.mu.Unlock()
 		if !ok {
 			writeStubError(w, http.StatusNotFound, "not_found", "Not analysed yet.")
 			return
 		}
-		platform.WriteJSON(w, http.StatusOK, fakeAnalysis(id, dv, estimate, power))
+		platform.WriteJSON(w, http.StatusOK, reply)
 	})
 	mux.HandleFunc("GET /analysis/{id}/focus", func(w http.ResponseWriter, r *http.Request) {
 		id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
@@ -308,6 +327,106 @@ func newIngestStub(t *testing.T) *ingestStub {
 	st.srv = httptest.NewServer(mux)
 	t.Cleanup(st.srv.Close)
 	return st
+}
+
+// llmStub stands in for the llm service. It records the jobs it is sent and answers from what the test sets.
+// A review is stored once queued, so a second read sees it; killing srv simulates llm being down.
+type llmStub struct {
+	srv          *httptest.Server
+	mu           sync.Mutex
+	cardPassJobs []llmapi.QueueCardPassJSONBody // queued card passes
+	reviewJobs   []llmapi.QueueReviewJSONBody   // queued reviews (cached answers are not recorded)
+	reviews      map[string]map[string]any      // "hash|level" -> DeckReview JSON
+	cardsAI      map[string]map[string]any      // oracle id -> CardAITags JSON; absent means no AI result
+	status       commonapi.AIStatus             // what GET /status answers
+	usage        llmapi.Usage                   // what GET /usage answers
+}
+
+func newLLMStub(t *testing.T) *llmStub {
+	st := &llmStub{
+		reviews: map[string]map[string]any{},
+		cardsAI: map[string]map[string]any{},
+		status:  commonapi.AIStatus{State: commonapi.AIStatusStateReady, CardsTotal: 99, CardsDone: 99},
+		usage:   llmapi.Usage{Enabled: true, Month: "2026-12", SpentUsd: 1.5, CapUsd: 20, Calls: 4},
+	}
+	mux := http.NewServeMux()
+	mux.HandleFunc("POST /jobs/card-pass", func(w http.ResponseWriter, r *http.Request) {
+		var body llmapi.QueueCardPassJSONBody
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		st.mu.Lock()
+		st.cardPassJobs = append(st.cardPassJobs, body)
+		st.mu.Unlock()
+		platform.WriteJSON(w, http.StatusAccepted, map[string]any{
+			"state": "queued", "cards_total": len(body.OracleIds), "cards_done": 0,
+		})
+	})
+	mux.HandleFunc("POST /jobs/review", func(w http.ResponseWriter, r *http.Request) {
+		var body llmapi.QueueReviewJSONBody
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		key := body.DecklistHash + "|" + string(body.Level)
+		st.mu.Lock()
+		defer st.mu.Unlock()
+		if stored, ok := st.reviews[key]; ok {
+			platform.WriteJSON(w, http.StatusAccepted, stored)
+			return
+		}
+		st.reviewJobs = append(st.reviewJobs, body)
+		queued := map[string]any{"level": string(body.Level), "status": "queued"}
+		st.reviews[key] = queued
+		platform.WriteJSON(w, http.StatusAccepted, queued)
+	})
+	mux.HandleFunc("GET /reviews/{hash}", func(w http.ResponseWriter, r *http.Request) {
+		key := r.PathValue("hash") + "|" + r.URL.Query().Get("level")
+		st.mu.Lock()
+		stored, ok := st.reviews[key]
+		st.mu.Unlock()
+		if !ok {
+			writeStubError(w, http.StatusNotFound, "not_found", "Never requested.")
+			return
+		}
+		platform.WriteJSON(w, http.StatusOK, stored)
+	})
+	mux.HandleFunc("GET /status/{id}", func(w http.ResponseWriter, r *http.Request) {
+		st.mu.Lock()
+		status := st.status
+		st.mu.Unlock()
+		platform.WriteJSON(w, http.StatusOK, status)
+	})
+	mux.HandleFunc("POST /cards/ai", func(w http.ResponseWriter, r *http.Request) {
+		var body llmapi.GetCardsAIJSONBody
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		cards := []map[string]any{}
+		st.mu.Lock()
+		for _, id := range body.OracleIds {
+			if c, ok := st.cardsAI[id]; ok {
+				cards = append(cards, c)
+			}
+		}
+		st.mu.Unlock()
+		platform.WriteJSON(w, http.StatusOK, map[string]any{"cards": cards})
+	})
+	mux.HandleFunc("GET /usage", func(w http.ResponseWriter, r *http.Request) {
+		st.mu.Lock()
+		usage := st.usage
+		st.mu.Unlock()
+		platform.WriteJSON(w, http.StatusOK, usage)
+	})
+	mux.HandleFunc("GET /health", platform.HealthHandler)
+	st.srv = httptest.NewServer(mux)
+	t.Cleanup(st.srv.Close)
+	return st
+}
+
+// fakeCardAI is a CardAITags reply that passes the contract: every required field present.
+func fakeCardAI(oracleID string, remove []string) map[string]any {
+	if remove == nil {
+		remove = []string{}
+	}
+	return map[string]any{
+		"oracle_id": oracleID, "model": "test-model", "prompt_version": "v1",
+		"confirm": []string{}, "remove": remove, "add": []any{}, "note": nil,
+		"confidence": "high", "created_at": "2026-01-01T00:00:00Z",
+	}
 }
 
 // ---------- fixtures ----------
@@ -452,6 +571,7 @@ type harness struct {
 	carddb   *carddbStub
 	analysis *analysisStub
 	ingest   *ingestStub
+	llm      *llmStub
 }
 
 // newHarness starts the stubs and the API on a freshly reset test database. It skips without TEST_DATABASE_URL.
@@ -475,6 +595,7 @@ func newHarness(t *testing.T) *harness {
 		carddb:   newCarddbStub(t),
 		analysis: newAnalysisStub(t),
 		ingest:   newIngestStub(t),
+		llm:      newLLMStub(t),
 	}
 	h.importer.deck = fixtureDeck("Test Deck", true)
 
@@ -494,7 +615,11 @@ func newHarness(t *testing.T) *harness {
 	if err != nil {
 		t.Fatal(err)
 	}
-	h.api = httptest.NewServer(NewHandler(NewServer(pool, imp, cdb, ana, ing)))
+	ll, err := llmapi.NewClientWithResponses(h.llm.srv.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h.api = httptest.NewServer(NewHandler(NewServer(pool, imp, cdb, ana, ing, ll)))
 	t.Cleanup(h.api.Close)
 	return h
 }

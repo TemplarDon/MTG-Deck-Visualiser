@@ -19,6 +19,13 @@ type serviceStatus = struct {
 	Ok   bool   `json:"ok"`
 }
 
+// systemAI is SystemStatus.ai (an anonymous struct in the generated code): this month's AI spend.
+type systemAI = struct {
+	CapUsd   float32 `json:"cap_usd"`
+	Enabled  bool    `json:"enabled"`
+	SpentUsd float32 `json:"spent_usd"`
+}
+
 // healthTimeout is how long one service gets to answer the status page.
 const healthTimeout = 2 * time.Second
 
@@ -88,7 +95,24 @@ func (s *Server) GetSystemStatus(ctx context.Context, _ publicapi.GetSystemStatu
 	}
 	out.LastIngest = s.latestIngest(ctx)
 	out.Services = s.serviceHealth(ctx)
+	out.Ai = s.aiUsage(ctx)
 	return publicapi.GetSystemStatus200JSONResponse(out), nil
+}
+
+// aiUsage is this month's AI spend from llm. It is nil when llm is down.
+func (s *Server) aiUsage(ctx context.Context) *systemAI {
+	qctx, cancel := context.WithTimeout(ctx, llmQuickTimeout)
+	defer cancel()
+	resp, err := s.llm.GetUsageWithResponse(qctx)
+	if err != nil {
+		slog.WarnContext(ctx, "llm unavailable for system status", "err", err)
+		return nil
+	}
+	if resp.JSON200 == nil {
+		return nil
+	}
+	u := resp.JSON200
+	return &systemAI{CapUsd: u.CapUsd, Enabled: u.Enabled, SpentUsd: u.SpentUsd}
 }
 
 // latestIngest returns the newest ingest run, or nil when there is none or ingest is down.

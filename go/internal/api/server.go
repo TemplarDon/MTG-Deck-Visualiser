@@ -12,31 +12,34 @@ import (
 	"mtgviz/internal/gen/carddbapi"
 	"mtgviz/internal/gen/importerapi"
 	"mtgviz/internal/gen/ingestapi"
+	"mtgviz/internal/gen/llmapi"
 	"mtgviz/internal/gen/publicapi"
 	"mtgviz/internal/platform"
 )
 
-// Server implements the public API. The pool is the app schema; the four clients are the internal services.
+// Server implements the public API. The pool is the app schema; the five clients are the internal services.
 type Server struct {
 	pool     *pgxpool.Pool
 	importer importerapi.ClientWithResponsesInterface
 	carddb   carddbapi.ClientWithResponsesInterface
 	analysis analysisapi.ClientWithResponsesInterface
 	ingest   ingestapi.ClientWithResponsesInterface
+	llm      llmapi.ClientWithResponsesInterface
 }
 
 // The generated strict interface; the compiler checks every operation is implemented.
 var _ publicapi.StrictServerInterface = (*Server)(nil)
 
-// NewServer builds the API from the database pool and the four service clients.
+// NewServer builds the API from the database pool and the service clients.
 func NewServer(
 	pool *pgxpool.Pool,
 	importer importerapi.ClientWithResponsesInterface,
 	carddb carddbapi.ClientWithResponsesInterface,
 	analysis analysisapi.ClientWithResponsesInterface,
 	ingest ingestapi.ClientWithResponsesInterface,
+	llm llmapi.ClientWithResponsesInterface,
 ) *Server {
-	return &Server{pool: pool, importer: importer, carddb: carddb, analysis: analysis, ingest: ingest}
+	return &Server{pool: pool, importer: importer, carddb: carddb, analysis: analysis, ingest: ingest, llm: llm}
 }
 
 // NewHandler mounts every operation under /api/v1, plus GET /health for the platform.

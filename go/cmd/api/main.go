@@ -13,6 +13,7 @@ import (
 	"mtgviz/internal/gen/carddbapi"
 	"mtgviz/internal/gen/importerapi"
 	"mtgviz/internal/gen/ingestapi"
+	"mtgviz/internal/gen/llmapi"
 	"mtgviz/internal/platform"
 )
 
@@ -43,8 +44,11 @@ func main() {
 	ingest, err := ingestapi.NewClientWithResponses(platform.Env("INGEST_URL", "http://ingest:8001"),
 		ingestapi.WithHTTPClient(&http.Client{Timeout: requestTimeout}))
 	check(err)
+	llm, err := llmapi.NewClientWithResponses(platform.Env("LLM_URL", "http://llm:8005"),
+		llmapi.WithHTTPClient(&http.Client{Timeout: requestTimeout}))
+	check(err)
 
-	server := api.NewServer(pool, importer, carddb, analysis, ingest)
+	server := api.NewServer(pool, importer, carddb, analysis, ingest, llm)
 	if err := platform.Serve(api.NewHandler(server), platform.Env("PORT", "8000")); err != nil {
 		slog.Error("server stopped", "err", err)
 		os.Exit(1)
