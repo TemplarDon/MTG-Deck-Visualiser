@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 
 // The mock API (mock/server.mjs) has two saved decks and one pending import.
@@ -11,7 +13,9 @@ test("My decks lists every deck with its bracket and power, and the pending impo
 
   const korvold = table.getByRole("row").filter({ hasText: "Korvold Land Sacrifice" });
   await expect(korvold.getByText("B4 Optimized")).toBeVisible();
-  await expect(korvold.getByText("9.0", { exact: true })).toBeVisible();
+  // Read the expected power from the mock so regenerating mock data doesn't break the test.
+  const decks = JSON.parse(readFileSync(join(__dirname, "..", "mock", "data", "decks.json"), "utf8")).decks;
+  await expect(korvold.getByText(decks[0].power.toFixed(1), { exact: true })).toBeVisible();
   await expect(korvold.getByText("aim 3 · 1 over")).toBeVisible();
   await expect(korvold.getByRole("link", { name: /Korvold Land Sacrifice/ })).toHaveAttribute("href", "/decks/1");
 

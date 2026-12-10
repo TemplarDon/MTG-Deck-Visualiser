@@ -25,12 +25,12 @@
    "bracket_name": "Optimized",
    "target_bracket": 3,
    "over_by": 1,
-   "power": 9.0,
+   "power": 8.3,
    "card_count": 100,
    "source_site": "archidekt",
    "source_url": "https://archidekt.com/decks/29094880",
-   "opened_at": "2026-12-10T07:49:46.149715Z",
-   "updated_at": "2026-12-08T10:49:46.149715Z"
+   "opened_at": "2026-12-10T10:19:21.031845Z",
+   "updated_at": "2026-12-08T13:19:21.031845Z"
   },
   {
    "id": 2,
@@ -61,8 +61,8 @@
    "card_count": 100,
    "source_site": "archidekt",
    "source_url": "https://archidekt.com/decks/29094880",
-   "opened_at": "2026-12-07T10:49:46.149715Z",
-   "updated_at": "2026-12-08T10:49:46.149715Z"
+   "opened_at": "2026-12-07T13:19:21.031845Z",
+   "updated_at": "2026-12-08T13:19:21.031845Z"
   }
  ],
  "pending_imports": [
@@ -73,7 +73,7 @@
    "deck_name": "Tezzeret Artifacts",
    "commander_names": [],
    "reason": "Pick a commander",
-   "created_at": "2026-12-09T10:49:46.149715Z"
+   "created_at": "2026-12-09T13:19:21.031845Z"
   }
  ]
 }
