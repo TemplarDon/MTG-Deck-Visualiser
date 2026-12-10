@@ -121,7 +121,13 @@ export function cardGraph(model: SynergyModel, onlyKeyword?: string): LabGraph {
 export function keywordGraph(model: SynergyModel): LabGraph {
   const nodes: LabNode[] = model.mapKeywords.map((s) => {
     const def: KeywordDef = keywordOf(model, s.keyword);
+    // Picture for the keyword: the art of its best-scoring card in this deck.
+    const best = s.oracle_ids
+      .map((id) => model.cardById.get(id))
+      .filter((c): c is AnalysedCard => !!c)
+      .sort((a, b) => b.score - a.score)[0];
     return {
+      art: best ? artOf(best) : undefined,
       id: s.keyword,
       name: def.name,
       color: def.color,
@@ -156,6 +162,8 @@ export function keywordGraph(model: SynergyModel): LabGraph {
     };
   });
   // Keywords with no link in this deck would only float far away and shrink the picture; leave them out.
-  const linked = new Set(links.flatMap((l) => [l.source, l.target]));
-  return { nodes: nodes.filter((n) => linked.has(n.id)), links };
+  // A keyword paired with itself (two planeswalkers) is a loop that draws nothing useful in a force graph.
+  const real = links.filter((l) => l.source !== l.target);
+  const linked = new Set(real.flatMap((l) => [l.source, l.target]));
+  return { nodes: nodes.filter((n) => linked.has(n.id)), links: real };
 }

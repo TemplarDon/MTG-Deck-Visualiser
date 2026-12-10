@@ -46,10 +46,12 @@ export function LabView({ model, kw, card, onCard, onKeyword }: {
   onCard: (id: string) => void;
   onKeyword: (id: string) => void;
 }) {
-  const [mode, setMode] = useState<Mode>("cards");
-  const [dim, setDim] = useState<Dim>("2d");
+  const [mode, setMode] = useState<Mode>("keywords");
+  const [dim, setDim] = useState<Dim>("3d");
   const [direction, setDirection] = useState(true);
   const [onlyKw, setOnlyKw] = useState(false);
+  // While true, everything not linked to the selected node is faded. Clicking empty space turns it off.
+  const [pinned, setPinned] = useState(true);
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 900, height: 720 });
 
@@ -68,9 +70,14 @@ export function LabView({ model, kw, card, onCard, onKeyword }: {
   const directed = graph.links.filter((l) => l.directed).length;
   const kwDef = keywordOf(model, kw);
 
-  const select = (n: LabNode) => (n.kind === "card" ? onCard(n.id) : onKeyword(n.id));
+  const select = (n: LabNode) => {
+    setPinned(true);
+    if (n.kind === "card") onCard(n.id);
+    else onKeyword(n.id);
+  };
   const props = { graph, width: size.width, height: size.height, showDirection: direction,
-    selectedId: mode === "cards" ? card : kw, onSelect: select };
+    selectedId: pinned ? (mode === "cards" ? card : kw) : undefined, onSelect: select,
+    onBackground: () => setPinned(false) };
 
   return (
     <div className={s.wrap}>
@@ -95,7 +102,8 @@ export function LabView({ model, kw, card, onCard, onKeyword }: {
         {graph.nodes.length} {mode === "cards" ? "cards" : "keywords"} · {graph.links.length} links, {directed} with a
         direction. Coloured links with particles flow from the <b>enabler</b> to the <b>payoff</b>; grey links are
         synergies with no clear direction. Hover a node to highlight its partners, click it to select it, drag to move,
-        scroll to zoom{dim === "3d" ? ", drag empty space to rotate" : ""}.
+        scroll to zoom{dim === "3d" ? ", drag empty space to rotate" : ""}. Everything not linked to the selected
+        {mode === "cards" ? " card" : " keyword"} is faded; click empty space to see it all.
       </p>
       <div ref={box} className={s.canvas} style={{ height: size.height }} aria-label="Synergy force graph" role="figure">
         {dim === "2d" ? <Lab2D key={`2d-${mode}-${onlyKw}`} {...props} /> : <Lab3D key={`3d-${mode}-${onlyKw}`} {...props} />}

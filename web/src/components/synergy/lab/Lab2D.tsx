@@ -12,6 +12,7 @@ type Props = {
   showDirection: boolean;
   selectedId?: string;
   onSelect: (node: LabNode) => void;
+  onBackground: () => void;
 };
 
 type GNode = LabNode & { x?: number; y?: number };
@@ -19,7 +20,7 @@ type GLink = Omit<LabLink, "source" | "target"> & { source: string | GNode; targ
 
 const idOf = (end: string | GNode) => (typeof end === "string" ? end : end.id);
 
-export default function Lab2D({ graph, width, height, showDirection, selectedId, onSelect }: Props) {
+export default function Lab2D({ graph, width, height, showDirection, selectedId, onSelect, onBackground }: Props) {
   const ref = useRef<ForceGraphMethods<GNode, GLink> | undefined>(undefined);
   const [hover, setHover] = useState<string | null>(null);
   const images = useRef(new Map<string, HTMLImageElement>());
@@ -30,8 +31,8 @@ export default function Lab2D({ graph, width, height, showDirection, selectedId,
     [graph],
   );
 
-  // Only hovering dims the rest; the selected node just gets a highlight ring/colour.
-  const focus = hover;
+  // Hover, or else the selected node, dims everything not linked to it.
+  const focus = hover ?? selectedId ?? null;
   const neighbours = useMemo(() => {
     const set = new Set<string>();
     if (!focus) return set;
@@ -91,6 +92,7 @@ export default function Lab2D({ graph, width, height, showDirection, selectedId,
       cooldownTicks={160}
       onNodeHover={(n) => setHover(n ? n.id : null)}
       onNodeClick={(n) => onSelect(n)}
+      onBackgroundClick={onBackground}
       nodeCanvasObjectMode={() => "replace"}
       nodeCanvasObject={(n, ctx, scale) => {
         const r = Math.sqrt(n.val) * 4;
