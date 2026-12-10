@@ -76,12 +76,18 @@ def test_lands_have_no_links_or_score():
     assert synergy.scores(counts, cards)["l1"] == 0
 
 
-def test_korvold_has_most_links_on_fixture():
+def test_yahenni_has_most_links_and_korvold_is_top_three_on_fixture():
     cards = korvold_deck(_rules())
     found = synergy.edges(cards, _rules())
     counts = synergy.link_counts(cards, found)
+    yahenni = _oid(cards, "Yahenni, Undying Partisan")
     korvold = _oid(cards, "Korvold, Fae-Cursed King")
-    assert counts[korvold] == max(counts.values())
+    assert counts[yahenni] == 50
+    assert counts[yahenni] == max(counts.values())
+    assert counts[korvold] == 47
+    top_three = sorted(counts, key=lambda oid: counts[oid], reverse=True)[:3]
+    assert korvold in top_three
+    assert counts[_oid(cards, "Sol Ring")] == 0
 
 
 def test_sol_ring_has_no_links_and_zero_score():
@@ -140,8 +146,18 @@ def test_focus_on_korvold_depth_one():
     assert all(n.depth in (0, 1) for n in graph.nodes)
     linked = {e.b if e.a == korvold else e.a for e in graph.edges if korvold in (e.a, e.b)}
     assert set(depths) - {korvold} == linked
-    assert graph.rank == 1
+    assert graph.rank == 2  # only Yahenni has more links
     assert any(g.keyword == "sac_outlet" for g in graph.groups)
+    graph.model_dump(mode="json")
+
+
+def test_focus_on_yahenni_rank_one():
+    rules_obj = _rules()
+    cards = korvold_deck(rules_obj)
+    found = synergy.edges(cards, rules_obj)
+    yahenni = _oid(cards, "Yahenni, Undying Partisan")
+    graph = synergy.focus(cards, found, yahenni, depth=1)
+    assert graph.rank == 1
     graph.model_dump(mode="json")
 
 
