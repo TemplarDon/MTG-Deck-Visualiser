@@ -361,3 +361,18 @@ No agent will be moved to Sonnet without Donovan's yes.
 1. **Who runs step 0 and integration?** The plan has the main Claude Code session do the contracts, merges and final checks, because they're design-heavy and every agent depends on them. That session runs on whatever model Claude Code is set to. Is that fine, or should step 0 also be split into Haiku agents (slower, more review needed)?
 2. **Install Node 24 on the PC?** Only needed to run the web dev server outside Docker. Everything works in Docker without it.
 3. **Parallelism.** Run all of Wave 1 at once (9 agents), or in two batches?
+
+---
+
+## 10. As built (2026-12-10)
+
+All agents ran on Claude Haiku; no larger model was used. Changes from the plan above, made during the build:
+
+- Contracts are OpenAPI only (`contracts/common.yaml` holds the shared schemas); there is no separate `contracts/schemas/` folder. The public API returns the whole analysis with `GET /decks/{id}` instead of separate `/bracket`, `/power` and `/synergy/*` reads; only `/synergy/focus` is its own call.
+- Import has a `ready` state (preview, then the owner confirms with an optional target bracket and intent) before the deck is saved.
+- Analysis gets the deck's cards from `api` in the request, so it never reads the `app` schema.
+- Python packages live at `py/<service>/` (for example `py/analysis/synergy.py`); `py/analysis/types.py` and `rules.py` were written in step 0.
+- The web app pins Node 24 per project (`devEngines` in `web/package.json`); the PC's global Node 20 is untouched.
+- Test data: `scripts/make_fixtures.py` (from the local SQLite cards), `scripts/test-db.sh <name>` (one test database per agent), `scripts/make-mock-data.sh` (web mock data from a real analysis).
+
+Checks on main: Go tests (carddb, importer, api), 117 analysis tests, 7 ingest tests, 20 web Playwright specs on the mock API, and 4 live end-to-end specs on the real stack (`pnpm exec playwright test -c playwright.live.config.ts`). First live ingest: 35,129 cards, 53 Game Changers, 131,811 combos in 1m44s.

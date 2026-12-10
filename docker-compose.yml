@@ -119,6 +119,12 @@ services:
       INGEST_URL: http://ingest:8001
     ports:
       - "127.0.0.1:8000:8000"
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      carddb: { condition: service_started }
+      importer: { condition: service_started }
+      analysis: { condition: service_started }
+      ingest: { condition: service_started }
 
   web:
     build: ./web
