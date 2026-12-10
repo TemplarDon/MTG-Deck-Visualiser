@@ -1,19 +1,25 @@
-// Command carddb is the card database read service. Skeleton from step 0: only /health is wired.
+// Command carddb is the card database read service (contracts/carddb.yaml, port 8002).
 package main
 
 import (
+	"context"
 	"log/slog"
-	"net/http"
 	"os"
 
+	"mtgviz/internal/carddb"
 	"mtgviz/internal/platform"
 )
 
 func main() {
 	platform.NewLogger("carddb")
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /health", platform.HealthHandler)
-	if err := platform.Serve(mux, platform.Env("PORT", "8002")); err != nil {
+	pool, err := platform.NewPool(context.Background(), platform.MustEnv("DATABASE_URL"))
+	if err != nil {
+		slog.Error("database unavailable", "err", err)
+		os.Exit(1)
+	}
+	defer pool.Close()
+	handler := carddb.Handler(carddb.NewStore(pool))
+	if err := platform.Serve(handler, platform.Env("PORT", "8002")); err != nil {
 		slog.Error("server stopped", "err", err)
 		os.Exit(1)
 	}
