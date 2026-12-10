@@ -12,16 +12,22 @@
 }
 .centreStats { color: var(--text-muted); font-size: 11px; white-space: nowrap; }
 
+/* A linked card: its name on top, its art bubble below. The connecting line ends at the bubble. */
 .ringCard {
-  box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%; height: 100%;
-  padding: 0 8px; border: 0; border-radius: 999px; background: transparent; color: var(--text);
-  font-size: 13px; text-align: left; cursor: pointer;
+  box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+  gap: 4px; width: 100%; height: 100%; padding: 0 0 2px; border: 0; background: transparent; color: var(--text);
+  font-size: 12px; text-align: center; cursor: pointer;
 }
-.ringCardLeft { flex-direction: row-reverse; text-align: right; }
-.ringCard:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.ringAvatar { width: 36px; height: 36px; flex: none; border-radius: 50%; border: 2px solid; object-fit: cover; }
-.ringDot { width: 36px; height: 36px; flex: none; border-radius: 50%; }
-.ringName { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ringCard:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 10px; }
+.ringAvatar, .ringDot {
+  width: 40px; height: 40px; flex: none; border-radius: 50%; border: 2px solid; object-fit: cover;
+  background: var(--surface-raised); transition: transform 150ms ease-out;
+}
+.ringCard:hover .ringAvatar, .ringCard:hover .ringDot { transform: scale(1.12); }
+.ringName {
+  max-width: 100%; padding: 1px 6px; border-radius: 6px; background: rgb(17 19 24 / 0.75);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 16px;
+}
 
 .groupLabel {
   display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; border: 2px solid;

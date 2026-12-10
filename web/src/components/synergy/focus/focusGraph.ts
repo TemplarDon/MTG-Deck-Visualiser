@@ -8,9 +8,12 @@ import { keywordOf, type SynergyModel } from "../model";
 import { artOf } from "../themes/themeGraph";
 
 /** Layout space in px. The canvas fits the view to the nodes, so this only sets the spacing. */
-export const FOCUS_LAYOUT = { width: 1000, height: 720, cx: 500, cy: 360, ringRadius: 300, labelRadius: 175 };
+export const FOCUS_LAYOUT = { width: 1000, height: 720, cx: 500, cy: 360, ringRadius: 500, labelRadius: 175 };
 export const CENTRE_SIZE = { width: 200, height: 150 };
-export const RING_SIZE = { width: 200, height: 44 };
+// A linked card is its name on top and its art bubble below. Lines aim at the bubble's centre.
+export const RING_SIZE = { width: 150, height: 66 };
+export const RING_BUBBLE = 40;
+export const RING_BUBBLE_CENTRE_Y = RING_SIZE.height - RING_BUBBLE / 2 - 2;
 
 export type Point = { x: number; y: number };
 export type RingNode = { id: string; name: string; score: number; art?: string; point: Point; right: boolean };
@@ -70,6 +73,10 @@ export function focusRing(graph: FocusGraph, model: SynergyModel): RingGroup[] {
   const gap = groups.length > 1 ? 0.09 : 0;
   const per = (2 * Math.PI - gap * groups.length) / total;
   let start = -Math.PI / 2;
+  // Busy cards (Osgir links to 56) get a bigger ring, and every other card steps outward, so labels don't collide.
+  const radius = Math.max(FOCUS_LAYOUT.ringRadius, total * 7.5);
+  const stagger = total > 24 ? 150 : 0;
+  let placed = 0;
   return groups.map((g) => {
     const span = per * g.nodes.length;
     const mid = start + span / 2;
@@ -83,11 +90,12 @@ export function focusRing(graph: FocusGraph, model: SynergyModel): RingGroup[] {
         name: n.name,
         score: n.score,
         art: card ? artOf(card) : undefined,
-        point: polar(angle, FOCUS_LAYOUT.ringRadius),
+        point: polar(angle, radius + ((placed + k) % 2 ? stagger : 0)),
         right: Math.cos(angle) >= 0,
       };
     });
     start += span + gap;
+    placed += g.nodes.length;
     return { keyword: g.keyword, name: def.name, color: def.color, label, nodes };
   });
 }
@@ -171,7 +179,8 @@ export function buildFocusFlow(input: FocusFlowInput): { nodes: Node[]; edges: E
       nodes.push({
         id: `card:${n.id}`,
         type: "card",
-        position: { x: n.point.x - RING_SIZE.width / 2, y: n.point.y - RING_SIZE.height / 2 },
+        // Put the bubble (not the box) on the ring point, so the line meets the bubble.
+        position: { x: n.point.x - RING_SIZE.width / 2, y: n.point.y - RING_BUBBLE_CENTRE_Y },
         width: RING_SIZE.width,
         height: RING_SIZE.height,
         draggable: false,

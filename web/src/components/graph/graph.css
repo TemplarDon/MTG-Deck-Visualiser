@@ -28,7 +28,7 @@
 .graph-canvas .react-flow__edge-path { transition: stroke-width 200ms ease-out, opacity 250ms ease-out; }
 
 /* Faded = not related to the current selection. */
-.graph-canvas .react-flow__node.is-faded { opacity: 0.25; }
+.graph-canvas .react-flow__node.is-faded { opacity: 0.45; }
 .graph-canvas .react-flow__edge.is-faded { opacity: 0.12; }
 
 .graph-canvas .react-flow__node:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }

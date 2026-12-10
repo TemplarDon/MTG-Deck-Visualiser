@@ -3,7 +3,7 @@
 import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
 import { motion, useReducedMotion } from "motion/react";
 import type { CardData, CentreData, GroupData } from "./focusGraph";
-import { RING_SIZE } from "./focusGraph";
+import { RING_BUBBLE_CENTRE_Y, RING_SIZE } from "./focusGraph";
 import styles from "./focus.module.css";
 
 const centreHandle = {
@@ -13,6 +13,9 @@ const centreHandle = {
   transform: "translate(-50%, -50%)",
   pointerEvents: "none" as const,
 };
+
+/** Linked cards: the edge meets the art bubble's centre, not the middle of the name + bubble box. */
+const bubbleHandle = { ...centreHandle, top: RING_BUBBLE_CENTRE_Y };
 
 /** Entry and exit for a node: it fades and scales in on arrival, and out when `leaving` is set. */
 function useNodeMotion(leaving: boolean | undefined) {
@@ -48,22 +51,23 @@ export function FocusCardNode({ data }: NodeProps<Node>) {
   const motionProps = useNodeMotion(d.leaving);
   return (
     <motion.div {...motionProps} style={{ width: RING_SIZE.width, height: RING_SIZE.height }}>
-      <Handle type="target" position={Position.Top} style={centreHandle} isConnectable={false} />
+      <Handle type="target" position={Position.Top} style={bubbleHandle} isConnectable={false} />
       <button
         type="button"
-        className={`nodrag ${styles.ringCard} ${d.right ? "" : styles.ringCardLeft}`}
+        className={`nodrag ${styles.ringCard}`}
         aria-label={`${d.name}, synergy ${d.score}`}
+        title={d.name}
         onClick={d.onSelect}
       >
+        <span className={styles.ringName}>{d.name}</span>
         {d.art ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img className={styles.ringAvatar} src={d.art} alt="" loading="lazy" style={{ borderColor: d.color }} />
         ) : (
           <span className={styles.ringDot} style={{ background: d.color }} aria-hidden="true" />
         )}
-        <span className={styles.ringName}>{d.name}</span>
       </button>
-      <Handle type="source" position={Position.Bottom} style={centreHandle} isConnectable={false} />
+      <Handle type="source" position={Position.Bottom} style={bubbleHandle} isConnectable={false} />
     </motion.div>
   );
 }
