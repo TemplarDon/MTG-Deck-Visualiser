@@ -3,6 +3,9 @@
 // Port: MOCK_PORT (default 8000, so `pnpm dev` + `pnpm mock` behave like the real stack).
 //
 // Behaviour worth knowing for tests:
+//   GET  /decks/:id                 -> includes ai {state: ready}; three cards carry an AI-added tag (source "ai", with reason)
+//   GET  /decks/:id/review          -> a ready summary; ?level=deep -> "off" until POST {level: deep}, then queued, ready ~2 s later
+//   GET  /decks/:id/cards/:oracle   -> CardInsight built from deck-1.json (404 for a card not in the deck)
 //   POST /imports  url containing "moxfield"      -> 422 unsupported_site (site moxfield)
 //                  url containing "edhrec"        -> 422 unsupported_site (site edhrec)
 //                  url containing "private"       -> 422 deck_not_public
@@ -21,6 +24,59 @@ const load = (name) => JSON.parse(readFileSync(join(here, "data", name), "utf8")
 const port = Number(process.env.MOCK_PORT ?? 8000);
 
 let deck = load("deck-1.json");
+// MVP2 AI mock: the deck shows a finished card pass; a few cards carry AI tags with reasons.
+const aiReady = { state: "ready", cards_total: 92, cards_done: 92, message: null };
+deck = { ...deck, ai: aiReady };
+{
+  // Give the first three non-land deck cards an AI-added tag so Card insight has something to show.
+  let n = 0;
+  for (const c of deck.analysis.cards) {
+    if (n >= 3 || c.group === "Land" || c.board === "maybe" || !c.tags.length) continue;
+    const kw = deck.analysis.keywords.find((k) => !c.tags.some((t) => t.keyword === k.id));
+    if (kw) c.tags = [...c.tags, { keyword: kw.id, role: "payoff", source: "ai", reason: `Benefits from ${kw.name.toLowerCase()} cards in this deck.` }];
+    n++;
+  }
+}
+const summary = {
+  level: "summary", status: "ready", model: "gpt-6-luna", created_at: new Date().toISOString(), message: null,
+  sections: [
+    { heading: "Game plan", body: "Build a board of tokens and sacrifice them for value, then drain the table." },
+    { heading: "How the themes fit", body: "Token makers feed the sac outlets, and the sacrifice payoffs turn each death into cards or damage." },
+    { heading: "Key engines and combos", body: "- Korvold with any sac outlet\n- Cauldron Familiar with Witch's Oven" },
+    { heading: "Three weak spots", body: "- Few answers to flyers\n- Light on card draw outside the commander\n- Slow if the commander is removed" },
+  ],
+};
+let deep = { level: "deep", status: "off", message: "Not requested yet." };
+function insight(oracleId) {
+  const card = deck.analysis.cards.find((c) => c.oracle_id === oracleId);
+  if (!card) return null;
+  const names = new Map(deck.analysis.cards.map((c) => [c.oracle_id, c]));
+  const links = new Map();
+  for (const e of deck.analysis.edges) {
+    if (e.a !== oracleId && e.b !== oracleId) continue;
+    const other = e.a === oracleId ? e.b : e.a;
+    const kw = e.a === oracleId ? e.keyword_a : e.keyword_b;
+    if (!links.has(other)) links.set(other, new Set());
+    links.get(other).add(kw);
+  }
+  const partners = [...links].map(([id, kws]) => ({ oracle_id: id, name: names.get(id).name, score: names.get(id).score, keywords: [...kws] }))
+    .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
+  const ai = card.tags.some((t) => t.source === "ai")
+    ? { oracle_id: oracleId, model: "gpt-6-luna", prompt_version: "card-v1", confirm: card.tags.filter((t) => t.source !== "ai").map((t) => t.keyword),
+        remove: [], add: card.tags.filter((t) => t.source === "ai").map((t) => ({ keyword: t.keyword, role: t.role, reason: t.reason })),
+        note: `${card.name} is a ${card.type_line.toLowerCase()} that supports the deck's main themes.`, confidence: "high", created_at: new Date().toISOString() }
+    : undefined;
+  const notes = { GC: "Game Changer: counts toward the Game Changers rule in Bracket check.", COMBO: "Part of a two-card combo, which puts the deck in Bracket 4.",
+    MLD: "Mass land denial puts the deck in Bracket 4.", XT: "Extra turn card: counts toward the extra-turn rule." };
+  return {
+    deck_id: deck.id,
+    card: { oracle_id: card.oracle_id, name: card.name, type_line: card.type_line, cmc: card.cmc, mana_cost: card.mana_cost, color_identity: card.color_identity,
+      legal_commander: true, game_changer: card.game_changer, image_uris: card.image_uris, oracle_text: "(Oracle text from the card database)", oracle_tags: [] },
+    in_deck: card, tags: card.tags, removed_by_ai: [], ai, partners,
+    combos: deck.analysis.bracket.combos.filter((c) => c.oracle_ids.includes(oracleId)),
+    bracket_notes: card.badges.map((b) => notes[b]).filter(Boolean),
+  };
+}
 
 function send(res, status, body) {
   res.writeHead(status, { "Content-Type": "application/json" });
@@ -89,6 +145,28 @@ const server = createServer(async (req, res) => {
     if (req.method === "GET" && m(/^\/decks\/\d+\/synergy\/focus$/)) {
       const f = focus(url.searchParams.get("oracle_id"));
       return f ? send(res, 200, f) : error(res, 404, "not_found", "That card isn't in this deck's synergy graph.");
+    }
+    if (req.method === "GET" && m(/^\/decks\/\d+\/review$/)) {
+      return send(res, 200, url.searchParams.get("level") === "deep" ? deep : summary);
+    }
+    if (req.method === "POST" && m(/^\/decks\/\d+\/review$/)) {
+      const b = await readBody(req);
+      if (b.level === "deep") {
+        deep = { level: "deep", status: "queued", message: null };
+        // The mock finishes the deep review two seconds later.
+        setTimeout(() => {
+          deep = { ...summary, level: "deep", model: "gpt-6.2-sol", sections: [...summary.sections,
+            { heading: "Cuts and adds toward your target bracket", body: "- Cut Demonic Tutor: a Game Changer over your target." },
+            { heading: "Mulligan and early turns", body: "Keep hands with a sac outlet and two lands." }] };
+        }, 2000);
+        return send(res, 202, deep);
+      }
+      return send(res, 202, summary);
+    }
+    if (req.method === "GET" && m(/^\/decks\/\d+\/cards\/[^/]+$/)) {
+      const id = decodeURIComponent(p.split("/").pop());
+      const i = insight(id);
+      return i ? send(res, 200, i) : error(res, 404, "not_found", "That card isn't in this deck.");
     }
     if (req.method === "GET" && p === "/import/sources") return send(res, 200, load("sources.json"));
     if (req.method === "POST" && p === "/imports") {

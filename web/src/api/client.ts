@@ -33,6 +33,10 @@ export type ImportAnswers = S["ImportAnswers"];
 export type CardCandidate = ImportPreview["commanders"][number];
 export type Settings = S["Settings"];
 export type SystemStatus = S["SystemStatus"];
+export type AIStatus = NonNullable<DeckDetail["ai"]>;
+export type DeckReview = ReviewShape;
+export type CardInsight = S["CardInsight"];
+export type CardPartner = S["CardPartner"];
 
 /** Error thrown for any non-2xx answer. `code` is the API's error.code, e.g. "unsupported_site". */
 export class ApiError extends Error {
@@ -88,6 +92,11 @@ export const api = {
   createImport: (url: string) => request<Import>("POST", "/imports", { url }),
   getImport: (id: number) => request<Import>("GET", `/imports/${id}`),
   answerImport: (id: number, answers: ImportAnswers) => request<Import>("POST", `/imports/${id}/answers`, answers),
+  getReview: (id: number, level: "summary" | "deep" = "summary") =>
+    request<ReviewShape>("GET", `/decks/${id}/review?level=${level}`),
+  requestReview: (id: number, level: "summary" | "deep") => request<ReviewShape>("POST", `/decks/${id}/review`, { level }),
+  getCardInsight: (id: number, oracleId: string) =>
+    request<CardInsight>("GET", `/decks/${id}/cards/${encodeURIComponent(oracleId)}`),
   getSystemStatus: () => request<SystemStatus>("GET", "/system/status"),
   startIngest: () => request<unknown>("POST", "/system/ingest"),
   getSettings: () => request<Settings>("GET", "/settings"),
@@ -101,6 +110,16 @@ type FocusGraphShape = {
   nodes: { oracle_id: string; name: string; depth: number; score: number }[];
   edges: SynergyEdge[];
   groups: { keyword: string; oracle_ids: string[] }[];
+};
+
+/** DeckReview from common.yaml (inlined into operations by openapi-typescript). */
+type ReviewShape = {
+  level: "summary" | "deep";
+  status: "off" | "queued" | "running" | "ready" | "failed" | "over_budget";
+  model?: string | null;
+  sections?: { heading: string; body: string }[];
+  created_at?: string | null;
+  message?: string | null;
 };
 
 /** Bracket number to its official name. */
