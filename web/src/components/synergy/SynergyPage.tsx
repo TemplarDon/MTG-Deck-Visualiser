@@ -1,0 +1,172 @@
+"use client";
+/**
+ * The Synergy workspace: header, the three view tabs, and the context bar that carries the keyword and card
+ * between views. The view and both selections live in the URL, so links and Back work.
+ */
+import { useMemo, useRef } from "react";
+import type { KeyboardEvent } from "react";
+import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
+import { api } from "@/api/client";
+import type { DeckDetail } from "@/api/client";
+import { ErrorState, useAsync } from "@/components/ui";
+import { FocusView } from "./FocusView";
+import { KeywordMapView } from "./KeywordMapView";
+import { ThemesView } from "./ThemesView";
+import { buildModel, defaultCard, defaultKeyword, keywordOf } from "./model";
+import { queryHref, readQuery, type SynergyQuery, type View } from "./query";
+import styles from "./synergy.module.css";
+
+const TABS: { view: View; label: string; sub: string }[] = [
+  { view: "map", label: "Keyword map", sub: "Overall synergy" },
+  { view: "themes", label: "Themes", sub: "Cards per theme" },
+  { view: "focus", label: "Focus", sub: "One card's partners" },
+];
+
+export function SynergyPage() {
+  const { id } = useParams<{ id: string }>();
+  const deckId = Number(id);
+  const deck = useAsync(() => api.getDeck(deckId), `deck-${deckId}`);
+
+  if (deck.error) {
+    return (
+      <div className="page">
+        <ErrorState error={deck.error} onRetry={deck.reload} title="Couldn't load this deck" />
+      </div>
+    );
+  }
+  if (!deck.data) {
+    return (
+      <div className="page" aria-busy="true">
+        <div className={`skel ${styles.skeletonSmall}`} style={{ width: 280, height: 36 }} />
+        <div className={`skel ${styles.skeletonSmall}`} style={{ marginTop: 16, height: 48 }} />
+        <div className={`skel ${styles.skeleton}`} style={{ marginTop: 16 }} />
+      </div>
+    );
+  }
+  return <Workspace deck={deck.data} deckId={deckId} />;
+}
+
+function Workspace({ deck, deckId }: { deck: DeckDetail; deckId: number }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const raw = readQuery(searchParams);
+  const model = useMemo(() => buildModel(deck.analysis), [deck]);
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  // Unknown ids in the URL fall back to the defaults, so every view always has something to show.
+  const kw = raw.kw && model.keywordById.has(raw.kw) ? raw.kw : defaultKeyword(model);
+  const card = raw.card && model.cardById.has(raw.card) ? raw.card : defaultCard(model);
+  const current: SynergyQuery = { view: raw.view, kw, card };
+
+  /** Moves to another view or selection. Writes the resolved values, so the URL always names what is shown. */
+  function go(patch: Partial<SynergyQuery>) {
+    router.push(queryHref(pathname ?? `/decks/${deckId}/synergy`, { ...current, ...patch }), { scroll: false });
+  }
+
+  function onTabKey(e: KeyboardEvent<HTMLButtonElement>, index: number) {
+    const last = TABS.length - 1;
+    let next: number | null = null;
+    if (e.key === "ArrowRight") next = index === last ? 0 : index + 1;
+    else if (e.key === "ArrowLeft") next = index === 0 ? last : index - 1;
+    else if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = last;
+    if (next === null) return;
+    e.preventDefault();
+    tabRefs.current[next]?.focus();
+    go({ view: TABS[next].view });
+  }
+
+  const kwDef = keywordOf(model, kw);
+  const cardRow = model.cardById.get(card);
+  const stats = model.analysis.stats;
+
+  return (
+    <div className="page-wide">
+      <div className={styles.header}>
+        <div>
+          <p className={styles.deckLine}>
+            {deck.name} · {stats.total_cards} cards
+          </p>
+          <h1 className={styles.title}>Synergy</h1>
+          <p className={styles.statLine}>
+            {model.linkedCount} of {stats.nonlands} spells feed the engine · {model.pairCount} card links from{" "}
+            {model.pairs.length} keyword rules
+          </p>
+        </div>
+        <div role="tablist" aria-label="Synergy views" className={styles.tablist}>
+          {TABS.map((t, i) => {
+            const on = t.view === raw.view;
+            return (
+              <button
+                key={t.view}
+                ref={(el) => {
+                  tabRefs.current[i] = el;
+                }}
+                type="button"
+                role="tab"
+                id={`synergy-tab-${t.view}`}
+                aria-selected={on}
+                aria-controls="synergy-panel"
+                tabIndex={on ? 0 : -1}
+                className={`${styles.tab} ${on ? styles.tabSelected : ""}`}
+                onClick={() => go({ view: t.view })}
+                onKeyDown={(e) => onTabKey(e, i)}
+              >
+                <span style={{ fontWeight: 600 }}>{t.label}</span>
+                <span className={styles.tabSub}>{t.sub}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className={styles.context} aria-live="polite">
+        <span className="muted">Carried across views</span>
+        <button
+          type="button"
+          className={`${styles.chip} ${styles.kwChip}`}
+          style={{ background: kwDef.color }}
+          onClick={() => go({ view: "map" })}
+        >
+          Keyword: {kwDef.name}
+        </button>
+        <button type="button" className={`${styles.chip} ${styles.cardChip}`} onClick={() => go({ view: "focus" })}>
+          Card: {cardRow?.name ?? ""} <span className={styles.score}>{cardRow?.score ?? 0}</span>
+        </button>
+        <span className="muted">Pick either chip to jump to the view that explains it.</span>
+      </div>
+
+      <div id="synergy-panel" role="tabpanel" aria-labelledby={`synergy-tab-${raw.view}`}>
+        {raw.view === "map" ? (
+          <KeywordMapView
+            model={model}
+            kw={kw}
+            card={card}
+            onKeyword={(id) => go({ kw: id })}
+            onCard={(id) => go({ card: id })}
+          />
+        ) : null}
+        {raw.view === "themes" ? (
+          <ThemesView
+            model={model}
+            kw={kw}
+            card={card}
+            onHub={(id) => go({ kw: id })}
+            onCard={(id) => go({ card: id })}
+            onFocus={() => go({ view: "focus" })}
+          />
+        ) : null}
+        {raw.view === "focus" ? (
+          <FocusView
+            deckId={deckId}
+            model={model}
+            card={card}
+            onCard={(id) => go({ card: id })}
+            onKeyword={(id) => go({ kw: id })}
+          />
+        ) : null}
+      </div>
+    </div>
+  );
+}
