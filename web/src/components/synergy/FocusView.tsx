@@ -186,7 +186,7 @@ function FocusGraphView({ deckId, model, centre, search, onSearch, onCard, onKey
             nodes={nodes}
             edges={flow.edges}
             nodeTypes={focusNodeTypes}
-            height={560}
+            height={820}
             fitKey={fitKey}
             minimap={false}
           />

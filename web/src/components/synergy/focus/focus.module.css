@@ -20,7 +20,7 @@
 }
 .ringCard:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 10px; }
 .ringAvatar, .ringDot {
-  width: 40px; height: 40px; flex: none; border-radius: 50%; border: 2px solid; object-fit: cover;
+  width: 64px; height: 64px; flex: none; border-radius: 50%; border: 3px solid; object-fit: cover;
   background: var(--surface-raised); transition: transform 150ms ease-out;
 }
 .ringCard:hover .ringAvatar, .ringCard:hover .ringDot { transform: scale(1.12); }

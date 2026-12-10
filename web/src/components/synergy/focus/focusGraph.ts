@@ -11,8 +11,8 @@ import { artOf } from "../themes/themeGraph";
 export const FOCUS_LAYOUT = { width: 1000, height: 720, cx: 500, cy: 360, ringRadius: 500, labelRadius: 175 };
 export const CENTRE_SIZE = { width: 200, height: 150 };
 // A linked card is its name on top and its art bubble below. Lines aim at the bubble's centre.
-export const RING_SIZE = { width: 150, height: 66 };
-export const RING_BUBBLE = 40;
+export const RING_SIZE = { width: 170, height: 92 };
+export const RING_BUBBLE = 64;
 export const RING_BUBBLE_CENTRE_Y = RING_SIZE.height - RING_BUBBLE / 2 - 2;
 
 export type Point = { x: number; y: number };
@@ -74,8 +74,8 @@ export function focusRing(graph: FocusGraph, model: SynergyModel): RingGroup[] {
   const per = (2 * Math.PI - gap * groups.length) / total;
   let start = -Math.PI / 2;
   // Busy cards (Osgir links to 56) get a bigger ring, and every other card steps outward, so labels don't collide.
-  const radius = Math.max(FOCUS_LAYOUT.ringRadius, total * 7.5);
-  const stagger = total > 24 ? 150 : 0;
+  const radius = Math.max(FOCUS_LAYOUT.ringRadius, total * 8);
+  const stagger = total > 24 ? 120 : 0;
   let placed = 0;
   return groups.map((g) => {
     const span = per * g.nodes.length;

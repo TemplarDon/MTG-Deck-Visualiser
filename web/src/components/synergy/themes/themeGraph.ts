@@ -12,7 +12,7 @@ import { keywordOf, type SynergyModel, type Theme } from "../model";
 
 /** Layout space in px. The canvas fits the view to the nodes, so this only sets the spacing. */
 export const THEME_LAYOUT = { width: 1400, height: 900 };
-export const CARD_SIZE = 44;
+export const CARD_SIZE = 64;
 
 export type Point = { x: number; y: number };
 
