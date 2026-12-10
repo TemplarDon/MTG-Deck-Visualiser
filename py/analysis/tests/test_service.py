@@ -8,6 +8,10 @@ from pathlib import Path
 
 import pytest
 
+from analysis import rules as _rules_mod
+
+RULES_FOR_COUNT = _rules_mod.load()
+
 from analysis import rules as rules_module
 from analysis import service, tagging
 from mtg_common import db as mtg_db
@@ -79,7 +83,8 @@ def test_analyse_korvold_sample(conn, rules, weights, built):
     commander = [c for c in result.cards if c.board.value == "commander"]
     assert len(commander) == 1
     assert commander[0].group.value == "Commander"
-    assert len(result.keywords) == 12
+    # One KeywordDef per keyword in the rules file (the placeholder list grows over time).
+    assert len(result.keywords) == len(RULES_FOR_COUNT.keywords)
     assert elapsed < 1.0, f"analyse took {elapsed:.2f}s"
 
     row = conn.execute(

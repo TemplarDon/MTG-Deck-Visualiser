@@ -13,7 +13,7 @@
 #      relation {a, b} when one card has keyword a and the other has keyword b (any role).
 #      Two cards that both have the same keyword are NOT linked by that alone.
 #   6. engine: true marks keywords that make up themes. Non-engine keywords are "support" (ramp, draw...).
-version_note: "placeholder v1, 12 keywords from the v3 Synergy mockup"
+version_note: "placeholder v2: the 12 mockup keywords plus lifegain and its payoff"
 
 keywords:
   - id: sac_outlet
@@ -203,6 +203,39 @@ keywords:
     oracle_tag_role: enabler
     exclude_types: []
 
+  - id: lifegain
+    name: Lifegain
+    abbr: LG
+    color: "#F28DB2"
+    engine: true
+    definition: Gains life, or gives creatures lifelink.
+    patterns:
+      enabler:
+        - '\byou gain (?:\d+|x|that much|an amount of|life equal)'
+        - '\b(?:each player|its controller|target player) gains (?:\d+|x) life\b'
+        - '\blifelink\b'
+      payoff: []
+    oracle_tags: [repeatable-lifegain, lifegain, gives-lifelink, gains-lifelink]
+    oracle_tag_role: enabler
+    exclude_types: [Land]
+
+  - id: lifegain_payoff
+    name: Lifegain payoff
+    abbr: LP
+    color: "#E8D7A8"
+    engine: true
+    definition: Gets better whenever you gain life.
+    patterns:
+      enabler: []
+      payoff:
+        - '\bwhenever you gain (?:\d+ or more )?life\b'
+        - '\bif you(?:''ve| have)? gained (?:\d+ or more )?life\b'
+        - '\bfor each (?:1 )?life you(?:''ve)? gained\b'
+        - '\blife you gained this turn\b'
+    oracle_tags: [lifegain-matters]
+    oracle_tag_role: payoff
+    exclude_types: []
+
 relations:
   - { a: sac_outlet,   b: dies_trigger }
   - { a: sac_outlet,   b: makes_tokens }
@@ -216,6 +249,8 @@ relations:
   - { a: dies_trigger, b: wipe }
   - { a: dies_trigger, b: makes_tokens }
   - { a: recursion,    b: food }
+  - { a: lifegain,     b: lifegain_payoff }
+  - { a: food,         b: lifegain }
 
 # Signals the bracket rules read. Each is matched like a keyword (regex over oracle text, or an Oracle Tag).
 bracket_signals:

@@ -10,7 +10,7 @@
 .importBtn:hover { background: var(--accent-hover); color: var(--accent-ink); }
 
 .tableWrap {
-  margin-top: 24px; overflow-x: auto; background: var(--surface);
+  position: relative; margin-top: 24px; overflow-x: auto; background: var(--surface);
   border: 1px solid var(--border); border-radius: var(--radius-lg);
 }
 .table { width: 100%; min-width: 640px; border-collapse: collapse; }
@@ -49,3 +49,5 @@
   color: var(--text-soft);
 }
 .empty p { margin: 0; }
+
+.actionsCell { text-align: right; width: 1%; white-space: nowrap; }

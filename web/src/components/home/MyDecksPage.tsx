@@ -69,7 +69,11 @@ export function MyDecksPage() {
         </div>
       ) : (
         <div className={s.tableWrap}>
-          <DecksTable decks={decks} pending={pending} />
+          <DecksTable
+            decks={decks}
+            pending={pending}
+            onDeleted={(id) => list.data && list.setData({ ...list.data, decks: decks.filter((d) => d.id !== id) })}
+          />
         </div>
       )}
 

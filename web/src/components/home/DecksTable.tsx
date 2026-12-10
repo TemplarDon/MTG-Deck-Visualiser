@@ -5,6 +5,7 @@ import type { DeckSummary, PendingImport } from "@/api/client";
 import { BracketChip, ManaPips } from "@/components/ui";
 import { openedText, sourceFromUrl, sourceLabel } from "./format";
 import s from "./home.module.css";
+import { DeleteDeckButton } from "@/components/ui/DeleteDeckButton";
 
 /** Commander names joined with " & ", e.g. "Tymna & Kraum". */
 function commanderNames(deck: DeckSummary): string {
@@ -19,7 +20,7 @@ function bracketNote(deck: DeckSummary): { text: string; warn: boolean } | null 
   return { text: "matches your aim", warn: false };
 }
 
-function DeckRow({ deck }: { deck: DeckSummary }) {
+function DeckRow({ deck, onDeleted }: { deck: DeckSummary; onDeleted: (id: number) => void }) {
   const note = bracketNote(deck);
   return (
     <tr>
@@ -51,6 +52,9 @@ function DeckRow({ deck }: { deck: DeckSummary }) {
         )}
       </td>
       <td className={s.source}>{sourceLabel(deck.source_site)}</td>
+      <td className={s.actionsCell}>
+        <DeleteDeckButton deckId={deck.id} deckName={deck.name} onDeleted={() => onDeleted(deck.id)} compact />
+      </td>
     </tr>
   );
 }
@@ -75,12 +79,21 @@ function PendingRow({ pending }: { pending: PendingImport }) {
       </td>
       <td className={s.none}>n/a</td>
       <td className={s.source}>{sourceFromUrl(pending.url)}</td>
+      <td />
     </tr>
   );
 }
 
 /** Table with the column headers from the mockup. Wide enough to scroll inside its own box. */
-export function DecksTable({ decks, pending }: { decks: DeckSummary[]; pending: PendingImport[] }) {
+export function DecksTable({
+  decks,
+  pending,
+  onDeleted,
+}: {
+  decks: DeckSummary[];
+  pending: PendingImport[];
+  onDeleted: (id: number) => void;
+}) {
   return (
     <table className={s.table} aria-label="Saved decks">
       <thead>
@@ -89,12 +102,15 @@ export function DecksTable({ decks, pending }: { decks: DeckSummary[]; pending: 
           <th scope="col" style={{ width: "14%" }}>Colours</th>
           <th scope="col" style={{ width: "18%" }}>Bracket</th>
           <th scope="col" style={{ width: "12%" }}>Power</th>
-          <th scope="col" style={{ width: "18%" }}>Source</th>
+          <th scope="col" style={{ width: "14%" }}>Source</th>
+          <th scope="col" style={{ width: "4%" }}>
+            <span className="visually-hidden">Actions</span>
+          </th>
         </tr>
       </thead>
       <tbody>
         {decks.map((d) => (
-          <DeckRow key={d.id} deck={d} />
+          <DeckRow key={d.id} deck={d} onDeleted={onDeleted} />
         ))}
         {pending.map((p) => (
           <PendingRow key={`pending-${p.id}`} pending={p} />
