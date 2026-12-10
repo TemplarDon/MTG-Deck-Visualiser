@@ -99,7 +99,9 @@ def analyse_deck(request: AnalyseRequest, conn=Depends(get_conn)) -> DeckAnalysi
 @app.get("/analysis/{deck_version_id}", response_model=DeckAnalysis)
 def get_analysis(deck_version_id: int, conn=Depends(get_conn)) -> DeckAnalysis:
     analysis = service.get_analysis(conn, deck_version_id)
-    if analysis is None:
+    # A result made with an older rules file counts as missing, so the api re-analyses the deck
+    # on its next read and an edited rules/keywords.yaml shows up without any manual step.
+    if analysis is None or analysis.rules_version != RULES.version:
         raise HTTPException(404, detail=NOT_ANALYSED)
     return analysis
 
