@@ -106,6 +106,26 @@ def main():
         prow = db.execute("SELECT id FROM printings WHERE oracle_id=? AND lang='en' ORDER BY released_at DESC LIMIT 1", (oid,)).fetchone()
         if prow:
             printing_ids.add(prow[0])
+    # Cards in the Archidekt sample that are newer than the local SQLite data: build the row from Archidekt's own fields.
+    letters = {"White": "W", "Blue": "U", "Black": "B", "Red": "R", "Green": "G"}
+    known = {r[0] for r in db.execute(f"SELECT oracle_id FROM cards WHERE oracle_id IN ({','.join('?' * len(oracle_ids))})", sorted(oracle_ids))}
+    for c in archidekt["cards"]:
+        o = c["card"]["oracleCard"]
+        if o["uid"] in known:
+            continue
+        known.add(o["uid"])
+        type_line = " ".join(o.get("superTypes", []) + o.get("types", []))
+        if o.get("subTypes"):
+            type_line += " — " + " ".join(o["subTypes"])
+        ci = [letters.get(x, x) for x in o.get("colorIdentity", [])]
+        legal = {k: v for k, v in (o.get("legalities") or {}).items() if v}
+        vals = [o["uid"], o["name"], o.get("layout"), o.get("manaCost") or None, float(o.get("cmc") or 0), type_line,
+                o.get("text"), ci, ci, o.get("keywords") or [], legal, legal.get("commander") == "legal",
+                bool(o.get("gameChanger")), None, None, None, {"source": "archidekt fixture", "name": o["name"]}]
+        out.append("INSERT INTO card.cards VALUES (" + ",".join(sql_lit(v) for v in vals) + ");")
+        out.append(f"INSERT INTO card.card_names VALUES ({sql_lit(o['name'].lower())},{sql_lit(o['uid'])},true) ON CONFLICT DO NOTHING;")
+        cards += 1
+        print(f"added from Archidekt (newer than local data): {o['name']}")
     printing_ids.add(db.execute("SELECT id FROM printings WHERE set_code='c21' AND collector_number='263'").fetchone()[0])
     for pid in sorted(printing_ids):
         p = db.execute("SELECT id, oracle_id, name, set_code, collector_number, lang, rarity, released_at, "
