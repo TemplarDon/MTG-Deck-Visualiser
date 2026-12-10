@@ -1,0 +1,59 @@
+{
+ "sources": [
+  {
+   "id": "archidekt",
+   "name": "Archidekt",
+   "status": "supported",
+   "hosts": [
+    "archidekt.com",
+    "www.archidekt.com"
+   ],
+   "note": "Public and unlisted decks"
+  },
+  {
+   "id": "moxfield",
+   "name": "Moxfield",
+   "status": "coming_later",
+   "hosts": [
+    "moxfield.com"
+   ],
+   "note": "Coming later"
+  },
+  {
+   "id": "tappedout",
+   "name": "TappedOut",
+   "status": "coming_later",
+   "hosts": [
+    "tappedout.net"
+   ],
+   "note": "Coming later"
+  },
+  {
+   "id": "deckstats",
+   "name": "Deckstats",
+   "status": "coming_later",
+   "hosts": [
+    "deckstats.net"
+   ],
+   "note": "Coming later"
+  },
+  {
+   "id": "mtggoldfish",
+   "name": "MTGGoldfish",
+   "status": "coming_later",
+   "hosts": [
+    "mtggoldfish.com"
+   ],
+   "note": "Coming later"
+  },
+  {
+   "id": "edhrec",
+   "name": "EDHREC",
+   "status": "coming_later",
+   "hosts": [
+    "edhrec.com"
+   ],
+   "note": "Can't import EDHREC pages; use the deck's Archidekt link"
+  }
+ ]
+}

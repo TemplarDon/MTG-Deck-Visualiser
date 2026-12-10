@@ -1,0 +1,87 @@
+{
+ "id": 5,
+ "url": "https://archidekt.com/decks/29094880",
+ "source": "archidekt",
+ "status": "ready",
+ "preview": {
+  "deck_name": "Korvold Land Sacrifice",
+  "commanders": [
+   {
+    "oracle_id": "9ae669dd-7e60-4649-b96e-35da28be641a",
+    "name": "Korvold, Fae-Cursed King",
+    "type_line": "Legendary Creature — Dragon Noble",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/6/0/607c1793-8e5a-4ebf-87c6-7f9c99bbd29a.jpg?1783906027",
+     "normal": "https://cards.scryfall.io/normal/front/6/0/607c1793-8e5a-4ebf-87c6-7f9c99bbd29a.jpg?1783906027",
+     "large": "https://cards.scryfall.io/large/front/6/0/607c1793-8e5a-4ebf-87c6-7f9c99bbd29a.jpg?1783906027",
+     "png": "https://cards.scryfall.io/png/front/6/0/607c1793-8e5a-4ebf-87c6-7f9c99bbd29a.png?1783906027",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/6/0/607c1793-8e5a-4ebf-87c6-7f9c99bbd29a.jpg?1783906027"
+    }
+   }
+  ],
+  "card_count": 100,
+  "matched_count": 97,
+  "line_count": 97,
+  "maybe_count": 2,
+  "color_identity": [
+   "B",
+   "R",
+   "G"
+  ],
+  "off_color_count": 0,
+  "game_changers": [
+   {
+    "oracle_id": "981b0e21-e5e6-4a1e-bfde-679d56623f7f",
+    "name": "Ad Nauseam",
+    "type_line": "Instant",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/a/9/a9f2c53e-ff58-4aa8-89a6-4f45628cc571.jpg?1783930188",
+     "normal": "https://cards.scryfall.io/normal/front/a/9/a9f2c53e-ff58-4aa8-89a6-4f45628cc571.jpg?1783930188",
+     "large": "https://cards.scryfall.io/large/front/a/9/a9f2c53e-ff58-4aa8-89a6-4f45628cc571.jpg?1783930188",
+     "png": "https://cards.scryfall.io/png/front/a/9/a9f2c53e-ff58-4aa8-89a6-4f45628cc571.png?1783930188",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/a/9/a9f2c53e-ff58-4aa8-89a6-4f45628cc571.jpg?1783930188"
+    }
+   },
+   {
+    "oracle_id": "447de961-106c-4189-83ce-ca63d487e1cd",
+    "name": "Biorhythm",
+    "type_line": "Sorcery",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/1/7/17d1a10f-ce21-4914-9984-c7c559161230.jpg?1783943940",
+     "normal": "https://cards.scryfall.io/normal/front/1/7/17d1a10f-ce21-4914-9984-c7c559161230.jpg?1783943940",
+     "large": "https://cards.scryfall.io/large/front/1/7/17d1a10f-ce21-4914-9984-c7c559161230.jpg?1783943940",
+     "png": "https://cards.scryfall.io/png/front/1/7/17d1a10f-ce21-4914-9984-c7c559161230.png?1783943940",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/1/7/17d1a10f-ce21-4914-9984-c7c559161230.jpg?1783943940"
+    }
+   },
+   {
+    "oracle_id": "2bd111bb-ce02-414c-b5b7-e0e037d8d96b",
+    "name": "Bolas's Citadel",
+    "type_line": "Legendary Artifact",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/d/2/d2124603-d20e-40eb-97f0-a66323397ac2.jpg?1783933451",
+     "normal": "https://cards.scryfall.io/normal/front/d/2/d2124603-d20e-40eb-97f0-a66323397ac2.jpg?1783933451",
+     "large": "https://cards.scryfall.io/large/front/d/2/d2124603-d20e-40eb-97f0-a66323397ac2.jpg?1783933451",
+     "png": "https://cards.scryfall.io/png/front/d/2/d2124603-d20e-40eb-97f0-a66323397ac2.png?1783933451",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/d/2/d2124603-d20e-40eb-97f0-a66323397ac2.jpg?1783933451"
+    }
+   },
+   {
+    "oracle_id": "d85aa59b-c6aa-4b2f-885c-59d6e5e6e8b9",
+    "name": "Braids, Cabal Minion",
+    "type_line": "Legendary Creature — Human Minion",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/2/7/27691efa-052d-4afe-b9ef-159858ca660f.jpg?1783926786",
+     "normal": "https://cards.scryfall.io/normal/front/2/7/27691efa-052d-4afe-b9ef-159858ca660f.jpg?1783926786",
+     "large": "https://cards.scryfall.io/large/front/2/7/27691efa-052d-4afe-b9ef-159858ca660f.jpg?1783926786",
+     "png": "https://cards.scryfall.io/png/front/2/7/27691efa-052d-4afe-b9ef-159858ca660f.png?1783926786",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/2/7/27691efa-052d-4afe-b9ef-159858ca660f.jpg?1783926786"
+    }
+   }
+  ],
+  "two_card_combos": 1,
+  "edh_bracket": null
+ },
+ "deck_id": null,
+ "created_at": "2026-12-10T10:49:46.149715Z"
+}
