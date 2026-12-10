@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import dataclasses
+
 import json
 
 import httpx
@@ -32,7 +34,7 @@ def make_client(settings, handler, sleeps: list[float] | None = None) -> OpenAIC
 
 def call(client: OpenAICompatClient, **overrides):
     args = {"model": "gpt-6-luna", "system": SYSTEM, "user": USER, "schema_name": "yes_no",
-            "schema": SCHEMA, "max_output_tokens": 300}
+            "schema": SCHEMA}
     args.update(overrides)
     return client.chat_json(**args)
 
@@ -55,7 +57,6 @@ def test_strict_schema_request_body_is_exact(settings):
         "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": USER}],
         "response_format": {"type": "json_schema",
                             "json_schema": {"name": "yes_no", "schema": SCHEMA, "strict": True}},
-        "max_completion_tokens": 300,
     }
     assert result.data == {"ok": True}
 
@@ -185,3 +186,27 @@ def test_network_error_is_retried_then_raised_without_the_key(settings):
     assert sleeps == [2, 8, 30]
     assert "test-key" not in str(info.value)
 
+
+def test_optional_settings_are_sent_only_when_set(settings):
+    seen = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(json.loads(request.content))
+        return answer('{"ok": true}')
+
+    call(make_client(settings, handler))
+    tuned = dataclasses.replace(settings, max_output_tokens=32000, reasoning_effort="low")
+    call(make_client(tuned, handler))
+
+    assert "max_completion_tokens" not in seen[0] and "reasoning_effort" not in seen[0]
+    assert seen[1]["max_completion_tokens"] == 32000
+    assert seen[1]["reasoning_effort"] == "low"
+
+
+def test_a_truncated_answer_says_which_setting_to_change(settings):
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"choices": [{"message": {"content": ""}, "finish_reason": "length"}],
+                                         "usage": {"prompt_tokens": 10, "completion_tokens": 4000}})
+
+    with pytest.raises(LLMError, match="LLM_MAX_OUTPUT_TOKENS"):
+        call(make_client(settings, handler))

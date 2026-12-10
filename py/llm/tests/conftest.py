@@ -10,6 +10,7 @@ for _k, _v in {
     "LLM_BASE_URL": "http://fake", "LLM_API_KEY": "test-key",
     "LLM_CARD_MODEL": "test-card-model", "LLM_ESCALATION_MODEL": "test-escalation-model",
     "LLM_SUMMARY_MODEL": "test-summary-model", "LLM_DEEP_MODEL": "test-deep-model",
+    "LLM_MAX_OUTPUT_TOKENS": "", "LLM_REASONING_EFFORT": "",
 }.items():
     os.environ[_k] = _v  # always override: tests must never pick up the real key from .env
 

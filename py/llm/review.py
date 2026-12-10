@@ -10,7 +10,6 @@ from typing import Any
 from llm.prompts import review_headings, review_schema, review_system_prompt, review_user_message
 from llm.types import LLMClient, LLMError, Repo, UsageLog
 
-MAX_OUTPUT_TOKENS = {"summary": 1500, "deep": 4000}
 
 
 def run_review(payload: dict[str, Any], *, settings, repo: Repo, client: LLMClient, usage_log: UsageLog,
@@ -30,7 +29,6 @@ def run_review(payload: dict[str, Any], *, settings, repo: Repo, client: LLMClie
         user=review_user_message(payload["deck_name"], payload["analysis"]),
         schema_name=f"deck_review_{level}",
         schema=review_schema(level),
-        max_output_tokens=MAX_OUTPUT_TOKENS[level],
     )
     usage_log.record(purpose, result.model, result.usage, job_id)
     sections = _checked_sections(result.data, headings)

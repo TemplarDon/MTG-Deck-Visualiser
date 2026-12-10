@@ -11,6 +11,10 @@ Required variables (see .env.example):
   LLM_ESCALATION_MODEL    model for low-confidence or invalid card answers
   LLM_SUMMARY_MODEL       model for the automatic deck summary
   LLM_DEEP_MODEL          model for the deep review (only when the user asks)
+
+Optional (left out of the request when blank, so the provider's own behaviour applies):
+  LLM_MAX_OUTPUT_TOKENS   sent as max_completion_tokens; must leave room for a reasoning model's thinking
+  LLM_REASONING_EFFORT    sent as reasoning_effort (OpenAI reasoning models: minimal, low, medium, high)
 """
 
 from __future__ import annotations
@@ -26,6 +30,7 @@ REQUIRED = (
     "LLM_BASE_URL", "LLM_API_KEY",
     "LLM_CARD_MODEL", "LLM_ESCALATION_MODEL", "LLM_SUMMARY_MODEL", "LLM_DEEP_MODEL",
 )
+OPTIONAL = ("LLM_MAX_OUTPUT_TOKENS", "LLM_REASONING_EFFORT")
 
 
 def rules_dir() -> Path:
@@ -42,7 +47,9 @@ class Settings:
     card_prompt_version: str
     review_prompt_version: str
     api_url: str                      # where to POST /api/v1/internal/ai-ready
-    missing: list[str] = field(default_factory=list)   # required variables that are not set
+    max_output_tokens: int | None = None   # LLM_MAX_OUTPUT_TOKENS; None -> not sent
+    reasoning_effort: str | None = None    # LLM_REASONING_EFFORT; None -> not sent
+    missing: list[str] = field(default_factory=list)   # required variables that are not set (or invalid)
 
     @property
     def enabled(self) -> bool:
@@ -58,7 +65,16 @@ class Settings:
 def load(path: Path | str | None = None) -> Settings:
     p = Path(path) if path else rules_dir() / "llm.yaml"
     y = yaml.safe_load(p.read_text(encoding="utf-8"))
-    env = {k: (os.environ.get(k) or "").strip() for k in REQUIRED}
+    env = {k: (os.environ.get(k) or "").strip() for k in REQUIRED + OPTIONAL}
+    missing = [k for k in REQUIRED if not env[k]]
+    max_tokens: int | None = None
+    if env["LLM_MAX_OUTPUT_TOKENS"]:
+        try:
+            max_tokens = int(env["LLM_MAX_OUTPUT_TOKENS"])
+            if max_tokens <= 0:
+                raise ValueError
+        except ValueError:
+            missing.append("LLM_MAX_OUTPUT_TOKENS (must be a whole number above 0)")
     return Settings(
         api_key=env["LLM_API_KEY"],
         base_url=env["LLM_BASE_URL"].rstrip("/"),
@@ -67,5 +83,7 @@ def load(path: Path | str | None = None) -> Settings:
         card_prompt_version=y["card_pass"]["prompt_version"],
         review_prompt_version=y["review"]["prompt_version"],
         api_url=(os.environ.get("API_URL") or "http://api:8000").rstrip("/"),
-        missing=[k for k in REQUIRED if not env[k]],
+        max_output_tokens=max_tokens,
+        reasoning_effort=env["LLM_REASONING_EFFORT"] or None,
+        missing=missing,
     )

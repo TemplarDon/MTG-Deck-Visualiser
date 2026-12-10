@@ -35,7 +35,7 @@ class LLMError(Exception):
 
 class LLMClient(Protocol):
     def chat_json(self, *, model: str, system: str, user: str, schema_name: str,
-                  schema: dict[str, Any], max_output_tokens: int = 4000) -> ChatResult:
+                  schema: dict[str, Any]) -> ChatResult:
         """One chat completion that must return a JSON object matching `schema` (a JSON Schema dict).
         Raises LLMError."""
         ...

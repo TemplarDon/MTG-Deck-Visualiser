@@ -21,7 +21,6 @@ class Call:
     user: str
     schema_name: str
     schema: dict[str, Any]
-    max_output_tokens: int
 
 
 class FakeClient:
@@ -31,9 +30,9 @@ class FakeClient:
         self.respond = respond
         self.calls: list[Call] = []
 
-    def chat_json(self, *, model: str, system: str, user: str, schema_name: str, schema: dict[str, Any],
-                  max_output_tokens: int = 4000) -> ChatResult:
-        call = Call(model, system, user, schema_name, schema, max_output_tokens)
+    def chat_json(self, *, model: str, system: str, user: str, schema_name: str,
+                  schema: dict[str, Any]) -> ChatResult:
+        call = Call(model, system, user, schema_name, schema)
         self.calls.append(call)
         return ChatResult(data=self.respond(call), usage=Usage(input_tokens=1000, cached_tokens=200, output_tokens=100),
                           model=model)

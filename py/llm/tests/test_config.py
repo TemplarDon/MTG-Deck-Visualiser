@@ -33,3 +33,13 @@ def test_no_built_in_defaults_when_nothing_is_set(monkeypatch):
 def test_there_are_no_price_or_cap_settings():
     names = set(config.Settings.__dataclass_fields__)
     assert not {n for n in names if "price" in n or "cap" in n}
+
+
+def test_optional_settings(monkeypatch):
+    assert config.load().max_output_tokens is None and config.load().reasoning_effort is None
+    monkeypatch.setenv("LLM_MAX_OUTPUT_TOKENS", "32000")
+    monkeypatch.setenv("LLM_REASONING_EFFORT", "low")
+    s = config.load()
+    assert (s.max_output_tokens, s.reasoning_effort, s.enabled) == (32000, "low", True)
+    monkeypatch.setenv("LLM_MAX_OUTPUT_TOKENS", "lots")
+    assert "LLM_MAX_OUTPUT_TOKENS" in config.load().off_message

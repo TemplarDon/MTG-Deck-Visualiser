@@ -33,17 +33,20 @@ class OpenAICompatClient:
         self._sleep = sleep
 
     def chat_json(self, *, model: str, system: str, user: str, schema_name: str,
-                  schema: dict[str, Any], max_output_tokens: int = 4000) -> ChatResult:
+                  schema: dict[str, Any]) -> ChatResult:
         strict = {"type": "json_schema", "json_schema": {"name": schema_name, "schema": schema, "strict": True}}
-        response = self._post(_body(model, system, user, max_output_tokens, strict))
+        response = self._post(self._body(model, system, user, strict))
         if response.status_code == 400 and _rejects_schema(response.text):
             # Some providers have no strict JSON schema: ask for any JSON object and put the schema in the prompt.
             fallback_system = f"{system}\n\nReply with one JSON object matching this JSON Schema:\n{json.dumps(schema)}"
-            body = _body(model, fallback_system, user, max_output_tokens, {"type": "json_object"})
+            body = self._body(model, fallback_system, user, {"type": "json_object"})
             response = self._post(body)
         if response.status_code != 200:
             raise LLMError(f"The AI provider answered {response.status_code}: {self._excerpt(response.text)}")
         data = self._json(response)
+        if _finish_reason(data) == "length":
+            raise LLMError("The model ran out of output tokens before finishing its answer (finish_reason=length). "
+                           "Raise LLM_MAX_OUTPUT_TOKENS, or lower LLM_REASONING_EFFORT for a reasoning model.")
         return ChatResult(data=_content_object(data), usage=_usage(data), model=data.get("model") or model)
 
     def _post(self, body: dict[str, Any]) -> httpx.Response:
@@ -67,6 +70,19 @@ class OpenAICompatClient:
             return response
         raise AssertionError("unreachable")  # the loop always returns or raises
 
+    def _body(self, model: str, system: str, user: str, response_format: dict[str, Any]) -> dict[str, Any]:
+        """Request body. Optional settings from .env are only sent when set."""
+        body: dict[str, Any] = {
+            "model": model,
+            "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+            "response_format": response_format,
+        }
+        if self._settings.max_output_tokens:
+            body["max_completion_tokens"] = self._settings.max_output_tokens
+        if self._settings.reasoning_effort:
+            body["reasoning_effort"] = self._settings.reasoning_effort
+        return body
+
     def _excerpt(self, text: str) -> str:
         """A short part of a provider error, with the API key blanked out."""
         key = self._settings.api_key
@@ -84,13 +100,11 @@ class OpenAICompatClient:
         return data
 
 
-def _body(model: str, system: str, user: str, max_output_tokens: int, response_format: dict[str, Any]) -> dict[str, Any]:
-    return {
-        "model": model,
-        "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
-        "response_format": response_format,
-        "max_completion_tokens": max_output_tokens,
-    }
+def _finish_reason(data: dict[str, Any]) -> str | None:
+    try:
+        return data["choices"][0].get("finish_reason")
+    except (KeyError, IndexError, TypeError, AttributeError):
+        return None
 
 
 def _rejects_schema(error_text: str) -> bool:

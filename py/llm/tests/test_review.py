@@ -46,7 +46,6 @@ def test_summary_with_the_four_headings_in_order_is_saved():
     assert result == {"sections": 4}
     assert len(client.calls) == 1
     assert client.calls[0].model == SETTINGS.models["summary"]
-    assert client.calls[0].max_output_tokens == 1500
     assert usage_log.records[0][0] == "summary"
     decklist_hash, level, version, model, sections = repo.saved_reviews[0]
     assert (decklist_hash, level, version, model) == (
@@ -72,7 +71,6 @@ def test_deep_review_uses_the_deep_model_and_six_sections():
     assert result == {"sections": 6}
     call: Call = client.calls[0]
     assert call.model == SETTINGS.models["deep"]
-    assert call.max_output_tokens == 4000
     assert usage_log.records[0][0] == "deep"
     _, level, _, _, sections = repo.saved_reviews[0]
     assert level == "deep"
