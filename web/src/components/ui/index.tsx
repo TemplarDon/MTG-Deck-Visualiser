@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { ApiError, BRACKET_NAMES } from "@/api/client";
 import type { KeywordDef } from "@/api/client";
+import { KeywordInfo } from "./KeywordInfo";
 import s from "./ui.module.css";
 
 const MANA: Record<string, { bg: string; fg: string; name: string }> = {
@@ -70,13 +71,23 @@ export function Badge({ kind }: { kind: string }) {
 }
 
 /** Two-letter keyword badge in the keyword's colour, optionally followed by its name. */
-export function KeywordBadge({ keyword, showName = true }: { keyword: KeywordDef; showName?: boolean }) {
+export function KeywordBadge({
+  keyword,
+  showName = true,
+  info = showName,
+}: {
+  keyword: KeywordDef;
+  showName?: boolean;
+  /** Show the "i" button with the keyword's explanation (default: when the name is shown). */
+  info?: boolean;
+}) {
   return (
-    <span className={s.kw} title={keyword.definition}>
+    <span className={s.kw} title={info ? undefined : keyword.definition}>
       <span className={s.kwAbbr} style={{ background: keyword.color }} aria-hidden={showName}>
         {keyword.abbr}
       </span>
       {showName ? <span>{keyword.name}</span> : <span className="visually-hidden">{keyword.name}</span>}
+      {info ? <KeywordInfo keyword={keyword} /> : null}
     </span>
   );
 }
@@ -128,3 +139,5 @@ export function useAsync<T>(fn: () => Promise<T>, key: string) {
     reload: () => setTick((t) => t + 1),
   };
 }
+
+export { KeywordInfo } from "./KeywordInfo";

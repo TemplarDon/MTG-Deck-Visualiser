@@ -3,6 +3,7 @@
  * Keyword map: keywords as pills linked by card-pair counts, drawn on the React Flow canvas, with a side panel
  * for the selected keyword or pair. Full keyword names are shown everywhere.
  */
+import { KeywordInfo } from "@/components/ui";
 import { useState } from "react";
 import type { AnalysedCard } from "@/api/client";
 import { MirrorList, CardRow, KeywordPill } from "./parts";
@@ -113,7 +114,10 @@ function KeywordPanel({
   return (
     <>
       <div>
-        <KeywordPill keyword={def} />
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+          <KeywordPill keyword={def} />
+          <KeywordInfo keyword={def} />
+        </span>
         {def.definition ? <p className={styles.def} style={{ marginTop: 10 }}>{def.definition}</p> : null}
       </div>
       {related.length > 0 ? (

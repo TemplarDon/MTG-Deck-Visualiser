@@ -34,7 +34,7 @@ def _keyword(entry: dict[str, Any]) -> Keyword:
     return Keyword(
         id=entry["id"],
         name=entry.get("name", entry["id"]),
-        definition=entry.get("definition", ""),
+        definition=entry.get("description") or entry.get("definition", ""),
         roles=_roles(entry),
     )
 

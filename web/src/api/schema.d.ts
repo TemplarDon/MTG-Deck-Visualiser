@@ -521,7 +521,12 @@ export interface components {
             abbr: string;
             color: string;
             engine: boolean;
+            /** @description What the keyword means. */
             definition: string;
+            /** @description What an enabler of this keyword is (from rules/keywords.yaml; null when not written yet). */
+            enabler_description?: string | null;
+            /** @description What a payoff of this keyword is (null when not written yet). */
+            payoff_description?: string | null;
         };
         /** @enum {string} */
         Board: "commander" | "main" | "maybe";

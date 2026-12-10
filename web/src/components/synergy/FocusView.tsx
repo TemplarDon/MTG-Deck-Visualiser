@@ -3,6 +3,7 @@
  * Focus: one card in the centre, with the cards it links to round it, grouped by the keyword that links them.
  * The graph stays mounted when the centre changes, so cards that stay move and new ones fade in.
  */
+import { KeywordInfo } from "@/components/ui";
 import { useMemo, useState } from "react";
 import { api } from "@/api/client";
 import type { AnalysedCard, FocusGraph } from "@/api/client";
@@ -127,17 +128,20 @@ function FocusGraphView({ deckId, model, centre, search, onSearch, onCard, onKey
                   const def = keywordOf(model, g.keyword);
                   const on = activeGroup === g.keyword;
                   return (
-                    <button
-                      key={g.keyword}
-                      type="button"
-                      aria-pressed={on}
-                      className={`${styles.pill} ${on ? styles.pillOn : ""}`}
-                      onClick={() => pickGroup(g.keyword)}
-                    >
-                      <KeywordAbbr abbr={def.abbr} colour={def.color} />
-                      <span style={{ flex: 1, textAlign: "left" }}>{def.name}</span>
-                      <span className={styles.pillCount}>{g.nodes.length}</span>
-                    </button>
+                    <div key={g.keyword} style={{ display: "flex", alignItems: "center", gap: 2 }}>
+                      <button
+                        type="button"
+                        aria-pressed={on}
+                        className={`${styles.pill} ${on ? styles.pillOn : ""}`}
+                        style={{ flex: 1 }}
+                        onClick={() => pickGroup(g.keyword)}
+                      >
+                        <KeywordAbbr abbr={def.abbr} colour={def.color} />
+                        <span style={{ flex: 1, textAlign: "left" }}>{def.name}</span>
+                        <span className={styles.pillCount}>{g.nodes.length}</span>
+                      </button>
+                      <KeywordInfo keyword={def} />
+                    </div>
                   );
                 })}
               </div>

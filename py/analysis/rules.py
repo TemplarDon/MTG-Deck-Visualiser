@@ -33,6 +33,8 @@ class KeywordRule:
     oracle_tag_role: str
     exclude_types: list[str]
     types: list[str] = field(default_factory=list)      # type-line words that give `types_role`
+    enabler_description: str | None = None               # shown in the keyword info popup
+    payoff_description: str | None = None
     types_role: str = "enabler"
     group: str = ""                                      # heading for the UI, e.g. "Tokens"
 
@@ -76,7 +78,10 @@ def load(path: Path | str | None = None) -> Rules:
         pats = k.get("patterns") or {}
         kws.append(KeywordRule(
             id=k["id"], name=k["name"], abbr=k["abbr"], color=k["color"], engine=bool(k.get("engine")),
-            definition=k["definition"],
+            # `description` is the newer field name; `definition` is kept for older rules files.
+            definition=k.get("description") or k.get("definition") or "",
+            enabler_description=k.get("enabler_description"),
+            payoff_description=k.get("payoff_description"),
             enabler_patterns=[re.compile(x) for x in pats.get("enabler") or []],
             payoff_patterns=[re.compile(x) for x in pats.get("payoff") or []],
             oracle_tags=list(k.get("oracle_tags") or []),

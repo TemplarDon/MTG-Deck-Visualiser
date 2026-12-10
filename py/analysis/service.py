@@ -125,6 +125,8 @@ def keyword_def(keyword) -> KeywordDef:
         color=keyword.color,
         engine=keyword.engine,
         definition=keyword.definition,
+        enabler_description=getattr(keyword, "enabler_description", None),
+        payoff_description=getattr(keyword, "payoff_description", None),
     )
 
 

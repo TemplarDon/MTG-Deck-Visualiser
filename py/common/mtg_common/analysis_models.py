@@ -221,7 +221,15 @@ class KeywordDef(BaseModel):
     abbr: str
     color: str
     engine: bool
-    definition: str
+    definition: str = Field(..., description="What the keyword means.")
+    enabler_description: str | None = Field(
+        None,
+        description="What an enabler of this keyword is (from rules/keywords.yaml; null when not written yet).",
+    )
+    payoff_description: str | None = Field(
+        None,
+        description="What a payoff of this keyword is (null when not written yet).",
+    )
 
 
 class Badge(StrEnum):

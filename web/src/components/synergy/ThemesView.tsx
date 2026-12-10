@@ -3,6 +3,7 @@
  * Themes: one hub per theme, cards around their hubs (bridge cards between hubs), drawn with React Flow.
  * The selected theme is the keyword in the URL; a card in the URL is selected too.
  */
+import { KeywordInfo } from "@/components/ui";
 import { useMemo } from "react";
 import type { AnalysedCard } from "@/api/client";
 import { CardRow, KeywordPill, MirrorList } from "./parts";
@@ -104,7 +105,10 @@ export function ThemesView({ model, kw, card, onHub, onCard, onFocus }: Props) {
             <div>
               <span className={styles.panelLabel}>Theme</span>
               <h2 className={styles.panelTitle}>{keywordOf(model, theme.keyword).name}</h2>
-              <KeywordPill keyword={keywordOf(model, theme.keyword)} />
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                <KeywordPill keyword={keywordOf(model, theme.keyword)} />
+                <KeywordInfo keyword={keywordOf(model, theme.keyword)} />
+              </span>
               <p className={styles.def} style={{ marginTop: 10 }}>{keywordOf(model, theme.keyword).definition}</p>
             </div>
             <div className={styles.statGrid}>

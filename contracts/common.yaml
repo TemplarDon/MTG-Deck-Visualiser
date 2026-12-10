@@ -187,7 +187,9 @@ components:
         abbr: { type: string }
         color: { type: string }
         engine: { type: boolean }
-        definition: { type: string }
+        definition: { type: string, description: What the keyword means. }
+        enabler_description: { type: string, nullable: true, description: 'What an enabler of this keyword is (from rules/keywords.yaml; null when not written yet).' }
+        payoff_description: { type: string, nullable: true, description: 'What a payoff of this keyword is (null when not written yet).' }
 
     Badge:
       type: string
