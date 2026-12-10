@@ -18,7 +18,7 @@ docker compose exec -T db psql -q -U postgres -d mtg -c "DROP DATABASE IF EXISTS
 # Re-run every migration on the test database, minus the CREATE ROLE lines (roles already exist).
 docker compose run --rm --no-deps --entrypoint sh migrate -c "
   mkdir -p /tmp/m && cp /migrations/*.sql /tmp/m/ &&
-  sed -i '/^CREATE ROLE/d' /tmp/m/00001_roles_schemas.sql &&
-  goose -dir /tmp/m postgres 'postgres://postgres:$PW@db:5432/$NAME?sslmode=disable' up" >/dev/null 2>&1
+  sed -i '/^CREATE ROLE/d' /tmp/m/*.sql &&
+  goose -dir /tmp/m postgres 'postgres://postgres:$PW@db:5432/$NAME?sslmode=disable' up" > /tmp/test-db-migrate.log 2>&1   || { echo "migrations failed on $NAME:" >&2; tail -5 /tmp/test-db-migrate.log >&2; exit 1; }
 docker compose exec -T db psql -q -v ON_ERROR_STOP=1 -U postgres -d "$NAME" < fixtures/cards-mini.sql >/dev/null
 docker compose exec -T db psql -U postgres -d "$NAME" -tAc "SELECT '$NAME ready: ' || count(*) || ' cards' FROM card.cards"
