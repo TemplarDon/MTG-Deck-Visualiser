@@ -163,6 +163,7 @@ paths:
       responses:
         "204": { description: Done }
         "404": { $ref: '#/components/responses/NotFound' }
+        "503": { $ref: '#/components/responses/Unavailable' }
 
   # ---------------- Import ----------------
   /import/sources:
