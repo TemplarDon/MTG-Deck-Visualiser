@@ -186,7 +186,7 @@ def test_target_1_with_no_raises_gives_estimate_1():
 
 def test_nothing_lowers_a_floor():
     gcs = [gc(i) for i in range(1, 5)]
-    result = estimate(make_deck(gcs), [], Intent(target_bracket=1, win_turn=WinTurn.field_56),
+    result = estimate(make_deck(gcs), [], Intent(target_bracket=1, win_turn=WinTurn.field_5_6),
                       SETTINGS)
     assert result.estimate == 4
 

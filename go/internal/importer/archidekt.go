@@ -85,8 +85,12 @@ func includedByCategory(categories []archidektCategory) map[string]bool {
 }
 
 // boardFor decides the board of one card from its categories.
-// Commander if any category is "Commander". Maybe if it has categories and every one is
-// excluded from the deck. Otherwise main.
+// Archidekt treats a card's FIRST category as its primary one, and that alone decides whether
+// the card counts in the deck (checked against real decks, e.g. archidekt.com/decks/22821129):
+//   - Commander if any category is "Commander".
+//   - Maybe if the primary category is Sideboard or Maybeboard (Archidekt never counts these,
+//     whatever the category's includedInDeck flag says), or is a category with includedInDeck false.
+//   - Otherwise main (including cards with no categories).
 func boardFor(categories []string, inDeck map[string]bool) commonapi.Board {
 	for _, c := range categories {
 		if strings.EqualFold(c, "Commander") {
@@ -96,13 +100,14 @@ func boardFor(categories []string, inDeck map[string]bool) commonapi.Board {
 	if len(categories) == 0 {
 		return commonapi.BoardMain
 	}
-	for _, c := range categories {
-		included, known := inDeck[strings.ToLower(c)]
-		if !known || included {
-			return commonapi.BoardMain
-		}
+	primary := strings.ToLower(categories[0])
+	if primary == "sideboard" || primary == "maybeboard" {
+		return commonapi.BoardMaybe
 	}
-	return commonapi.BoardMaybe
+	if included, known := inDeck[primary]; known && !included {
+		return commonapi.BoardMaybe
+	}
+	return commonapi.BoardMain
 }
 
 // cardRef builds the CardRef for one deck line.

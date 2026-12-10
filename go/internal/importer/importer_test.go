@@ -424,3 +424,23 @@ func postFetch(h http.Handler, body string) *httptest.ResponseRecorder {
 	h.ServeHTTP(rec, req)
 	return rec
 }
+
+// Regression: a real deck (archidekt.com/decks/22821129) puts 18 cards in Sideboard, Maybeboard and an
+// excluded "Expensive" category. Only the primary (first) category decides, and Sideboard never counts.
+func TestMapArchidektPrimaryCategoryDecides(t *testing.T) {
+	deck, err := MapArchidekt(readFixture(t, "deck-sideboard.json"), "u")
+	if err != nil {
+		t.Fatal(err)
+	}
+	inDeck, maybe := 0, 0
+	for _, c := range deck.Cards {
+		if c.Board == "maybe" {
+			maybe += c.Qty
+		} else {
+			inDeck += c.Qty
+		}
+	}
+	if inDeck != 100 || maybe != 18 {
+		t.Fatalf("want 100 in deck and 18 maybe, got %d and %d", inDeck, maybe)
+	}
+}

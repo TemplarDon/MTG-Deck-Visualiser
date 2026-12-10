@@ -156,7 +156,7 @@ components:
       description: The owner's answers. Every field may be null (= not answered).
       properties:
         target_bracket: { type: integer, nullable: true, minimum: 1, maximum: 5 }
-        win_turn: { type: string, nullable: true, enum: [by_4, 5_6, 7_8, 9_plus] }
+        win_turn: { type: string, nullable: true, enum: [by_4, "5_6", "7_8", 9_plus] }
         is_cedh: { type: boolean, nullable: true }
         combo_timing: { type: string, nullable: true, enum: [early, late, none] }
 

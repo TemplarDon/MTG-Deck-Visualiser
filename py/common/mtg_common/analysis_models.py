@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 from datetime import date
-from enum import Enum, StrEnum
+from enum import StrEnum
 
 from pydantic import AwareDatetime, BaseModel, Field
 
@@ -170,10 +170,10 @@ class DataVersion(BaseModel):
     loaded_at: AwareDatetime
 
 
-class WinTurn(Enum):
+class WinTurn(StrEnum):
     by_4 = "by_4"
-    field_56 = 56
-    field_78 = 78
+    field_5_6 = "5_6"
+    field_7_8 = "7_8"
     field_9_plus = "9_plus"
 
 
