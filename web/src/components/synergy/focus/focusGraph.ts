@@ -2,22 +2,62 @@
  * Builds the React Flow nodes and edges for the Focus canvas: the centre card, its linked cards on a ring grouped
  * by the keyword that links them (one arc per keyword), and a label for each arc.
  */
-import type { Edge, Node } from "@xyflow/react";
+import { MarkerType, type Edge, type Node } from "@xyflow/react";
 import type { AnalysedCard, FocusGraph } from "@/api/client";
 import { keywordOf, type SynergyModel } from "../model";
 import { artOf } from "../themes/themeGraph";
 
 /** Layout space in px. The canvas fits the view to the nodes, so this only sets the spacing. */
 export const FOCUS_LAYOUT = { width: 1000, height: 720, cx: 500, cy: 360, ringRadius: 500, labelRadius: 175 };
-export const CENTRE_SIZE = { width: 200, height: 150 };
+export const CENTRE_SIZE = { width: 220, height: 186 };
 // A linked card is its name on top and its art bubble below. Lines aim at the bubble's centre.
 export const RING_SIZE = { width: 170, height: 92 };
 export const RING_BUBBLE = 64;
 export const RING_BUBBLE_CENTRE_Y = RING_SIZE.height - RING_BUBBLE / 2 - 2;
 
 export type Point = { x: number; y: number };
-export type RingNode = { id: string; name: string; score: number; art?: string; point: Point; right: boolean };
-export type RingGroup = { keyword: string; name: string; color: string; label: Point; nodes: RingNode[] };
+/** A keyword chip: short code, colour and full name. */
+export type KwChip = { id: string; abbr: string; color: string; name: string; role?: string };
+export type RingNode = {
+  id: string;
+  name: string;
+  score: number;
+  art?: string;
+  point: Point;
+  right: boolean;
+  /** The partner's own keywords that pair with the centre's keyword for this group. */
+  via: KwChip[];
+};
+/**
+ * How the centre's keyword relates to the partners' keywords:
+ * "out" = the centre enables them, "in" = the centre is their payoff, "both" = no single direction.
+ */
+export type Flow = "out" | "in" | "both";
+export type RingGroup = {
+  keyword: string;
+  name: string;
+  color: string;
+  label: Point;
+  nodes: RingNode[];
+  flow: Flow;
+  /** Names of the partners' keywords this group pairs with, most used first. */
+  partnerKeywords: string[];
+};
+
+export function chipOf(model: SynergyModel, id: string, role?: string): KwChip {
+  const def = keywordOf(model, id);
+  return { id, abbr: def.abbr, color: def.color, name: def.name, role };
+}
+
+/** The centre's role for one of its keywords, as a flow direction. */
+export function flowOf(card: AnalysedCard, keyword: string): Flow {
+  const roles = new Set(card.tags.filter((t) => t.keyword === keyword).map((t) => t.role));
+  if (roles.has("enabler") && !roles.has("payoff")) return "out";
+  if (roles.has("payoff") && !roles.has("enabler")) return "in";
+  return "both";
+}
+
+export const FLOW_ARROW: Record<Flow, string> = { out: "→", in: "←", both: "+" };
 
 export type CentreData = {
   name: string;
@@ -27,6 +67,8 @@ export type CentreData = {
   rank: number;
   rankOf: number;
   group: string;
+  /** The centre card's own keyword tags, one chip per keyword, with its role. */
+  keywords: KwChip[];
 };
 export type CardData = {
   name: string;
@@ -34,6 +76,9 @@ export type CardData = {
   score: number;
   color: string;
   right: boolean;
+  via: KwChip[];
+  /** e.g. "Artifact payoff ← Artifacts" */
+  relation: string;
   leaving?: boolean;
   onSelect: () => void;
 };
@@ -42,6 +87,8 @@ export type GroupData = {
   name: string;
   color: string;
   count: number;
+  /** e.g. "← Artifacts, Artifact tokens": what the partners bring to this keyword. */
+  relation: string;
   on: boolean;
   leaving?: boolean;
   onPick: () => void;
@@ -52,6 +99,21 @@ export type GroupData = {
  * the first group that lists it. Groups and nodes keep the API's order, so the picture is the same every time.
  */
 export function focusRing(graph: FocusGraph, model: SynergyModel): RingGroup[] {
+  // For each centre keyword: partner id -> the partner's keywords that pair with it (from the API's edges).
+  const pairs = new Map<string, Map<string, Map<string, number>>>();
+  const centreId = graph.center;
+  for (const e of graph.edges) {
+    let mine: string, other: string, theirs: string;
+    if (e.a === centreId) [mine, other, theirs] = [e.keyword_a, e.b, e.keyword_b];
+    else if (e.b === centreId) [mine, other, theirs] = [e.keyword_b, e.a, e.keyword_a];
+    else continue;
+    const byPartner = pairs.get(mine) ?? new Map<string, Map<string, number>>();
+    const kws = byPartner.get(other) ?? new Map<string, number>();
+    kws.set(theirs, (kws.get(theirs) ?? 0) + 1);
+    byPartner.set(other, kws);
+    pairs.set(mine, byPartner);
+  }
+  const centreCard = model.cardById.get(centreId);
   const byId = new Map(graph.nodes.filter((n) => n.depth > 0).map((n) => [n.oracle_id, n]));
   const seen = new Set<string>();
   const groups = graph.groups
@@ -92,11 +154,18 @@ export function focusRing(graph: FocusGraph, model: SynergyModel): RingGroup[] {
         art: card ? artOf(card) : undefined,
         point: polar(angle, radius + ((placed + k) % 2 ? stagger : 0)),
         right: Math.cos(angle) >= 0,
+        via: [...(pairs.get(g.keyword)?.get(n.id)?.keys() ?? [])].map((k) => chipOf(model, k)),
       };
     });
     start += span + gap;
     placed += g.nodes.length;
-    return { keyword: g.keyword, name: def.name, color: def.color, label, nodes };
+    const counts = new Map<string, number>();
+    for (const kws of pairs.get(g.keyword)?.values() ?? []) for (const k of kws.keys()) counts.set(k, (counts.get(k) ?? 0) + 1);
+    const partnerKeywords = [...counts.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .map(([k]) => keywordOf(model, k).name);
+    const flow = centreCard ? flowOf(centreCard, g.keyword) : "both";
+    return { keyword: g.keyword, name: def.name, color: def.color, label, nodes, flow, partnerKeywords };
   });
 }
 
@@ -132,6 +201,10 @@ export function buildFocusFlow(input: FocusFlowInput): { nodes: Node[]; edges: E
     rank,
     rankOf: model.synergy.length,
     group: centre.group,
+    keywords: [...new Map(centre.tags.map((t) => [t.keyword, t])).values()].map((t) => {
+      const roles = new Set(centre.tags.filter((x) => x.keyword === t.keyword).map((x) => x.role));
+      return chipOf(model, t.keyword, roles.size > 1 ? "both" : t.role);
+    }),
   };
   const nodes: Node[] = [
     {
@@ -149,12 +222,15 @@ export function buildFocusFlow(input: FocusFlowInput): { nodes: Node[]; edges: E
 
   for (const g of groups) {
     const on = selectedKeyword === g.keyword;
-    const labelWidth = g.name.length * 7.5 + 64;
+    const others = g.partnerKeywords.slice(0, 2).join(", ") + (g.partnerKeywords.length > 2 ? ` +${g.partnerKeywords.length - 2}` : "");
+    const relation = others ? `${FLOW_ARROW[g.flow]} ${others}` : "";
+    const labelWidth = (g.name.length + relation.length) * 7.2 + 72;
     const groupData: GroupData = {
       keyword: g.keyword,
       name: g.name,
       color: g.color,
       count: g.nodes.length,
+      relation,
       on,
       onPick: () => onPick(g.keyword),
     };
@@ -174,6 +250,8 @@ export function buildFocusFlow(input: FocusFlowInput): { nodes: Node[]; edges: E
         score: n.score,
         color: g.color,
         right: n.right,
+        via: n.via,
+        relation: `${g.name} ${FLOW_ARROW[g.flow]} ${n.via.map((v) => v.name).join(", ")}`,
         onSelect: () => onCard(n.id),
       };
       nodes.push({
@@ -193,6 +271,9 @@ export function buildFocusFlow(input: FocusFlowInput): { nodes: Node[]; edges: E
         type: "default",
         selectable: false,
         style: { stroke: g.color, strokeWidth: 2, opacity: 0.7 },
+        // Arrow at the payoff's end: the partner when the centre enables, the centre when it is the payoff.
+        ...(g.flow === "out" ? { markerEnd: { type: MarkerType.ArrowClosed, color: g.color, width: 16, height: 16 } } : {}),
+        ...(g.flow === "in" ? { markerStart: { type: MarkerType.ArrowClosed, color: g.color, width: 16, height: 16 } } : {}),
       });
     }
   }

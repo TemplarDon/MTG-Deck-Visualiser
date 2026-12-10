@@ -169,3 +169,6 @@
   .statGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pairGrid { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Focus "Linked through" pill: what the partners bring, e.g. "← Artifacts, Artifact tokens". */
+.pillRelation { display: block; color: var(--text-muted); font-size: 11px; line-height: 14px; }

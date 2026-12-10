@@ -7,15 +7,15 @@ import { KeywordInfo } from "@/components/ui";
 import { useMemo, useState } from "react";
 import { api } from "@/api/client";
 import type { AnalysedCard, FocusGraph } from "@/api/client";
-import Link from "next/link";
 import { ErrorState, useAsync } from "@/components/ui";
 import { GraphCanvas } from "@/components/graph/GraphCanvas";
-import insight from "@/components/deck/ai.module.css";
 import { MirrorList } from "./parts";
 import { keywordOf, rankOf, type SynergyModel } from "./model";
 import { buildFocusFlow, focusRing } from "./focus/focusGraph";
 import { focusNodeTypes } from "./focus/FocusNodes";
 import { useLeavingNodes } from "./focus/useLeavingNodes";
+import { FocusInsight } from "./focus/FocusInsight";
+import { FLOW_ARROW } from "./focus/focusGraph";
 import styles from "./synergy.module.css";
 
 type Props = {
@@ -117,9 +117,6 @@ function FocusGraphView({ deckId, model, centre, search, onSearch, onCard, onKey
             <Stat label="Links" value={String(centre.links)} />
             <Stat label="Rank" value={String(rank)} suffix={` / ${model.synergy.length}`} />
           </div>
-          <Link className={insight.insightLink} href={`/decks/${deckId}/cards/${encodeURIComponent(centre.oracle_id)}`}>
-            Card insight →
-          </Link>
           {!loading && ring.length > 0 ? (
             <>
               <p className={styles.sectionLabel}>Linked through</p>
@@ -137,7 +134,14 @@ function FocusGraphView({ deckId, model, centre, search, onSearch, onCard, onKey
                         onClick={() => pickGroup(g.keyword)}
                       >
                         <KeywordAbbr abbr={def.abbr} colour={def.color} />
-                        <span style={{ flex: 1, textAlign: "left" }}>{def.name}</span>
+                        <span style={{ flex: 1, textAlign: "left" }}>
+                          {def.name}
+                          {g.partnerKeywords.length > 0 ? (
+                            <span className={styles.pillRelation}>
+                              {FLOW_ARROW[g.flow]} {g.partnerKeywords.join(", ")}
+                            </span>
+                          ) : null}
+                        </span>
                         <span className={styles.pillCount}>{g.nodes.length}</span>
                       </button>
                       <KeywordInfo keyword={def} />
@@ -147,6 +151,10 @@ function FocusGraphView({ deckId, model, centre, search, onSearch, onCard, onKey
               </div>
             </>
           ) : null}
+        </div>
+
+        <div className={styles.focusCard}>
+          <FocusInsight deckId={deckId} oracleId={centre.oracle_id} model={model} />
         </div>
 
         <div className={styles.focusCard} style={{ padding: 10 }}>

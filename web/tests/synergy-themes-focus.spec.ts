@@ -96,13 +96,13 @@ test.describe("Focus", () => {
     const partner = cardById(partnersOf(centre.oracle_id)[0].id);
     await openView(page, `?view=focus&card=${centre.oracle_id}`);
 
-    await page.getByRole("button", { name: `${partner.name}, synergy ${partner.score}`, exact: true }).click();
+    await page.getByRole("button", { name: new RegExp(`^${esc(partner.name)}, synergy ${partner.score},`) }).click();
     await expect(page).toHaveURL(new RegExp(`card=${partner.oracle_id}`));
     await expect(page.getByRole("img", { name: new RegExp(`^Centre card: ${esc(partner.name)},`) })).toBeVisible();
 
     // Edges are symmetric, so the old centre links back to the new one and must appear on the ring.
     await expect(
-      page.getByRole("button", { name: `${centre.name}, synergy ${centre.score}`, exact: true }),
+      page.getByRole("button", { name: new RegExp(`^${esc(centre.name)}, synergy ${centre.score},`) }),
     ).toBeVisible();
   });
 
@@ -116,16 +116,17 @@ test.describe("Focus", () => {
     const kwName = keywordName(keyword);
     await openView(page, `?view=focus&card=${id}`);
 
-    const pill = page.getByRole("button", { name: new RegExp(`^${esc(kwName)}\\s*\\d+$`) });
+    // The pill reads "<keyword> <arrow> <partner keywords> <count>".
+    const pill = page.locator("aside").getByRole("button", { name: new RegExp(`^${esc(kwName)}\\s*([→←+].*)?\\d+$`) });
     await pill.click();
     await expect(pill).toHaveAttribute("aria-pressed", "true");
 
     // The card linked only through another keyword leaves the ring (it fades out first, so allow a moment).
     const outsideCard = cardById(outside);
-    await expect(page.getByRole("button", { name: `${outsideCard.name}, synergy ${outsideCard.score}`, exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: new RegExp(`^${esc(outsideCard.name)}, synergy ${outsideCard.score},`) })).toHaveCount(0);
     const inGroup = partnersOf(id).find((p) => p.keyword === keyword)!;
     const member = cardById(inGroup.id);
-    await expect(page.getByRole("button", { name: `${member.name}, synergy ${member.score}`, exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: new RegExp(`^${esc(member.name)}, synergy ${member.score},`) })).toBeVisible();
   });
 });
 
@@ -139,4 +140,20 @@ test("each new view fits 375 px wide without horizontal page scroll", async ({ p
     );
     expect(overflow, `${view} view overflows`).toBeLessThanOrEqual(0);
   }
+});
+
+test("Focus shows the centre card's insight and what each keyword links to", async ({ page }) => {
+  const { id: centre, keyword } = cardWithTwoGroups();
+  await openView(page, `?view=focus&card=${encodeURIComponent(centre)}`);
+  // Insight in the side panel: the keyword tags section and a link to the full page.
+  await expect(page.getByText("Keyword tags", { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Full card insight →" })).toHaveAttribute(
+    "href",
+    `/decks/1/cards/${encodeURIComponent(centre)}`,
+  );
+  // The centre card lists its own keywords.
+  await expect(page.getByLabel("Keywords on this card")).toBeVisible();
+  // Each arc label names the partner keywords it pairs with (an arrow or + then names).
+  const label = page.getByRole("button", { name: new RegExp(`^${esc(keywordName(keyword))} [→←+] .+, \\d+ cards$`) });
+  await expect(label).toBeVisible();
 });

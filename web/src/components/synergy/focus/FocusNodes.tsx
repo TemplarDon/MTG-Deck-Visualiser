@@ -41,6 +41,21 @@ export function CentreNode({ data }: NodeProps<Node>) {
       <span className={styles.centreStats}>
         Synergy {d.score} · Links {d.links} · Rank {d.rank} / {d.rankOf}
       </span>
+      {d.keywords.length > 0 ? (
+        <span className={styles.centreKeywords} aria-label="Keywords on this card">
+          {d.keywords.map((k) => (
+            <span
+              key={k.id}
+              className={styles.kwChip}
+              style={{ background: k.color }}
+              title={`${k.name} · ${k.role === "both" ? "enabler and payoff" : k.role}`}
+            >
+              {k.abbr}
+              <span className={styles.kwRole}>{k.role === "enabler" ? "E" : k.role === "payoff" ? "P" : "E/P"}</span>
+            </span>
+          ))}
+        </span>
+      ) : null}
       <Handle type="source" position={Position.Bottom} style={centreHandle} isConnectable={false} />
     </div>
   );
@@ -55,8 +70,8 @@ export function FocusCardNode({ data }: NodeProps<Node>) {
       <button
         type="button"
         className={`nodrag ${styles.ringCard}`}
-        aria-label={`${d.name}, synergy ${d.score}`}
-        title={d.name}
+        aria-label={`${d.name}, synergy ${d.score}, ${d.relation}`}
+        title={`${d.name}\n${d.relation}`}
         onClick={d.onSelect}
       >
         <span className={styles.ringName}>{d.name}</span>
@@ -66,6 +81,15 @@ export function FocusCardNode({ data }: NodeProps<Node>) {
         ) : (
           <span className={styles.ringDot} style={{ background: d.color }} aria-hidden="true" />
         )}
+        {d.via.length > 0 ? (
+          <span className={styles.viaChips} aria-hidden="true">
+            {d.via.slice(0, 2).map((v) => (
+              <span key={v.id} className={styles.kwChip} style={{ background: v.color }}>
+                {v.abbr}
+              </span>
+            ))}
+          </span>
+        ) : null}
       </button>
       <Handle type="source" position={Position.Bottom} style={bubbleHandle} isConnectable={false} />
     </motion.div>
@@ -80,12 +104,13 @@ export function KeywordGroupNode({ data }: NodeProps<Node>) {
       <button
         type="button"
         className={`nodrag ${styles.groupLabel}`}
-        aria-label={`${d.name}, ${d.count} cards`}
+        aria-label={`${d.name} ${d.relation}, ${d.count} cards`}
         aria-pressed={d.on}
         style={{ background: d.on ? d.color : "var(--bg)", borderColor: d.color, color: d.on ? "var(--bg)" : d.color }}
         onClick={d.onPick}
       >
         {d.name}
+        {d.relation ? <span className={styles.groupRelation}>{d.relation}</span> : null}
         <span className={styles.groupCount} aria-hidden="true">
           {d.count}
         </span>

@@ -1,7 +1,7 @@
 /* Focus canvas. Colours come from tokens.css; keyword colours arrive inline from the data. */
 
 .centre {
-  box-sizing: border-box; width: 200px; height: 150px; padding: 8px; border-radius: 16px;
+  box-sizing: border-box; width: 220px; height: 186px; padding: 8px; border-radius: 16px;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
   background: var(--surface-raised); border: 1px solid var(--border-strong); box-shadow: 0 4px 18px rgb(0 0 0 / 0.3);
 }
@@ -18,6 +18,17 @@
   gap: 4px; width: 100%; height: 100%; padding: 0 0 2px; border: 0; background: transparent; color: var(--text);
   font-size: 12px; text-align: center; cursor: pointer;
 }
+/* Keyword chips: on the centre card (its own tags, with E = enabler, P = payoff) and on each partner's bubble
+   (the partner's keywords that pair with the centre). */
+.centreKeywords { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; max-width: 100%; }
+.kwChip {
+  display: inline-flex; align-items: center; gap: 2px; padding: 0 4px; border-radius: 4px; color: #111318;
+  font: 700 9px/14px var(--font-mono);
+}
+.kwRole { font-weight: 600; opacity: 0.7; }
+.ringCard { position: relative; }
+.viaChips { position: absolute; bottom: 0; left: 50%; transform: translate(-50%, 35%); display: flex; gap: 2px; }
+.groupRelation { font-weight: 600; opacity: 0.85; }
 .ringCard:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 10px; }
 .ringAvatar, .ringDot {
   width: 64px; height: 64px; flex: none; border-radius: 50%; border: 3px solid; object-fit: cover;
@@ -38,3 +49,16 @@
 
 /* A node that has left the graph fades out and must not take clicks while it does. */
 :global(.react-flow__node.is-leaving) { pointer-events: none; }
+
+/* Card insight in the Focus side panel. */
+.insight { display: flex; flex-direction: column; gap: 16px; }
+.insightNote { margin: 0; color: var(--text); font-size: 14px; line-height: 1.5; }
+.insightMuted { margin: 0; color: var(--text-muted); font-size: 13px; }
+.insightOracle { margin-top: 8px; color: var(--text-muted); font-size: 13px; }
+.insightOracle summary { cursor: pointer; }
+.insightOracle p { margin: 6px 0 0; white-space: pre-line; line-height: 1.45; }
+.insightList { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.5; }
+.insightLink { color: var(--accent); font-weight: 600; }
+
+/* React Flow gives nodes of type "group" a grey box; the arc labels draw their own pill. */
+:global(.graph-canvas .react-flow__node-group) { background: transparent; border: 0; padding: 0; box-shadow: none; }
