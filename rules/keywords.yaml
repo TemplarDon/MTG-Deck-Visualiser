@@ -14,7 +14,15 @@
 #   6. `relations` are undirected keyword pairs; two different cards are linked when one has keyword a
 #      and the other has keyword b. A pair with a == b links two cards that share that keyword.
 #   7. `engine: true` keywords form themes; `engine: false` ones are support (counted, shown, no theme).
-version_note: "fixed list v1: 57 keywords, 70 synergy pairs"
+#
+# Text for the keyword info popup: `definition` says what the keyword means (the loader also accepts
+# `description` for it), `enabler_description` what counts as an enabler, `payoff_description` what
+# counts as a payoff. Plain language, one short sentence each.
+#
+# v2 (2026-12-11): 13 keywords added from Scryfall Tagger families the list lacked: untappers, tap
+# abilities, tap down, tap your team (convoke), opponent discard, clones, bounce your own, creature
+# enters payoff, cast from exile, goad, burn and pings, doublers, energy.
+version_note: "fixed list v2: 70 keywords, 93 synergy pairs"
 
 keywords:
   # ---------------- Sacrifice and death ----------------
@@ -25,6 +33,8 @@ keywords:
     engine: true
     group: Sacrifice and death
     definition: Lets you sacrifice permanents on demand, as a cost or an ability.
+    enabler_description: "Cards that let you sacrifice things whenever you like, such as Viscera Seer or Ashnod's Altar."
+    payoff_description: "Nothing extra; the outlet is the engine piece that turns on sacrifice and death payoffs."
     patterns:
       enabler:
         - '(?:^|\n|, )sacrifice (?:a|an|another|one|two|three|x|any number of) [^:\n]*:'
@@ -42,6 +52,8 @@ keywords:
     engine: true
     group: Sacrifice and death
     definition: Rewards you whenever a permanent is sacrificed.
+    enabler_description: "Sac outlets and anything that sacrifices permanents feed it."
+    payoff_description: "Cards that trigger when you sacrifice something, such as Mazirek or Korvold."
     patterns:
       enabler: []
       payoff:
@@ -57,6 +69,8 @@ keywords:
     engine: true
     group: Sacrifice and death
     definition: Triggers when other creatures die (Aristocrats payoffs such as Blood Artist).
+    enabler_description: "Sac outlets, board wipes and cheap creatures or tokens that die."
+    payoff_description: "Cards that trigger when other creatures die, such as Blood Artist or Zulaport Cutthroat."
     patterns:
       enabler: []
       payoff:
@@ -73,6 +87,8 @@ keywords:
     engine: true
     group: Sacrifice and death
     definition: Leaves something behind when it dies, so it is good sacrifice fodder.
+    enabler_description: "Creatures that leave value behind when they die, such as Solemn Simulacrum or Kokusho."
+    payoff_description: "Sac outlets and death payoffs make these better."
     patterns:
       enabler:
         - '\bwhen ~ dies\b'
@@ -89,6 +105,8 @@ keywords:
     engine: true
     group: Sacrifice and death
     definition: Makes opponents lose life outside of combat, the usual Aristocrats finisher.
+    enabler_description: "Death triggers, lifegain and repeated events that set off the drain."
+    payoff_description: "Cards that make opponents lose life, such as Zulaport Cutthroat or Exquisite Blood."
     patterns:
       enabler: []
       payoff:
@@ -106,6 +124,8 @@ keywords:
     engine: true
     group: Tokens
     definition: Creates creature tokens.
+    enabler_description: "Cards that create creature tokens, such as Bitterblossom or Avenger of Zendikar."
+    payoff_description: "Token payoffs, anthems, sac outlets and attack triggers use the bodies."
     patterns:
       enabler:
         - '\bcreates? (?:a|an|one|two|three|four|five|x|that many|\d+|a number of) [^.\n]*?\bcreature tokens?\b'
@@ -122,6 +142,8 @@ keywords:
     engine: true
     group: Tokens
     definition: Gets better with many tokens or creatures (anthems, "whenever a token enters").
+    enabler_description: "Anything that makes tokens: creatures, Treasure, Food, Clues."
+    payoff_description: "Cards that get better with many tokens, such as Intangible Virtue or Divine Visitation."
     patterns:
       enabler: []
       payoff:
@@ -141,6 +163,8 @@ keywords:
     engine: true
     group: Tokens
     definition: Makes or uses Treasure tokens.
+    enabler_description: "Cards that make Treasure, such as Dockside Extortionist or Smothering Tithe."
+    payoff_description: "Cards that reward Treasure or artifacts, and sacrifice payoffs."
     patterns:
       enabler: ['\bcreates? [^.\n]*?\btreasure\b']
       payoff: ['\bwhenever you sacrifice (?:a|one or more) treasure', '\bfor each treasure\b']
@@ -155,6 +179,8 @@ keywords:
     engine: true
     group: Tokens
     definition: Makes or uses Food tokens.
+    enabler_description: "Cards that make Food, such as Gilded Goose or Tireless Provisioner."
+    payoff_description: "Cards that reward Food, artifacts, lifegain or sacrifice."
     patterns:
       enabler: ['\bcreates? [^.\n]*?\bfood\b']
       payoff: ['\bsacrifice (?:a|an|one|two|three|x) food\b', '\bwhenever you sacrifice (?:a|one or more) food\b']
@@ -169,6 +195,8 @@ keywords:
     engine: true
     group: Tokens
     definition: Makes Clue tokens or rewards you for investigating.
+    enabler_description: "Cards that make Clues or investigate, such as Tireless Tracker."
+    payoff_description: "Cards that reward Clues, artifacts or sacrifice."
     patterns:
       enabler: ['\binvestigate\b', '\bcreates? [^.\n]*?\bclue\b']
       payoff: ['\bwhenever you (?:sacrifice a clue|investigate)\b']
@@ -183,6 +211,8 @@ keywords:
     engine: true
     group: Tokens
     definition: Creates artifact tokens other than Treasure, Food and Clues.
+    enabler_description: "Cards that make other artifact tokens, such as Servos, Thopters or Powerstones."
+    payoff_description: "Artifact and token payoffs."
     patterns:
       enabler: ['\bcreates? [^.\n]*?\bartifact (?:creature )?tokens?\b']
       payoff: []
@@ -198,6 +228,8 @@ keywords:
     engine: true
     group: Counters
     definition: Puts +1/+1 counters on creatures.
+    enabler_description: "Cards that put +1/+1 counters on creatures, such as Cathars' Crusade."
+    payoff_description: "Counter payoffs, proliferate and doublers grow them further."
     patterns:
       enabler: ['\bputs? (?:a|an|one|two|three|x|that many|\d+) \+1/\+1 counters? on\b', '\benters with (?:a|an|one|two|three|x|\d+) (?:additional )?\+1/\+1 counters?\b']
       payoff: []
@@ -212,6 +244,8 @@ keywords:
     engine: true
     group: Counters
     definition: Rewards creatures with counters, or counters being placed.
+    enabler_description: "+1/+1 and -1/-1 counter makers feed it."
+    payoff_description: "Cards that reward counters, such as Hardened Scales or The Ozolith."
     patterns:
       enabler: []
       payoff:
@@ -229,6 +263,8 @@ keywords:
     engine: true
     group: Counters
     definition: Adds more of each kind of counter already there.
+    enabler_description: "Any card that puts counters on permanents or players."
+    payoff_description: "Proliferate cards, such as Atraxa or Evolution Sage, add one more of each counter."
     patterns:
       enabler: ['\bproliferate\b', '\bdouble the number of [^.\n]*?counters\b']
       payoff: []
@@ -243,6 +279,8 @@ keywords:
     engine: true
     group: Counters
     definition: Puts -1/-1 counters on creatures.
+    enabler_description: "Cards that put -1/-1 counters on creatures, such as Hapatra or Black Sun's Zenith."
+    payoff_description: "Counter payoffs, proliferate and death triggers."
     patterns:
       enabler: ['\bputs? (?:a|an|one|two|three|x|\d+) -1/-1 counters?\b']
       payoff: ['\bwhenever (?:one or more )?-1/-1 counters? (?:is|are) put\b']
@@ -258,6 +296,8 @@ keywords:
     engine: true
     group: Graveyard
     definition: Puts cards from your library into your graveyard.
+    enabler_description: "Cards that put your own library into your graveyard, such as Stitcher's Supplier."
+    payoff_description: "Graveyard payoffs, reanimation and recursion use what was milled."
     patterns:
       enabler: ['\bmill (?:a|one|two|three|four|five|x|\d+) cards?\b', '\bsurveil \d+\b']
       payoff: []
@@ -272,6 +312,8 @@ keywords:
     engine: true
     group: Graveyard
     definition: Gets better with cards in your graveyard (threshold, delirium, undergrowth).
+    enabler_description: "Self-mill and discard fill the graveyard."
+    payoff_description: "Cards that get better with a full graveyard, such as Tarmogoyf or Splinterfright."
     patterns:
       enabler: []
       payoff:
@@ -289,6 +331,8 @@ keywords:
     engine: true
     group: Graveyard
     definition: Returns creatures from a graveyard to the battlefield.
+    enabler_description: "Self-mill, discard and sac outlets put creatures in the graveyard."
+    payoff_description: "Cards that return creatures to the battlefield, such as Animate Dead or Reanimate."
     patterns:
       enabler: ['\breturn [^.\n]*?creature cards? from (?:your|a|an opponent''s) graveyard to the battlefield', '\bput [^.\n]*?creature card from (?:a|your) graveyard onto the battlefield']
       payoff: []
@@ -303,6 +347,8 @@ keywords:
     engine: true
     group: Graveyard
     definition: Returns itself or other cards from the graveyard, or lets you cast them from there.
+    enabler_description: "Self-mill and sacrifice put cards in the graveyard to return."
+    payoff_description: "Cards that come back or bring others back, such as Eternal Witness or flashback spells."
     patterns:
       enabler: ['\breturn ~ from your graveyard\b', '\breturn [^.\n]*? from your graveyard to your hand\b', '\byou may cast [^.\n]*? from your graveyard\b', '\b(?:flashback|unearth|escape|embalm|eternalize|disturb|retrace|jump-start)\b']
       payoff: []
@@ -318,6 +364,8 @@ keywords:
     engine: true
     group: Spells
     definition: Instant and sorcery spells, the fuel for spellslinger decks.
+    enabler_description: "Every instant and sorcery counts as fuel."
+    payoff_description: "Spellslinger payoffs, spell copies and cost reducers."
     patterns: { enabler: [], payoff: [] }
     types: [Instant, Sorcery]
     types_role: enabler
@@ -332,6 +380,8 @@ keywords:
     engine: true
     group: Spells
     definition: Triggers when you cast instants and sorceries (magecraft, prowess).
+    enabler_description: "Instants and sorceries cast the trigger."
+    payoff_description: "Cards that trigger on casting instants and sorceries, such as Young Pyromancer."
     patterns:
       enabler: []
       payoff:
@@ -350,6 +400,8 @@ keywords:
     engine: true
     group: Spells
     definition: Copies spells.
+    enabler_description: "Instants and sorceries worth copying."
+    payoff_description: "Cards that copy spells, such as Twincast or Double Vision."
     patterns:
       enabler: ['\bcopy (?:target|that|it|each|the next) (?:instant or sorcery )?spell\b', '\bcopy that spell\b']
       payoff: []
@@ -364,6 +416,8 @@ keywords:
     engine: false
     group: Spells
     definition: Makes your spells cheaper to cast.
+    enabler_description: "Cards that make spells cheaper, such as Baral or Goblin Electromancer."
+    payoff_description: "Instants and sorceries that you cast more of."
     patterns:
       enabler: ['\bspells you cast cost \{\d\} less\b', '\bspells (?:you cast )?cost \{\d\} less to cast\b']
       payoff: []
@@ -379,6 +433,8 @@ keywords:
     engine: true
     group: Permanent types
     definition: Artifact permanents (counted for artifact payoffs).
+    enabler_description: "Every artifact counts."
+    payoff_description: "Artifact payoffs, such as Urza or Jhoira."
     patterns: { enabler: [], payoff: [] }
     types: [Artifact]
     types_role: enabler
@@ -393,6 +449,8 @@ keywords:
     engine: true
     group: Permanent types
     definition: Gets better with artifacts, or when artifacts enter or leave.
+    enabler_description: "Artifacts and artifact tokens."
+    payoff_description: "Cards that reward artifacts, such as Emry or Padeem."
     patterns:
       enabler: []
       payoff: ['\bwhenever (?:an|another|one or more) (?:nontoken )?artifacts? (?:you control )?(?:enters|enter|is put into)\b', '\bfor each artifact you control\b', '\baffinity for artifacts\b', '\bmetalcraft\b', '\bimprovise\b']
@@ -407,6 +465,8 @@ keywords:
     engine: true
     group: Permanent types
     definition: Enchantment permanents (counted for enchantress payoffs).
+    enabler_description: "Every enchantment counts."
+    payoff_description: "Enchantress payoffs, such as Argothian Enchantress."
     patterns: { enabler: [], payoff: [] }
     types: [Enchantment]
     types_role: enabler
@@ -421,6 +481,8 @@ keywords:
     engine: true
     group: Permanent types
     definition: Rewards casting enchantments or having them (constellation, enchantress).
+    enabler_description: "Enchantments, especially cheap ones and Auras."
+    payoff_description: "Cards that reward enchantments, such as Sythis or Sanctum Weaver."
     patterns:
       enabler: []
       payoff: ['\bwhenever (?:you cast an|an|another) enchantment (?:spell|enters)\b', '\bconstellation\b', '\bfor each enchantment you control\b']
@@ -435,6 +497,8 @@ keywords:
     engine: true
     group: Permanent types
     definition: Equipment and Auras that make one creature bigger (Voltron).
+    enabler_description: "Equipment and Auras that pump or protect one creature."
+    payoff_description: "Voltron payoffs and evasion help that creature connect."
     patterns: { enabler: [], payoff: [] }
     types: [Equipment, Aura]
     types_role: enabler
@@ -449,6 +513,8 @@ keywords:
     engine: true
     group: Permanent types
     definition: Rewards equipped or enchanted creatures.
+    enabler_description: "Equipment and Auras."
+    payoff_description: "Cards that reward equipped or enchanted creatures, such as Sram or Puresteel Paladin."
     patterns:
       enabler: []
       payoff: ['\b(?:equipped|enchanted) creatures? you control\b', '\bwhenever (?:an )?equipped creature you control attacks\b', '\bfor each (?:aura|equipment) attached\b', '\bequip abilities you activate cost\b']
@@ -463,6 +529,8 @@ keywords:
     engine: true
     group: Permanent types
     definition: Planeswalkers and cards that support them (Superfriends).
+    enabler_description: "Planeswalkers and the cards that protect or pump them."
+    payoff_description: "Other planeswalkers, proliferate and doublers."
     patterns:
       enabler: []
       payoff: ['\bloyalty abilities\b', '\bwhenever you activate a loyalty ability\b', '\bplaneswalkers you control\b']
@@ -479,6 +547,8 @@ keywords:
     engine: true
     group: Permanent types
     definition: Vehicles and the cards that crew or reward them.
+    enabler_description: "Vehicles, and creatures or tokens to crew them."
+    payoff_description: "Cards that reward Vehicles, such as Depala."
     patterns:
       enabler: []
       payoff: ['\bwhenever (?:a vehicle|~ becomes crewed|you crew)\b', '\bvehicles you control\b']
@@ -495,6 +565,8 @@ keywords:
     engine: true
     group: Permanent types
     definition: Rewards casting or controlling legendary permanents (historic).
+    enabler_description: "Legendary permanents."
+    payoff_description: "Cards that reward legends or historic spells, such as Jhoira or Kethis."
     patterns:
       enabler: []
       payoff: ['\bwhenever you cast a (?:legendary|historic) spell\b', '\blegendary creatures? you control\b', '\bfor each legendary\b']
@@ -510,6 +582,8 @@ keywords:
     engine: true
     group: Lands
     definition: Triggers whenever a land enters under your control.
+    enabler_description: "Extra land drops, fetch lands and land ramp."
+    payoff_description: "Cards that trigger when a land enters, such as Lotus Cobra or Avenger of Zendikar."
     patterns:
       enabler: []
       payoff: ['\blandfall\b', '\bwhenever a land (?:you control )?enters\b', '\bwhenever one or more lands (?:you control )?enter\b']
@@ -524,6 +598,8 @@ keywords:
     engine: true
     group: Lands
     definition: Lets you play extra lands or put lands onto the battlefield.
+    enabler_description: "Cards that let you play or put extra lands, such as Azusa or Exploration."
+    payoff_description: "Landfall payoffs and land sacrifice."
     patterns:
       enabler: ['\byou may play (?:an|two) additional lands?\b', '\bput (?:a|up to one|that|those|up to two) (?:basic )?land cards? [^.\n]*?onto the battlefield', '\byou may play lands from (?:your graveyard|the top of your library)\b']
       payoff: []
@@ -538,6 +614,8 @@ keywords:
     engine: true
     group: Lands
     definition: Sacrifices lands or returns them from the graveyard.
+    enabler_description: "Cards that sacrifice lands or bring them back, such as Crucible of Worlds."
+    payoff_description: "Landfall and sacrifice payoffs."
     patterns:
       enabler: ['\bsacrifice (?:a|another) land\b', '\breturn [^.\n]*?land cards? from your graveyard\b']
       payoff: []
@@ -553,6 +631,8 @@ keywords:
     engine: true
     group: Life
     definition: Gains life, or gives creatures lifelink.
+    enabler_description: "Cards that gain life or give lifelink, such as Soul Warden."
+    payoff_description: "Lifegain payoffs, such as Ajani's Pridemate."
     patterns:
       enabler: ['\byou gain (?:\d+|x|that much|an amount of|life equal)', '\b(?:each player|its controller|target player) gains (?:\d+|x) life\b', '\blifelink\b']
       payoff: []
@@ -567,6 +647,8 @@ keywords:
     engine: true
     group: Life
     definition: Gets better whenever you gain life.
+    enabler_description: "Lifegain and lifelink cards."
+    payoff_description: "Cards that reward gaining life, such as Ajani's Pridemate or Heliod."
     patterns:
       enabler: []
       payoff: ['\bwhenever you gain (?:\d+ or more )?life\b', '\bif you(?:''ve| have)? gained (?:\d+ or more )?life\b', '\bfor each (?:1 )?life you(?:''ve)? gained\b', '\blife you gained this turn\b']
@@ -582,6 +664,8 @@ keywords:
     engine: true
     group: Combat
     definition: Rewards attacking.
+    enabler_description: "Tokens, haste, evasion and extra combats."
+    payoff_description: "Cards that reward attacking, such as Hellrider or Edric."
     patterns:
       enabler: []
       payoff: ['\bwhenever (?:~|one or more creatures you control|a creature you control) attacks?\b', '\bwhenever you attack\b', '\bwhenever ~ deals combat damage to a player\b']
@@ -596,6 +680,8 @@ keywords:
     engine: true
     group: Combat
     definition: Gives additional combat phases.
+    enabler_description: "Cards that add combat phases, such as Aggravated Assault."
+    payoff_description: "Attack triggers and evasive creatures."
     patterns:
       enabler: ['\badditional combat phase\b']
       payoff: []
@@ -610,6 +696,8 @@ keywords:
     engine: true
     group: Combat
     definition: Makes your creatures hard to block (flying, trample, unblockable, menace for the team).
+    enabler_description: "Cards that make your creatures hard to block, such as Rogue's Passage."
+    payoff_description: "Attack payoffs and Voltron creatures."
     patterns:
       enabler: ['\bcreatures you control (?:gain|have) (?:flying|trample|menace)\b', '\bcan''t be blocked this turn\b']
       payoff: []
@@ -624,6 +712,8 @@ keywords:
     engine: false
     group: Combat
     definition: Gives creatures haste.
+    enabler_description: "Cards that give haste, such as Swiftfoot Boots."
+    payoff_description: "Attack payoffs and new creatures that can swing right away."
     patterns:
       enabler: ['\b(?:creatures you control|it|target creature) (?:gains?|have|has) haste\b']
       payoff: []
@@ -639,6 +729,8 @@ keywords:
     engine: true
     group: Blink
     definition: Exiles your permanents and returns them, to reuse their enter abilities.
+    enabler_description: "Cards that exile and return your permanents, such as Ephemerate or Brago."
+    payoff_description: "Creatures with enter abilities, and creature enters payoffs."
     patterns:
       enabler: ['\bexile (?:another )?target (?:nontoken )?(?:creature|permanent|artifact or creature)[^.\n]*?(?:you control|you own)[^.\n]*?return (?:it|that card|them) to the battlefield\b', '\bexile [^.\n]*?then return (?:it|that card|them) to the battlefield\b']
       payoff: []
@@ -653,6 +745,8 @@ keywords:
     engine: true
     group: Blink
     definition: Creatures with an ability when they enter, so they reward blinking and copying.
+    enabler_description: "Blink, clones, bounce and reanimation repeat the ability."
+    payoff_description: "Creatures with an enter ability, such as Mulldrifter or Eternal Witness."
     patterns:
       enabler: []
       payoff: ['^when ~ enters\b', '\nwhen ~ enters\b']
@@ -668,6 +762,8 @@ keywords:
     engine: true
     group: Cards in hand
     definition: Makes players discard or shuffle their hands and draw new ones.
+    enabler_description: "Cards that make everyone discard and draw a new hand, such as Wheel of Fortune."
+    payoff_description: "Draw payoffs and opponent-discard payoffs."
     patterns:
       enabler: ['\beach player discards (?:their|his or her) hand\b', '\bshuffles? (?:their|his or her) hand[^.\n]*?into (?:their|his or her) library[^.\n]*?draws?\b', '\bdraws? seven cards\b']
       payoff: []
@@ -682,6 +778,8 @@ keywords:
     engine: true
     group: Cards in hand
     definition: Triggers whenever a card is drawn.
+    enabler_description: "Card draw and wheels."
+    payoff_description: "Cards that trigger on drawing, such as Niv-Mizzet or Smothering Tithe."
     patterns:
       enabler: []
       payoff: ['\bwhenever (?:you|a player|an opponent) draws? (?:a|your second) card\b']
@@ -696,6 +794,8 @@ keywords:
     engine: true
     group: Cards in hand
     definition: Discards your own cards on purpose, or rewards doing it (loot, madness).
+    enabler_description: "Looting and rummaging, such as Faithless Looting."
+    payoff_description: "Madness cards and cards that reward discarding."
     patterns:
       enabler: ['\bdraw (?:a|two|x) cards?, then discard\b', '\bdiscard (?:a|two) cards?, then draw\b', '\bdiscard a card:']
       payoff: ['\bwhenever you discard (?:one or more|a) (?:nonland )?cards?\b', '\bmadness\b']
@@ -711,6 +811,8 @@ keywords:
     engine: true
     group: Opponents
     definition: Puts opponents' cards from library into graveyard.
+    enabler_description: "Cards that mill opponents, such as Bruvac or Phenax."
+    payoff_description: "Self-mill cards that also hit opponents."
     patterns:
       enabler: ['\b(?:each opponent|target (?:player|opponent)) mills (?:\d+|x|half)\b']
       payoff: []
@@ -725,6 +827,8 @@ keywords:
     engine: true
     group: Opponents
     definition: Takes or casts opponents' cards.
+    enabler_description: "Cards that take or cast opponents' cards, such as Threaten or Gonti."
+    payoff_description: "Sac outlets turn stolen creatures into value."
     patterns:
       enabler: ['\bgain control of target\b', '\byou may cast (?:spells|it|that card|cards) [^.\n]*?(?:opponents''?|an opponent|they) own', '\bcards exiled with ~\b']
       payoff: []
@@ -739,6 +843,8 @@ keywords:
     engine: true
     group: Opponents
     definition: Gives every player resources.
+    enabler_description: "Cards that give every player cards or mana, such as Howling Mine."
+    payoff_description: "Draw payoffs that punish everyone drawing."
     patterns:
       enabler: ['\beach player (?:draws|may draw|adds|may put a land)\b']
       payoff: []
@@ -753,10 +859,256 @@ keywords:
     engine: true
     group: Opponents
     definition: Wins with poison counters (infect, toxic).
+    enabler_description: "Infect and toxic creatures, such as Blightsteel Colossus."
+    payoff_description: "Proliferate adds more poison."
     patterns:
       enabler: ['\binfect\b', '\btoxic \d+\b', '\bpoison counters?\b']
       payoff: []
     oracle_tags: [poisonous]
+    oracle_tag_role: enabler
+    exclude_types: []
+
+  # ---------------- Tap and untap (added 2026-12-11 from Scryfall Tagger) ----------------
+  - id: untap
+    name: Untappers
+    abbr: UT
+    color: "#4FC1A6"
+    engine: true
+    group: Tap and untap
+    definition: Untaps your creatures, artifacts or lands so their tap abilities can be used again.
+    enabler_description: "Cards that untap your things, such as Seedborn Muse, Pemmin's Aura or Amulet of Vigor."
+    payoff_description: "Creatures and artifacts with {T} abilities get to use them again."
+    patterns:
+      enabler:
+        - '\buntap (?:another |up to (?:one|two|three|four|x) )?(?:target|all|each|two target|three target|x target) [^.\n]*?(?:creatures?|permanents?|artifacts?|lands?|planeswalkers?)\b'
+      payoff: []
+    oracle_tags: [untapper-creature, untapper-permanent, untapper-land, untapper-artifact, untapper-nonland, extra-untap, etb-untapper]
+    oracle_tag_role: enabler
+    exclude_types: []
+
+  - id: tap_ability
+    name: Tap abilities
+    abbr: TA
+    color: "#3FA08A"
+    engine: true
+    group: Tap and untap
+    definition: Creatures and artifacts with a {T} ability or a "becomes tapped" trigger, which untappers reuse.
+    enabler_description: "Untappers let these be used more than once a turn."
+    payoff_description: "Creatures and artifacts with a {T} ability, such as Llanowar Elves or Icy Manipulator."
+    patterns:
+      enabler: []
+      payoff:
+        - '(?:^|\n)(?:\{[^}]+\}, )*\{t\}(?:, [^:\n]*)?:'
+        - '\bwhenever ~ becomes (?:tapped|untapped)\b'
+    oracle_tags: [gives-tap-ability, uninspired, inspired]
+    oracle_tag_role: payoff
+    exclude_types: [Land]
+
+  - id: tapper
+    name: Tap down
+    abbr: TD
+    color: "#6E9FB0"
+    engine: false
+    group: Tap and untap
+    definition: Taps opposing creatures or permanents to clear blockers or stop attackers.
+    enabler_description: "Cards that tap opposing creatures, such as Icy Manipulator or Opposition."
+    payoff_description: "Attack payoffs, since tapped creatures can't block."
+    patterns:
+      enabler:
+        - '\btap (?:up to (?:one|two|three|x) )?(?:target|all|each|two target|three target|x target) (?:\w+ )?(?:creatures?|permanents?|artifacts?|lands?)\b(?! you control)'
+      payoff: []
+    oracle_tags: [tapper-creature, tapper-permanent, tapper-artifact, tapper-nonland]
+    oracle_tag_role: enabler
+    exclude_types: []
+
+  - id: tap_fuel
+    name: Tap your team
+    abbr: TC
+    color: "#58B37E"
+    engine: true
+    group: Tap and untap
+    definition: Uses your untapped creatures or artifacts as a resource (convoke, improvise, "tap an untapped creature you control").
+    enabler_description: "Lots of creatures, tokens and artifacts to tap, plus untappers."
+    payoff_description: "Cards that tap your creatures or artifacts for value, such as Convoke spells or Springleaf Drum."
+    patterns:
+      enabler: []
+      payoff:
+        - '\bconvoke\b'
+        - '\bimprovise\b'
+        - '\btap (?:an|one|two|three|four|five|x|any number of) untapped (?:\w+ )?(?:creatures?|artifacts?|permanents?)(?: you control)?\b'
+    oracle_tags: [tap-fuel-creature, tap-fuel-artifact, convoke, improvise, gives-convoke]
+    oracle_tag_role: payoff
+    exclude_types: []
+
+  # ---------------- Hand attack ----------------
+  - id: hand_attack
+    name: Opponent discard
+    abbr: HA
+    color: "#8C5E9E"
+    engine: true
+    group: Cards in hand
+    definition: Makes opponents discard cards, or rewards you when they do.
+    enabler_description: "Cards that make opponents discard, such as Thoughtseize, Mind Twist or Liliana of the Veil."
+    payoff_description: "Cards that reward opponents discarding, such as Waste Not or Megrim."
+    patterns:
+      enabler:
+        - '\b(?:target|each) (?:opponent|player|other player)[^.\n]{0,30}? discards? (?:a|an|one|two|three|x|that many|their|his or her) (?:\w+ )?(?:cards?|hand)\b'
+        - '\byou choose a [^.\n]*?card from it\. (?:that player|they) discards?\b'
+      payoff:
+        - '\bwhenever an opponent discards\b'
+    oracle_tags: [discard, thoughtseize, opponent-discard-matters, hate-empty-hand]
+    oracle_tag_role: enabler
+    exclude_types: []
+
+  # ---------------- Copies and re-entry ----------------
+  - id: clone
+    name: Clones
+    abbr: CN
+    color: "#4FA3C7"
+    engine: true
+    group: Blink
+    definition: Enters as a copy of a creature or makes token copies (clones, populate).
+    enabler_description: "Cards that copy creatures, such as Spark Double or Phyrexian Metamorph."
+    payoff_description: "Creatures with enter abilities and creature enters payoffs get a second trigger."
+    patterns:
+      enabler:
+        - '\bas a copy of\b'
+        - '\bcreates? (?:a|x|that many|one|two|\w+) tokens? that(?:''s| are) (?:a )?cop(?:y|ies) of\b'
+        - '\bpopulate\b'
+      payoff: []
+    oracle_tags: [clone, copy-creature, copy-permanent-spell, copy-token]
+    oracle_tag_role: enabler
+    exclude_types: []
+
+  - id: self_bounce
+    name: Bounce your own
+    abbr: BO
+    color: "#6BB8D8"
+    engine: true
+    group: Blink
+    definition: Returns your own permanents to your hand so you can cast them again for their enter abilities.
+    enabler_description: "Cards that return your own permanents to hand, such as Whitemane Lion or Temur Sabertooth."
+    payoff_description: "Creatures with enter abilities that you get to cast again."
+    patterns:
+      enabler:
+        - '\breturn (?:another |up to one )?(?:target |a )?(?:nonland |nontoken )?(?:creature|permanent|artifact|enchantment|nonland permanent)s? you (?:control|own) to (?:its|their) owner(?:''s|s'') hands?\b'
+      payoff: []
+    oracle_tags: [rescue-creature, rescue-permanent, repeatable-rescue]
+    oracle_tag_role: enabler
+    exclude_types: []
+
+  - id: creaturefall
+    name: Creature enters payoff
+    abbr: CE
+    color: "#3F8FB8"
+    engine: true
+    group: Blink
+    definition: Triggers whenever another creature enters under your control (Impact Tremors, Soul Warden).
+    enabler_description: "Tokens, blink, clones and reanimation all make creatures enter."
+    payoff_description: "Cards that trigger whenever a creature enters, such as Impact Tremors or Purphoros."
+    patterns:
+      enabler: []
+      payoff:
+        - '\bwhenever (?:~ or )?(?:another|a|one or more(?: other)?) (?:nontoken )?creatures? (?:you control )?enters?\b'
+    oracle_tags: [creaturefall]
+    oracle_tag_role: payoff
+    exclude_types: []
+
+  # ---------------- Cast from exile ----------------
+  - id: impulse_draw
+    name: Cast from exile
+    abbr: IX
+    color: "#E07A4F"
+    engine: true
+    group: Spells
+    definition: Exiles cards to play them later (impulse draw, foretell, adventures), or rewards casting from exile.
+    enabler_description: "Cards that exile cards for you to play later, such as Light Up the Stage or Jeska's Will."
+    payoff_description: "Cards that reward casting from exile, such as Prosper, Tome-Bound."
+    patterns:
+      enabler:
+        - '\bexile the top (?:card|(?:two|three|four|five|x|\w+) cards) of (?:your|target player''s|each player''s|that player''s) library[^\n]*?you may (?:play|cast)\b'
+      payoff:
+        - '\bwhenever you (?:cast a spell|play a card|play a land or cast a spell) from exile\b'
+        - '\bspells? you cast from exile\b'
+        - '\bwhenever you cast a spell from anywhere other than your hand\b'
+    oracle_tags: [repeatable-impulsive-draw, gives-castable-from-exile, synergy-exile-cast]
+    oracle_tag_role: enabler
+    exclude_types: []
+
+  # ---------------- More ways to pressure opponents ----------------
+  - id: goad
+    name: Goad
+    abbr: GD
+    color: "#D9734A"
+    engine: true
+    group: Opponents
+    definition: Forces opposing creatures to attack someone other than you (goad), or rewards goaded attacks.
+    enabler_description: "Cards that goad or force opposing creatures to attack, such as Disrupt Decorum."
+    payoff_description: "Cards that reward goaded creatures attacking, and other goad cards."
+    patterns:
+      enabler:
+        - '\bgoads?\b'
+        - '\bgoaded\b'
+      payoff: []
+    oracle_tags: [force-attacker, synergy-goad]
+    oracle_tag_role: enabler
+    exclude_types: []
+
+  - id: burn
+    name: Burn and pings
+    abbr: BU
+    color: "#E0553F"
+    engine: true
+    group: Opponents
+    definition: Deals direct damage to opponents, often a little at a time, or makes that damage bigger.
+    enabler_description: "Cards that damage each opponent or ping players, such as Guttersnipe or Purphoros."
+    payoff_description: "Damage doublers, such as Fiery Emancipation or Torbran."
+    patterns:
+      enabler:
+        - '\bdamage to each opponent\b'
+        - '\bdeals? (?:\d+|x) damage to (?:target|each) (?:player|opponent)\b'
+      payoff:
+        - '\bwould deal (?:noncombat )?damage to (?:an opponent|a permanent or player|a player|an opponent or a permanent)[^.\n]*?(?:double|twice|plus)\b'
+    oracle_tags: [burn-player-each, pinger]
+    oracle_tag_role: enabler
+    exclude_types: []
+
+  # ---------------- Doublers and energy ----------------
+  - id: doublers
+    name: Doublers
+    abbr: DB
+    color: "#5FC27A"
+    engine: true
+    group: Counters
+    definition: Doubles tokens, counters or triggers (Doubling Season, Panharmonicon).
+    enabler_description: "Token makers, counter makers and enter abilities to double."
+    payoff_description: "Cards that double tokens, counters or triggers, such as Doubling Season or Panharmonicon."
+    patterns:
+      enabler: []
+      payoff:
+        - '\btwice that many\b'
+        - '\btriggers? an additional time\b'
+    oracle_tags: [token-doubler, counter-doubler, trigger-doubler]
+    oracle_tag_role: payoff
+    exclude_types: []
+
+  - id: energy
+    name: Energy
+    abbr: EG
+    color: "#E8C547"
+    engine: true
+    group: Counters
+    definition: Gets energy counters ({E}) and spends them.
+    enabler_description: "Cards that give you energy, such as Harnessed Lightning or Aether Hub."
+    payoff_description: "Cards that spend energy, such as Aetherworks Marvel or Satya."
+    patterns:
+      enabler:
+        - '\bget (?:\{e\})+'
+        - '\bget (?:\w+ )?energy\b'
+      payoff:
+        - '\bpay (?:\{e\})+'
+        - '\bpay (?:\w+ |x )?energy\b'
+    oracle_tags: [energy-generator, counter-fuel-energy]
     oracle_tag_role: enabler
     exclude_types: []
 
@@ -768,6 +1120,8 @@ keywords:
     engine: false
     group: Support
     definition: Produces extra mana or puts extra lands onto the battlefield.
+    enabler_description: "Mana rocks, dorks and land ramp."
+    payoff_description: "Everything expensive in the deck."
     patterns:
       enabler: ['\badd (?:\{[wubrgcs0-9x]\})+', '\badd (?:one|two|three|x) mana\b', '\bsearch your library for (?:up to (?:one|two|three) )?(?:a |an )?(?:basic )?(?:land|forest|plains|island|swamp|mountain)']
       payoff: []
@@ -782,6 +1136,8 @@ keywords:
     engine: false
     group: Support
     definition: Draws extra cards.
+    enabler_description: "Cards that draw extra cards."
+    payoff_description: "Draw payoffs."
     patterns:
       enabler: ['\bdraws? (?:a|an|one|two|three|four|x|that many|\d+) (?:additional )?cards?\b', '\bdraw cards equal to\b']
       payoff: []
@@ -796,6 +1152,8 @@ keywords:
     engine: false
     group: Support
     definition: Removes a single opposing threat.
+    enabler_description: "Single-target removal."
+    payoff_description: "None; it answers threats."
     patterns:
       enabler: ['\b(?:destroy|exile) target (?:creature|artifact|enchantment|permanent|nonland permanent|planeswalker|nonbasic land|artifact or enchantment)', '\bdeals? (?:\d+|x) damage to (?:any target|target creature)', '\btarget (?:player|opponent) sacrifices\b']
       payoff: []
@@ -810,6 +1168,8 @@ keywords:
     engine: true
     group: Support
     definition: Destroys or kills many creatures at once (also fuels death triggers).
+    enabler_description: "Board wipes, such as Wrath of God or Blasphemous Act."
+    payoff_description: "Death triggers."
     patterns:
       enabler: ['\b(?:destroy|exile) all (?:other )?(?:creatures|nonland permanents|permanents|artifacts and creatures)', '\ball (?:other )?creatures get -(?:\d+|x)/-(?:\d+|x)', '\bdamage to each (?:other )?creature\b']
       payoff: []
@@ -824,6 +1184,8 @@ keywords:
     engine: false
     group: Support
     definition: Counters spells.
+    enabler_description: "Counterspells."
+    payoff_description: "None; it protects your plan."
     patterns:
       enabler: ['\bcounter target (?:spell|noncreature spell|creature spell|activated or triggered ability)']
       payoff: []
@@ -838,6 +1200,8 @@ keywords:
     engine: false
     group: Support
     definition: Protects your creatures or commander (indestructible, hexproof, shroud).
+    enabler_description: "Cards that give hexproof, indestructible or shroud."
+    payoff_description: "None; it protects your key pieces."
     patterns:
       enabler: ['\b(?:creatures you control|target creature you control|equipped creature|enchanted creature|your commander) (?:gains?|has|have) (?:indestructible|hexproof|shroud|protection)\b']
       payoff: []
@@ -852,6 +1216,8 @@ keywords:
     engine: false
     group: Support
     definition: Searches the library for a specific non-land card.
+    enabler_description: "Cards that search for a specific card."
+    payoff_description: "None; it finds your best piece."
     patterns:
       enabler: ['\bsearch your library for (?:a|an|up to one|up to two) (?!basic|land|forest|plains|island|swamp|mountain)[^.\n]*?card']
       payoff: []
@@ -942,6 +1308,34 @@ relations:
   - { a: theft,           b: sac_outlet }
   - { a: mill_opponents,  b: self_mill }
   - { a: group_hug,       b: draw_payoff }
+  # Tap and untap (added 2026-12-11)
+  - { a: untap,           b: tap_ability }
+  - { a: untap,           b: tap_fuel }
+  - { a: tapper,          b: attack_payoff }
+  - { a: tap_fuel,        b: creature_tokens }
+  - { a: tap_fuel,        b: artifact_tokens }
+  # Opponent discard
+  - { a: hand_attack,     b: hand_attack }
+  - { a: hand_attack,     b: wheel }
+  # Clones, bounce and creature enters
+  - { a: clone,           b: etb_value }
+  - { a: clone,           b: creaturefall }
+  - { a: self_bounce,     b: etb_value }
+  - { a: self_bounce,     b: creaturefall }
+  - { a: creaturefall,    b: creature_tokens }
+  - { a: creaturefall,    b: flicker }
+  - { a: creaturefall,    b: reanimation }
+  # Cast from exile, goad, burn
+  - { a: impulse_draw,    b: impulse_draw }
+  - { a: goad,            b: goad }
+  - { a: burn,            b: burn }
+  # Doublers and energy
+  - { a: doublers,        b: creature_tokens }
+  - { a: doublers,        b: p1p1_counters }
+  - { a: doublers,        b: etb_value }
+  - { a: doublers,        b: treasure }
+  - { a: doublers,        b: planeswalkers }
+  - { a: energy,          b: energy }
 
 bracket_signals:
   extra_turn:
