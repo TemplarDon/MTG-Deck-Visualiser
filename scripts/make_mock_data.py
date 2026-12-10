@@ -27,13 +27,34 @@ def main():
     for c in deck["cards"]:
         board = "commander" if any(x.lower() == "commander" for x in c["categories"]) else "main"
         cards.append({"oracle_id": c["card"]["oracleCard"]["uid"], "qty": c["quantity"], "board": board})
-    # Two maybe-board cards so the UI has something to show there.
+    # Make the sample show every bracket signal, like the v4 mockup: swap in a two-card combo
+    # (Cauldron Familiar + Witch's Oven) and 4 Game Changers in the deck's colours, taking the slots from the
+    # biggest basic-land row so the deck stays at 100. Two more cards go to the maybe-board.
     conn = connect()
+    have = {c["oracle_id"] for c in cards}
     with conn.cursor() as cur:
         cur.execute("SELECT oracle_id FROM card.cards WHERE name IN ('Witch''s Oven', 'Cauldron Familiar')")
-        for (oid,) in cur.fetchall():
-            if oid not in {c["oracle_id"] for c in cards}:
-                cards.append({"oracle_id": oid, "qty": 1, "board": "maybe"})
+        combo = [r[0] for r in cur.fetchall() if r[0] not in have]
+        cur.execute("SELECT oracle_id FROM card.cards WHERE game_changer AND color_identity <@ ARRAY['B','R','G'] "
+                    "AND NOT (type_line LIKE '%%Land%%') ORDER BY name LIMIT 4")
+        gcs_in = [r[0] for r in cur.fetchall() if r[0] not in have]
+        cur.execute("SELECT oracle_id FROM card.cards WHERE name IN ('Mayhem Devil', 'Blood Artist')")
+        maybe = [r[0] for r in cur.fetchall() if r[0] not in have]
+        cur.execute("SELECT oracle_id FROM card.cards WHERE type_line LIKE 'Basic Land%%'")
+        basics = {r[0] for r in cur.fetchall()}
+    added = combo + gcs_in
+    # Free one slot per added card: take from basic-land rows first, then drop the last plain main cards.
+    need = len(added)
+    for c in sorted((c for c in cards if c["oracle_id"] in basics), key=lambda c: -c["qty"]):
+        while need and c["qty"] > 1:
+            c["qty"] -= 1
+            need -= 1
+    while need:
+        victim = next(c for c in reversed(cards) if c["board"] == "main" and c["oracle_id"] not in basics)
+        cards.remove(victim)
+        need -= 1
+    cards += [{"oracle_id": o, "qty": 1, "board": "main"} for o in added]
+    cards += [{"oracle_id": o, "qty": 1, "board": "maybe"} for o in maybe]
     r = rules_mod.load()
     w = rules_mod.load_power_weights()
     service.ensure_tags(conn, r)
