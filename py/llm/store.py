@@ -1,0 +1,217 @@
+"""Database access for the llm service: card inputs, card results, reviews and the job queue.
+
+Every method opens its own connection from `conn_factory`, runs its SQL and commits. Connections are
+closed by psycopg's context manager.
+"""
+
+from __future__ import annotations
+
+import hashlib
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Any
+
+import psycopg
+from psycopg.types.json import Jsonb
+
+from llm.types import CardInput
+
+JOB_COLUMNS = "id, kind, deck_version_id, status, payload, attempts, error, created_at"
+FINAL_JOB_STATES = ("done", "failed", "over_budget")
+STUCK_AFTER = "15 minutes"
+
+
+@dataclass
+class Job:
+    id: int
+    kind: str
+    deck_version_id: int
+    status: str
+    payload: dict[str, Any]
+    attempts: int
+    error: str | None
+    created_at: datetime
+
+
+def _job(row: tuple) -> Job:
+    return Job(id=row[0], kind=row[1], deck_version_id=row[2], status=row[3], payload=row[4],
+               attempts=row[5], error=row[6], created_at=row[7])
+
+
+def text_hash(text: str) -> str:
+    """Lower-case hex sha256 of the oracle text, as stored in llm.card_llm_tags."""
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+class DbRepo:
+    """Implements types.Repo and the job queue on top of a connection factory."""
+
+    def __init__(self, conn_factory: Callable[[], psycopg.Connection]):
+        self._conn_factory = conn_factory
+
+    # Card inputs and results
+
+    def load_cards(self, oracle_ids: list[str]) -> list[CardInput]:
+        """Cards in input order (unknown and repeated ids are left out), with their baseline tags."""
+        ids = list(dict.fromkeys(oracle_ids))
+        if not ids:
+            return []
+        with self._conn_factory() as conn:
+            card_rows = conn.execute(
+                "SELECT oracle_id, name, type_line, oracle_text FROM card.cards WHERE oracle_id = ANY(%s)",
+                (ids,),
+            ).fetchall()
+            tag_rows = conn.execute(
+                "SELECT oracle_id, keyword, role, source FROM analysis.card_mechanics "
+                "WHERE oracle_id = ANY(%s) ORDER BY oracle_id, keyword, role, source",
+                (ids,),
+            ).fetchall()
+        baseline: dict[str, list[dict[str, str]]] = {}
+        for oracle_id, keyword, role, source in tag_rows:
+            baseline.setdefault(oracle_id, []).append({"keyword": keyword, "role": role, "source": source})
+        cards = {row[0]: row for row in card_rows}
+        result = []
+        for oracle_id in ids:
+            if oracle_id not in cards:
+                continue
+            _, name, type_line, oracle_text = cards[oracle_id]
+            text = oracle_text or ""
+            result.append(CardInput(
+                oracle_id=oracle_id,
+                name=name,
+                type_line=type_line or "",
+                oracle_text=text,
+                oracle_text_hash=text_hash(text),
+                baseline=baseline.get(oracle_id, []),
+            ))
+        return result
+
+    def current_card_results(self, oracle_ids: list[str], prompt_version: str) -> dict[str, str]:
+        """oracle_id -> oracle_text_hash of the stored result for this prompt version."""
+        if not oracle_ids:
+            return {}
+        with self._conn_factory() as conn:
+            rows = conn.execute(
+                "SELECT oracle_id, oracle_text_hash FROM llm.card_llm_tags "
+                "WHERE prompt_version = %s AND oracle_id = ANY(%s)",
+                (prompt_version, list(oracle_ids)),
+            ).fetchall()
+        return {oracle_id: stored_hash for oracle_id, stored_hash in rows}
+
+    def stored_card_tags(self, oracle_ids: list[str], prompt_version: str) -> dict[str, tuple[str, dict[str, Any]]]:
+        """oracle_id -> (oracle_text_hash, CardAITags dict) for this prompt version, stored results of any text."""
+        if not oracle_ids:
+            return {}
+        with self._conn_factory() as conn:
+            rows = conn.execute(
+                "SELECT oracle_id, oracle_text_hash, result FROM llm.card_llm_tags "
+                "WHERE prompt_version = %s AND oracle_id = ANY(%s)",
+                (prompt_version, list(oracle_ids)),
+            ).fetchall()
+        return {oracle_id: (stored_hash, result) for oracle_id, stored_hash, result in rows}
+
+    def save_card_result(self, result: dict[str, Any], oracle_text_hash: str, model: str) -> None:
+        """Insert or replace the result for (oracle_id, prompt_version)."""
+        with self._conn_factory() as conn:
+            conn.execute(
+                "INSERT INTO llm.card_llm_tags "
+                "(oracle_id, prompt_version, oracle_text_hash, model, confidence, result) "
+                "VALUES (%s, %s, %s, %s, %s, %s) "
+                "ON CONFLICT (oracle_id, prompt_version) DO UPDATE SET "
+                "oracle_text_hash = EXCLUDED.oracle_text_hash, model = EXCLUDED.model, "
+                "confidence = EXCLUDED.confidence, result = EXCLUDED.result, created_at = now()",
+                (result["oracle_id"], result["prompt_version"], oracle_text_hash, model,
+                 result["confidence"], Jsonb(result)),
+            )
+
+    # Reviews
+
+    def get_review(self, decklist_hash: str, level: str, prompt_version: str) -> dict[str, Any] | None:
+        with self._conn_factory() as conn:
+            row = conn.execute(
+                "SELECT model, sections, created_at FROM llm.deck_reviews "
+                "WHERE decklist_hash = %s AND level = %s AND prompt_version = %s",
+                (decklist_hash, level, prompt_version),
+            ).fetchone()
+        if row is None:
+            return None
+        return {"model": row[0], "sections": row[1], "created_at": row[2]}
+
+    def save_review(self, decklist_hash: str, level: str, prompt_version: str, model: str,
+                    sections: list[dict[str, str]]) -> None:
+        with self._conn_factory() as conn:
+            conn.execute(
+                "INSERT INTO llm.deck_reviews (decklist_hash, level, prompt_version, model, sections) "
+                "VALUES (%s, %s, %s, %s, %s) "
+                "ON CONFLICT (decklist_hash, level, prompt_version) DO UPDATE SET "
+                "model = EXCLUDED.model, sections = EXCLUDED.sections, created_at = now()",
+                (decklist_hash, level, prompt_version, model, Jsonb(sections)),
+            )
+
+    # Job queue
+
+    def enqueue(self, kind: str, deck_version_id: int, payload: dict[str, Any]) -> int:
+        """Add a queued job and return its id."""
+        with self._conn_factory() as conn:
+            row = conn.execute(
+                "INSERT INTO llm.jobs (kind, deck_version_id, payload, status) "
+                "VALUES (%s, %s, %s, 'queued') RETURNING id",
+                (kind, deck_version_id, Jsonb(payload)),
+            ).fetchone()
+        return row[0]
+
+    def claim_next(self) -> Job | None:
+        """Take the oldest queued job and mark it running. Rows locked by another claim are skipped."""
+        with self._conn_factory() as conn:
+            row = conn.execute(
+                "SELECT id FROM llm.jobs WHERE status = 'queued' ORDER BY created_at, id "
+                "LIMIT 1 FOR UPDATE SKIP LOCKED"
+            ).fetchone()
+            if row is None:
+                return None
+            claimed = conn.execute(
+                f"UPDATE llm.jobs SET status = 'running', started_at = now(), attempts = attempts + 1 "
+                f"WHERE id = %s RETURNING {JOB_COLUMNS}",
+                (row[0],),
+            ).fetchone()
+        return _job(claimed)
+
+    def finish(self, job_id: int, status: str, error: str | None = None) -> None:
+        """Set a running job to done, failed or over_budget."""
+        if status not in FINAL_JOB_STATES:
+            raise ValueError(f"not a final job state: {status}")
+        with self._conn_factory() as conn:
+            conn.execute(
+                "UPDATE llm.jobs SET status = %s, error = %s, finished_at = now() WHERE id = %s",
+                (status, error, job_id),
+            )
+
+    def latest_job(self, deck_version_id: int, kind: str, level: str | None = None) -> Job | None:
+        """The newest job of this kind for a deck version (and review level, if given)."""
+        sql = "SELECT " + JOB_COLUMNS + " FROM llm.jobs WHERE deck_version_id = %s AND kind = %s"
+        params: list[Any] = [deck_version_id, kind]
+        if level is not None:
+            sql += " AND payload->>'level' = %s"
+            params.append(level)
+        return self._latest(sql, params)
+
+    def latest_review_job(self, decklist_hash: str, level: str) -> Job | None:
+        """The newest review job for a decklist hash and level."""
+        sql = ("SELECT " + JOB_COLUMNS + " FROM llm.jobs WHERE kind = 'review' "
+               "AND payload->>'decklist_hash' = %s AND payload->>'level' = %s")
+        return self._latest(sql, [decklist_hash, level])
+
+    def _latest(self, sql: str, params: list[Any]) -> Job | None:
+        with self._conn_factory() as conn:
+            row = conn.execute(sql + " ORDER BY created_at DESC, id DESC LIMIT 1", params).fetchone()
+        return None if row is None else _job(row)
+
+    def reset_stuck(self) -> int:
+        """Set running jobs that started more than 15 minutes ago back to queued. Returns how many."""
+        with self._conn_factory() as conn:
+            cur = conn.execute(
+                "UPDATE llm.jobs SET status = 'queued', started_at = NULL "
+                f"WHERE status = 'running' AND started_at < now() - interval '{STUCK_AFTER}'"
+            )
+            return cur.rowcount
