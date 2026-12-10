@@ -1,0 +1,110 @@
+import Link from "next/link";
+import type { DeckDetail } from "@/api/client";
+import { ManaPips } from "@/components/ui";
+import { aimLine, averageSynergy, curveBarHeight, curveLabel, curveTitle, engineCardCount, powerDrivers } from "./model";
+import s from "./deck.module.css";
+
+const COLOURS = ["W", "U", "B", "R", "G", "C"];
+
+/** The row of summary tiles: cards, curve, colour pips, synergy, bracket and power. */
+export function SummaryTiles({ deck, onOpenBracket }: { deck: DeckDetail; onOpenBracket: () => void }) {
+  const { stats, bracket, power, cards } = deck.analysis;
+  const pips: Record<string, number> = stats.pips;
+  const aim = aimLine(bracket);
+  const curveMax = Math.max(0, ...stats.curve.map((p) => p.count));
+  const pipColours = COLOURS.filter((c) => pips[c] > 0);
+  const band = power.band;
+
+  return (
+    <section className={s.tiles} aria-label="Deck summary">
+      <div className={s.tile} data-testid="tile-cards">
+        <div className={s.tileTop}>
+          <span>Cards</span>
+        </div>
+        <div className={s.tileValue}>
+          {stats.total_cards}
+          <span className={s.tileOf}> / 100</span>
+        </div>
+        <div className={s.tileSub}>
+          {stats.lands} lands · {stats.nonlands} spells
+        </div>
+      </div>
+
+      <div className={s.tile} data-testid="tile-curve">
+        <div className={s.tileTop}>
+          <span>Mana curve</span>
+          <span>avg {stats.avg_mana_value}</span>
+        </div>
+        <div className={s.curve}>
+          {stats.curve.map((point) => (
+            <div key={point.mv} className={s.curveCol}>
+              <div
+                className={s.curveBar}
+                title={curveTitle(point.mv, point.count)}
+                style={{ height: curveBarHeight(point.count, curveMax) }}
+              />
+              <span className={s.curveLabel}>{curveLabel(point.mv)}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className={s.tile} data-testid="tile-pips">
+        <div className={s.tileTop}>
+          <span>Colour pips</span>
+        </div>
+        <div className={s.pipsWrap}>
+          <ManaPips colors={pipColours} counts={pips} />
+        </div>
+      </div>
+
+      <Link href={`/decks/${deck.id}/synergy`} className={`${s.tile} ${s.tileInteractive}`} data-testid="tile-synergy">
+        <div className={s.tileTop}>
+          <span>Deck synergy</span>
+        </div>
+        <div className={s.tileValue}>
+          {averageSynergy(cards)}
+          <span className={s.tileOf}>/ 100 avg</span>
+        </div>
+        <div className={s.tileSub}>
+          {engineCardCount(cards)} of {stats.nonlands} spells feed the engine
+        </div>
+      </Link>
+
+      <button
+        type="button"
+        className={`${s.tile} ${s.tileInteractive} ${aim.over ? s.tileWarn : ""}`}
+        onClick={onOpenBracket}
+        data-testid="tile-bracket"
+      >
+        <div className={s.tileTop}>
+          <span>Bracket</span>
+          <span>estimated</span>
+        </div>
+        <div className={s.tileValue}>
+          B{bracket.estimate}
+          <span className={s.tileOf}>{bracket.estimate_name}</span>
+        </div>
+        <span className={aim.over ? s.aimWarn : s.aimText}>{aim.text}</span>
+      </button>
+
+      <button type="button" className={`${s.tile} ${s.tileInteractive}`} onClick={onOpenBracket} data-testid="tile-power">
+        <div className={s.tileTop}>
+          <span>Power level</span>
+          <span>
+            band {band.min}–{band.max}
+          </span>
+        </div>
+        <div className={s.tileValue}>
+          {power.score.toFixed(1)}
+          <span className={s.tileOf}>/ 10</span>
+        </div>
+        <div className={s.powerBar} aria-hidden="true">
+          <span className={s.powerBand} style={{ left: `${band.min * 10}%`, width: `${(band.max - band.min) * 10}%` }} />
+          <span className={s.powerMark} style={{ left: `calc(${power.score * 10}% - 2px)` }} />
+        </div>
+        <span className={s.tileSub}>Most from {powerDrivers(power)}</span>
+      </button>
+    </section>
+  );
+}
