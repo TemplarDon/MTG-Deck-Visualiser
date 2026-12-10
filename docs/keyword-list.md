@@ -1,6 +1,6 @@
-# Keyword list draft for review (MVP2)
+# Keyword list (MVP2, active)
 
-57 keywords and 70 synergy pairs. File: `rules/keywords.draft.yaml`. It replaces `rules/keywords.yaml` once you approve it.
+57 keywords and 70 synergy pairs. File: `rules/keywords.yaml` (active since 2026-12-10). The old 14-keyword placeholder is kept for tests in `fixtures/rules/keywords-placeholder.yaml`.
 
 Built from the Scryfall Oracle Tags most used on Commander-legal cards (checked against your loaded card data) and the common EDHREC themes. **Theme** keywords can become a deck's themes; **support** keywords (ramp, draw, removal...) are counted and shown but never a theme. Detection is by Oracle text patterns, Scryfall tags and (new) card type, so every Instant counts as a spell and every Equipment as Voltron gear.
 
