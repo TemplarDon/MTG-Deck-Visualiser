@@ -13,6 +13,7 @@ import { FocusView } from "./FocusView";
 import { KeywordMapView } from "./KeywordMapView";
 import { ThemesView } from "./ThemesView";
 import { buildModel, defaultCard, defaultKeyword, keywordOf } from "./model";
+import { LabView } from "./lab/LabView";
 import { queryHref, readQuery, type SynergyQuery, type View } from "./query";
 import styles from "./synergy.module.css";
 
@@ -20,6 +21,7 @@ const TABS: { view: View; label: string; sub: string }[] = [
   { view: "map", label: "Keyword map", sub: "Overall synergy" },
   { view: "themes", label: "Themes", sub: "Cards per theme" },
   { view: "focus", label: "Focus", sub: "One card's partners" },
+  { view: "lab", label: "Graph lab", sub: "Experimental 2D / 3D" },
 ];
 
 export function SynergyPage() {
@@ -155,6 +157,15 @@ function Workspace({ deck, deckId }: { deck: DeckDetail; deckId: number }) {
             onHub={(id) => go({ kw: id })}
             onCard={(id) => go({ card: id })}
             onFocus={() => go({ view: "focus" })}
+          />
+        ) : null}
+        {raw.view === "lab" ? (
+          <LabView
+            model={model}
+            kw={kw}
+            card={card}
+            onCard={(id) => go({ card: id })}
+            onKeyword={(id) => go({ kw: id })}
           />
         ) : null}
         {raw.view === "focus" ? (

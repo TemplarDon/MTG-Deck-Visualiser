@@ -3,7 +3,7 @@
  * Plain functions so the page and the views agree on one shape.
  */
 
-export const VIEWS = ["map", "themes", "focus"] as const;
+export const VIEWS = ["map", "themes", "focus", "lab"] as const;
 export type View = (typeof VIEWS)[number];
 
 export type SynergyQuery = {
