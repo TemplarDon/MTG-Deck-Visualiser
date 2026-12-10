@@ -32,6 +32,9 @@ class KeywordRule:
     oracle_tags: list[str]
     oracle_tag_role: str
     exclude_types: list[str]
+    types: list[str] = field(default_factory=list)      # type-line words that give `types_role`
+    types_role: str = "enabler"
+    group: str = ""                                      # heading for the UI, e.g. "Tokens"
 
 
 @dataclass
@@ -79,6 +82,9 @@ def load(path: Path | str | None = None) -> Rules:
             oracle_tags=list(k.get("oracle_tags") or []),
             oracle_tag_role=k.get("oracle_tag_role", "enabler"),
             exclude_types=list(k.get("exclude_types") or []),
+            types=list(k.get("types") or []),
+            types_role=k.get("types_role", "enabler"),
+            group=k.get("group", ""),
         ))
     ids = {k.id for k in kws}
     if len(ids) != len(kws):

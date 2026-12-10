@@ -202,6 +202,7 @@ class Role(StrEnum):
 class Source1(StrEnum):
     regex = "regex"
     oracle_tag = "oracle_tag"
+    type = "type"
 
 
 class Tag(BaseModel):

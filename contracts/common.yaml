@@ -174,7 +174,7 @@ components:
       properties:
         keyword: { type: string, description: Keyword id from rules/keywords.yaml. }
         role: { type: string, enum: [enabler, payoff] }
-        source: { type: string, enum: [regex, oracle_tag] }
+        source: { type: string, enum: [regex, oracle_tag, type] }
 
     KeywordDef:
       type: object

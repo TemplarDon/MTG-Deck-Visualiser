@@ -423,6 +423,7 @@ func (e TagRole) Valid() bool {
 const (
 	OracleTag TagSource = "oracle_tag"
 	Regex     TagSource = "regex"
+	Type      TagSource = "type"
 )
 
 // Valid indicates whether the value is a known member of the TagSource enum.
@@ -431,6 +432,8 @@ func (e TagSource) Valid() bool {
 	case OracleTag:
 		return true
 	case Regex:
+		return true
+	case Type:
 		return true
 	default:
 		return false
@@ -981,13 +984,13 @@ var swaggerSpec = []string{
 	"W18icHbI7s3QIrzFxP9+a8i6qdd3/KZUu77e2+Qkm5g/LTvShO4xd91a9QLzdsX6kCnurD01BhZcdvtM",
 	"ls8c7rNN9KAO7DdxrK1be2oXnNi+12i7JbF4X3uvA2NaQXOKXM3FstFNGIC0E4AT+jFecj3smDYNm8Sn",
 	"FDg9Yzqxez6WWhacUncTVIwXJg8FN4+C6y+Lyqh/9riJdhXJFuDw8RjXbnB5Rv93W69Nth6iBBotR1lB",
-	"m4D3qfeBTHGsR0uvBdvl3eOas83+PRIHA76f18eW2ESx7OuUWHHmBzY+rqMqAB2wj3beWsILgqEhMSzS",
-	"zpg8H9mJ40ziIHKltgRayc0OGlzDhVc1w57iOe+PnjFv8Vy9xvrARsnEVoYhtQy9+dPfNJwu/oZt7h72",
-	"gH3pUNAtjZNach1rGZW4oriMDtGpiIqzylh/TfvcJIKR1rNuHKfw2USf4f14U8PrtNIR1Y283NnfeLpG",
-	"HE3g+7WVMd6ROaYP7QsdW+T3F4It0YTNBvK963ZYOwP/wjDkWjlOmGEhJFmO/2T8pDgMsZgTXxUTdAmP",
-	"ZkxQpZV3dlHqvjYXFz/k77Ei/x89mn1VV1qtSDFW9hK4IEBD0L9mcHv79hUEhbA/+zl62m3veYcSxsj9",
-	"c3537OevKjRzw3dWqKUkkOQcGQtf4BZewie4hsdX8KJt+0qy9glnNsMlmDBKF44ddPLu5hpeUX4Hfxe2",
-	"8Z0N0/Gue0s+TfpNquT57GJ24ZOMmhTWIrlMfphdzH7wft2VrAffv/9/AAAA//8=",
+	"m4D3qfeBTHGsR0uvBdvl3e6yowq0LQI8Lgfjvh/bx3bZRLHsy5VYjebnNj68oyoAHbCrdt5ownuCoS8x",
+	"rNXOGEAfWY3jhOIgcqW2BFrJzQ4aXMqFNzbDuuI5r5GeMXbxXL3G+sBiycRyhiG1DC360184nK4Bh93u",
+	"HvaAfelQ0C2Nk1pyHesclbiiuIwO0amIirOqWX9N+9wkgpEOtG4cZ/LZRLvh/Xhhw+u00hHVjbzj2d94",
+	"ukYczeP77ZUx3pFxpo/wCx3b5/cXgi3RhAUH8i3sdmY7A//eMORaOc6bYSEkWU4DyPiBcZhlMSe+Kibo",
+	"Eh7NmKBKK+/zotR9bS4ufsjfY0X+P3o0+6qutFqRYqzsJXBdgIagf9vg9vbtKwgKYX/24/S0W+LzDiVM",
+	"k/vn/ArZz19V6OmG76xQS0kgyTkyFr7ALbyET3ANj6/gRdv9lWTtE05whrswYaIuHPvp5N3NNbyi/A7+",
+	"LmzjGxym4133snya9AtVyfPZxezC5xo1KaxFcpn8MLuY/eDduytZD75///8AAAD//w==",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

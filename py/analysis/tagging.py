@@ -17,6 +17,7 @@ from analysis.types import ENABLER, PAYOFF, CardTag
 
 REGEX = "regex"
 ORACLE_TAG = "oracle_tag"
+TYPE = "type"  # matched by a word in the type line (rules `types`)
 
 _CARDS_SQL = """
 SELECT c.oracle_id, c.name, c.type_line, c.oracle_text,
@@ -54,6 +55,7 @@ def tag_card(name: str, type_line: str | None, oracle_text: str | None,
     """
     text = prepare_text(oracle_text, name)
     type_words = set((type_line or "").split())
+    front_words = set((type_line or "").split(" // ")[0].split())
     tags: list[CardTag] = []
     for k in rules.keywords:
         if type_words & set(k.exclude_types):
@@ -67,6 +69,8 @@ def tag_card(name: str, type_line: str | None, oracle_text: str | None,
             tags.append(CardTag(k.id, PAYOFF, REGEX))
         if oracle_hit and k.oracle_tag_role == PAYOFF:
             tags.append(CardTag(k.id, PAYOFF, ORACLE_TAG))
+        if k.types and front_words & set(k.types):
+            tags.append(CardTag(k.id, k.types_role, TYPE))
     return tags
 
 

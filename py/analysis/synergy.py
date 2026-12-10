@@ -43,6 +43,8 @@ def edges(cards: list[DeckCard], rules: Rules) -> list[SynergyEdge]:
             if x.oracle_id == y.oracle_id:
                 continue
             for a, b in rules.relations:
+                if a == b and x.oracle_id > y.oracle_id:
+                    continue  # a same-keyword relation links each unordered pair once
                 if a in held[x.oracle_id] and b in held[y.oracle_id]:
                     found.append(SynergyEdge(a=x.oracle_id, b=y.oracle_id, keyword_a=a, keyword_b=b))
     found.sort(key=_edge_sort_key)

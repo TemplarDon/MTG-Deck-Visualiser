@@ -439,7 +439,7 @@ export interface components {
             /** @enum {string} */
             role: "enabler" | "payoff";
             /** @enum {string} */
-            source: "regex" | "oracle_tag";
+            source: "regex" | "oracle_tag" | "type";
         };
         /**
          * @description GC = Game Changer, COMBO = part of a matched two-card combo, MLD = mass land denial, XT = extra turn.
