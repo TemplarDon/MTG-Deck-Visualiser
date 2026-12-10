@@ -88,7 +88,9 @@
 
 .stackScroll { overflow-x: auto; padding-bottom: 12px; }
 .stackRow { display: flex; align-items: flex-start; gap: 14px; width: max-content; }
-.stack { flex: none; width: 200px; }
+.stack { flex: none; width: 200px; display: flex; flex-direction: column; }
+/* Long columns scroll inside their own area, so the whole board stays on screen next to the side panel. */
+.stackList { max-height: calc(100vh - 220px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 .stackHead {
   display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
   padding: 0 2px 8px; margin-bottom: 8px; border-bottom: 2px solid var(--border);
@@ -219,3 +221,11 @@
 }
 
 .titleRow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+
+/* Keep the side panel (Bracket check / Card) in view while the card columns scroll. */
+@media (min-width: 900px) {
+  .side {
+    position: sticky; top: 16px;
+    max-height: calc(100vh - 32px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  }
+}

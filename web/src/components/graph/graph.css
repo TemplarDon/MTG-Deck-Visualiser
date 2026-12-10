@@ -1,0 +1,40 @@
+/* Shared look for the React Flow graphs. Owned by step 0. Colours come from tokens.css. */
+.graph-canvas {
+  position: relative;
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+.graph-canvas .react-flow {
+  --xy-background-color: var(--surface);
+  --xy-node-border-radius: 12px;
+  --xy-controls-button-background-color: var(--surface-raised);
+  --xy-controls-button-background-color-hover: var(--surface-active);
+  --xy-controls-button-color: var(--text);
+  --xy-controls-button-border-color: var(--border);
+  --xy-minimap-background-color: var(--bg-header);
+  --xy-edge-stroke: var(--border-strong);
+  --xy-attribution-background-color: transparent;
+}
+.graph-canvas .react-flow__attribution a { color: var(--text-muted); }
+
+/* Smooth movement when a layout changes (new centre card, new selection). Not while dragging. */
+.graph-canvas .react-flow__node {
+  transition: transform 450ms cubic-bezier(0.22, 1, 0.36, 1), opacity 250ms ease-out;
+}
+.graph-canvas .react-flow__node.dragging { transition: none; }
+.graph-canvas .react-flow__edge-path { transition: stroke-width 200ms ease-out, opacity 250ms ease-out; }
+
+/* Faded = not related to the current selection. */
+.graph-canvas .react-flow__node.is-faded { opacity: 0.25; }
+.graph-canvas .react-flow__edge.is-faded { opacity: 0.12; }
+
+.graph-canvas .react-flow__node:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .graph-canvas .react-flow__node,
+  .graph-canvas .react-flow__edge-path { transition: none; }
+  .graph-canvas .react-flow__edge.animated path { animation: none; }
+}
