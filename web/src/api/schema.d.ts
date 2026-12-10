@@ -114,6 +114,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/decks/{deck_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deck_id: number;
+            };
+            cookie?: never;
+        };
+        /** @description The AI review of the current version. level=summary is made automatically after the card pass; deep only on request. */
+        get: operations["getReview"];
+        put?: never;
+        /** @description Ask for a review now (used for the deep review button). Returns the queued or cached review. */
+        post: operations["requestReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/decks/{deck_id}/cards/{oracle_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deck_id: number;
+                oracle_id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Read-only Card insight for one card in this deck. */
+        get: operations["getCardInsight"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/ai-ready": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Called by the llm service when a card pass finishes: re-run analysis for that version, then queue its summary review. Not used by the web app. */
+        post: operations["aiReady"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/import/sources": {
         parameters: {
             query?: never;
@@ -304,6 +361,7 @@ export interface components {
             /** @description True when the analysis used older card data or rules than the current ones. */
             stale: boolean;
             analysis: components["schemas"]["DeckAnalysis"];
+            ai?: components["schemas"]["AIStatus"];
         };
         SiteInfo: {
             id: string;
@@ -384,6 +442,12 @@ export interface components {
             data_version: string;
             sources: components["schemas"]["DataVersion"][];
             last_ingest?: components["schemas"]["IngestRunSummary"];
+            /** @description AI spend this month (null when the llm service is down). */
+            ai?: {
+                enabled: boolean;
+                spent_usd: number;
+                cap_usd: number;
+            } | null;
             services: {
                 name: string;
                 ok: boolean;
@@ -405,6 +469,33 @@ export interface components {
         } | null;
         Settings: {
             extra_turn_threshold: number;
+        };
+        CardPartner: {
+            oracle_id: string;
+            name: string;
+            score: number;
+            /** @description Keyword ids on this card that link it to the partner, each once. */
+            keywords: string[];
+        };
+        CardInsight: {
+            /** Format: int64 */
+            deck_id: number;
+            card: components["schemas"]["Card"];
+            in_deck: components["schemas"]["AnalysedCard"];
+            /** @description Effective tags with their source; AI additions carry a reason. */
+            tags: components["schemas"]["Tag"][];
+            /** @description Baseline tags the AI judged wrong, so they no longer count. */
+            removed_by_ai?: {
+                keyword: string;
+                reason: string;
+            }[];
+            ai?: components["schemas"]["CardAITags"];
+            /** @description Linked cards, highest score first. */
+            partners: components["schemas"]["CardPartner"][];
+            /** @description Matched combos that use this card. */
+            combos: components["schemas"]["Combo"][];
+            /** @description Plain sentences, e.g. "Game Changer: counts toward the rule that raises the deck to Bracket 4." */
+            bracket_notes: string[];
         };
         ImageUris: {
             small?: string;
@@ -439,7 +530,9 @@ export interface components {
             /** @enum {string} */
             role: "enabler" | "payoff";
             /** @enum {string} */
-            source: "regex" | "oracle_tag" | "type";
+            source: "regex" | "oracle_tag" | "type" | "ai";
+            /** @description Short reason, only for source ai (15 words or fewer). */
+            reason?: string | null;
         };
         /**
          * @description GC = Game Changer, COMBO = part of a matched two-card combo, MLD = mass land denial, XT = extra turn.
@@ -636,6 +729,20 @@ export interface components {
             bracket: components["schemas"]["Bracket"];
             power: components["schemas"]["Power"];
         };
+        /** @description Where the AI card pass and deck summary are for one deck version. */
+        AIStatus: {
+            /**
+             * @description off = no API key set; over_budget = the monthly cap is reached.
+             * @enum {string}
+             */
+            state: "off" | "queued" | "running" | "ready" | "failed" | "over_budget";
+            /** @description Distinct commander + main cards in the version. */
+            cards_total: number;
+            /** @description Of those, cards that have a current AI result. */
+            cards_done: number;
+            /** @description Plain sentence for the UI when failed, off or over_budget. */
+            message?: string | null;
+        };
         Error: {
             error: {
                 /**
@@ -671,6 +778,70 @@ export interface components {
             nodes: components["schemas"]["FocusNode"][];
             edges: components["schemas"]["SynergyEdge"][];
             groups: components["schemas"]["FocusGroup"][];
+        };
+        ReviewSection: {
+            heading: string;
+            /** @description Plain text, short paragraphs; may contain "- " bullet lines. */
+            body: string;
+        };
+        DeckReview: {
+            /** @enum {string} */
+            level: "summary" | "deep";
+            /** @enum {string} */
+            status: "off" | "queued" | "running" | "ready" | "failed" | "over_budget";
+            model?: string | null;
+            sections?: components["schemas"]["ReviewSection"][];
+            /** Format: date-time */
+            created_at?: string | null;
+            message?: string | null;
+        };
+        CardFace: {
+            name?: string;
+            mana_cost?: string;
+            type_line?: string;
+            oracle_text?: string;
+            image_uris?: components["schemas"]["ImageUris"];
+        };
+        Card: {
+            oracle_id: string;
+            name: string;
+            layout?: string;
+            mana_cost?: string;
+            cmc: number;
+            type_line: string;
+            oracle_text?: string;
+            colors?: string[];
+            color_identity: string[];
+            keywords?: string[];
+            legal_commander: boolean;
+            game_changer: boolean;
+            edhrec_rank?: number | null;
+            image_uris?: components["schemas"]["ImageUris"];
+            faces?: components["schemas"]["CardFace"][];
+            /** @description Scryfall Oracle Tag slugs. */
+            oracle_tags?: string[];
+        };
+        /** @description The AI's check of one card's baseline tags (from the card pass). */
+        CardAITags: {
+            oracle_id: string;
+            model: string;
+            prompt_version: string;
+            /** @description Keyword ids the AI agrees with. */
+            confirm: string[];
+            /** @description Keyword ids the AI says are wrong. */
+            remove: string[];
+            add: {
+                keyword: string;
+                /** @enum {string} */
+                role: "enabler" | "payoff";
+                reason: string;
+            }[];
+            /** @description One-sentence plain note on what the card does in Commander. */
+            note?: string | null;
+            /** @enum {string} */
+            confidence: "high" | "low";
+            /** Format: date-time */
+            created_at?: string;
         };
         CardCandidate: {
             oracle_id: string;
@@ -925,6 +1096,114 @@ export interface operations {
             };
             404: components["responses"]["NotFound"];
             503: components["responses"]["Unavailable"];
+        };
+    };
+    getReview: {
+        parameters: {
+            query?: {
+                level?: "summary" | "deep";
+            };
+            header?: never;
+            path: {
+                deck_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The review or its state (off, queued, running, failed, over_budget) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeckReview"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    requestReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deck_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    level: "summary" | "deep";
+                };
+            };
+        };
+        responses: {
+            /** @description Queued or cached */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeckReview"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    getCardInsight: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deck_id: number;
+                oracle_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Card insight */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardInsight"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    aiReady: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: int64 */
+                    deck_version_id: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["NotFound"];
         };
     };
     listImportSources: {

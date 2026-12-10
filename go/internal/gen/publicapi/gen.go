@@ -156,8 +156,83 @@ func (e UnresolvedCardStatus) Valid() bool {
 	}
 }
 
+// Defines values for GetReviewParamsLevel.
+const (
+	GetReviewParamsLevelDeep    GetReviewParamsLevel = "deep"
+	GetReviewParamsLevelSummary GetReviewParamsLevel = "summary"
+)
+
+// Valid indicates whether the value is a known member of the GetReviewParamsLevel enum.
+func (e GetReviewParamsLevel) Valid() bool {
+	switch e {
+	case GetReviewParamsLevelDeep:
+		return true
+	case GetReviewParamsLevelSummary:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RequestReviewJSONBodyLevel.
+const (
+	RequestReviewJSONBodyLevelDeep    RequestReviewJSONBodyLevel = "deep"
+	RequestReviewJSONBodyLevelSummary RequestReviewJSONBodyLevel = "summary"
+)
+
+// Valid indicates whether the value is a known member of the RequestReviewJSONBodyLevel enum.
+func (e RequestReviewJSONBodyLevel) Valid() bool {
+	switch e {
+	case RequestReviewJSONBodyLevelDeep:
+		return true
+	case RequestReviewJSONBodyLevelSummary:
+		return true
+	default:
+		return false
+	}
+}
+
+// CardInsight defines model for CardInsight.
+type CardInsight struct {
+	// Ai The AI's check of one card's baseline tags (from the card pass).
+	Ai *externalRef0.CardAITags `json:"ai,omitempty"`
+
+	// BracketNotes Plain sentences, e.g. "Game Changer: counts toward the rule that raises the deck to Bracket 4."
+	BracketNotes []string          `json:"bracket_notes"`
+	Card         externalRef0.Card `json:"card"`
+
+	// Combos Matched combos that use this card.
+	Combos []externalRef0.Combo      `json:"combos"`
+	DeckId int64                     `json:"deck_id"`
+	InDeck externalRef0.AnalysedCard `json:"in_deck"`
+
+	// Partners Linked cards, highest score first.
+	Partners []CardPartner `json:"partners"`
+
+	// RemovedByAi Baseline tags the AI judged wrong, so they no longer count.
+	RemovedByAi *[]struct {
+		Keyword string `json:"keyword"`
+		Reason  string `json:"reason"`
+	} `json:"removed_by_ai,omitempty"`
+
+	// Tags Effective tags with their source; AI additions carry a reason.
+	Tags []externalRef0.Tag `json:"tags"`
+}
+
+// CardPartner defines model for CardPartner.
+type CardPartner struct {
+	// Keywords Keyword ids on this card that link it to the partner, each once.
+	Keywords []string `json:"keywords"`
+	Name     string   `json:"name"`
+	OracleId string   `json:"oracle_id"`
+	Score    int      `json:"score"`
+}
+
 // DeckDetail defines model for DeckDetail.
 type DeckDetail struct {
+	// Ai Where the AI card pass and deck summary are for one deck version.
+	Ai *externalRef0.AIStatus `json:"ai,omitempty"`
+
 	// Analysis Everything the analysis service computes for one deck version. Stored whole in analysis.deck_analysis.result.
 	Analysis  externalRef0.DeckAnalysis `json:"analysis"`
 	CreatedAt time.Time                 `json:"created_at"`
@@ -334,6 +409,12 @@ type SiteInfoStatus string
 
 // SystemStatus defines model for SystemStatus.
 type SystemStatus struct {
+	// Ai AI spend this month (null when the llm service is down).
+	Ai *struct {
+		CapUsd   float32 `json:"cap_usd"`
+		Enabled  bool    `json:"enabled"`
+		SpentUsd float32 `json:"spent_usd"`
+	} `json:"ai"`
 	DataVersion string            `json:"data_version"`
 	LastIngest  *IngestRunSummary `json:"last_ingest"`
 	Services    []struct {
@@ -371,6 +452,22 @@ type UpdateDeckJSONBody struct {
 	Name *string `json:"name,omitempty"`
 }
 
+// GetReviewParams defines parameters for GetReview.
+type GetReviewParams struct {
+	Level *GetReviewParamsLevel `form:"level,omitempty" json:"level,omitempty"`
+}
+
+// GetReviewParamsLevel defines parameters for GetReview.
+type GetReviewParamsLevel string
+
+// RequestReviewJSONBody defines body for RequestReview for application/json ContentType.
+type RequestReviewJSONBody struct {
+	Level RequestReviewJSONBodyLevel `json:"level"`
+}
+
+// RequestReviewJSONBodyLevel defines model for RequestReviewJSONBody.Level.
+type RequestReviewJSONBodyLevel string
+
 // GetFocusParams defines parameters for GetFocus.
 type GetFocusParams struct {
 	OracleId string `form:"oracle_id" json:"oracle_id"`
@@ -382,17 +479,28 @@ type CreateImportJSONBody struct {
 	Url string `json:"url"`
 }
 
+// AiReadyJSONBody defines body for AiReady for application/json ContentType.
+type AiReadyJSONBody struct {
+	DeckVersionId int64 `json:"deck_version_id"`
+}
+
 // UpdateDeckJSONRequestBody defines body for UpdateDeck for application/json ContentType.
 type UpdateDeckJSONRequestBody UpdateDeckJSONBody
 
 // PutIntentJSONRequestBody defines body for PutIntent for application/json ContentType.
 type PutIntentJSONRequestBody = externalRef0.Intent
 
+// RequestReviewJSONRequestBody defines body for RequestReview for application/json ContentType.
+type RequestReviewJSONRequestBody RequestReviewJSONBody
+
 // CreateImportJSONRequestBody defines body for CreateImport for application/json ContentType.
 type CreateImportJSONRequestBody CreateImportJSONBody
 
 // AnswerImportJSONRequestBody defines body for AnswerImport for application/json ContentType.
 type AnswerImportJSONRequestBody = ImportAnswers
+
+// AiReadyJSONRequestBody defines body for AiReady for application/json ContentType.
+type AiReadyJSONRequestBody AiReadyJSONBody
 
 // PutSettingsJSONRequestBody defines body for PutSettings for application/json ContentType.
 type PutSettingsJSONRequestBody = Settings
@@ -412,11 +520,20 @@ type ServerInterface interface {
 	// (PATCH /decks/{deck_id})
 	UpdateDeck(w http.ResponseWriter, r *http.Request, deckId int64)
 
+	// (GET /decks/{deck_id}/cards/{oracle_id})
+	GetCardInsight(w http.ResponseWriter, r *http.Request, deckId int64, oracleId string)
+
 	// (PUT /decks/{deck_id}/intent)
 	PutIntent(w http.ResponseWriter, r *http.Request, deckId int64)
 
 	// (POST /decks/{deck_id}/reimport)
 	ReimportDeck(w http.ResponseWriter, r *http.Request, deckId int64)
+
+	// (GET /decks/{deck_id}/review)
+	GetReview(w http.ResponseWriter, r *http.Request, deckId int64, params GetReviewParams)
+
+	// (POST /decks/{deck_id}/review)
+	RequestReview(w http.ResponseWriter, r *http.Request, deckId int64)
 
 	// (GET /decks/{deck_id}/synergy/focus)
 	GetFocus(w http.ResponseWriter, r *http.Request, deckId int64, params GetFocusParams)
@@ -435,6 +552,9 @@ type ServerInterface interface {
 
 	// (POST /imports/{import_id}/answers)
 	AnswerImport(w http.ResponseWriter, r *http.Request, importId int64)
+
+	// (POST /internal/ai-ready)
+	AiReady(w http.ResponseWriter, r *http.Request)
 
 	// (GET /settings)
 	GetSettings(w http.ResponseWriter, r *http.Request)
@@ -550,6 +670,41 @@ func (siw *ServerInterfaceWrapper) UpdateDeck(w http.ResponseWriter, r *http.Req
 	handler.ServeHTTP(w, r)
 }
 
+// GetCardInsight operation middleware
+func (siw *ServerInterfaceWrapper) GetCardInsight(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "deck_id" -------------
+	var deckId int64
+
+	err = runtime.BindStyledParameterWithOptions("simple", "deck_id", r.PathValue("deck_id"), &deckId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "deck_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "oracle_id" -------------
+	var oracleId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "oracle_id", r.PathValue("oracle_id"), &oracleId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "oracle_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetCardInsight(w, r, deckId, oracleId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // PutIntent operation middleware
 func (siw *ServerInterfaceWrapper) PutIntent(w http.ResponseWriter, r *http.Request) {
 
@@ -593,6 +748,74 @@ func (siw *ServerInterfaceWrapper) ReimportDeck(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ReimportDeck(w, r, deckId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetReview operation middleware
+func (siw *ServerInterfaceWrapper) GetReview(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "deck_id" -------------
+	var deckId int64
+
+	err = runtime.BindStyledParameterWithOptions("simple", "deck_id", r.PathValue("deck_id"), &deckId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "deck_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetReviewParams
+
+	// ------------- Optional query parameter "level" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "level", r.URL.Query(), &params.Level, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "level"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "level", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetReview(w, r, deckId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RequestReview operation middleware
+func (siw *ServerInterfaceWrapper) RequestReview(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "deck_id" -------------
+	var deckId int64
+
+	err = runtime.BindStyledParameterWithOptions("simple", "deck_id", r.PathValue("deck_id"), &deckId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "deck_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RequestReview(w, r, deckId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -742,6 +965,20 @@ func (siw *ServerInterfaceWrapper) AnswerImport(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.AnswerImport(w, r, importId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AiReady operation middleware
+func (siw *ServerInterfaceWrapper) AiReady(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AiReady(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -935,6 +1172,10 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/decks/{deck_id}/intent", wrapper.PutIntent)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/decks/{deck_id}/reimport", wrapper.ReimportDeck)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/decks/{deck_id}/synergy/focus", wrapper.GetFocus)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/decks/{deck_id}/review", wrapper.GetReview)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/decks/{deck_id}/review", wrapper.RequestReview)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/decks/{deck_id}/cards/{oracle_id}", wrapper.GetCardInsight)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/internal/ai-ready", wrapper.AiReady)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/import/sources", wrapper.ListImportSources)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/imports", wrapper.CreateImport)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/imports/{import_id}", wrapper.GetImport)
@@ -1108,6 +1349,57 @@ func (response UpdateDeck422JSONResponse) VisitUpdateDeckResponse(w http.Respons
 	return err
 }
 
+type GetCardInsightRequestObject struct {
+	DeckId   int64  `json:"deck_id"`
+	OracleId string `json:"oracle_id"`
+}
+
+type GetCardInsightResponseObject interface {
+	VisitGetCardInsightResponse(w http.ResponseWriter) error
+}
+
+type GetCardInsight200JSONResponse CardInsight
+
+func (response GetCardInsight200JSONResponse) VisitGetCardInsightResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCardInsight404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetCardInsight404JSONResponse) VisitGetCardInsightResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCardInsight503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetCardInsight503JSONResponse) VisitGetCardInsightResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnavailableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutIntentRequestObject struct {
 	DeckId int64 `json:"deck_id"`
 	Body   *PutIntentJSONRequestBody
@@ -1230,6 +1522,108 @@ func (response ReimportDeck422JSONResponse) VisitReimportDeckResponse(w http.Res
 type ReimportDeck503JSONResponse struct{ UnavailableJSONResponse }
 
 func (response ReimportDeck503JSONResponse) VisitReimportDeckResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnavailableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetReviewRequestObject struct {
+	DeckId int64 `json:"deck_id"`
+	Params GetReviewParams
+}
+
+type GetReviewResponseObject interface {
+	VisitGetReviewResponse(w http.ResponseWriter) error
+}
+
+type GetReview200JSONResponse externalRef0.DeckReview
+
+func (response GetReview200JSONResponse) VisitGetReviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetReview404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetReview404JSONResponse) VisitGetReviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetReview503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetReview503JSONResponse) VisitGetReviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnavailableJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RequestReviewRequestObject struct {
+	DeckId int64 `json:"deck_id"`
+	Body   *RequestReviewJSONRequestBody
+}
+
+type RequestReviewResponseObject interface {
+	VisitRequestReviewResponse(w http.ResponseWriter) error
+}
+
+type RequestReview202JSONResponse externalRef0.DeckReview
+
+func (response RequestReview202JSONResponse) VisitRequestReviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RequestReview404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response RequestReview404JSONResponse) VisitRequestReviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RequestReview503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response RequestReview503JSONResponse) VisitRequestReviewResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.UnavailableJSONResponse); err != nil {
@@ -1501,6 +1895,36 @@ func (response AnswerImport503JSONResponse) VisitAnswerImportResponse(w http.Res
 	return err
 }
 
+type AiReadyRequestObject struct {
+	Body *AiReadyJSONRequestBody
+}
+
+type AiReadyResponseObject interface {
+	VisitAiReadyResponse(w http.ResponseWriter) error
+}
+
+type AiReady204Response struct {
+}
+
+func (response AiReady204Response) VisitAiReadyResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type AiReady404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response AiReady404JSONResponse) VisitAiReadyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetSettingsRequestObject struct {
 }
 
@@ -1643,11 +2067,20 @@ type StrictServerInterface interface {
 	// (PATCH /decks/{deck_id})
 	UpdateDeck(ctx context.Context, request UpdateDeckRequestObject) (UpdateDeckResponseObject, error)
 
+	// (GET /decks/{deck_id}/cards/{oracle_id})
+	GetCardInsight(ctx context.Context, request GetCardInsightRequestObject) (GetCardInsightResponseObject, error)
+
 	// (PUT /decks/{deck_id}/intent)
 	PutIntent(ctx context.Context, request PutIntentRequestObject) (PutIntentResponseObject, error)
 
 	// (POST /decks/{deck_id}/reimport)
 	ReimportDeck(ctx context.Context, request ReimportDeckRequestObject) (ReimportDeckResponseObject, error)
+
+	// (GET /decks/{deck_id}/review)
+	GetReview(ctx context.Context, request GetReviewRequestObject) (GetReviewResponseObject, error)
+
+	// (POST /decks/{deck_id}/review)
+	RequestReview(ctx context.Context, request RequestReviewRequestObject) (RequestReviewResponseObject, error)
 
 	// (GET /decks/{deck_id}/synergy/focus)
 	GetFocus(ctx context.Context, request GetFocusRequestObject) (GetFocusResponseObject, error)
@@ -1666,6 +2099,9 @@ type StrictServerInterface interface {
 
 	// (POST /imports/{import_id}/answers)
 	AnswerImport(ctx context.Context, request AnswerImportRequestObject) (AnswerImportResponseObject, error)
+
+	// (POST /internal/ai-ready)
+	AiReady(ctx context.Context, request AiReadyRequestObject) (AiReadyResponseObject, error)
 
 	// (GET /settings)
 	GetSettings(ctx context.Context, request GetSettingsRequestObject) (GetSettingsResponseObject, error)
@@ -1831,6 +2267,33 @@ func (sh *strictHandler) UpdateDeck(w http.ResponseWriter, r *http.Request, deck
 	}
 }
 
+// GetCardInsight operation middleware
+func (sh *strictHandler) GetCardInsight(w http.ResponseWriter, r *http.Request, deckId int64, oracleId string) {
+	var request GetCardInsightRequestObject
+
+	request.DeckId = deckId
+	request.OracleId = oracleId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetCardInsight(ctx, request.(GetCardInsightRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetCardInsight")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetCardInsightResponseObject); ok {
+		if err := validResponse.VisitGetCardInsightResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // PutIntent operation middleware
 func (sh *strictHandler) PutIntent(w http.ResponseWriter, r *http.Request, deckId int64) {
 	var request PutIntentRequestObject
@@ -1883,6 +2346,66 @@ func (sh *strictHandler) ReimportDeck(w http.ResponseWriter, r *http.Request, de
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ReimportDeckResponseObject); ok {
 		if err := validResponse.VisitReimportDeckResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetReview operation middleware
+func (sh *strictHandler) GetReview(w http.ResponseWriter, r *http.Request, deckId int64, params GetReviewParams) {
+	var request GetReviewRequestObject
+
+	request.DeckId = deckId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetReview(ctx, request.(GetReviewRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetReview")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetReviewResponseObject); ok {
+		if err := validResponse.VisitGetReviewResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RequestReview operation middleware
+func (sh *strictHandler) RequestReview(w http.ResponseWriter, r *http.Request, deckId int64) {
+	var request RequestReviewRequestObject
+
+	request.DeckId = deckId
+
+	var body RequestReviewJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RequestReview(ctx, request.(RequestReviewRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RequestReview")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RequestReviewResponseObject); ok {
+		if err := validResponse.VisitRequestReviewResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -2055,6 +2578,37 @@ func (sh *strictHandler) AnswerImport(w http.ResponseWriter, r *http.Request, im
 	}
 }
 
+// AiReady operation middleware
+func (sh *strictHandler) AiReady(w http.ResponseWriter, r *http.Request) {
+	var request AiReadyRequestObject
+
+	var body AiReadyJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.AiReady(ctx, request.(AiReadyRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AiReady")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AiReadyResponseObject); ok {
+		if err := validResponse.VisitAiReadyResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetSettings operation middleware
 func (sh *strictHandler) GetSettings(w http.ResponseWriter, r *http.Request) {
 	var request GetSettingsRequestObject
@@ -2163,101 +2717,123 @@ func (sh *strictHandler) GetSystemStatus(w http.ResponseWriter, r *http.Request)
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
-	"AAAA//8=",
+	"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",
+	"4we5ffLddjRwmqS2hwKbhBZ8//L9fwIAAP//",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

@@ -41,6 +41,7 @@ services:
       IMPORTER_DB_PASSWORD: ${IMPORTER_DB_PASSWORD:-dev_importer}
       ANALYSIS_DB_PASSWORD: ${ANALYSIS_DB_PASSWORD:-dev_analysis}
       API_DB_PASSWORD: ${API_DB_PASSWORD:-dev_api}
+      LLM_DB_PASSWORD: ${LLM_DB_PASSWORD:-dev_llm}
     depends_on:
       db:
         condition: service_healthy
@@ -105,6 +106,32 @@ services:
       - ./contracts:/app/contracts:ro
     healthcheck: *py-health
 
+  llm:
+    <<: *py-service
+    build:
+      context: ./py
+      args: { SERVICE: llm }
+    environment:
+      DATABASE_URL: postgres://llm_rw:${LLM_DB_PASSWORD:-dev_llm}@db:5432/mtg
+      PORT: "8005"
+      API_URL: http://api:8000
+      RULES_DIR: /app/rules
+      # Secrets and provider come from .env; with no key every AI feature is "off".
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://api.openai.com/v1}
+      LLM_CARD_MODEL: ${LLM_CARD_MODEL:-}
+      LLM_ESCALATION_MODEL: ${LLM_ESCALATION_MODEL:-}
+      LLM_SUMMARY_MODEL: ${LLM_SUMMARY_MODEL:-}
+      LLM_DEEP_MODEL: ${LLM_DEEP_MODEL:-}
+      LLM_MONTHLY_CAP_USD: ${LLM_MONTHLY_CAP_USD:-}
+    volumes:
+      - ./py/llm:/app/llm
+      - ./py/common:/app/common
+      - ./fixtures:/app/fixtures:ro
+      - ./rules:/app/rules:ro
+      - ./contracts:/app/contracts:ro
+    healthcheck: *py-health
+
   api:
     <<: *go-service
     build:
@@ -117,6 +144,7 @@ services:
       IMPORTER_URL: http://importer:8003
       ANALYSIS_URL: http://analysis:8004
       INGEST_URL: http://ingest:8001
+      LLM_URL: http://llm:8005
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:
@@ -125,6 +153,7 @@ services:
       importer: { condition: service_started }
       analysis: { condition: service_started }
       ingest: { condition: service_started }
+      llm: { condition: service_started }
 
   web:
     build: ./web

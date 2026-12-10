@@ -108,6 +108,62 @@ paths:
         "404": { $ref: '#/components/responses/NotFound' }
         "503": { $ref: '#/components/responses/Unavailable' }
 
+  /decks/{deck_id}/review:
+    parameters:
+      - { name: deck_id, in: path, required: true, schema: { type: integer, format: int64 } }
+    get:
+      operationId: getReview
+      description: 'The AI review of the current version. level=summary is made automatically after the card pass; deep only on request.'
+      parameters:
+        - { name: level, in: query, schema: { type: string, enum: [summary, deep], default: summary } }
+      responses:
+        "200": { description: 'The review or its state (off, queued, running, failed, over_budget)', content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/DeckReview' } } } }
+        "404": { $ref: '#/components/responses/NotFound' }
+        "503": { $ref: '#/components/responses/Unavailable' }
+    post:
+      operationId: requestReview
+      description: Ask for a review now (used for the deep review button). Returns the queued or cached review.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [level]
+              properties:
+                level: { type: string, enum: [summary, deep] }
+      responses:
+        "202": { description: Queued or cached, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/DeckReview' } } } }
+        "404": { $ref: '#/components/responses/NotFound' }
+        "503": { $ref: '#/components/responses/Unavailable' }
+  /decks/{deck_id}/cards/{oracle_id}:
+    parameters:
+      - { name: deck_id, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: oracle_id, in: path, required: true, schema: { type: string } }
+    get:
+      operationId: getCardInsight
+      description: Read-only Card insight for one card in this deck.
+      responses:
+        "200": { description: Card insight, content: { application/json: { schema: { $ref: '#/components/schemas/CardInsight' } } } }
+        "404": { $ref: '#/components/responses/NotFound' }
+        "503": { $ref: '#/components/responses/Unavailable' }
+  /internal/ai-ready:
+    post:
+      operationId: aiReady
+      description: 'Called by the llm service when a card pass finishes: re-run analysis for that version, then queue its summary review. Not used by the web app.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [deck_version_id]
+              properties:
+                deck_version_id: { type: integer, format: int64 }
+      responses:
+        "204": { description: Done }
+        "404": { $ref: '#/components/responses/NotFound' }
+
   # ---------------- Import ----------------
   /import/sources:
     get:
@@ -273,6 +329,7 @@ components:
         updated_at: { type: string, format: date-time }
         stale: { type: boolean, description: True when the analysis used older card data or rules than the current ones. }
         analysis: { $ref: './common.yaml#/components/schemas/DeckAnalysis' }
+        ai: { $ref: './common.yaml#/components/schemas/AIStatus' }
 
     SiteInfo:
       type: object
@@ -367,6 +424,15 @@ components:
         data_version: { type: string }
         sources: { type: array, items: { $ref: './common.yaml#/components/schemas/DataVersion' } }
         last_ingest: { $ref: '#/components/schemas/IngestRunSummary' }
+        ai:
+          type: object
+          nullable: true
+          description: AI spend this month (null when the llm service is down).
+          required: [enabled, spent_usd, cap_usd]
+          properties:
+            enabled: { type: boolean }
+            spent_usd: { type: number }
+            cap_usd: { type: number }
         services:
           type: array
           items:
@@ -393,3 +459,35 @@ components:
       required: [extra_turn_threshold]
       properties:
         extra_turn_threshold: { type: integer, minimum: 1, maximum: 10 }
+
+    CardPartner:
+      type: object
+      required: [oracle_id, name, score, keywords]
+      properties:
+        oracle_id: { type: string }
+        name: { type: string }
+        score: { type: integer }
+        keywords: { type: array, items: { type: string }, description: 'Keyword ids on this card that link it to the partner, each once.' }
+
+    CardInsight:
+      type: object
+      required: [deck_id, card, in_deck, tags, partners, combos, bracket_notes]
+      properties:
+        deck_id: { type: integer, format: int64 }
+        card: { $ref: './common.yaml#/components/schemas/Card' }
+        in_deck: { $ref: './common.yaml#/components/schemas/AnalysedCard' }
+        tags: { type: array, items: { $ref: './common.yaml#/components/schemas/Tag' }, description: 'Effective tags with their source; AI additions carry a reason.' }
+        removed_by_ai:
+          type: array
+          description: Baseline tags the AI judged wrong, so they no longer count.
+          items:
+            type: object
+            required: [keyword, reason]
+            properties:
+              keyword: { type: string }
+              reason: { type: string }
+        ai: { $ref: './common.yaml#/components/schemas/CardAITags' }
+        partners: { type: array, items: { $ref: '#/components/schemas/CardPartner' }, description: 'Linked cards, highest score first.' }
+        combos: { type: array, items: { $ref: './common.yaml#/components/schemas/Combo' }, description: Matched combos that use this card. }
+        bracket_notes: { type: array, items: { type: string }, description: 'Plain sentences, e.g. "Game Changer: counts toward the rule that raises the deck to Bracket 4."' }
+

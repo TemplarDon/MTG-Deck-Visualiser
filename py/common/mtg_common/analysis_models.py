@@ -203,12 +203,16 @@ class Source1(StrEnum):
     regex = "regex"
     oracle_tag = "oracle_tag"
     type = "type"
+    ai = "ai"
 
 
 class Tag(BaseModel):
     keyword: str = Field(..., description="Keyword id from rules/keywords.yaml.")
     role: Role
     source: Source1
+    reason: str | None = Field(
+        None, description="Short reason, only for source ai (15 words or fewer)."
+    )
 
 
 class KeywordDef(BaseModel):
@@ -509,6 +513,86 @@ class FocusGraph(BaseModel):
     nodes: list[FocusNode]
     edges: list[SynergyEdge]
     groups: list[FocusGroup]
+
+
+class State(StrEnum):
+    off = "off"
+    queued = "queued"
+    running = "running"
+    ready = "ready"
+    failed = "failed"
+    over_budget = "over_budget"
+
+
+class AIStatus(BaseModel):
+    state: State = Field(
+        ...,
+        description="off = no API key set; over_budget = the monthly cap is reached.",
+    )
+    cards_total: int = Field(
+        ..., description="Distinct commander + main cards in the version."
+    )
+    cards_done: int = Field(
+        ..., description="Of those, cards that have a current AI result."
+    )
+    message: str | None = Field(
+        None, description="Plain sentence for the UI when failed, off or over_budget."
+    )
+
+
+class ReviewSection(BaseModel):
+    heading: str
+    body: str = Field(
+        ..., description='Plain text, short paragraphs; may contain "- " bullet lines.'
+    )
+
+
+class Level(StrEnum):
+    summary = "summary"
+    deep = "deep"
+
+
+class Status4(StrEnum):
+    off = "off"
+    queued = "queued"
+    running = "running"
+    ready = "ready"
+    failed = "failed"
+    over_budget = "over_budget"
+
+
+class DeckReview(BaseModel):
+    level: Level
+    status: Status4
+    model: str | None = None
+    sections: list[ReviewSection] | None = None
+    created_at: AwareDatetime | None = None
+    message: str | None = None
+
+
+class AddItem(BaseModel):
+    keyword: str
+    role: Role
+    reason: str
+
+
+class Confidence(StrEnum):
+    high = "high"
+    low = "low"
+
+
+class CardAITags(BaseModel):
+    oracle_id: str
+    model: str
+    prompt_version: str
+    confirm: list[str] = Field(..., description="Keyword ids the AI agrees with.")
+    remove: list[str] = Field(..., description="Keyword ids the AI says are wrong.")
+    add: list[AddItem]
+    note: str | None = Field(
+        None, description="One-sentence plain note on what the card does in Commander."
+    )
+    confidence: Confidence
+    created_at: AwareDatetime | None = None
 
 
 class DeckCardInput(BaseModel):

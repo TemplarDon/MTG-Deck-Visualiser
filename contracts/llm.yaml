@@ -1,0 +1,115 @@
+openapi: 3.0.3
+info:
+  title: llm (internal)
+  version: "1.0.0"
+  description: |
+    AI deck understanding through any OpenAI-compatible chat completions API (OpenAI, Claude's compatible
+    endpoint, Ollama...). Port 8005, Compose network only. Work is queued in llm.jobs and run by one
+    background worker thread. With no LLM_API_KEY set, every status is "off" and nothing is sent.
+paths:
+  /health:
+    get:
+      operationId: health
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Health' } } } }
+  /jobs/card-pass:
+    post:
+      operationId: queueCardPass
+      description: |
+        Queue the card pass for one deck version. The worker sends only cards without a current result
+        (same oracle_id, oracle_text_hash and prompt_version). When it finishes it POSTs
+        {"deck_version_id": n} to {API_URL}/api/v1/internal/ai-ready (errors there are logged, not retried).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [deck_version_id, oracle_ids]
+              properties:
+                deck_version_id: { type: integer, format: int64 }
+                oracle_ids: { type: array, items: { type: string }, description: Commander + main cards of the version. }
+      responses:
+        "202": { description: Queued (or off), content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/AIStatus' } } } }
+  /status/{deck_version_id}:
+    get:
+      operationId: getStatus
+      parameters:
+        - { name: deck_version_id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: Card pass status, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/AIStatus' } } } }
+  /jobs/review:
+    post:
+      operationId: queueReview
+      description: |
+        Queue a deck review. If a review with the same decklist_hash, level and prompt_version exists,
+        nothing is queued and the stored one is returned with status ready.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [deck_version_id, decklist_hash, level, deck_name, analysis]
+              properties:
+                deck_version_id: { type: integer, format: int64 }
+                decklist_hash: { type: string }
+                level: { type: string, enum: [summary, deep] }
+                deck_name: { type: string }
+                analysis: { $ref: './common.yaml#/components/schemas/DeckAnalysis' }
+      responses:
+        "202": { description: Queued, or the cached review, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/DeckReview' } } } }
+  /reviews/{decklist_hash}:
+    get:
+      operationId: getReview
+      parameters:
+        - { name: decklist_hash, in: path, required: true, schema: { type: string } }
+        - { name: level, in: query, required: true, schema: { type: string, enum: [summary, deep] } }
+      responses:
+        "200": { description: 'The review, or its queued/running/failed state', content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/DeckReview' } } } }
+        "404": { description: Never requested, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/Error' } } } }
+  /cards/ai:
+    post:
+      operationId: getCardsAI
+      description: Current AI results for these cards (missing ids are left out).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [oracle_ids]
+              properties:
+                oracle_ids: { type: array, items: { type: string } }
+      responses:
+        "200":
+          description: Results
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [cards]
+                properties:
+                  cards: { type: array, items: { $ref: './common.yaml#/components/schemas/CardAITags' } }
+  /usage:
+    get:
+      operationId: getUsage
+      responses:
+        "200": { description: This month's spend, content: { application/json: { schema: { $ref: '#/components/schemas/Usage' } } } }
+components:
+  schemas:
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [ok] }
+    Usage:
+      type: object
+      required: [enabled, month, spent_usd, cap_usd, calls]
+      properties:
+        enabled: { type: boolean, description: False when no API key is set. }
+        month: { type: string, description: 'YYYY-MM in UTC.' }
+        spent_usd: { type: number }
+        cap_usd: { type: number }
+        calls: { type: integer }
+        models: { type: object, additionalProperties: { type: string }, description: 'Task to model id: card, escalation, summary, deep.' }

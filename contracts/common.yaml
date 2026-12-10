@@ -174,7 +174,8 @@ components:
       properties:
         keyword: { type: string, description: Keyword id from rules/keywords.yaml. }
         role: { type: string, enum: [enabler, payoff] }
-        source: { type: string, enum: [regex, oracle_tag, type] }
+        source: { type: string, enum: [regex, oracle_tag, type, ai] }
+        reason: { type: string, nullable: true, description: 'Short reason, only for source ai (15 words or fewer).' }
 
     KeywordDef:
       type: object
@@ -413,3 +414,60 @@ components:
         nodes: { type: array, items: { $ref: '#/components/schemas/FocusNode' } }
         edges: { type: array, items: { $ref: '#/components/schemas/SynergyEdge' } }
         groups: { type: array, items: { $ref: '#/components/schemas/FocusGroup' } }
+
+    # ---------------- AI (MVP2) ----------------
+
+    AIStatus:
+      type: object
+      description: Where the AI card pass and deck summary are for one deck version.
+      required: [state, cards_total, cards_done]
+      properties:
+        state:
+          type: string
+          enum: [off, queued, running, ready, failed, over_budget]
+          description: 'off = no API key set; over_budget = the monthly cap is reached.'
+        cards_total: { type: integer, description: Distinct commander + main cards in the version. }
+        cards_done: { type: integer, description: 'Of those, cards that have a current AI result.' }
+        message: { type: string, nullable: true, description: 'Plain sentence for the UI when failed, off or over_budget.' }
+
+    ReviewSection:
+      type: object
+      required: [heading, body]
+      properties:
+        heading: { type: string }
+        body: { type: string, description: 'Plain text, short paragraphs; may contain "- " bullet lines.' }
+
+    DeckReview:
+      type: object
+      required: [level, status]
+      properties:
+        level: { type: string, enum: [summary, deep] }
+        status: { type: string, enum: [off, queued, running, ready, failed, over_budget] }
+        model: { type: string, nullable: true }
+        sections: { type: array, items: { $ref: '#/components/schemas/ReviewSection' } }
+        created_at: { type: string, format: date-time, nullable: true }
+        message: { type: string, nullable: true }
+
+    CardAITags:
+      type: object
+      description: The AI's check of one card's baseline tags (from the card pass).
+      required: [oracle_id, model, prompt_version, confirm, remove, add, confidence]
+      properties:
+        oracle_id: { type: string }
+        model: { type: string }
+        prompt_version: { type: string }
+        confirm: { type: array, items: { type: string }, description: Keyword ids the AI agrees with. }
+        remove: { type: array, items: { type: string }, description: Keyword ids the AI says are wrong. }
+        add:
+          type: array
+          items:
+            type: object
+            required: [keyword, role, reason]
+            properties:
+              keyword: { type: string }
+              role: { type: string, enum: [enabler, payoff] }
+              reason: { type: string }
+        note: { type: string, nullable: true, description: 'One-sentence plain note on what the card does in Commander.' }
+        confidence: { type: string, enum: [high, low] }
+        created_at: { type: string, format: date-time }
+
