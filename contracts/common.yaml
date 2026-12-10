@@ -1,0 +1,415 @@
+openapi: 3.0.3
+info:
+  title: MTG Deck Visualiser shared schemas
+  version: "1.0.0"
+  description: |
+    Schemas shared by every service. Other contract files reference these with
+    $ref: './common.yaml#/components/schemas/<Name>'.
+    Conventions: ids are Scryfall UUID strings; deck, version and import ids are int64;
+    colours are single letters W U B R G (C = colourless) in WUBRG order.
+paths: {}
+components:
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              description: |
+                Machine-readable. Known codes: unsupported_site, invalid_url, deck_not_public,
+                fetch_failed, fetch_timeout, not_found, validation_failed, service_unavailable, internal.
+            message: { type: string, description: Plain sentence shown to the user. }
+            service: { type: string, description: Set when a downstream service failed, e.g. importer. }
+            site: { type: string, description: Set with unsupported_site, e.g. moxfield. }
+
+    Board:
+      type: string
+      enum: [commander, main, maybe]
+
+    ImageUris:
+      type: object
+      properties:
+        small: { type: string }
+        normal: { type: string }
+        large: { type: string }
+        png: { type: string }
+        art_crop: { type: string }
+
+    CardRef:
+      type: object
+      description: One decklist line as the deck site gave it. Not yet matched to our card data.
+      required: [qty, name, board]
+      properties:
+        qty: { type: integer, minimum: 1 }
+        name: { type: string }
+        board: { $ref: '#/components/schemas/Board' }
+        set: { type: string, description: Lower-case set code. }
+        collector_number: { type: string }
+        scryfall_id: { type: string, description: Printing id, when the site gives one. }
+        oracle_id: { type: string, description: Oracle id, when the site gives one. }
+        site_tags: { type: array, items: { type: string }, description: The site's own categories. }
+
+    NormalisedDeck:
+      type: object
+      required: [source, source_url, name, cards]
+      properties:
+        source: { type: string, enum: [archidekt] }
+        source_url: { type: string, description: The link the user pasted. }
+        source_deck_id: { type: string }
+        name: { type: string }
+        edh_bracket: { type: integer, nullable: true, minimum: 1, maximum: 5, description: The owner's bracket on the site, if set. }
+        cards: { type: array, items: { $ref: '#/components/schemas/CardRef' } }
+
+    CardFace:
+      type: object
+      properties:
+        name: { type: string }
+        mana_cost: { type: string }
+        type_line: { type: string }
+        oracle_text: { type: string }
+        image_uris: { $ref: '#/components/schemas/ImageUris' }
+
+    Card:
+      type: object
+      required: [oracle_id, name, type_line, cmc, color_identity, legal_commander, game_changer]
+      properties:
+        oracle_id: { type: string }
+        name: { type: string }
+        layout: { type: string }
+        mana_cost: { type: string }
+        cmc: { type: number }
+        type_line: { type: string }
+        oracle_text: { type: string }
+        colors: { type: array, items: { type: string } }
+        color_identity: { type: array, items: { type: string } }
+        keywords: { type: array, items: { type: string } }
+        legal_commander: { type: boolean }
+        game_changer: { type: boolean }
+        edhrec_rank: { type: integer, nullable: true }
+        image_uris: { $ref: '#/components/schemas/ImageUris' }
+        faces: { type: array, items: { $ref: '#/components/schemas/CardFace' } }
+        oracle_tags: { type: array, items: { type: string }, description: Scryfall Oracle Tag slugs. }
+
+    Printing:
+      type: object
+      required: [scryfall_id, oracle_id, name, set_code, collector_number]
+      properties:
+        scryfall_id: { type: string }
+        oracle_id: { type: string }
+        name: { type: string }
+        set_code: { type: string }
+        collector_number: { type: string }
+        lang: { type: string }
+        rarity: { type: string }
+        released_at: { type: string, format: date }
+        image_uris: { $ref: '#/components/schemas/ImageUris' }
+
+    CardCandidate:
+      type: object
+      required: [oracle_id, name]
+      properties:
+        oracle_id: { type: string }
+        name: { type: string }
+        type_line: { type: string }
+        image_uris: { $ref: '#/components/schemas/ImageUris' }
+
+    ResolvedRef:
+      type: object
+      required: [index, status]
+      properties:
+        index: { type: integer, description: Position of the ref in the request. }
+        status: { type: string, enum: [resolved, ambiguous, not_found] }
+        matched_by: { type: string, enum: [scryfall_id, oracle_id, set_number, exact_name, face_name] }
+        oracle_id: { type: string }
+        scryfall_id: { type: string, description: The printing, when one was matched. }
+        name: { type: string, description: Our full card name. }
+        candidates: { type: array, items: { $ref: '#/components/schemas/CardCandidate' } }
+
+    Combo:
+      type: object
+      required: [id, card_count, oracle_ids, produces]
+      properties:
+        id: { type: string }
+        card_count: { type: integer }
+        bracket_tag: { type: string, nullable: true }
+        produces: { type: array, items: { type: string } }
+        description: { type: string, nullable: true }
+        mana_needed: { type: string, nullable: true }
+        oracle_ids: { type: array, items: { type: string } }
+
+    DataVersion:
+      type: object
+      required: [source, loaded_at]
+      properties:
+        source: { type: string }
+        bulk_updated_at: { type: string, nullable: true }
+        records: { type: integer, nullable: true }
+        loaded_at: { type: string, format: date-time }
+
+    Intent:
+      type: object
+      description: The owner's answers. Every field may be null (= not answered).
+      properties:
+        target_bracket: { type: integer, nullable: true, minimum: 1, maximum: 5 }
+        win_turn: { type: string, nullable: true, enum: [by_4, 5_6, 7_8, 9_plus] }
+        is_cedh: { type: boolean, nullable: true }
+        combo_timing: { type: string, nullable: true, enum: [early, late, none] }
+
+    AnalysisSettings:
+      type: object
+      required: [extra_turn_threshold]
+      properties:
+        extra_turn_threshold: { type: integer, minimum: 1, default: 2 }
+
+    # ---------- analysis results ----------
+
+    Tag:
+      type: object
+      required: [keyword, role, source]
+      properties:
+        keyword: { type: string, description: Keyword id from rules/keywords.yaml. }
+        role: { type: string, enum: [enabler, payoff] }
+        source: { type: string, enum: [regex, oracle_tag] }
+
+    KeywordDef:
+      type: object
+      description: Copied from rules/keywords.yaml so the UI can label and colour keywords.
+      required: [id, name, abbr, color, engine, definition]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        abbr: { type: string }
+        color: { type: string }
+        engine: { type: boolean }
+        definition: { type: string }
+
+    Badge:
+      type: string
+      enum: [GC, COMBO, MLD, XT]
+      description: GC = Game Changer, COMBO = part of a matched two-card combo, MLD = mass land denial, XT = extra turn.
+
+    AnalysedCard:
+      type: object
+      required: [oracle_id, name, qty, board, type_line, cmc, color_identity, group, tags, links, score, badges, game_changer]
+      properties:
+        oracle_id: { type: string }
+        name: { type: string }
+        qty: { type: integer }
+        board: { $ref: '#/components/schemas/Board' }
+        type_line: { type: string }
+        mana_cost: { type: string }
+        cmc: { type: number }
+        color_identity: { type: array, items: { type: string } }
+        image_uris: { $ref: '#/components/schemas/ImageUris' }
+        game_changer: { type: boolean }
+        group:
+          type: string
+          description: Type group for stacks. First match in this order.
+          enum: [Commander, Creature, Planeswalker, Battle, Artifact, Enchantment, Instant, Sorcery, Land, Other]
+        tags: { type: array, items: { $ref: '#/components/schemas/Tag' } }
+        links: { type: integer, description: Number of other deck cards this card is linked to. }
+        score: { type: integer, minimum: 0, maximum: 100, description: round(links / max links in deck * 100); 0 when max is 0. }
+        badges: { type: array, items: { $ref: '#/components/schemas/Badge' } }
+
+    CurvePoint:
+      type: object
+      required: [mv, count]
+      properties:
+        mv: { type: integer, description: 0..7, where 7 means 7 or more. }
+        count: { type: integer }
+
+    DeckStats:
+      type: object
+      required: [total_cards, lands, nonlands, avg_mana_value, curve, pips, color_identity]
+      properties:
+        total_cards: { type: integer, description: Sum of qty over commander + main. }
+        lands: { type: integer }
+        nonlands: { type: integer }
+        avg_mana_value: { type: number, description: Mean cmc of non-land cards in commander + main, weighted by qty, 2 decimals. }
+        curve: { type: array, items: { $ref: '#/components/schemas/CurvePoint' } }
+        pips:
+          type: object
+          description: Count of each coloured mana symbol in mana costs of commander + main (weighted by qty). Hybrid counts for both.
+          required: [W, U, B, R, G, C]
+          properties:
+            W: { type: integer }
+            U: { type: integer }
+            B: { type: integer }
+            R: { type: integer }
+            G: { type: integer }
+            C: { type: integer }
+        color_identity: { type: array, items: { type: string }, description: Commander colour identity, WUBRG order. }
+
+    SynergyEdge:
+      type: object
+      required: [a, b, keyword_a, keyword_b]
+      properties:
+        a: { type: string, description: oracle_id of the card holding keyword_a. }
+        b: { type: string, description: oracle_id of the card holding keyword_b. }
+        keyword_a: { type: string }
+        keyword_b: { type: string }
+
+    KeywordStat:
+      type: object
+      required: [keyword, count, enabler_count, payoff_count, oracle_ids, in_rule]
+      properties:
+        keyword: { type: string }
+        count: { type: integer, description: Cards (commander + main) carrying the keyword. }
+        enabler_count: { type: integer }
+        payoff_count: { type: integer }
+        oracle_ids: { type: array, items: { type: string } }
+        in_rule: { type: boolean, description: False when the keyword is in no relation. }
+
+    KeywordPair:
+      type: object
+      required: [a, b, weight, a_ids, b_ids]
+      properties:
+        a: { type: string, description: Keyword id. }
+        b: { type: string, description: Keyword id. }
+        weight: { type: integer, description: Number of linked card pairs through this relation. }
+        a_ids: { type: array, items: { type: string } }
+        b_ids: { type: array, items: { type: string } }
+
+    KeywordMap:
+      type: object
+      required: [keywords, pairs]
+      properties:
+        keywords: { type: array, items: { $ref: '#/components/schemas/KeywordStat' } }
+        pairs: { type: array, items: { $ref: '#/components/schemas/KeywordPair' } }
+
+    ThemeGap:
+      type: object
+      required: [keyword, have, need]
+      properties:
+        keyword: { type: string }
+        have: { type: integer }
+        need: { type: integer }
+
+    Theme:
+      type: object
+      required: [keyword, card_count, strength, core_ids, bridge_ids, gaps]
+      properties:
+        keyword: { type: string }
+        card_count: { type: integer }
+        strength: { type: integer, minimum: 0, maximum: 100 }
+        core_ids: { type: array, items: { type: string }, description: Cards whose only engine keyword is this one. }
+        bridge_ids: { type: array, items: { type: string }, description: Cards with this and at least one other engine keyword. }
+        gaps: { type: array, items: { $ref: '#/components/schemas/ThemeGap' } }
+
+    Themes:
+      type: object
+      required: [themes, outside_count]
+      properties:
+        themes: { type: array, items: { $ref: '#/components/schemas/Theme' } }
+        outside_count: { type: integer, description: Non-land cards with no engine keyword. }
+
+    HealthCheck:
+      type: object
+      required: [id, label, status, message, oracle_ids]
+      properties:
+        id: { type: string, enum: [card_count, land_count, color_identity, ramp, draw, removal, legality] }
+        label: { type: string }
+        status: { type: string, enum: [pass, warn, fail] }
+        message: { type: string }
+        oracle_ids: { type: array, items: { type: string } }
+
+    BracketRule:
+      type: object
+      required: [id, name, value, status, detail, oracle_ids]
+      properties:
+        id: { type: string, enum: [game_changers, mass_land_denial, extra_turns, two_card_combos, legality] }
+        name: { type: string }
+        value: { type: string, description: Short, e.g. "4 cards". }
+        status: { type: string, enum: [clear, raises, fail] }
+        floor: { type: integer, nullable: true, description: Lowest bracket this rule allows; null when it sets none. }
+        detail: { type: string }
+        oracle_ids: { type: array, items: { type: string } }
+
+    Bracket:
+      type: object
+      required: [estimate, estimate_name, rules, combos, unknowns, cards_to_cut, over_by, source]
+      properties:
+        estimate: { type: integer, minimum: 1, maximum: 5 }
+        estimate_name: { type: string, enum: [Exhibition, Core, Upgraded, Optimized, cEDH] }
+        target: { type: integer, nullable: true, minimum: 1, maximum: 5 }
+        over_by: { type: integer, description: max(0, estimate - target); 0 when no target. }
+        cards_to_cut: { type: array, items: { type: string }, description: oracle_ids that push the estimate above the target. }
+        rules: { type: array, items: { $ref: '#/components/schemas/BracketRule' } }
+        combos: { type: array, items: { $ref: '#/components/schemas/Combo' }, description: Matched combos. }
+        unknowns: { type: array, items: { type: string }, description: Things the list can't show, as sentences. }
+        source: { type: string, enum: [rules] }
+
+    PowerSubscore:
+      type: object
+      required: [id, name, value, weight, drivers]
+      properties:
+        id: { type: string, enum: [speed, consistency, interaction, win_power, mana_base, resilience] }
+        name: { type: string }
+        value: { type: number, description: 0-10, one decimal. }
+        weight: { type: number }
+        drivers: { type: array, items: { type: string }, description: Up to 5 oracle_ids that raised this score most. }
+
+    Power:
+      type: object
+      required: [score, raw_score, band, subscores, source]
+      properties:
+        score: { type: number, description: Final score, one decimal, inside the band. }
+        raw_score: { type: number, description: Weighted average before clamping. }
+        band:
+          type: object
+          required: [min, max]
+          properties:
+            min: { type: number }
+            max: { type: number }
+        subscores: { type: array, items: { $ref: '#/components/schemas/PowerSubscore' } }
+        source: { type: string, enum: [rules] }
+
+    DeckAnalysis:
+      type: object
+      description: Everything the analysis service computes for one deck version. Stored whole in analysis.deck_analysis.result.
+      required: [deck_version_id, rules_version, data_version, computed_at, keywords, cards, stats, edges, keyword_map, themes, health, bracket, power]
+      properties:
+        deck_version_id: { type: integer, format: int64 }
+        rules_version: { type: string }
+        data_version: { type: string }
+        computed_at: { type: string, format: date-time }
+        keywords: { type: array, items: { $ref: '#/components/schemas/KeywordDef' } }
+        cards: { type: array, items: { $ref: '#/components/schemas/AnalysedCard' }, description: Commander, main and maybe cards. Only commander + main count in stats and synergy. }
+        stats: { $ref: '#/components/schemas/DeckStats' }
+        edges: { type: array, items: { $ref: '#/components/schemas/SynergyEdge' } }
+        keyword_map: { $ref: '#/components/schemas/KeywordMap' }
+        themes: { $ref: '#/components/schemas/Themes' }
+        health: { type: array, items: { $ref: '#/components/schemas/HealthCheck' } }
+        bracket: { $ref: '#/components/schemas/Bracket' }
+        power: { $ref: '#/components/schemas/Power' }
+
+    FocusNode:
+      type: object
+      required: [oracle_id, name, depth, score]
+      properties:
+        oracle_id: { type: string }
+        name: { type: string }
+        depth: { type: integer, description: 0 for the centre card. }
+        score: { type: integer }
+
+    FocusGroup:
+      type: object
+      required: [keyword, oracle_ids]
+      properties:
+        keyword: { type: string, description: The centre card's keyword that links it to these cards. }
+        oracle_ids: { type: array, items: { type: string } }
+
+    FocusGraph:
+      type: object
+      required: [center, rank, nodes, edges, groups]
+      properties:
+        center: { type: string, description: oracle_id. }
+        rank: { type: integer, description: 1 = most-linked card among non-land cards. }
+        nodes: { type: array, items: { $ref: '#/components/schemas/FocusNode' } }
+        edges: { type: array, items: { $ref: '#/components/schemas/SynergyEdge' } }
+        groups: { type: array, items: { $ref: '#/components/schemas/FocusGroup' } }

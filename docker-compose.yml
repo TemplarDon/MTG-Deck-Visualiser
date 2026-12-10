@@ -1,0 +1,135 @@
+name: mtg-deck-visualiser
+# MTG Deck Visualiser, MVP1. Start everything with:  docker compose up -d --build
+# Only web (3000), api (8000) and db (5432) are published, and only on 127.0.0.1.
+
+x-go-service: &go-service
+  build:
+    context: ./go
+  restart: unless-stopped
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+
+x-py-service: &py-service
+  restart: unless-stopped
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: mtg
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dev_postgres}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d mtg"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    build: ./migrations
+    command: ["postgres://postgres:${POSTGRES_PASSWORD:-dev_postgres}@db:5432/mtg?sslmode=disable", "up"]
+    environment:
+      INGEST_DB_PASSWORD: ${INGEST_DB_PASSWORD:-dev_ingest}
+      CARDDB_DB_PASSWORD: ${CARDDB_DB_PASSWORD:-dev_carddb}
+      IMPORTER_DB_PASSWORD: ${IMPORTER_DB_PASSWORD:-dev_importer}
+      ANALYSIS_DB_PASSWORD: ${ANALYSIS_DB_PASSWORD:-dev_analysis}
+      API_DB_PASSWORD: ${API_DB_PASSWORD:-dev_api}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  ingest:
+    <<: *py-service
+    build:
+      context: ./py
+      args: { SERVICE: ingest }
+    environment:
+      DATABASE_URL: postgres://ingest_rw:${INGEST_DB_PASSWORD:-dev_ingest}@db:5432/mtg
+      PORT: "8001"
+      BULK_DIR: /data/bulk
+      ANALYSIS_URL: http://analysis:8004
+      TZ: ${TZ:-Asia/Singapore}
+    volumes:
+      - bulk-cache:/data/bulk
+      - ./py/ingest:/app/ingest
+      - ./py/common:/app/common
+      - ./fixtures:/app/fixtures:ro
+      - ./rules:/app/rules:ro
+      - ./contracts:/app/contracts:ro
+    healthcheck: &py-health
+      test: ["CMD", "python", "-c", "import urllib.request,os;urllib.request.urlopen('http://127.0.0.1:'+os.environ['PORT']+'/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+  carddb:
+    <<: *go-service
+    build:
+      context: ./go
+      args: { SERVICE: carddb }
+    environment:
+      DATABASE_URL: postgres://carddb_ro:${CARDDB_DB_PASSWORD:-dev_carddb}@db:5432/mtg
+      PORT: "8002"
+
+  importer:
+    <<: *go-service
+    build:
+      context: ./go
+      args: { SERVICE: importer }
+    environment:
+      DATABASE_URL: postgres://importer_rw:${IMPORTER_DB_PASSWORD:-dev_importer}@db:5432/mtg
+      PORT: "8003"
+
+  analysis:
+    <<: *py-service
+    build:
+      context: ./py
+      args: { SERVICE: analysis }
+    environment:
+      DATABASE_URL: postgres://analysis_rw:${ANALYSIS_DB_PASSWORD:-dev_analysis}@db:5432/mtg
+      PORT: "8004"
+      RULES_DIR: /app/rules
+    volumes:
+      - ./py/analysis:/app/analysis
+      - ./py/common:/app/common
+      - ./fixtures:/app/fixtures:ro
+      - ./rules:/app/rules:ro
+      - ./contracts:/app/contracts:ro
+    healthcheck: *py-health
+
+  api:
+    <<: *go-service
+    build:
+      context: ./go
+      args: { SERVICE: api }
+    environment:
+      DATABASE_URL: postgres://api_rw:${API_DB_PASSWORD:-dev_api}@db:5432/mtg
+      PORT: "8000"
+      CARDDB_URL: http://carddb:8002
+      IMPORTER_URL: http://importer:8003
+      ANALYSIS_URL: http://analysis:8004
+      INGEST_URL: http://ingest:8001
+    ports:
+      - "127.0.0.1:8000:8000"
+
+  web:
+    build: ./web
+    restart: unless-stopped
+    environment:
+      API_URL: http://api:8000
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      - api
+
+volumes:
+  pgdata:
+  bulk-cache:

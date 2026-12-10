@@ -1,0 +1,15 @@
+# secrets and local data
+.env
+data/
+*.sqlite
+# build output
+node_modules/
+.next/
+web/test-results/
+web/playwright-report/
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+go/bin/
+*.exe

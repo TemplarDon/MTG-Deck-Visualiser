@@ -1,0 +1,141 @@
+openapi: 3.0.3
+info:
+  title: carddb (internal)
+  version: "1.0.0"
+  description: Read API over the card schema. Port 8002, Compose network only.
+paths:
+  /health:
+    get:
+      operationId: health
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Health' } } } }
+  /cards/{oracle_id}:
+    get:
+      operationId: getCard
+      parameters:
+        - { name: oracle_id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: The card, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/Card' } } } }
+        "404": { description: Unknown oracle_id, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/Error' } } } }
+  /cards/batch:
+    post:
+      operationId: getCardsBatch
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [oracle_ids]
+              properties:
+                oracle_ids: { type: array, items: { type: string }, maxItems: 500 }
+      responses:
+        "200":
+          description: Found cards in any order; unknown ids are listed in missing.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [cards, missing]
+                properties:
+                  cards: { type: array, items: { $ref: './common.yaml#/components/schemas/Card' } }
+                  missing: { type: array, items: { type: string } }
+  /resolve:
+    post:
+      operationId: resolveRefs
+      description: |
+        Match each ref to a card. Order per ref, first hit wins:
+        1. scryfall_id -> printing -> its oracle_id (matched_by scryfall_id)
+        2. oracle_id present in card.cards (matched_by oracle_id)
+        3. set + collector_number -> printing (matched_by set_number)
+        4. lower(name) in card_names with is_exact (matched_by exact_name)
+        5. lower(name) in card_names without is_exact (matched_by face_name)
+        Step 4 or 5 with more than one oracle_id gives status ambiguous with candidates.
+        Nothing found gives not_found, with up to 5 trigram candidates.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refs]
+              properties:
+                refs: { type: array, items: { $ref: './common.yaml#/components/schemas/CardRef' }, maxItems: 500 }
+      responses:
+        "200":
+          description: One result per ref, same order.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results: { type: array, items: { $ref: './common.yaml#/components/schemas/ResolvedRef' } }
+  /cards/search:
+    get:
+      operationId: searchCards
+      parameters:
+        - { name: q, in: query, required: true, schema: { type: string, minLength: 2 } }
+        - { name: limit, in: query, schema: { type: integer, default: 20, maximum: 100 } }
+      responses:
+        "200":
+          description: Best name matches first.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [cards]
+                properties:
+                  cards: { type: array, items: { $ref: './common.yaml#/components/schemas/CardCandidate' } }
+  /printings/{scryfall_id}:
+    get:
+      operationId: getPrinting
+      parameters:
+        - { name: scryfall_id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: The printing, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/Printing' } } } }
+        "404": { description: Unknown printing, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/Error' } } } }
+  /combos/match:
+    post:
+      operationId: matchCombos
+      description: Every combo whose combo_cards are ALL in oracle_ids.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [oracle_ids]
+              properties:
+                oracle_ids: { type: array, items: { type: string } }
+      responses:
+        "200":
+          description: Matched combos, fewest cards first.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [combos]
+                properties:
+                  combos: { type: array, items: { $ref: './common.yaml#/components/schemas/Combo' } }
+  /meta/versions:
+    get:
+      operationId: getVersions
+      responses:
+        "200":
+          description: Data versions per source.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data_version, sources]
+                properties:
+                  data_version: { type: string, description: 'Stable string built from every source''s bulk_updated_at, e.g. sha256 prefix.' }
+                  sources: { type: array, items: { $ref: './common.yaml#/components/schemas/DataVersion' } }
+components:
+  schemas:
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [ok] }

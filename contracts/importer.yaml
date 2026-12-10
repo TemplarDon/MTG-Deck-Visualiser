@@ -1,0 +1,59 @@
+openapi: 3.0.3
+info:
+  title: importer (internal)
+  version: "1.0.0"
+  description: Turns a deck link into a NormalisedDeck. MVP1 supports Archidekt only. Port 8003.
+paths:
+  /health:
+    get:
+      operationId: health
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Health' } } } }
+  /fetch:
+    post:
+      operationId: fetchDeck
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url]
+              properties:
+                url: { type: string }
+      responses:
+        "200": { description: The deck, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/NormalisedDeck' } } } }
+        "422":
+          description: |
+            The link can't be imported. error.code is one of:
+            invalid_url (not a URL), unsupported_site (error.site names it: moxfield, edhrec, tappedout, deckstats, mtggoldfish, other),
+            deck_not_public (404 or private), fetch_failed (other HTTP status or network error), fetch_timeout (no answer in 10 s).
+          content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/Error' } } }
+  /sources:
+    get:
+      operationId: listSources
+      responses:
+        "200":
+          description: Deck sites and their status.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [sources]
+                properties:
+                  sources: { type: array, items: { $ref: '#/components/schemas/Source' } }
+components:
+  schemas:
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [ok] }
+    Source:
+      type: object
+      required: [id, name, status, hosts]
+      properties:
+        id: { type: string, description: 'archidekt, moxfield, tappedout, deckstats, edhrec, mtggoldfish' }
+        name: { type: string }
+        status: { type: string, enum: [supported, coming_later] }
+        hosts: { type: array, items: { type: string } }

@@ -1,0 +1,230 @@
+# Placeholder mechanic keyword rules for MVP1.
+# The fixed keyword list is being defined elsewhere; replacing this file needs no code change.
+#
+# How the analysis service uses this file:
+#   1. Before matching, lower-case the card's oracle_text and replace the card's own name,
+#      and each face name, with "~" (also lower-cased).
+#   2. A card gets keyword K with role R when any regex in K.patterns[R] matches (Python `re`, re.search),
+#      source = "regex".
+#   3. A card also gets keyword K with role K.oracle_tag_role when it carries any Scryfall Oracle Tag
+#      whose slug is in K.oracle_tags, source = "oracle_tag".
+#   4. Cards whose type_line contains a word in K.exclude_types never get K.
+#   5. relations are UNDIRECTED pairs of keyword ids. Two different cards in a deck are linked by a
+#      relation {a, b} when one card has keyword a and the other has keyword b (any role).
+#      Two cards that both have the same keyword are NOT linked by that alone.
+#   6. engine: true marks keywords that make up themes. Non-engine keywords are "support" (ramp, draw...).
+version_note: "placeholder v1, 12 keywords from the v3 Synergy mockup"
+
+keywords:
+  - id: sac_outlet
+    name: Sac outlet
+    abbr: SO
+    color: "#F0A04B"
+    engine: true
+    definition: Lets you sacrifice permanents on demand, as a cost or an ability.
+    patterns:
+      enabler:
+        - '(?:^|\n|, )sacrifice (?:a|an|another|one|two|three|x|any number of) [^:\n]*:'
+        - 'additional cost to cast (?:this spell|~), sacrifice'
+        - '\bsacrifice another (?:creature|permanent|artifact)'
+        - '\beach player sacrifices\b'
+      payoff: []
+    oracle_tags: [sacrifice-outlet-creature, repeatable-sacrifice-outlet, sacrifice-outlet-artifact]
+    oracle_tag_role: enabler
+    exclude_types: []
+
+  - id: sac_trigger
+    name: Sac trigger
+    abbr: ST
+    color: "#E8697A"
+    engine: true
+    definition: Triggers whenever a permanent is sacrificed.
+    patterns:
+      enabler: []
+      payoff:
+        - '\bwhenever (?:you|a player|an opponent|another player|one or more players) sacrifices? '
+    oracle_tags: []
+    oracle_tag_role: payoff
+    exclude_types: []
+
+  - id: dies_trigger
+    name: Dies trigger
+    abbr: DT
+    color: "#B78CF0"
+    engine: true
+    definition: Triggers when a creature dies, however it happens.
+    patterns:
+      enabler: []
+      payoff:
+        - '\bwhenever [^.\n]*?\bdies\b'
+        - '\bwhenever [^.\n]*? (?:is|are) put into (?:a|your|an opponent''s) graveyard from the battlefield'
+    oracle_tags: [death-trigger]
+    oracle_tag_role: payoff
+    exclude_types: []
+
+  - id: makes_tokens
+    name: Makes tokens
+    abbr: TK
+    color: "#7FB3F0"
+    engine: true
+    definition: Creates creature or artifact tokens that can be sacrificed or counted.
+    patterns:
+      enabler:
+        - '\bcreates? (?:a|an|one|two|three|four|five|x|that many|\d+|a number of) [^.\n]*?\btokens?\b'
+      payoff: []
+    oracle_tags: [repeatable-creature-tokens, repeatable-artifact-tokens]
+    oracle_tag_role: enabler
+    exclude_types: []
+
+  - id: food
+    name: Food
+    abbr: FD
+    color: "#9ED3AE"
+    engine: true
+    definition: Makes or uses Food tokens.
+    patterns:
+      enabler:
+        - '\bcreates? [^.\n]*?\bfood\b'
+      payoff:
+        - '\bsacrifice (?:a|an|one|two|three|x) food\b'
+        - '\bwhenever you sacrifice (?:a|one or more) food\b'
+    oracle_tags: [repeatable-food, synergy-food]
+    oracle_tag_role: enabler
+    exclude_types: []
+
+  - id: treasure
+    name: Treasure
+    abbr: TR
+    color: "#E5CF6B"
+    engine: true
+    definition: Makes or uses Treasure tokens.
+    patterns:
+      enabler:
+        - '\bcreates? [^.\n]*?\btreasure\b'
+      payoff:
+        - '\bwhenever you sacrifice (?:a|one or more) treasure\b'
+        - '\bfor each treasure\b'
+    oracle_tags: [repeatable-treasures, synergy-treasure]
+    oracle_tag_role: enabler
+    exclude_types: []
+
+  - id: recursion
+    name: Recursion
+    abbr: RC
+    color: "#6FD1D1"
+    engine: true
+    definition: Returns cards from the graveyard to play or to hand.
+    patterns:
+      enabler:
+        - '\breturn [^.\n]*? from (?:your|a|an opponent''s) graveyard to (?:the battlefield|your hand)'
+        - '\breturn ~ from your graveyard\b'
+        - '\byou may cast [^.\n]*? from your graveyard\b'
+      payoff: []
+    oracle_tags: [reanimate-creature, reanimate-self]
+    oracle_tag_role: enabler
+    exclude_types: []
+
+  - id: wipe
+    name: Wipe
+    abbr: WP
+    color: "#C9CCD3"
+    engine: true
+    definition: Destroys or kills many creatures at once.
+    patterns:
+      enabler:
+        - '\b(?:destroy|exile) all (?:other )?(?:creatures|nonland permanents|permanents|artifacts and creatures)'
+        - '\ball (?:other )?creatures get -(?:\d+|x)/-(?:\d+|x)'
+        - '\bdamage to each (?:other )?creature\b'
+      payoff: []
+    oracle_tags: [sweeper]
+    oracle_tag_role: enabler
+    exclude_types: []
+
+  - id: ramp
+    name: Ramp
+    abbr: RA
+    color: "#8E94A2"
+    engine: false
+    definition: Produces extra mana or puts extra lands onto the battlefield.
+    patterns:
+      enabler:
+        - '\badd (?:\{[wubrgcs0-9x]\})+'
+        - '\badd (?:one|two|three|x) mana\b'
+        - '\bsearch your library for (?:up to (?:one|two|three) )?(?:a |an )?(?:basic )?(?:land|forest|plains|island|swamp|mountain)'
+        - '\bput (?:a|up to one|that|those) land cards? [^.\n]*?onto the battlefield'
+      payoff: []
+    oracle_tags: [ramp, land-ramp, mana-rock, mana-dork]
+    oracle_tag_role: enabler
+    exclude_types: [Land]
+
+  - id: draw
+    name: Draw
+    abbr: DR
+    color: "#8E94A2"
+    engine: false
+    definition: Draws extra cards.
+    patterns:
+      enabler:
+        - '\bdraws? (?:a|an|one|two|three|four|x|that many|\d+) (?:additional )?cards?\b'
+        - '\bdraw cards equal to\b'
+      payoff: []
+    oracle_tags: [draw-engine, repeatable-pure-draw, pure-draw, burst-draw]
+    oracle_tag_role: enabler
+    exclude_types: []
+
+  - id: removal
+    name: Removal
+    abbr: RM
+    color: "#8E94A2"
+    engine: false
+    definition: Removes a single opposing threat.
+    patterns:
+      enabler:
+        - '\b(?:destroy|exile) target (?:creature|artifact|enchantment|permanent|nonland permanent|planeswalker|nonbasic land|artifact or enchantment)'
+        - '\bdeals? (?:\d+|x) damage to (?:any target|target creature)'
+        - '\bcounter target (?:spell|noncreature spell|creature spell)'
+        - '\btarget (?:player|opponent) sacrifices\b'
+      payoff: []
+    oracle_tags: [spot-removal]
+    oracle_tag_role: enabler
+    exclude_types: []
+
+  - id: tutor
+    name: Tutor
+    abbr: TU
+    color: "#8E94A2"
+    engine: false
+    definition: Searches the library for a specific non-land card.
+    patterns:
+      enabler:
+        - '\bsearch your library for (?:a|an|up to one|up to two) (?!basic|land|forest|plains|island|swamp|mountain)[^.\n]*?card'
+      payoff: []
+    oracle_tags: [tutor-to-hand, tutor-to-battlefield]
+    oracle_tag_role: enabler
+    exclude_types: []
+
+relations:
+  - { a: sac_outlet,   b: dies_trigger }
+  - { a: sac_outlet,   b: makes_tokens }
+  - { a: sac_outlet,   b: food }
+  - { a: sac_outlet,   b: treasure }
+  - { a: sac_outlet,   b: recursion }
+  - { a: sac_trigger,  b: food }
+  - { a: sac_trigger,  b: treasure }
+  - { a: sac_trigger,  b: makes_tokens }
+  - { a: sac_trigger,  b: sac_outlet }
+  - { a: dies_trigger, b: wipe }
+  - { a: dies_trigger, b: makes_tokens }
+  - { a: recursion,    b: food }
+
+# Signals the bracket rules read. Each is matched like a keyword (regex over oracle text, or an Oracle Tag).
+bracket_signals:
+  extra_turn:
+    patterns: ['\btakes? an extra turn\b', '\bextra turns? after this one\b']
+    oracle_tags: [extra-turn]
+  mass_land_denial:
+    patterns:
+      - '\b(?:destroy|exile|return) all (?:nonbasic )?lands\b'
+      - '\beach player sacrifices (?:a|all|x|\d+) lands?\b'
+      - '\blands? (?:don''t|do not) untap\b'
+    oracle_tags: [mass-land-denial]

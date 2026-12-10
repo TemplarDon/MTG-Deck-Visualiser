@@ -1,0 +1,38 @@
+# Power level: six sub-scores (each 0-10), weighted average, then clamped to the bracket's band.
+# There is no official power scale; this is a rough guide and the UI says so.
+weights:
+  speed: 1.0          # low average mana value, lots of ramp
+  consistency: 1.0    # tutors and card draw
+  interaction: 0.8    # removal and wipes
+  win_power: 1.2      # combos and payoff density
+  mana_base: 0.6      # land count in range, colour fit
+  resilience: 0.6     # recursion
+
+# Sub-score inputs. "per" = points per matching card, capped at 10.
+inputs:
+  speed:
+    avg_mana_value: { best: 2.5, worst: 4.5 }   # 10 at or below best, 0 at or above worst, linear between
+    ramp_per_card: 0.5                          # added to the curve score, then capped at 10
+  consistency:
+    tutor_per_card: 1.0
+    draw_per_card: 0.6
+  interaction:
+    removal_per_card: 0.8
+    wipe_per_card: 1.0
+  win_power:
+    two_card_combo: 4.0         # per matched two-card combo, capped
+    other_combo: 2.0            # per matched combo with 3+ cards
+    game_changer: 1.0           # per Game Changer
+    payoff_density: 10.0        # times (cards with a payoff role / non-land cards)
+  mana_base:
+    land_range: [34, 38]        # 10 inside the range, minus 2 per land outside it
+  resilience:
+    recursion_per_card: 1.2
+
+# Band per bracket: the final score is clamped into [min, max].
+bands:
+  1: { min: 1, max: 3 }
+  2: { min: 3, max: 5 }
+  3: { min: 5, max: 7 }
+  4: { min: 7, max: 9 }
+  5: { min: 9, max: 10 }

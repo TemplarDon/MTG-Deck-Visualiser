@@ -1,0 +1,395 @@
+openapi: 3.0.3
+info:
+  title: MTG Deck Visualiser API
+  version: "1.0.0"
+  description: |
+    The only API the web app calls. Port 8000, published on 127.0.0.1 only. No login (local app).
+    All paths are under /api/v1. Errors always use the Error schema.
+    A downstream service that is down gives 503 with error.code service_unavailable and error.service set.
+servers:
+  - url: /api/v1
+paths:
+  /health:
+    get:
+      operationId: health
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Health' } } } }
+
+  # ---------------- My decks ----------------
+  /decks:
+    get:
+      operationId: listDecks
+      responses:
+        "200":
+          description: Saved decks (most recently opened or updated first) and unfinished imports.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [decks, pending_imports]
+                properties:
+                  decks: { type: array, items: { $ref: '#/components/schemas/DeckSummary' } }
+                  pending_imports: { type: array, items: { $ref: '#/components/schemas/PendingImport' } }
+  /decks/{deck_id}:
+    parameters:
+      - { name: deck_id, in: path, required: true, schema: { type: integer, format: int64 } }
+    get:
+      operationId: getDeck
+      description: The deck with its full current analysis. Also sets opened_at.
+      responses:
+        "200": { description: The deck, content: { application/json: { schema: { $ref: '#/components/schemas/DeckDetail' } } } }
+        "404": { $ref: '#/components/responses/NotFound' }
+        "503": { $ref: '#/components/responses/Unavailable' }
+    patch:
+      operationId: updateDeck
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string, minLength: 1, maxLength: 200 }
+      responses:
+        "200": { description: Updated summary, content: { application/json: { schema: { $ref: '#/components/schemas/DeckSummary' } } } }
+        "404": { $ref: '#/components/responses/NotFound' }
+        "422": { $ref: '#/components/responses/Invalid' }
+    delete:
+      operationId: deleteDeck
+      responses:
+        "204": { description: Deleted }
+        "404": { $ref: '#/components/responses/NotFound' }
+  /decks/{deck_id}/intent:
+    parameters:
+      - { name: deck_id, in: path, required: true, schema: { type: integer, format: int64 } }
+    put:
+      operationId: putIntent
+      description: Save the intent answers (target bracket etc.), re-run analysis, return the updated deck.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: './common.yaml#/components/schemas/Intent' }
+      responses:
+        "200": { description: Re-analysed deck, content: { application/json: { schema: { $ref: '#/components/schemas/DeckDetail' } } } }
+        "404": { $ref: '#/components/responses/NotFound' }
+        "422": { $ref: '#/components/responses/Invalid' }
+        "503": { $ref: '#/components/responses/Unavailable' }
+  /decks/{deck_id}/reimport:
+    parameters:
+      - { name: deck_id, in: path, required: true, schema: { type: integer, format: int64 } }
+    post:
+      operationId: reimportDeck
+      description: Fetch the same link again. Creates a new version only when the decklist hash changed.
+      responses:
+        "200":
+          description: Result
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [deck_id, version_id, changed]
+                properties:
+                  deck_id: { type: integer, format: int64 }
+                  version_id: { type: integer, format: int64 }
+                  changed: { type: boolean }
+        "404": { $ref: '#/components/responses/NotFound' }
+        "422": { $ref: '#/components/responses/Invalid' }
+        "503": { $ref: '#/components/responses/Unavailable' }
+  /decks/{deck_id}/synergy/focus:
+    parameters:
+      - { name: deck_id, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: oracle_id, in: query, required: true, schema: { type: string } }
+      - { name: depth, in: query, schema: { type: integer, default: 1, minimum: 1, maximum: 2 } }
+    get:
+      operationId: getFocus
+      responses:
+        "200": { description: Focus graph for one card, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/FocusGraph' } } } }
+        "404": { $ref: '#/components/responses/NotFound' }
+        "503": { $ref: '#/components/responses/Unavailable' }
+
+  # ---------------- Import ----------------
+  /import/sources:
+    get:
+      operationId: listImportSources
+      responses:
+        "200":
+          description: Deck sites and whether MVP1 supports them.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [sources]
+                properties:
+                  sources: { type: array, items: { $ref: '#/components/schemas/SiteInfo' } }
+  /imports:
+    post:
+      operationId: createImport
+      description: |
+        Fetch the deck and match its cards. Synchronous (a few seconds).
+        Returns 201 with status ready (preview, waiting for the user to confirm) or needs_input
+        (no commander found, or cards that didn't match). A link that can't be imported gives 422
+        with the importer's error code (unsupported_site, deck_not_public, ...).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url]
+              properties:
+                url: { type: string }
+      responses:
+        "201": { description: Import created, content: { application/json: { schema: { $ref: '#/components/schemas/Import' } } } }
+        "422": { $ref: '#/components/responses/Invalid' }
+        "503": { $ref: '#/components/responses/Unavailable' }
+  /imports/{import_id}:
+    parameters:
+      - { name: import_id, in: path, required: true, schema: { type: integer, format: int64 } }
+    get:
+      operationId: getImport
+      responses:
+        "200": { description: The import, content: { application/json: { schema: { $ref: '#/components/schemas/Import' } } } }
+        "404": { $ref: '#/components/responses/NotFound' }
+  /imports/{import_id}/answers:
+    parameters:
+      - { name: import_id, in: path, required: true, schema: { type: integer, format: int64 } }
+    post:
+      operationId: answerImport
+      description: |
+        Confirm the import. Applies the commander pick and card picks, saves the deck and its first
+        version, saves the intent, runs analysis, and returns the import with status done and deck_id.
+        If choices are still missing, returns 200 with status needs_input and the remaining choices.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ImportAnswers' }
+      responses:
+        "200": { description: Updated import, content: { application/json: { schema: { $ref: '#/components/schemas/Import' } } } }
+        "404": { $ref: '#/components/responses/NotFound' }
+        "409": { description: Import already done, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/Error' } } } }
+        "422": { $ref: '#/components/responses/Invalid' }
+        "503": { $ref: '#/components/responses/Unavailable' }
+
+  # ---------------- System ----------------
+  /system/status:
+    get:
+      operationId: getSystemStatus
+      responses:
+        "200": { description: Status, content: { application/json: { schema: { $ref: '#/components/schemas/SystemStatus' } } } }
+  /system/ingest:
+    post:
+      operationId: startIngest
+      description: Refresh card data now (proxied to ingest POST /runs with source all).
+      responses:
+        "202": { description: Started, content: { application/json: { schema: { $ref: '#/components/schemas/IngestRunSummary' } } } }
+        "409": { description: Already running, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/Error' } } } }
+        "503": { $ref: '#/components/responses/Unavailable' }
+  /settings:
+    get:
+      operationId: getSettings
+      responses:
+        "200": { description: Settings, content: { application/json: { schema: { $ref: '#/components/schemas/Settings' } } } }
+    put:
+      operationId: putSettings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Settings' }
+      responses:
+        "200": { description: Saved, content: { application/json: { schema: { $ref: '#/components/schemas/Settings' } } } }
+        "422": { $ref: '#/components/responses/Invalid' }
+
+components:
+  responses:
+    NotFound:
+      description: Not found
+      content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/Error' } } }
+    Invalid:
+      description: Invalid request or a link that can't be imported
+      content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/Error' } } }
+    Unavailable:
+      description: A downstream service is down (error.service names it)
+      content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/Error' } } }
+  schemas:
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [ok] }
+
+    DeckSummary:
+      type: object
+      required: [id, name, commanders, color_identity, source_site, card_count, updated_at]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        commanders:
+          type: array
+          items:
+            type: object
+            required: [oracle_id, name]
+            properties:
+              oracle_id: { type: string }
+              name: { type: string }
+              image_uris: { $ref: './common.yaml#/components/schemas/ImageUris' }
+        color_identity: { type: array, items: { type: string } }
+        bracket: { type: integer, nullable: true, description: Estimated bracket; null if not analysed. }
+        bracket_name: { type: string, nullable: true }
+        target_bracket: { type: integer, nullable: true }
+        over_by: { type: integer, description: Estimate minus target, 0 if none. }
+        power: { type: number, nullable: true }
+        card_count: { type: integer }
+        source_site: { type: string }
+        source_url: { type: string, nullable: true }
+        opened_at: { type: string, format: date-time, nullable: true }
+        updated_at: { type: string, format: date-time }
+
+    PendingImport:
+      type: object
+      required: [id, url, status, created_at]
+      properties:
+        id: { type: integer, format: int64 }
+        url: { type: string }
+        status: { type: string, enum: [needs_input, ready] }
+        deck_name: { type: string, nullable: true }
+        commander_names: { type: array, items: { type: string } }
+        reason: { type: string, description: 'One line, e.g. "Pick a commander".' }
+        created_at: { type: string, format: date-time }
+
+    DeckDetail:
+      type: object
+      required: [id, name, source_site, version_id, intent, created_at, updated_at, analysis, stale]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        source_site: { type: string }
+        source_url: { type: string, nullable: true }
+        version_id: { type: integer, format: int64 }
+        intent: { $ref: './common.yaml#/components/schemas/Intent' }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        stale: { type: boolean, description: True when the analysis used older card data or rules than the current ones. }
+        analysis: { $ref: './common.yaml#/components/schemas/DeckAnalysis' }
+
+    SiteInfo:
+      type: object
+      required: [id, name, status, hosts, note]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        status: { type: string, enum: [supported, coming_later] }
+        hosts: { type: array, items: { type: string } }
+        note: { type: string, description: 'Short line for the supported-sites list.' }
+
+    ImportPreview:
+      type: object
+      required: [deck_name, commanders, card_count, matched_count, maybe_count, color_identity, off_color_count, game_changers, two_card_combos]
+      properties:
+        deck_name: { type: string }
+        commanders: { type: array, items: { $ref: './common.yaml#/components/schemas/CardCandidate' } }
+        card_count: { type: integer, description: Sum of qty, commander + main. }
+        matched_count: { type: integer, description: Commander + main lines that resolved. }
+        line_count: { type: integer, description: Commander + main lines in total. }
+        maybe_count: { type: integer }
+        color_identity: { type: array, items: { type: string } }
+        off_color_count: { type: integer, description: Cards outside the commander's colour identity. }
+        game_changers: { type: array, items: { $ref: './common.yaml#/components/schemas/CardCandidate' } }
+        two_card_combos: { type: integer }
+        edh_bracket: { type: integer, nullable: true, description: The bracket the owner set on the site. }
+
+    UnresolvedCard:
+      type: object
+      required: [index, name, status, candidates]
+      properties:
+        index: { type: integer, description: Position in the normalised card list. }
+        name: { type: string }
+        qty: { type: integer }
+        status: { type: string, enum: [ambiguous, not_found] }
+        candidates: { type: array, items: { $ref: './common.yaml#/components/schemas/CardCandidate' } }
+
+    PendingChoices:
+      type: object
+      required: [needs_commander, commander_candidates, unresolved]
+      properties:
+        needs_commander: { type: boolean }
+        commander_candidates:
+          type: array
+          description: Legendary creatures (and cards that say "can be your commander") in the list.
+          items: { $ref: './common.yaml#/components/schemas/CardCandidate' }
+        unresolved: { type: array, items: { $ref: '#/components/schemas/UnresolvedCard' } }
+
+    Import:
+      type: object
+      required: [id, url, status, created_at]
+      properties:
+        id: { type: integer, format: int64 }
+        url: { type: string }
+        source: { type: string, enum: [archidekt] }
+        status: { type: string, enum: [needs_input, ready, done, failed] }
+        preview: { $ref: '#/components/schemas/ImportPreview' }
+        pending_choices: { $ref: '#/components/schemas/PendingChoices' }
+        deck_id: { type: integer, format: int64, nullable: true }
+        error: { $ref: '#/components/schemas/ErrorBody' }
+        created_at: { type: string, format: date-time }
+
+    ErrorBody:
+      type: object
+      nullable: true
+      required: [code, message]
+      properties:
+        code: { type: string }
+        message: { type: string }
+        service: { type: string }
+
+    ImportAnswers:
+      type: object
+      properties:
+        commander_oracle_ids: { type: array, items: { type: string }, maxItems: 2, description: Required when needs_commander. }
+        picks:
+          type: array
+          description: Choice per unresolved card. oracle_id null = leave the card out.
+          items:
+            type: object
+            required: [index]
+            properties:
+              index: { type: integer }
+              oracle_id: { type: string, nullable: true }
+        intent: { $ref: './common.yaml#/components/schemas/Intent' }
+        name: { type: string, description: Optional new deck name. }
+
+    SystemStatus:
+      type: object
+      required: [data_version, sources, services]
+      properties:
+        data_version: { type: string }
+        sources: { type: array, items: { $ref: './common.yaml#/components/schemas/DataVersion' } }
+        last_ingest: { $ref: '#/components/schemas/IngestRunSummary' }
+        services:
+          type: array
+          items:
+            type: object
+            required: [name, ok]
+            properties:
+              name: { type: string }
+              ok: { type: boolean }
+
+    IngestRunSummary:
+      type: object
+      nullable: true
+      required: [id, status, started_at]
+      properties:
+        id: { type: integer, format: int64 }
+        status: { type: string, enum: [running, success, failed, skipped] }
+        counts: { type: object, additionalProperties: { type: integer } }
+        error: { type: string, nullable: true }
+        started_at: { type: string, format: date-time }
+        finished_at: { type: string, format: date-time, nullable: true }
+
+    Settings:
+      type: object
+      required: [extra_turn_threshold]
+      properties:
+        extra_turn_threshold: { type: integer, minimum: 1, maximum: 10 }

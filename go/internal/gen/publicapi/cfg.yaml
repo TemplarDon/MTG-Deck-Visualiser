@@ -1,0 +1,9 @@
+package: publicapi
+output: internal/gen/publicapi/gen.go
+generate:
+  models: true
+  std-http-server: true
+  strict-server: true
+  embedded-spec: true
+import-mapping:
+  ./common.yaml: mtgviz/internal/gen/commonapi

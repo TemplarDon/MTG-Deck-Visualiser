@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Deck</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#111318}
+a{color:#F0A04B}a:hover{color:#FFC27D}
+button{font:inherit;cursor:pointer}
+.card{transition:transform 120ms ease-out,opacity 150ms ease-out}
+.card:hover{transform:translateX(4px)}
+.seg{transition:background-color 150ms ease-out,color 150ms ease-out}
+.seg:hover{background:#2A2F3B}
+.ghost{transition:background-color 150ms ease-out}
+.ghost:hover{background:#232733}
+.tile{transition:border-color 150ms ease-out}
+.tile:hover{border-color:#4A5060}
+.card:focus-visible,.seg:focus-visible,.navlink:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #F0A04B;outline-offset:2px}
+@keyframes pulse{0%,100%{opacity:.45}50%{opacity:.9}}
+.skel{animation:pulse 1.4s ease-in-out infinite}
+@media (prefers-reduced-motion: reduce){.card,.seg,.ghost,.tile{transition:none}.card:hover{transform:none}.skel{animation:none}}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #111318; color: #ECE9E2; font-family: 'IBM Plex Sans', sans-serif; font-size: 14px;">
+
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 24px; padding: 12px 32px; border-bottom: 1px solid #2E3340; background: #15181E;">
+  <div style="display: flex; align-items: center; gap: 10px;">
+    <svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="#F0A04B" stroke-width="2" aria-hidden="true"><rect x="3" y="6" width="12" height="17" rx="2"></rect><rect x="9" y="3" width="12" height="17" rx="2" fill="#15181E"></rect></svg>
+    <span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 18px;">Deck Visualiser</span>
+  </div>
+  <nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 4px;">
+    <a class="navlink" href="V4Home.dc.html" style="color: #A3A8B4; text-decoration: none; padding: 10px 14px; border-radius: 8px;">My decks</a>
+    <a class="navlink" href="V4Deck.dc.html" aria-current="page" style="color: #ECE9E2; text-decoration: none; padding: 10px 14px; border-radius: 8px; background: #232733;">Deck</a>
+    <a class="navlink" href="V3Synergy.dc.html" style="color: #A3A8B4; text-decoration: none; padding: 10px 14px; border-radius: 8px;">Synergy</a>
+    <a class="navlink" href="V3Card.dc.html" style="color: #A3A8B4; text-decoration: none; padding: 10px 14px; border-radius: 8px;">Card insight</a>
+  </nav>
+  <div style="flex: 1 1 200px; display: flex; justify-content: flex-end;">
+    <label style="display: flex; align-items: center; gap: 8px; background: #1A1D24; border: 1px solid #2E3340; border-radius: 8px; padding: 0 12px; height: 40px; width: 100%; max-width: 280px;">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#A3A8B4" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="5"></circle><path d="M11 11l3.5 3.5"></path></svg>
+      <span style="position: absolute; left: -9999px;">Search cards</span>
+      <input type="search" placeholder="Search cards or keywords" style="flex: 1; min-width: 0; background: transparent; border: 0; color: #ECE9E2; font: inherit; outline: none;">
+    </label>
+  </div>
+</header>
+
+<section style="padding: 20px 32px 4px; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px;">
+  <div>
+    <div style="color: #A3A8B4; font-size: 12px; text-transform: uppercase; letter-spacing: 1.2px;">Commander · Jund · Imported from Archidekt link</div>
+    <h1 style="margin: 6px 0 0; font-family: 'Space Grotesk', sans-serif; font-size: 30px; font-weight: 700;">Korvold Food &amp; Sacrifice</h1>
+  </div>
+  <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: center;">
+    <div style="display: flex; align-items: center; gap: 8px;">
+      <span style="color: #A3A8B4; font-size: 13px;">Show</span>
+      <div role="group" aria-label="Filter cards" style="display: flex; flex-wrap: wrap; background: #1A1D24; border: 1px solid #2E3340; border-radius: 10px; padding: 3px;">
+        <sc-for list="{{filters}}" as="m" hint-placeholder-count="4"><button class="seg" onClick="{{m.pick}}" aria-pressed="{{m.pressed}}" style="{{m.style}}">{{m.label}} <span style="font: 600 11px 'IBM Plex Mono', monospace; opacity: .8;">{{m.n}}</span></button></sc-for>
+      </div>
+    </div>
+    <div style="display: flex; align-items: center; gap: 8px;">
+      <span style="color: #A3A8B4; font-size: 13px;">Group by</span>
+      <div role="group" aria-label="Group cards by" style="display: flex; background: #1A1D24; border: 1px solid #2E3340; border-radius: 10px; padding: 3px;">
+        <sc-for list="{{modes}}" as="m" hint-placeholder-count="3"><button class="seg" onClick="{{m.pick}}" aria-pressed="{{m.pressed}}" style="{{m.style}}">{{m.label}}</button></sc-for>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section style="padding: 12px 32px 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(196px, 1fr)); gap: 12px;">
+  <div style="background: #1A1D24; border: 1px solid #2E3340; border-radius: 12px; padding: 12px 16px;">
+    <div style="color: #A3A8B4; font-size: 12px;">Cards</div>
+    <div style="font-family: 'IBM Plex Mono', monospace; font-size: 24px; font-weight: 600; margin-top: 4px;">{{total}}<span style="font-size: 14px; color: #A3A8B4;"> / 100</span></div>
+    <div style="color: #A3A8B4; font-size: 12px; margin-top: 2px;">{{landCount}} lands · {{nonlandCount}} spells</div>
+  </div>
+  <div style="background: #1A1D24; border: 1px solid #2E3340; border-radius: 12px; padding: 12px 16px;">
+    <div style="display: flex; justify-content: space-between; color: #A3A8B4; font-size: 12px;"><span>Mana curve</span><span>avg {{avgMv}}</span></div>
+    <div style="display: flex; align-items: flex-end; gap: 6px; height: 44px; margin-top: 8px;">
+      <sc-for list="{{curve}}" as="b" hint-placeholder-count="6">
+        <div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px;"><div title="{{b.title}}" style="{{b.style}}"></div><div style="font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: #A3A8B4;">{{b.label}}</div></div>
+      </sc-for>
+    </div>
+  </div>
+  <div style="background: #1A1D24; border: 1px solid #2E3340; border-radius: 12px; padding: 12px 16px;">
+    <div style="color: #A3A8B4; font-size: 12px;">Colour pips</div>
+    <div style="display: flex; height: 12px; border-radius: 6px; overflow: hidden; margin-top: 12px; gap: 2px;"><sc-for list="{{colorMix}}" as="c" hint-placeholder-count="3"><div title="{{c.title}}" style="{{c.style}}"></div></sc-for></div>
+    <div style="display: flex; gap: 14px; margin-top: 10px; font-size: 12px; color: #C9CCD3;"><sc-for list="{{colorMix}}" as="c" hint-placeholder-count="3"><span>{{c.name}} {{c.n}}</span></sc-for></div>
+  </div>
+  <a href="V3Synergy.dc.html" class="tile" style="display: block; text-decoration: none; color: inherit; background: #1A1D24; border: 1px solid #2E3340; border-radius: 12px; padding: 12px 16px;">
+    <div style="color: #A3A8B4; font-size: 12px;">Deck synergy</div>
+    <div style="display: flex; align-items: baseline; gap: 8px; margin-top: 4px;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 24px; font-weight: 600; color: #7FB3F0;">{{avgScore}}</span><span style="color: #A3A8B4;">/ 100 avg</span></div>
+    <div style="color: #C9CCD3; font-size: 12px; margin-top: 2px;">{{engineCount}} of {{nonlandCount}} spells feed the engine</div>
+  </a>
+  <button class="tile" onClick="{{openBracket}}" aria-label="{{bracketTileAria}}" style="{{bracketTileStyle}}">
+    <span style="display: flex; justify-content: space-between; color: #A3A8B4; font-size: 12px;"><span>Bracket</span><span>estimated</span></span>
+    <span style="display: flex; align-items: baseline; gap: 8px; margin-top: 4px;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 24px; font-weight: 600;">{{est}}</span><span style="color: #ECE9E2;">Optimized</span></span>
+    <span style="{{aimStyle}}">{{aimText}}</span>
+  </button>
+  <button class="tile" onClick="{{openBracket}}" aria-label="Power level 7.0 out of 10. Open bracket check" style="display: block; text-align: left; color: inherit; background: #1A1D24; border: 1px solid #2E3340; border-radius: 12px; padding: 12px 16px;">
+    <span style="display: flex; justify-content: space-between; color: #A3A8B4; font-size: 12px;"><span>Power level</span><span>band 7–9</span></span>
+    <span style="display: flex; align-items: baseline; gap: 6px; margin-top: 4px;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 24px; font-weight: 600;">7.0</span><span style="color: #A3A8B4;">/ 10</span></span>
+    <span aria-hidden="true" style="display: block; position: relative; height: 6px; border-radius: 3px; background: #2A2F3B; margin-top: 6px;"><span style="position: absolute; left: 60%; width: 20%; top: 0; bottom: 0; background: #3A4A63; border-radius: 3px;"></span><span style="position: absolute; left: calc(70% - 2px); top: -3px; width: 4px; height: 12px; border-radius: 2px; background: #7FB3F0;"></span></span>
+    <span style="display: block; color: #C9CCD3; font-size: 12px; margin-top: 6px;">Most from tutors and card draw</span>
+  </button>
+</section>
+
+<section aria-label="Deck checks" style="margin: 0 32px 16px; display: flex; flex-wrap: wrap; gap: 0; background: #15181E; border: 1px solid #2E3340; border-radius: 12px;">
+  <sc-for list="{{checks}}" as="k" hint-placeholder-count="3">
+    <div style="{{k.wrap}}">
+      <span style="{{k.badge}}">{{k.kind}}</span>
+      <div style="flex: 1; min-width: 0;">
+        <p style="margin: 0; line-height: 1.45; color: #D9DBE0;">{{k.text}}</p>
+        <div style="margin-top: 4px; color: #A3A8B4; font-size: 12px;">{{k.src}}</div>
+      </div>
+      <button class="ghost" onClick="{{k.act}}" style="flex: none; min-height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #2E3340; background: transparent; color: #ECE9E2; font-size: 13px; font-weight: 600;">{{k.cta}}</button>
+    </div>
+  </sc-for>
+</section>
+
+<div style="display: flex; flex-wrap: wrap; gap: 20px; padding: 0 32px 40px; align-items: flex-start;">
+  <main style="flex: 999 1 560px; min-width: 0; overflow-x: auto; padding-bottom: 12px;">
+    <div style="display: flex; gap: 14px; align-items: flex-start; width: max-content;">
+      <sc-for list="{{groups}}" as="g" hint-placeholder-count="6">
+        <div style="width: 176px; flex: none;">
+          <div style="display: flex; justify-content: space-between; align-items: baseline; padding: 0 2px 8px; border-bottom: 2px solid #2E3340; margin-bottom: 8px;">
+            <span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 14px;">{{g.name}}</span>
+            <span style="font-family: 'IBM Plex Mono', monospace; color: #A3A8B4; font-size: 12px;">{{g.shown}}</span>
+          </div>
+          <div style="display: flex; flex-direction: column;">
+            <sc-for list="{{g.cards}}" as="c" hint-placeholder-count="4">
+              <button class="card" onClick="{{c.pick}}" aria-label="{{c.aria}}" aria-pressed="{{c.pressed}}" style="{{c.style}}">
+                <span style="display: flex; align-items: center; justify-content: space-between; gap: 6px; height: 30px; padding: 0 8px;">
+                  <span style="font-weight: 600; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left;">{{c.name}}</span>
+                  <span style="display: flex; align-items: center; gap: 2px; flex: none;">
+                    <sc-for list="{{c.flags}}" as="f" hint-placeholder-count="1"><span style="{{f.style}}">{{f.short}}</span></sc-for>
+                    <sc-if value="{{c.hasQty}}" hint-placeholder-val="{{false}}"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 600;">×{{c.qty}}</span></sc-if>
+                    <sc-for list="{{c.pips}}" as="p" hint-placeholder-count="2"><span style="{{p.style}}">{{p.sym}}</span></sc-for>
+                  </span>
+                </span>
+                <sc-if value="{{c.full}}" hint-placeholder-val="{{false}}">
+                  <span style="display: block; margin: 0 8px; height: 110px; border-radius: 4px; background: rgba(0,0,0,.28); border: 1px solid rgba(247,245,240,.12);"></span>
+                  <span style="display: block; margin: 6px 8px 0; padding: 4px 6px; font-size: 11px; text-align: left; background: rgba(0,0,0,.22); border-radius: 3px;">{{c.type}}</span>
+                  <span style="display: flex; justify-content: space-between; margin: 10px 8px 0; font-size: 11px;"><span>Synergy</span><span style="font-family: 'IBM Plex Mono', monospace; font-weight: 600;">{{c.scoreLabel}}</span></span>
+                </sc-if>
+              </button>
+            </sc-for>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+  </main>
+
+  <aside style="flex: 1 1 340px; max-width: 440px; background: #1A1D24; border: 1px solid #2E3340; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 18px;">
+    <div role="group" aria-label="Side panel" style="display: flex; background: #15181E; border: 1px solid #2E3340; border-radius: 10px; padding: 3px;">
+      <sc-for list="{{panels}}" as="p" hint-placeholder-count="2"><button class="seg" onClick="{{p.pick}}" aria-pressed="{{p.pressed}}" style="{{p.style}}">{{p.label}}</button></sc-for>
+    </div>
+
+    <sc-if value="{{isBracket}}" hint-placeholder-val="{{true}}">
+      <div style="display: flex; gap: 14px; align-items: center;">
+        <div style="flex: none; width: 64px; height: 64px; border-radius: 12px; background: #3A2A18; color: #F7D6AE; display: flex; flex-direction: column; align-items: center; justify-content: center;"><span style="font: 700 28px 'IBM Plex Mono', monospace; line-height: 1;">{{est}}</span><span style="font-size: 10px; margin-top: 2px;">BRACKET</span></div>
+        <div style="min-width: 0;">
+          <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 22px;">Optimized</h2>
+          <div style="color: #C9CCD3; font-size: 13px; line-height: 1.45; margin-top: 2px;">Estimated from the card list. The highest rule below sets it.</div>
+        </div>
+      </div>
+
+      <div>
+        <div style="display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; color: #A3A8B4; margin-bottom: 8px;"><span id="aim-l">Your target</span><span>set at import</span></div>
+        <div role="radiogroup" aria-labelledby="aim-l" style="display: flex; gap: 4px;">
+          <sc-for list="{{targets}}" as="t" hint-placeholder-count="6"><button role="radio" aria-checked="{{t.on}}" aria-label="{{t.aria}}" onClick="{{t.pick}}" class="seg" style="{{t.style}}">{{t.num}}</button></sc-for>
+        </div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; border: 1px solid #2E3340; border-radius: 12px;">
+        <sc-for list="{{rules}}" as="r" hint-placeholder-count="5">
+          <div style="{{r.wrap}}">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="flex: 1; font-weight: 600;">{{r.name}}</span>
+              <span style="font: 600 13px 'IBM Plex Mono', monospace; color: #ECE9E2;">{{r.value}}</span>
+              <span style="{{r.chip}}">{{r.status}}</span>
+            </div>
+            <div style="margin-top: 4px; font-size: 12px; color: #A3A8B4; line-height: 1.45;">{{r.detail}}</div>
+            <sc-if value="{{r.hasCards}}" hint-placeholder-val="{{false}}">
+              <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px;">
+                <sc-for list="{{r.cards}}" as="c" hint-placeholder-count="2"><button class="ghost" onClick="{{c.pick}}" style="min-height: 32px; padding: 0 10px; border-radius: 6px; background: #15181E; border: 1px solid #2E3340; color: #ECE9E2; font-size: 12px;">{{c.name}}</button></sc-for>
+              </div>
+            </sc-if>
+          </div>
+        </sc-for>
+      </div>
+
+      <div style="padding: 12px 14px; border-radius: 10px; background: #15181E; border: 1px dashed #4A5060; font-size: 13px; line-height: 1.5;">
+        <div style="font-weight: 600;">What the list can't show</div>
+        <p style="margin: 4px 0 8px; color: #C9CCD3;">Your typical win turn and when you go for the combo. 2 questions left from import.</p>
+        <button class="ghost" style="min-height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #2E3340; background: transparent; color: #ECE9E2; font-weight: 600; font-size: 13px;">Answer 2 questions</button>
+      </div>
+
+      <div>
+        <div style="display: flex; justify-content: space-between; align-items: baseline;">
+          <h3 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 16px;">Power level</h3>
+          <span><span style="font: 600 22px 'IBM Plex Mono', monospace; color: #7FB3F0;">7.0</span><span style="color: #A3A8B4;"> / 10</span></span>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 10px;">
+          <sc-for list="{{subs}}" as="s" hint-placeholder-count="6">
+            <div style="display: flex; align-items: center; gap: 8px; font-size: 13px;">
+              <span style="width: 92px; flex: none;">{{s.name}}</span>
+              <span style="flex: 1; height: 6px; border-radius: 3px; background: #2A2F3B; overflow: hidden;"><span style="{{s.bar}}"></span></span>
+              <span style="width: 28px; text-align: right; font: 600 12px 'IBM Plex Mono', monospace;">{{s.v}}</span>
+              <span style="width: 32px; text-align: right; font-size: 11px; color: #A3A8B4;">×{{s.w}}</span>
+            </div>
+          </sc-for>
+        </div>
+        <p style="margin: 10px 0 0; padding-top: 8px; border-top: 1px solid #2E3340; font-size: 12px; color: #A3A8B4; line-height: 1.5;">Weighted average of six scores from card tags = 7.0, kept inside Bracket 4's band of 7–9. Calculated by fixed rules, not by AI. There is no official power scale, so treat it as a rough guide.</p>
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 10px 14px; font-size: 12px; color: #A3A8B4;">
+        <span style="width: 100%;">Card badges</span>
+        <sc-for list="{{legend}}" as="l" hint-placeholder-count="4"><span style="display: inline-flex; align-items: center; gap: 6px;"><span style="{{l.style}}">{{l.short}}</span>{{l.name}}</span></sc-for>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{isCard}}" hint-placeholder-val="{{false}}">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;">
+      <div>
+        <div style="color: #A3A8B4; font-size: 12px; text-transform: uppercase; letter-spacing: 1.2px;">{{sel.cat}}</div>
+        <h2 style="margin: 4px 0 0; font-family: 'Space Grotesk', sans-serif; font-size: 22px;">{{sel.name}}</h2>
+        <div style="color: #C9CCD3; margin-top: 4px;">{{sel.type}}</div>
+      </div>
+      <div style="display: flex; gap: 3px; padding-top: 22px;"><sc-for list="{{sel.pips}}" as="p" hint-placeholder-count="2"><span style="{{p.bigStyle}}">{{p.sym}}</span></sc-for></div>
+    </div>
+
+    <sc-if value="{{sel.hasImpact}}" hint-placeholder-val="{{false}}">
+      <div style="display: flex; gap: 10px; align-items: flex-start; padding: 12px; border-radius: 10px; background: #15181E; border: 1px solid #2E3340;">
+        <span style="display: flex; gap: 4px; flex: none;"><sc-for list="{{sel.flags}}" as="f" hint-placeholder-count="1"><span style="{{f.style}}">{{f.short}}</span></sc-for></span>
+        <span style="font-size: 13px; line-height: 1.45; color: #D9DBE0;">{{sel.impact}}</span>
+      </div>
+    </sc-if>
+
+    <div>
+      <div style="display: flex; justify-content: space-between; align-items: baseline;"><span style="font-size: 12px; color: #A3A8B4;">Synergy score</span><span style="font: 600 22px 'IBM Plex Mono', monospace; color: #7FB3F0;">{{sel.scoreLabel}}</span></div>
+      <div style="height: 6px; background: #2A2F3B; border-radius: 3px; margin-top: 6px; overflow: hidden;"><div style="{{sel.barStyle}}"></div></div>
+      <sc-if value="{{sel.hasWhy}}" hint-placeholder-val="{{true}}">
+        <div style="margin-top: 12px; font-size: 12px; color: #A3A8B4;">Why {{sel.scoreLabel}}: links by keyword</div>
+        <div style="display: flex; flex-direction: column; gap: 6px; margin-top: 8px;">
+          <sc-for list="{{sel.why}}" as="w" hint-placeholder-count="3">
+            <div style="display: flex; align-items: center; gap: 8px; font-size: 13px;"><span style="{{w.badge}}">{{w.abbr}}</span><span style="flex: 1;">{{w.name}}</span><span style="width: 90px; height: 6px; border-radius: 3px; background: #2A2F3B; overflow: hidden;"><span style="{{w.bar}}"></span></span><span style="width: 24px; text-align: right; font: 600 12px 'IBM Plex Mono', monospace; color: #C9CCD3;">{{w.n}}</span></div>
+          </sc-for>
+        </div>
+      </sc-if>
+      <sc-if value="{{sel.noWhy}}" hint-placeholder-val="{{false}}"><p style="margin: 10px 0 0; font-size: 13px; color: #C9CCD3; line-height: 1.5;">{{sel.noWhyText}}</p></sc-if>
+    </div>
+
+    <div>
+      <div style="display: flex; justify-content: space-between; font-size: 12px; color: #A3A8B4; margin-bottom: 8px;"><span>Keyword tags · rules, refined by AI</span><button class="ghost" style="min-height: 28px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; color: #F0A04B; font-size: 12px; font-weight: 600;">Edit tags</button></div>
+      <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+        <sc-for list="{{sel.tags}}" as="t" hint-placeholder-count="2"><span style="{{t.style}}"><span style="{{t.badge}}">{{t.abbr}}</span>{{t.name}}</span></sc-for>
+        <sc-if value="{{sel.noTags}}" hint-placeholder-val="{{false}}"><span style="color: #A3A8B4; font-size: 12px;">No keyword tags</span></sc-if>
+      </div>
+    </div>
+
+    <sc-if value="{{sel.hasLinks}}" hint-placeholder-val="{{true}}">
+    <div>
+      <div style="font-size: 12px; color: #A3A8B4; margin-bottom: 8px;">Strongest partners</div>
+      <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+        <sc-for list="{{sel.links}}" as="l" hint-placeholder-count="6"><button class="ghost" onClick="{{l.pick}}" style="min-height: 32px; padding: 0 10px; border-radius: 6px; background: #15181E; border: 1px solid #2E3340; color: #ECE9E2; font-size: 12px;">{{l.name}}</button></sc-for>
+        <sc-if value="{{sel.moreLinks}}" hint-placeholder-val="{{false}}"><a href="V3Synergy.dc.html" style="display: inline-flex; align-items: center; min-height: 32px; padding: 0 4px; font-size: 12px; text-decoration: none;">+{{sel.moreCount}} more in the focus graph</a></sc-if>
+      </div>
+    </div>
+    </sc-if>
+
+    <div style="background: #15181E; border: 1px solid #2E3340; border-radius: 10px; padding: 14px;">
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+        <span style="display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 6px; background: #2A2218; color: #F0C089; font-size: 12px; font-weight: 600;"><svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="#F0C089" stroke-width="1.5" aria-hidden="true"><path d="M7 1v3M7 10v3M1 7h3M10 7h3M3 3l1.8 1.8M9.2 9.2L11 11M3 11l1.8-1.8M9.2 4.8L11 3"></path></svg>AI note</span>
+        <span style="color: #A3A8B4; font-size: 12px;">{{sel.aiSource}}</span>
+      </div>
+      <sc-if value="{{sel.hasNote}}" hint-placeholder-val="{{true}}"><p style="margin: 10px 0 0; line-height: 1.55; color: #D9DBE0;">{{sel.insight}}</p></sc-if>
+      <sc-if value="{{sel.loading}}" hint-placeholder-val="{{false}}">
+        <div role="status" style="margin-top: 10px;">
+          <div style="color: #C9CCD3; font-size: 13px; margin-bottom: 8px;">Writing a note for {{sel.name}}. Notes are written once per card and cached.</div>
+          <div class="skel" style="height: 10px; border-radius: 5px; background: #2A2F3B; width: 96%;"></div>
+          <div class="skel" style="height: 10px; border-radius: 5px; background: #2A2F3B; width: 62%; margin-top: 8px;"></div>
+        </div>
+      </sc-if>
+      <div style="display: flex; flex-wrap: wrap; gap: 16px; margin-top: 4px;">
+        <a href="V3Card.dc.html" style="display: inline-flex; align-items: center; min-height: 40px; font-weight: 600; text-decoration: none;">Card insight →</a>
+        <a href="V3Synergy.dc.html" style="display: inline-flex; align-items: center; min-height: 40px; font-weight: 600; text-decoration: none;">Focus graph →</a>
+      </div>
+    </div>
+    </sc-if>
+  </aside>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1600}}'>
+var DATA = [
+["Korvold, Fae-Cursed King","2BRG","Legendary Creature — Dragon Noble","Commander",5,"M",1,["Sac trigger","Sac outlet","Draw"]],
+["Mayhem Devil","1BR","Creature — Devil","Payoffs",3,"M",1,["Sac trigger"]],
+["Juri, Master of the Revue","BR","Legendary Creature — Human Shaman","Payoffs",2,"M",1,["Sac trigger"]],
+["Mazirek, Kraul Death Priest","3BG","Legendary Creature — Insect Shaman","Payoffs",5,"M",1,["Sac trigger"]],
+["Mirkwood Bats","3B","Creature — Bat","Payoffs",4,"B",1,["Sac trigger"]],
+["Ravenous Squirrel","BG","Creature — Squirrel","Payoffs",2,"M",1,["Sac trigger","Sac outlet","Draw"]],
+["Blood Artist","1B","Creature — Vampire","Payoffs",2,"B",1,["Dies trigger"]],
+["Zulaport Cutthroat","1B","Creature — Human Rogue Ally","Payoffs",2,"B",1,["Dies trigger"]],
+["Pitiless Plunderer","3B","Creature — Human Pirate","Payoffs",4,"B",1,["Dies trigger","Treasure"]],
+["Bastion of Remembrance","2B","Enchantment","Payoffs",3,"B",1,["Dies trigger","Makes tokens"]],
+["Grave Pact","1BBB","Enchantment","Payoffs",4,"B",1,["Dies trigger"]],
+["Exquisite Blood","4B","Enchantment","Payoffs",5,"B",1,[]],
+["Sanguine Bond","3BB","Enchantment","Payoffs",5,"B",1,[]],
+["Revel in Riches","4B","Enchantment","Payoffs",5,"B",1,["Dies trigger","Treasure"]],
+["Yahenni, Undying Partisan","2B","Legendary Creature — Aetherborn Vampire","Payoffs",3,"B",1,["Dies trigger","Sac outlet"]],
+["Viscera Seer","B","Creature — Vampire Wizard","Sac outlets",1,"B",1,["Sac outlet"]],
+["Carrion Feeder","B","Creature — Zombie","Sac outlets",1,"B",1,["Sac outlet"]],
+["Ashnod's Altar","3","Artifact","Sac outlets",3,"C",1,["Sac outlet","Ramp"]],
+["Phyrexian Altar","3","Artifact","Sac outlets",3,"C",1,["Sac outlet","Ramp"]],
+["Goblin Bombardment","1R","Enchantment","Sac outlets",2,"R",1,["Sac outlet"]],
+["Witch's Oven","1","Artifact","Sac outlets",1,"C",1,["Sac outlet","Food"]],
+["Priest of Forgotten Gods","1B","Creature — Human Cleric","Sac outlets",2,"B",1,["Sac outlet","Draw"]],
+["Plaguecrafter","2B","Creature — Human Shaman","Sac outlets",3,"B",1,["Sac outlet"]],
+["Fiend Artisan","BG","Legendary Creature — Imp","Sac outlets",2,"M",1,["Sac outlet","Tutor"]],
+["Woe Strider","2B","Creature — Horror","Sac outlets",3,"B",1,["Sac outlet","Makes tokens","Recursion"]],
+["Ruthless Technomancer","3B","Creature — Human Wizard","Sac outlets",4,"B",1,["Sac outlet","Treasure","Recursion"]],
+["Gilded Goose","G","Creature — Bird","Fodder",1,"G",1,["Food","Ramp"]],
+["Savvy Hunter","1BG","Creature — Human Warrior","Fodder",3,"M",1,["Food","Sac outlet","Draw"]],
+["Academy Manufactor","3","Artifact Creature — Assembly-Worker","Fodder",3,"C",1,["Food","Treasure","Makes tokens"]],
+["Bitterblossom","1B","Kindred Enchantment — Faerie","Fodder",2,"B",1,["Makes tokens"]],
+["Chatterfang, Squirrel General","2G","Legendary Creature — Squirrel Warrior","Fodder",3,"G",1,["Makes tokens","Sac outlet"]],
+["Gyome, Master Chef","2BG","Legendary Creature — Troll Warlock","Fodder",4,"M",1,["Food"]],
+["Peregrin Took","2G","Legendary Creature — Halfling Citizen","Fodder",3,"G",1,["Food","Draw"]],
+["Cauldron Familiar","B","Creature — Cat","Recursion",1,"B",1,["Recursion"]],
+["Bloodghast","BB","Creature — Vampire Spirit","Recursion",2,"B",1,["Recursion"]],
+["Eternal Witness","1GG","Creature — Human Shaman","Recursion",3,"G",1,["Recursion"]],
+["Tireless Provisioner","2G","Creature — Elf Scout","Ramp",3,"G",1,["Food","Treasure","Ramp"]],
+["Prosperous Innkeeper","1G","Creature — Halfling Citizen","Ramp",2,"G",1,["Treasure","Ramp"]],
+["Old Gnawbone","5GG","Legendary Creature — Dragon","Ramp",7,"G",1,["Treasure"]],
+["Sol Ring","1","Artifact","Ramp",1,"C",1,["Ramp"]],
+["Arcane Signet","2","Artifact","Ramp",2,"C",1,["Ramp"]],
+["Fellwar Stone","2","Artifact","Ramp",2,"C",1,["Ramp"]],
+["Rampant Growth","1G","Sorcery","Ramp",2,"G",1,["Ramp"]],
+["Nature's Lore","1G","Sorcery","Ramp",2,"G",1,["Ramp"]],
+["Worldly Tutor","G","Instant","Tutors",1,"G",1,["Tutor"]],
+["Three Visits","1G","Sorcery","Ramp",2,"G",1,["Ramp"]],
+["Cultivate","2G","Sorcery","Ramp",3,"G",1,["Ramp"]],
+["Kodama's Reach","2G","Sorcery","Ramp",3,"G",1,["Ramp"]],
+["Trail of Crumbs","1G","Enchantment","Card draw",2,"G",1,["Food","Sac trigger","Draw"]],
+["Skullclamp","1","Artifact — Equipment","Card draw",1,"C",1,["Dies trigger","Draw"]],
+["Deadly Dispute","1B","Instant","Card draw",2,"B",1,["Sac outlet","Treasure","Draw"]],
+["Village Rites","B","Instant","Card draw",1,"B",1,["Sac outlet","Draw"]],
+["Grim Haruspex","2B","Creature — Human Wizard","Card draw",3,"B",1,["Dies trigger","Draw"]],
+["Midnight Reaper","2B","Creature — Zombie Knight","Card draw",3,"B",1,["Dies trigger","Draw"]],
+["Moldervine Reclamation","3BG","Enchantment","Card draw",5,"M",1,["Dies trigger","Draw"]],
+["Tireless Tracker","2G","Creature — Human Scout","Card draw",3,"G",1,["Draw"]],
+["Demonic Tutor","1B","Sorcery","Tutors",2,"B",1,["Tutor"]],
+["Vampiric Tutor","B","Instant","Tutors",1,"B",1,["Tutor"]],
+["Beast Within","2G","Instant","Removal",3,"G",1,["Removal","Makes tokens"]],
+["Chaos Warp","2R","Instant","Removal",3,"R",1,["Removal"]],
+["Assassin's Trophy","BG","Instant","Removal",2,"M",1,["Removal"]],
+["Vandalblast","R","Sorcery","Removal",1,"R",1,["Removal"]],
+["Kolaghan's Command","1BR","Instant","Removal",3,"M",1,["Removal","Recursion"]],
+["Damnation","2BB","Sorcery","Board wipes",4,"B",1,["Wipe"]],
+["Blasphemous Act","8R","Sorcery","Board wipes",9,"R",1,["Wipe"]],
+["Toxic Deluge","2B","Sorcery","Board wipes",3,"B",1,["Wipe"]],
+["Command Tower","","Land","Lands",0,"L",1,[]],
+["Overgrown Tomb","","Land — Swamp Forest","Lands",0,"L",1,[]],
+["Blood Crypt","","Land — Swamp Mountain","Lands",0,"L",1,[]],
+["Stomping Ground","","Land — Mountain Forest","Lands",0,"L",1,[]],
+["Bloodstained Mire","","Land","Lands",0,"L",1,[]],
+["Verdant Catacombs","","Land","Lands",0,"L",1,[]],
+["Wooded Foothills","","Land","Lands",0,"L",1,[]],
+["Jungle Shrine","","Land","Lands",0,"L",1,[]],
+["Gaea's Cradle","","Legendary Land","Lands",0,"L",1,[]],
+["Swamp","","Basic Land — Swamp","Lands",0,"L",9,[]],
+["Forest","","Basic Land — Forest","Lands",0,"L",9,[]],
+["Mountain","","Basic Land — Mountain","Lands",0,"L",7,[]]
+];
+var REL = [["Sac outlet","Dies trigger"],["Sac outlet","Makes tokens"],["Sac outlet","Food"],["Sac outlet","Treasure"],["Sac outlet","Recursion"],["Sac trigger","Food"],["Sac trigger","Treasure"],["Sac trigger","Makes tokens"],["Sac trigger","Sac outlet"],["Dies trigger","Wipe"],["Dies trigger","Makes tokens"],["Recursion","Food"]];
+var HC = {"Sac outlet":"#F0A04B","Sac trigger":"#E8697A","Dies trigger":"#B78CF0","Makes tokens":"#7FB3F0","Food":"#9ED3AE","Treasure":"#E5CF6B","Recursion":"#6FD1D1","Wipe":"#C9CCD3","Ramp":"#8E94A2","Draw":"#8E94A2","Removal":"#8E94A2","Tutor":"#8E94A2"};
+var AB = {"Sac outlet":"SO","Sac trigger":"ST","Dies trigger":"DT","Makes tokens":"TK","Food":"FD","Treasure":"TR","Recursion":"RC","Wipe":"WP","Ramp":"RA","Draw":"DR","Removal":"RM","Tutor":"TU"};
+var FRAME = {B:["#2A2730","#F1ECE4","#4A4452"],R:["#A8432C","#F7F5F0","#C9614A"],G:["#2F6E45","#F7F5F0","#4C8E62"],M:["#B8913A","#1D1608","#D6AF57"],C:["#6E727B","#F7F5F0","#8D919A"],L:["#6B5538","#F7F5F0","#8A7151"]};
+var PIP = {W:["#F3ECD2","#1D1A14"],U:["#9CC3EC","#0B1A2B"],B:["#C7BFB5","#1A1714"],R:["#F2A184","#2A0F05"],G:["#9ED3AE","#0E1A12"],N:["#D5D1C8","#1A1714"]};
+var INSIGHT = {
+"Mayhem Devil":"A payoff that turns every Food, Treasure and creature you sacrifice into a ping. Korvold forces a sacrifice on entry and attack, so the Devil converts the commander's own cost into reach. Strong fit.",
+"Korvold, Fae-Cursed King":"The engine itself: each sacrifice draws a card and grows Korvold. The deck is built to feed it cheap permanents to sacrifice.",
+"Sol Ring":"Fast mana with no engine links. A staple that earns its slot on raw speed rather than synergy, so a score of 0 is expected here.",
+"Yahenni, Undying Partisan":"A free sacrifice outlet that also grows when opponents' creatures die, and it can protect itself. The most-linked card in the deck.",
+"Tireless Tracker":"Draws cards by sacrificing Clues, which is a sacrifice the deck's payoffs see. It scores 0 only because no rule tracks Clues yet.",
+"Vampiric Tutor":"Puts any card on top of your library for one mana at instant speed. It finds Korvold or a missing combo piece, which is why it is a Game Changer.",
+"Blood Artist":"Drains on every creature death, yours or theirs. Pairs with the free outlets to close games once the board is wide."
+};
+var GC = {"Demonic Tutor":1,"Vampiric Tutor":1,"Worldly Tutor":1,"Gaea's Cradle":1};
+var COMBO = {"Exquisite Blood":1,"Sanguine Bond":1};
+var FLAG = {gc:["GC","Game Changer","#F0C089"],combo:["Combo","Two-card combo piece","#C9B3F5"],mld:["MLD","Mass land denial","#F2A184"],xt:["XT","Extra turn","#7FD1C9"]};
+function flagChip(k){var f=FLAG[k];return {short:f[0],name:f[1],style:"display:inline-flex;align-items:center;height:16px;padding:0 4px;border-radius:4px;background:#14161B;color:"+f[2]+";font:700 9px 'IBM Plex Mono',monospace;letter-spacing:.3px"};}
+var CAT_ORDER = ["Commander","Ramp","Card draw","Tutors","Sac outlets","Fodder","Payoffs","Recursion","Removal","Board wipes","Lands"];
+var BNAME = {"1":"Exhibition","2":"Core","3":"Upgraded","4":"Optimized","5":"cEDH","?":"Not sure"};
+function rel(a,b){for(var i=0;i<REL.length;i++){var r=REL[i];if((r[0]===a&&r[1]===b)||(r[0]===b&&r[1]===a))return true;}return false;}
+function pipsOf(cost){var out=[],m=cost.match(/\d+|[WUBRG]/g)||[];for(var i=0;i<m.length;i++){var s=m[i],k=/\d/.test(s)?"N":s;out.push({sym:s,style:"display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;font:600 10px 'IBM Plex Mono',monospace;background:"+PIP[k][0]+";color:"+PIP[k][1],bigStyle:"display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;font:600 13px 'IBM Plex Mono',monospace;background:"+PIP[k][0]+";color:"+PIP[k][1]});}return out;}
+function typeGroup(t){if(/Land/.test(t))return "Lands";if(/Creature/.test(t))return "Creatures";if(/Artifact/.test(t))return "Artifacts";if(/Enchantment/.test(t))return "Enchantments";if(/Instant/.test(t))return "Instants";if(/Sorcery/.test(t))return "Sorceries";return "Other";}
+function badge(k){return "display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:16px;padding:0 3px;border-radius:4px;background:"+HC[k]+";color:#14161B;font:700 9px 'IBM Plex Mono',monospace";}
+var STATUS = {over:["Over","#3E1E22","#F6C4CB"],ok:["OK","#18291E","#BDE5C8"],check:["Check","#3A2A18","#F7D6AE"],info:["Info","#232733","#C9CCD3"]};
+function chip(s){var S=STATUS[s];return "flex:none;display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:6px;font:700 11px 'IBM Plex Mono',monospace;text-transform:uppercase;letter-spacing:.5px;background:"+S[1]+";color:"+S[2];}
+class Component extends DCLogic {
+  model() {
+    if (this._m) return this._m;
+    var cards = DATA.map(function(d){return {name:d[0],cost:d[1],type:d[2],cat:d[3],mv:d[4],color:d[5],qty:d[6],tags:d[7]};});
+    cards.forEach(function(c){c.links=cards.filter(function(o){return o!==c&&c.tags.some(function(t){return o.tags.some(function(u){return rel(t,u);});});});
+      c.flags=[];if(GC[c.name])c.flags.push("gc");if(COMBO[c.name])c.flags.push("combo");});
+    var mx=Math.max.apply(null,cards.map(function(c){return c.links.length;}));
+    cards.forEach(function(c){c.score=Math.round(100*c.links.length/mx);c.land=c.cat==="Lands";});
+    cards.forEach(function(c){c.links.sort(function(a,b){return b.score-a.score;});});
+    this._m = {cards:cards,max:mx}; return this._m;
+  }
+  renderVals() {
+    var self=this, st=this.state||{}, mode=st.mode||"category", selName=st.sel||"Vampiric Tutor", filt=st.filt||"all", panel=st.panel||"bracket", t=st.t||"3";
+    var M=this.model(), cards=M.cards;
+    var set=function(o){return function(){self.setState(o);};};
+    var pick=function(n){return set({sel:n,panel:"card"});};
+    var inFilter=function(c){if(filt==="all")return true;if(filt==="bracket")return c.flags.length>0;if(c.land)return false;return filt==="in"?c.links.length>0:c.links.length===0;};
+    var keyOf=function(c){
+      if(c.cat==="Commander")return "Commander";
+      if(mode==="type")return typeGroup(c.type);
+      if(mode==="mv")return c.land?"Lands":(c.mv>=6?"6+ mana":c.mv+" mana");
+      return c.cat;
+    };
+    var order = mode==="type"?["Commander","Creatures","Artifacts","Enchantments","Instants","Sorceries","Lands"]:mode==="mv"?["Commander","1 mana","2 mana","3 mana","4 mana","5 mana","6+ mana","Lands"]:CAT_ORDER;
+    var groups = order.map(function(name){
+      var list=cards.filter(function(c){return keyOf(c)===name;}).sort(function(a,b){return a.mv-b.mv||a.name.localeCompare(b.name);});
+      var hit=list.filter(inFilter).reduce(function(s,c){return s+c.qty;},0), all=list.reduce(function(s,c){return s+c.qty;},0);
+      return {name:name,shown:filt==="all"?String(all):hit+" of "+all,cards:list.map(function(c,i){
+        var f=FRAME[c.color],full=i===list.length-1,sel=c.name===selName&&panel==="card",on=inFilter(c);
+        return {name:c.name,qty:c.qty,hasQty:c.qty>1,pips:pipsOf(c.cost),type:c.type,full:full,pressed:sel?"true":"false",flags:c.flags.map(flagChip),
+          aria:c.name+(c.flags.length?", "+c.flags.map(function(k){return FLAG[k][1];}).join(", "):"")+(c.land?"":", synergy "+c.score),scoreLabel:c.land?"n/a":String(c.score),pick:pick(c.name),
+          style:"display:block;width:176px;padding:0 0 "+(full?"10px":"0")+";margin-top:"+(i?"-1px":"0")+";text-align:left;border-radius:"+(i?"0 0 8px 8px":"8px")+";background:"+f[0]+";color:"+f[1]+";border:1px solid "+f[2]+";opacity:"+(on?1:.28)+(sel?";outline:2px solid #F0A04B;outline-offset:1px;position:relative;z-index:2":"")};
+      })};
+    }).filter(function(g){return g.cards.length;});
+    var segStyle=function(on){return "border:0;border-radius:8px;min-height:40px;padding:0 14px;font-weight:600;font-size:13px;background:"+(on?"#F0A04B":"transparent")+";color:"+(on?"#1A1206":"#C9CCD3");};
+    var modes=[["category","Category"],["type","Card type"],["mv","Mana value"]].map(function(m){var on=m[0]===mode;return {label:m[1],pressed:on?"true":"false",pick:set({mode:m[0]}),style:segStyle(on)};});
+    var nonland=cards.filter(function(c){return !c.land;}), lands=cards.filter(function(c){return c.land;});
+    var inside=nonland.filter(function(c){return c.links.length>0;}), outside=nonland.filter(function(c){return c.links.length===0;});
+    var flagged=cards.filter(function(c){return c.flags.length;});
+    var filters=[["all","All",100],["in","In engine",inside.length],["out","Outside",outside.length],["bracket","Bracket-relevant",flagged.length]].map(function(m){var on=m[0]===filt;return {label:m[1],n:m[2],pressed:on?"true":"false",pick:set({filt:m[0]}),style:segStyle(on)};});
+    var total=cards.reduce(function(s,c){return s+c.qty;},0), landCount=lands.reduce(function(s,c){return s+c.qty;},0);
+    var buckets=[0,0,0,0,0,0];nonland.forEach(function(c){buckets[Math.min(Math.max(c.mv,1),6)-1]+=c.qty;});
+    var bmax=Math.max.apply(null,buckets);
+    var curve=buckets.map(function(n,i){return {label:i===5?"6+":String(i+1),title:n+" cards",style:"width:100%;border-radius:3px 3px 0 0;background:#5B9BE6;height:"+Math.max(2,Math.round(32*n/bmax))+"px"};});
+    var counts={B:0,R:0,G:0};nonland.forEach(function(c){(c.cost.match(/[BRG]/g)||[]).forEach(function(s){counts[s]++;});});
+    var colorMix=[["B","Black","#C7BFB5"],["R","Red","#E0663F"],["G","Green","#4FA06A"]].map(function(x){return {name:x[1],n:counts[x[0]],title:x[1]+" "+counts[x[0]],style:"flex:"+counts[x[0]]+";background:"+x[2]};});
+
+    // Bracket
+    var est=4, tn=t==="?"?0:parseInt(t,10);
+    var gcCards=cards.filter(function(c){return GC[c.name];}), gcN=gcCards.length;
+    var gcLimit=tn===0?null:tn<=2?0:tn===3?3:99;
+    var gcStatus=tn===0?"info":gcN>gcLimit?"over":"ok";
+    var comboStatus=tn===0?"info":tn<=2?"over":tn===3?"check":"ok";
+    var chips=function(list){return list.map(function(c){return {name:c.name,pick:pick(c.name)};});};
+    var rules=[
+      {name:"Game Changers",value:gcN+(gcLimit===null||gcLimit===99?"":" / "+gcLimit),status:gcStatus,
+        detail:"4 or more sets Bracket 4. Bracket 3 allows up to 3, Brackets 1–2 allow none."+(gcStatus==="over"?" Cut "+(gcN-gcLimit)+" to fit Bracket "+tn+".":""),cards:chips(gcCards)},
+      {name:"Two-card combos",value:"1",status:comboStatus,
+        detail:"Exquisite Blood + Sanguine Bond, from Commander Spellbook. Sets Bracket 3. "+(tn===3?"Fine in Bracket 3 if it's a late-game backup, not your early plan.":tn<=2&&tn>0?"Not allowed below Bracket 3.":""),cards:chips(cards.filter(function(c){return COMBO[c.name];}))},
+      {name:"Mass land denial",value:"0",status:tn===0?"info":"ok",detail:"None found. Any would set Bracket 4.",cards:[]},
+      {name:"Extra turns",value:"0",status:tn===0?"info":"ok",detail:"None found. Up to 2 are fine below Bracket 4.",cards:[]},
+      {name:"Commander legal",value:"✓",status:"ok",detail:"100 cards, all in Korvold's colours, none banned.",cards:[]}
+    ].map(function(r,i){return {name:r.name,value:r.value,status:STATUS[r.status][0],chip:chip(r.status),detail:r.detail,hasCards:r.cards.length>0,cards:r.cards,
+      wrap:"padding:12px 14px;"+(i?"border-top:1px solid #2E3340":"")};});
+    var targets=["1","2","3","4","5","?"].map(function(n){var on=n===t;return {num:n,on:on?"true":"false",aria:(n==="?"?"Not sure":"Bracket "+n+" "+BNAME[n]),pick:set({t:n}),
+      style:"flex:1;min-height:40px;border-radius:8px;font:700 14px 'IBM Plex Mono',monospace;border:1px solid "+(on?"#F0A04B":"#2E3340")+";background:"+(on?"#2A2218":"transparent")+";color:"+(on?"#F7D6AE":"#C9CCD3")};});
+    var mismatch=tn>0&&tn<est;
+    var aimText=tn===0?"No target set":tn>est?"You declared Bracket "+tn:mismatch?"You aim for "+tn+" · "+(gcN-gcLimit)+" Game Changer"+(gcN-gcLimit>1?"s":"")+" over":"Matches your target of "+tn;
+    var subs=[["Speed",6.8,.25],["Consistency",8.2,.20],["Interaction",6.1,.15],["Win power",7.0,.20],["Mana base",7.5,.10],["Resilience",6.4,.10]].map(function(s){return {name:s[0],v:s[1].toFixed(1),w:s[2].toFixed(2).replace(/^0/,""),bar:"display:block;height:100%;border-radius:3px;background:#5B9BE6;width:"+(s[1]*10)+"%"};});
+    var legend=["gc","combo","mld","xt"].map(flagChip);
+
+    var KIND={check:["Check","#3A2A18","#F7D6AE"],note:["Note","#232733","#C9CCD3"]};
+    var c1=mismatch?{k:"check",text:gcN+" Game Changers puts this deck in Bracket 4. Cut "+(gcN-gcLimit)+" to stay in your target of "+tn+".",src:"Rule-based · Game Changers list from Scryfall",cta:filt==="bracket"?"Show all":"Show them",act:set({filt:filt==="bracket"?"all":"bracket"})}
+                   :{k:"note",text:gcN+" Game Changers puts this deck in Bracket 4"+(tn===0?". Set a target to check it against.":tn>est?". The app never estimates above 4, so Bracket 5 is yours to declare.":", which matches your target."),src:"Rule-based · Game Changers list from Scryfall",cta:"Bracket check",act:set({panel:"bracket"})};
+    var checks=[c1,
+      {k:tn===3?"check":"note",text:"Two-card combo found: Exquisite Blood + Sanguine Bond. "+(tn===3?"Allowed in Bracket 3 only as a late-game backup.":"It sets a Bracket 3 floor."),src:"Rule-based · Commander Spellbook data",cta:"Open combo",act:pick("Sanguine Bond")},
+      {k:"note",text:"Bracket is estimated from the list only. Answer 2 questions about win turn and combo plan to firm it up.",src:"Your answers can raise the estimate, never lower it",cta:"Answer",act:set({panel:"bracket"})}
+    ].map(function(x,i){var K=KIND[x.k];return {kind:K[0],text:x.text,src:x.src,cta:x.cta,act:x.act,
+      badge:"flex:none;display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:6px;font:700 11px 'IBM Plex Mono',monospace;letter-spacing:.5px;text-transform:uppercase;background:"+K[1]+";color:"+K[2],
+      wrap:"flex:1 1 320px;display:flex;align-items:flex-start;gap:12px;padding:12px 16px;"+(i?"border-left:1px solid #2E3340":"")};});
+
+    var s=cards.filter(function(c){return c.name===selName;})[0]||cards[1];
+    var via={},vorder=[];
+    s.links.forEach(function(o){var key=null;s.tags.forEach(function(tg){o.tags.forEach(function(u){if(!key&&rel(tg,u))key=u;});});if(!via[key]){via[key]=0;vorder.push(key);}via[key]++;});
+    vorder.sort(function(a,b){return via[b]-via[a];});
+    var vmax=vorder.length?via[vorder[0]]:1;
+    var noWhyText=s.land?"Lands are not scored.":"None of "+s.name+"'s keywords appear in a synergy rule, so it has no links. That is normal for ramp, tutors and spot removal.";
+    var hasNote=!!INSIGHT[s.name]&&!s.land;
+    var impact=GC[s.name]?"Game Changer: 1 of "+gcN+" in this deck. Bracket 3 allows up to 3, and 4 or more means Bracket 4.":COMBO[s.name]?"Combo piece: with "+(s.name==="Sanguine Bond"?"Exquisite Blood":"Sanguine Bond")+" it drains every opponent in a loop until they lose. Sets a Bracket 3 floor.":"";
+    var panels=[["bracket","Bracket check"],["card","Card · "+s.name.split(",")[0]]].map(function(p){var on=p[0]===panel;return {label:p[1],pressed:on?"true":"false",pick:set({panel:p[0]}),style:"flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:0;border-radius:8px;min-height:40px;padding:0 10px;font-weight:600;font-size:13px;background:"+(on?"#2A2F3B":"transparent")+";color:"+(on?"#ECE9E2":"#A3A8B4")};});
+    return {
+      modes:modes, filters:filters, groups:groups, curve:curve, colorMix:colorMix, checks:checks, panels:panels,
+      isBracket:panel==="bracket", isCard:panel==="card", openBracket:set({panel:"bracket"}),
+      est:est, rules:rules, targets:targets, subs:subs, legend:legend, aimText:aimText,
+      aimStyle:"display:block;font-size:12px;margin-top:2px;color:"+(mismatch?"#F0C089":"#C9CCD3"),
+      bracketTileAria:"Bracket "+est+", Optimized, estimated. "+aimText+". Open bracket check",
+      bracketTileStyle:"display:block;text-align:left;color:inherit;background:#1A1D24;border:1px solid "+(mismatch?"#8A6A3A":"#2E3340")+";border-radius:12px;padding:12px 16px",
+      total:total, landCount:landCount, nonlandCount:total-landCount,
+      avgMv:(nonland.reduce(function(a,c){return a+c.mv;},0)/nonland.length).toFixed(2),
+      avgScore:Math.round(nonland.reduce(function(a,c){return a+c.score;},0)/nonland.length),
+      engineCount:inside.length,
+      sel:{name:s.name,cat:s.cat,type:s.type,pips:pipsOf(s.cost),scoreLabel:s.land?"n/a":String(s.score),
+        hasImpact:!!impact,impact:impact,flags:s.flags.map(flagChip),
+        barStyle:"height:100%;border-radius:3px;background:#5B9BE6;width:"+s.score+"%",
+        hasWhy:s.links.length>0,noWhy:s.links.length===0,noWhyText:noWhyText,
+        why:vorder.map(function(k){return {name:k,abbr:AB[k],n:via[k],badge:badge(k),bar:"display:block;height:100%;background:"+HC[k]+";width:"+Math.round(100*via[k]/vmax)+"%"};}),
+        tags:s.tags.map(function(tg){return {name:tg,abbr:AB[tg],badge:badge(tg),style:"display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 5px;border-radius:999px;font-size:12px;border:1px solid #2E3340;color:#ECE9E2"};}),noTags:s.tags.length===0,
+        hasLinks:s.links.length>0,links:s.links.slice(0,8).map(function(o){return {name:o.name,pick:pick(o.name)};}),moreLinks:s.links.length>8,moreCount:s.links.length-8,
+        hasNote:hasNote,loading:!hasNote&&!s.land,insight:INSIGHT[s.name]||"",
+        aiSource:s.land?"Lands get no note":!hasNote?"Queued":"From oracle text"}
+    };
+  }
+}
+</script>
+</body>
+</html>

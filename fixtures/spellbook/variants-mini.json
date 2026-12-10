@@ -1,0 +1,793 @@
+{
+ "timestamp": "2026-12-10T00:00:00+00:00",
+ "version": "fixture",
+ "variants": [
+  {
+   "id": "513-5034--46",
+   "of": [
+    {
+     "id": 26516
+    }
+   ],
+   "salt": 1.9,
+   "uses": [
+    {
+     "card": {
+      "id": 513,
+      "name": "Hullbreaker Horror",
+      "faces": 1,
+      "spoiler": false,
+      "oracleId": "d4a84e78-d9b9-4c67-8a4b-4329e65f0f15",
+      "typeLine": "Creature \u2014 Kraken Horror",
+      "imageUriBackPng": null,
+      "imageUriFrontPng": "https://cards.scryfall.io/png/front/1/3/137acb70-a1fd-4ea9-a5d9-f4b438eb5e82.png?1783908162",
+      "imageUriBackLarge": null,
+      "imageUriBackSmall": null,
+      "imageUriBackNormal": null,
+      "imageUriFrontLarge": "https://cards.scryfall.io/display/front/1/3/137acb70-a1fd-4ea9-a5d9-f4b438eb5e82.webp?1783908162",
+      "imageUriFrontSmall": "https://cards.scryfall.io/thumb/front/1/3/137acb70-a1fd-4ea9-a5d9-f4b438eb5e82.webp?1783908162",
+      "layoutRotationFront": null,
+      "imageUriFrontNormal": "https://cards.scryfall.io/grid/front/1/3/137acb70-a1fd-4ea9-a5d9-f4b438eb5e82.webp?1783908162",
+      "imageUriBackArtCrop": null,
+      "imageUriFrontArtCrop": "https://cards.scryfall.io/art/front/1/3/137acb70-a1fd-4ea9-a5d9-f4b438eb5e82.webp?1783908162"
+     },
+     "quantity": 1,
+     "usedFace": null,
+     "zoneLocations": [
+      "B"
+     ],
+     "exileCardState": "",
+     "mustBeCommander": false,
+     "libraryCardState": "",
+     "graveyardCardState": "",
+     "battlefieldCardState": ""
+    },
+    {
+     "card": {
+      "id": 5034,
+      "name": "Sol Ring",
+      "faces": 1,
+      "spoiler": false,
+      "oracleId": "6ad8011d-3471-4369-9d68-b264cc027487",
+      "typeLine": "Artifact",
+      "imageUriBackPng": null,
+      "imageUriFrontPng": "https://cards.scryfall.io/png/front/f/c/fc817e07-c1f3-469f-9cf7-0945dea7400f.png?1793021181",
+      "imageUriBackLarge": null,
+      "imageUriBackSmall": null,
+      "imageUriBackNormal": null,
+      "imageUriFrontLarge": "https://cards.scryfall.io/display/front/f/c/fc817e07-c1f3-469f-9cf7-0945dea7400f.webp?1793021181",
+      "imageUriFrontSmall": "https://cards.scryfall.io/thumb/front/f/c/fc817e07-c1f3-469f-9cf7-0945dea7400f.webp?1793021181",
+      "layoutRotationFront": null,
+      "imageUriFrontNormal": "https://cards.scryfall.io/grid/front/f/c/fc817e07-c1f3-469f-9cf7-0945dea7400f.webp?1793021181",
+      "imageUriBackArtCrop": null,
+      "imageUriFrontArtCrop": "https://cards.scryfall.io/art/front/f/c/fc817e07-c1f3-469f-9cf7-0945dea7400f.webp?1793021181"
+     },
+     "quantity": 1,
+     "usedFace": null,
+     "zoneLocations": [
+      "B"
+     ],
+     "exileCardState": "",
+     "mustBeCommander": false,
+     "libraryCardState": "",
+     "graveyardCardState": "",
+     "battlefieldCardState": ""
+    }
+   ],
+   "notes": "",
+   "prices": {
+    "tcgplayer": "7.56",
+    "cardmarket": "6.48",
+    "cardkingdom": "12.48"
+   },
+   "status": "OK",
+   "spoiler": false,
+   "identity": "U",
+   "includes": [
+    {
+     "id": 26516
+    }
+   ],
+   "produces": [
+    {
+     "feature": {
+      "id": 11,
+      "name": "Infinite colorless mana",
+      "status": "S",
+      "uncountable": true
+     },
+     "quantity": 1
+    },
+    {
+     "feature": {
+      "id": 17,
+      "name": "Infinite storm count",
+      "status": "H",
+      "uncountable": true
+     },
+     "quantity": 1
+    }
+   ],
+   "requires": [
+    {
+     "quantity": 1,
+     "template": {
+      "id": 46,
+      "name": "Permanent Castable for {C}",
+      "scryfallApi": "https://api.scryfall.com/cards/search?q=%28mv%3C%3D1+%28mana%3D%7B0%7D+or+mana%3D%7B1%7D+or+mana%3D%7BC%7D%29+is%3Apermanent%29+legal%3Acommander",
+      "scryfallQuery": "mv<=1 (mana={0} or mana={1} or mana={C}) is:permanent"
+     },
+     "zoneLocations": [
+      "H"
+     ],
+     "exileCardState": "",
+     "mustBeCommander": false,
+     "libraryCardState": "",
+     "graveyardCardState": "",
+     "battlefieldCardState": ""
+    }
+   ],
+   "legalities": {
+    "brawl": false,
+    "predh": false,
+    "legacy": false,
+    "modern": false,
+    "pauper": false,
+    "alchemy": false,
+    "pioneer": false,
+    "vintage": true,
+    "standard": false,
+    "commander": true,
+    "premodern": false,
+    "oathbreaker": false,
+    "standardBrawl": false,
+    "pauperCommander": false,
+    "competitiveBrawl": false,
+    "pauperCommanderMain": false
+   },
+   "popularity": 378632,
+   "bracketTag": "E",
+   "description": "Activate Sol Ring by tapping it, adding {C} {C}.\nCast the permanent that can be cast using {C} by paying its mana cost.\nHullbreaker Horror triggers, returning Sol Ring from the battlefield to your hand.\nCast Sol Ring by paying {1}. \nHullbreaker Horror triggers, returning the permanent cast in step 2 from the battlefield to your hand.\nRepeat.\nIf the permanent can be cast by paying {0}, this combo nets infinite colorless mana.",
+   "manaNeeded": "",
+   "variantCount": 1,
+   "saltVoteCount": 50,
+   "manaValueNeeded": 0,
+   "easyPrerequisites": "",
+   "notablePrerequisites": ""
+  },
+  {
+   "id": "fixture-1",
+   "of": [
+    {
+     "id": 26516
+    }
+   ],
+   "salt": 1.9,
+   "uses": [
+    {
+     "card": {
+      "id": 513,
+      "name": "Cauldron Familiar",
+      "faces": 1,
+      "spoiler": false,
+      "oracleId": "a7dc2e62-1c50-4ed7-b71f-2d782a447a5e",
+      "typeLine": "Creature \u2014 Kraken Horror",
+      "imageUriBackPng": null,
+      "imageUriFrontPng": "https://cards.scryfall.io/png/front/1/3/137acb70-a1fd-4ea9-a5d9-f4b438eb5e82.png?1783908162",
+      "imageUriBackLarge": null,
+      "imageUriBackSmall": null,
+      "imageUriBackNormal": null,
+      "imageUriFrontLarge": "https://cards.scryfall.io/display/front/1/3/137acb70-a1fd-4ea9-a5d9-f4b438eb5e82.webp?1783908162",
+      "imageUriFrontSmall": "https://cards.scryfall.io/thumb/front/1/3/137acb70-a1fd-4ea9-a5d9-f4b438eb5e82.webp?1783908162",
+      "layoutRotationFront": null,
+      "imageUriFrontNormal": "https://cards.scryfall.io/grid/front/1/3/137acb70-a1fd-4ea9-a5d9-f4b438eb5e82.webp?1783908162",
+      "imageUriBackArtCrop": null,
+      "imageUriFrontArtCrop": "https://cards.scryfall.io/art/front/1/3/137acb70-a1fd-4ea9-a5d9-f4b438eb5e82.webp?1783908162"
+     },
+     "quantity": 1,
+     "usedFace": null,
+     "zoneLocations": [
+      "B"
+     ],
+     "exileCardState": "",
+     "mustBeCommander": false,
+     "libraryCardState": "",
+     "graveyardCardState": "",
+     "battlefieldCardState": ""
+    },
+    {
+     "card": {
+      "id": 513,
+      "name": "Witch's Oven",
+      "faces": 1,
+      "spoiler": false,
+      "oracleId": "8fa0fe02-2452-4386-8e0c-165757b0f0a3",
+      "typeLine": "Creature \u2014 Kraken Horror",
+      "imageUriBackPng": null,
+      "imageUriFrontPng": "https://cards.scryfall.io/png/front/1/3/137acb70-a1fd-4ea9-a5d9-f4b438eb5e82.png?1783908162",
+      "imageUriBackLarge": null,
+      "imageUriBackSmall": null,
+      "imageUriBackNormal": null,
+      "imageUriFrontLarge": "https://cards.scryfall.io/display/front/1/3/137acb70-a1fd-4ea9-a5d9-f4b438eb5e82.webp?1783908162",
+      "imageUriFrontSmall": "https://cards.scryfall.io/thumb/front/1/3/137acb70-a1fd-4ea9-a5d9-f4b438eb5e82.webp?1783908162",
+      "layoutRotationFront": null,
+      "imageUriFrontNormal": "https://cards.scryfall.io/grid/front/1/3/137acb70-a1fd-4ea9-a5d9-f4b438eb5e82.webp?1783908162",
+      "imageUriBackArtCrop": null,
+      "imageUriFrontArtCrop": "https://cards.scryfall.io/art/front/1/3/137acb70-a1fd-4ea9-a5d9-f4b438eb5e82.webp?1783908162"
+     },
+     "quantity": 1,
+     "usedFace": null,
+     "zoneLocations": [
+      "B"
+     ],
+     "exileCardState": "",
+     "mustBeCommander": false,
+     "libraryCardState": "",
+     "graveyardCardState": "",
+     "battlefieldCardState": ""
+    }
+   ],
+   "notes": "",
+   "prices": {
+    "tcgplayer": "7.56",
+    "cardmarket": "6.48",
+    "cardkingdom": "12.48"
+   },
+   "status": "OK",
+   "spoiler": false,
+   "identity": "U",
+   "includes": [
+    {
+     "id": 26516
+    }
+   ],
+   "produces": [
+    {
+     "feature": {
+      "id": 11,
+      "name": "Infinite death triggers",
+      "status": "S",
+      "uncountable": true
+     },
+     "quantity": 1
+    },
+    {
+     "feature": {
+      "id": 11,
+      "name": "Infinite sacrifice triggers",
+      "status": "S",
+      "uncountable": true
+     },
+     "quantity": 1
+    }
+   ],
+   "requires": [
+    {
+     "quantity": 1,
+     "template": {
+      "id": 46,
+      "name": "Permanent Castable for {C}",
+      "scryfallApi": "https://api.scryfall.com/cards/search?q=%28mv%3C%3D1+%28mana%3D%7B0%7D+or+mana%3D%7B1%7D+or+mana%3D%7BC%7D%29+is%3Apermanent%29+legal%3Acommander",
+      "scryfallQuery": "mv<=1 (mana={0} or mana={1} or mana={C}) is:permanent"
+     },
+     "zoneLocations": [
+      "H"
+     ],
+     "exileCardState": "",
+     "mustBeCommander": false,
+     "libraryCardState": "",
+     "graveyardCardState": "",
+     "battlefieldCardState": ""
+    }
+   ],
+   "legalities": {
+    "brawl": false,
+    "predh": false,
+    "legacy": false,
+    "modern": false,
+    "pauper": false,
+    "alchemy": false,
+    "pioneer": false,
+    "vintage": true,
+    "standard": false,
+    "commander": true,
+    "premodern": false,
+    "oathbreaker": false,
+    "standardBrawl": false,
+    "pauperCommander": false,
+    "competitiveBrawl": false,
+    "pauperCommanderMain": false
+   },
+   "popularity": 378632,
+   "bracketTag": "E",
+   "description": "Activate Sol Ring by tapping it, adding {C} {C}.\nCast the permanent that can be cast using {C} by paying its mana cost.\nHullbreaker Horror triggers, returning Sol Ring from the battlefield to your hand.\nCast Sol Ring by paying {1}. \nHullbreaker Horror triggers, returning the permanent cast in step 2 from the battlefield to your hand.\nRepeat.\nIf the permanent can be cast by paying {0}, this combo nets infinite colorless mana.",
+   "manaNeeded": "",
+   "variantCount": 1,
+   "saltVoteCount": 50,
+   "manaValueNeeded": 0,
+   "easyPrerequisites": "",
+   "notablePrerequisites": ""
+  },
+  {
+   "id": "fixture-2",
+   "of": [
+    {
+     "id": 26516
+    }
+   ],
+   "salt": 1.9,
+   "uses": [
+    {
+     "card": {
+      "id": 513,
+      "name": "Sanguine Bond",
+      "faces": 1,
+      "spoiler": false,
+      "oracleId": "73089a39-a2f6-4aa2-a058-e6551475153d",
+      "typeLine": "Creature \u2014 Kraken Horror",
+      "imageUriBackPng": null,
+      "imageUriFrontPng": "https://cards.scryfall.io/png/front/1/3/137acb70-a1fd-4ea9-a5d9-f4b438eb5e82.png?1783908162",
+      "imageUriBackLarge": null,
+      "imageUriBackSmall": null,
+      "imageUriBackNormal": null,
+      "imageUriFrontLarge": "https://cards.scryfall.io/display/front/1/3/137acb70-a1fd-4ea9-a5d9-f4b438eb5e82.webp?1783908162",
+      "imageUriFrontSmall": "https://cards.scryfall.io/thumb/front/1/3/137acb70-a1fd-4ea9-a5d9-f4b438eb5e82.webp?1783908162",
+      "layoutRotationFront": null,
+      "imageUriFrontNormal": "https://cards.scryfall.io/grid/front/1/3/137acb70-a1fd-4ea9-a5d9-f4b438eb5e82.webp?1783908162",
+      "imageUriBackArtCrop": null,
+      "imageUriFrontArtCrop": "https://cards.scryfall.io/art/front/1/3/137acb70-a1fd-4ea9-a5d9-f4b438eb5e82.webp?1783908162"
+     },
+     "quantity": 1,
+     "usedFace": null,
+     "zoneLocations": [
+      "B"
+     ],
+     "exileCardState": "",
+     "mustBeCommander": false,
+     "libraryCardState": "",
+     "graveyardCardState": "",
+     "battlefieldCardState": ""
+    },
+    {
+     "card": {
+      "id": 513,
+      "name": "Exquisite Blood",
+      "faces": 1,
+      "spoiler": false,
+      "oracleId": "8f933fae-6c0c-42d7-a817-14760d8285cd",
+      "typeLine": "Creature \u2014 Kraken Horror",
+      "imageUriBackPng": null,
+      "imageUriFrontPng": "https://cards.scryfall.io/png/front/1/3/137acb70-a1fd-4ea9-a5d9-f4b438eb5e82.png?1783908162",
+      "imageUriBackLarge": null,
+      "imageUriBackSmall": null,
+      "imageUriBackNormal": null,
+      "imageUriFrontLarge": "https://cards.scryfall.io/display/front/1/3/137acb70-a1fd-4ea9-a5d9-f4b438eb5e82.webp?1783908162",
+      "imageUriFrontSmall": "https://cards.scryfall.io/thumb/front/1/3/137acb70-a1fd-4ea9-a5d9-f4b438eb5e82.webp?1783908162",
+      "layoutRotationFront": null,
+      "imageUriFrontNormal": "https://cards.scryfall.io/grid/front/1/3/137acb70-a1fd-4ea9-a5d9-f4b438eb5e82.webp?1783908162",
+      "imageUriBackArtCrop": null,
+      "imageUriFrontArtCrop": "https://cards.scryfall.io/art/front/1/3/137acb70-a1fd-4ea9-a5d9-f4b438eb5e82.webp?1783908162"
+     },
+     "quantity": 1,
+     "usedFace": null,
+     "zoneLocations": [
+      "B"
+     ],
+     "exileCardState": "",
+     "mustBeCommander": false,
+     "libraryCardState": "",
+     "graveyardCardState": "",
+     "battlefieldCardState": ""
+    }
+   ],
+   "notes": "",
+   "prices": {
+    "tcgplayer": "7.56",
+    "cardmarket": "6.48",
+    "cardkingdom": "12.48"
+   },
+   "status": "OK",
+   "spoiler": false,
+   "identity": "U",
+   "includes": [
+    {
+     "id": 26516
+    }
+   ],
+   "produces": [
+    {
+     "feature": {
+      "id": 11,
+      "name": "Infinite lifeloss",
+      "status": "S",
+      "uncountable": true
+     },
+     "quantity": 1
+    },
+    {
+     "feature": {
+      "id": 11,
+      "name": "Infinite lifegain",
+      "status": "S",
+      "uncountable": true
+     },
+     "quantity": 1
+    }
+   ],
+   "requires": [
+    {
+     "quantity": 1,
+     "template": {
+      "id": 46,
+      "name": "Permanent Castable for {C}",
+      "scryfallApi": "https://api.scryfall.com/cards/search?q=%28mv%3C%3D1+%28mana%3D%7B0%7D+or+mana%3D%7B1%7D+or+mana%3D%7BC%7D%29+is%3Apermanent%29+legal%3Acommander",
+      "scryfallQuery": "mv<=1 (mana={0} or mana={1} or mana={C}) is:permanent"
+     },
+     "zoneLocations": [
+      "H"
+     ],
+     "exileCardState": "",
+     "mustBeCommander": false,
+     "libraryCardState": "",
+     "graveyardCardState": "",
+     "battlefieldCardState": ""
+    }
+   ],
+   "legalities": {
+    "brawl": false,
+    "predh": false,
+    "legacy": false,
+    "modern": false,
+    "pauper": false,
+    "alchemy": false,
+    "pioneer": false,
+    "vintage": true,
+    "standard": false,
+    "commander": true,
+    "premodern": false,
+    "oathbreaker": false,
+    "standardBrawl": false,
+    "pauperCommander": false,
+    "competitiveBrawl": false,
+    "pauperCommanderMain": false
+   },
+   "popularity": 378632,
+   "bracketTag": "E",
+   "description": "Activate Sol Ring by tapping it, adding {C} {C}.\nCast the permanent that can be cast using {C} by paying its mana cost.\nHullbreaker Horror triggers, returning Sol Ring from the battlefield to your hand.\nCast Sol Ring by paying {1}. \nHullbreaker Horror triggers, returning the permanent cast in step 2 from the battlefield to your hand.\nRepeat.\nIf the permanent can be cast by paying {0}, this combo nets infinite colorless mana.",
+   "manaNeeded": "",
+   "variantCount": 1,
+   "saltVoteCount": 50,
+   "manaValueNeeded": 0,
+   "easyPrerequisites": "",
+   "notablePrerequisites": ""
+  },
+  {
+   "id": "fixture-3",
+   "of": [
+    {
+     "id": 26516
+    }
+   ],
+   "salt": 1.9,
+   "uses": [
+    {
+     "card": {
+      "id": 513,
+      "name": "Cauldron Familiar",
+      "faces": 1,
+      "spoiler": false,
+      "oracleId": "a7dc2e62-1c50-4ed7-b71f-2d782a447a5e",
+      "typeLine": "Creature \u2014 Kraken Horror",
+      "imageUriBackPng": null,
+      "imageUriFrontPng": "https://cards.scryfall.io/png/front/1/3/137acb70-a1fd-4ea9-a5d9-f4b438eb5e82.png?1783908162",
+      "imageUriBackLarge": null,
+      "imageUriBackSmall": null,
+      "imageUriBackNormal": null,
+      "imageUriFrontLarge": "https://cards.scryfall.io/display/front/1/3/137acb70-a1fd-4ea9-a5d9-f4b438eb5e82.webp?1783908162",
+      "imageUriFrontSmall": "https://cards.scryfall.io/thumb/front/1/3/137acb70-a1fd-4ea9-a5d9-f4b438eb5e82.webp?1783908162",
+      "layoutRotationFront": null,
+      "imageUriFrontNormal": "https://cards.scryfall.io/grid/front/1/3/137acb70-a1fd-4ea9-a5d9-f4b438eb5e82.webp?1783908162",
+      "imageUriBackArtCrop": null,
+      "imageUriFrontArtCrop": "https://cards.scryfall.io/art/front/1/3/137acb70-a1fd-4ea9-a5d9-f4b438eb5e82.webp?1783908162"
+     },
+     "quantity": 1,
+     "usedFace": null,
+     "zoneLocations": [
+      "B"
+     ],
+     "exileCardState": "",
+     "mustBeCommander": false,
+     "libraryCardState": "",
+     "graveyardCardState": "",
+     "battlefieldCardState": ""
+    },
+    {
+     "card": {
+      "id": 513,
+      "name": "Witch's Oven",
+      "faces": 1,
+      "spoiler": false,
+      "oracleId": "8fa0fe02-2452-4386-8e0c-165757b0f0a3",
+      "typeLine": "Creature \u2014 Kraken Horror",
+      "imageUriBackPng": null,
+      "imageUriFrontPng": "https://cards.scryfall.io/png/front/1/3/137acb70-a1fd-4ea9-a5d9-f4b438eb5e82.png?1783908162",
+      "imageUriBackLarge": null,
+      "imageUriBackSmall": null,
+      "imageUriBackNormal": null,
+      "imageUriFrontLarge": "https://cards.scryfall.io/display/front/1/3/137acb70-a1fd-4ea9-a5d9-f4b438eb5e82.webp?1783908162",
+      "imageUriFrontSmall": "https://cards.scryfall.io/thumb/front/1/3/137acb70-a1fd-4ea9-a5d9-f4b438eb5e82.webp?1783908162",
+      "layoutRotationFront": null,
+      "imageUriFrontNormal": "https://cards.scryfall.io/grid/front/1/3/137acb70-a1fd-4ea9-a5d9-f4b438eb5e82.webp?1783908162",
+      "imageUriBackArtCrop": null,
+      "imageUriFrontArtCrop": "https://cards.scryfall.io/art/front/1/3/137acb70-a1fd-4ea9-a5d9-f4b438eb5e82.webp?1783908162"
+     },
+     "quantity": 1,
+     "usedFace": null,
+     "zoneLocations": [
+      "B"
+     ],
+     "exileCardState": "",
+     "mustBeCommander": false,
+     "libraryCardState": "",
+     "graveyardCardState": "",
+     "battlefieldCardState": ""
+    },
+    {
+     "card": {
+      "id": 513,
+      "name": "Mayhem Devil",
+      "faces": 1,
+      "spoiler": false,
+      "oracleId": "4709f11c-aef8-45ac-b2bf-e640c568dfac",
+      "typeLine": "Creature \u2014 Kraken Horror",
+      "imageUriBackPng": null,
+      "imageUriFrontPng": "https://cards.scryfall.io/png/front/1/3/137acb70-a1fd-4ea9-a5d9-f4b438eb5e82.png?1783908162",
+      "imageUriBackLarge": null,
+      "imageUriBackSmall": null,
+      "imageUriBackNormal": null,
+      "imageUriFrontLarge": "https://cards.scryfall.io/display/front/1/3/137acb70-a1fd-4ea9-a5d9-f4b438eb5e82.webp?1783908162",
+      "imageUriFrontSmall": "https://cards.scryfall.io/thumb/front/1/3/137acb70-a1fd-4ea9-a5d9-f4b438eb5e82.webp?1783908162",
+      "layoutRotationFront": null,
+      "imageUriFrontNormal": "https://cards.scryfall.io/grid/front/1/3/137acb70-a1fd-4ea9-a5d9-f4b438eb5e82.webp?1783908162",
+      "imageUriBackArtCrop": null,
+      "imageUriFrontArtCrop": "https://cards.scryfall.io/art/front/1/3/137acb70-a1fd-4ea9-a5d9-f4b438eb5e82.webp?1783908162"
+     },
+     "quantity": 1,
+     "usedFace": null,
+     "zoneLocations": [
+      "B"
+     ],
+     "exileCardState": "",
+     "mustBeCommander": false,
+     "libraryCardState": "",
+     "graveyardCardState": "",
+     "battlefieldCardState": ""
+    }
+   ],
+   "notes": "",
+   "prices": {
+    "tcgplayer": "7.56",
+    "cardmarket": "6.48",
+    "cardkingdom": "12.48"
+   },
+   "status": "OK",
+   "spoiler": false,
+   "identity": "U",
+   "includes": [
+    {
+     "id": 26516
+    }
+   ],
+   "produces": [
+    {
+     "feature": {
+      "id": 11,
+      "name": "Infinite damage",
+      "status": "S",
+      "uncountable": true
+     },
+     "quantity": 1
+    }
+   ],
+   "requires": [
+    {
+     "quantity": 1,
+     "template": {
+      "id": 46,
+      "name": "Permanent Castable for {C}",
+      "scryfallApi": "https://api.scryfall.com/cards/search?q=%28mv%3C%3D1+%28mana%3D%7B0%7D+or+mana%3D%7B1%7D+or+mana%3D%7BC%7D%29+is%3Apermanent%29+legal%3Acommander",
+      "scryfallQuery": "mv<=1 (mana={0} or mana={1} or mana={C}) is:permanent"
+     },
+     "zoneLocations": [
+      "H"
+     ],
+     "exileCardState": "",
+     "mustBeCommander": false,
+     "libraryCardState": "",
+     "graveyardCardState": "",
+     "battlefieldCardState": ""
+    }
+   ],
+   "legalities": {
+    "brawl": false,
+    "predh": false,
+    "legacy": false,
+    "modern": false,
+    "pauper": false,
+    "alchemy": false,
+    "pioneer": false,
+    "vintage": true,
+    "standard": false,
+    "commander": true,
+    "premodern": false,
+    "oathbreaker": false,
+    "standardBrawl": false,
+    "pauperCommander": false,
+    "competitiveBrawl": false,
+    "pauperCommanderMain": false
+   },
+   "popularity": 378632,
+   "bracketTag": "C",
+   "description": "Activate Sol Ring by tapping it, adding {C} {C}.\nCast the permanent that can be cast using {C} by paying its mana cost.\nHullbreaker Horror triggers, returning Sol Ring from the battlefield to your hand.\nCast Sol Ring by paying {1}. \nHullbreaker Horror triggers, returning the permanent cast in step 2 from the battlefield to your hand.\nRepeat.\nIf the permanent can be cast by paying {0}, this combo nets infinite colorless mana.",
+   "manaNeeded": "",
+   "variantCount": 1,
+   "saltVoteCount": 50,
+   "manaValueNeeded": 0,
+   "easyPrerequisites": "",
+   "notablePrerequisites": ""
+  },
+  {
+   "id": "fixture-draft",
+   "of": [
+    {
+     "id": 26516
+    }
+   ],
+   "salt": 1.9,
+   "uses": [
+    {
+     "card": {
+      "id": 513,
+      "name": "Hullbreaker Horror",
+      "faces": 1,
+      "spoiler": false,
+      "oracleId": "d4a84e78-d9b9-4c67-8a4b-4329e65f0f15",
+      "typeLine": "Creature \u2014 Kraken Horror",
+      "imageUriBackPng": null,
+      "imageUriFrontPng": "https://cards.scryfall.io/png/front/1/3/137acb70-a1fd-4ea9-a5d9-f4b438eb5e82.png?1783908162",
+      "imageUriBackLarge": null,
+      "imageUriBackSmall": null,
+      "imageUriBackNormal": null,
+      "imageUriFrontLarge": "https://cards.scryfall.io/display/front/1/3/137acb70-a1fd-4ea9-a5d9-f4b438eb5e82.webp?1783908162",
+      "imageUriFrontSmall": "https://cards.scryfall.io/thumb/front/1/3/137acb70-a1fd-4ea9-a5d9-f4b438eb5e82.webp?1783908162",
+      "layoutRotationFront": null,
+      "imageUriFrontNormal": "https://cards.scryfall.io/grid/front/1/3/137acb70-a1fd-4ea9-a5d9-f4b438eb5e82.webp?1783908162",
+      "imageUriBackArtCrop": null,
+      "imageUriFrontArtCrop": "https://cards.scryfall.io/art/front/1/3/137acb70-a1fd-4ea9-a5d9-f4b438eb5e82.webp?1783908162"
+     },
+     "quantity": 1,
+     "usedFace": null,
+     "zoneLocations": [
+      "B"
+     ],
+     "exileCardState": "",
+     "mustBeCommander": false,
+     "libraryCardState": "",
+     "graveyardCardState": "",
+     "battlefieldCardState": ""
+    },
+    {
+     "card": {
+      "id": 5034,
+      "name": "Sol Ring",
+      "faces": 1,
+      "spoiler": false,
+      "oracleId": "6ad8011d-3471-4369-9d68-b264cc027487",
+      "typeLine": "Artifact",
+      "imageUriBackPng": null,
+      "imageUriFrontPng": "https://cards.scryfall.io/png/front/f/c/fc817e07-c1f3-469f-9cf7-0945dea7400f.png?1793021181",
+      "imageUriBackLarge": null,
+      "imageUriBackSmall": null,
+      "imageUriBackNormal": null,
+      "imageUriFrontLarge": "https://cards.scryfall.io/display/front/f/c/fc817e07-c1f3-469f-9cf7-0945dea7400f.webp?1793021181",
+      "imageUriFrontSmall": "https://cards.scryfall.io/thumb/front/f/c/fc817e07-c1f3-469f-9cf7-0945dea7400f.webp?1793021181",
+      "layoutRotationFront": null,
+      "imageUriFrontNormal": "https://cards.scryfall.io/grid/front/f/c/fc817e07-c1f3-469f-9cf7-0945dea7400f.webp?1793021181",
+      "imageUriBackArtCrop": null,
+      "imageUriFrontArtCrop": "https://cards.scryfall.io/art/front/f/c/fc817e07-c1f3-469f-9cf7-0945dea7400f.webp?1793021181"
+     },
+     "quantity": 1,
+     "usedFace": null,
+     "zoneLocations": [
+      "B"
+     ],
+     "exileCardState": "",
+     "mustBeCommander": false,
+     "libraryCardState": "",
+     "graveyardCardState": "",
+     "battlefieldCardState": ""
+    }
+   ],
+   "notes": "",
+   "prices": {
+    "tcgplayer": "7.56",
+    "cardmarket": "6.48",
+    "cardkingdom": "12.48"
+   },
+   "status": "D",
+   "spoiler": false,
+   "identity": "U",
+   "includes": [
+    {
+     "id": 26516
+    }
+   ],
+   "produces": [
+    {
+     "feature": {
+      "id": 11,
+      "name": "Infinite colorless mana",
+      "status": "S",
+      "uncountable": true
+     },
+     "quantity": 1
+    },
+    {
+     "feature": {
+      "id": 17,
+      "name": "Infinite storm count",
+      "status": "H",
+      "uncountable": true
+     },
+     "quantity": 1
+    }
+   ],
+   "requires": [
+    {
+     "quantity": 1,
+     "template": {
+      "id": 46,
+      "name": "Permanent Castable for {C}",
+      "scryfallApi": "https://api.scryfall.com/cards/search?q=%28mv%3C%3D1+%28mana%3D%7B0%7D+or+mana%3D%7B1%7D+or+mana%3D%7BC%7D%29+is%3Apermanent%29+legal%3Acommander",
+      "scryfallQuery": "mv<=1 (mana={0} or mana={1} or mana={C}) is:permanent"
+     },
+     "zoneLocations": [
+      "H"
+     ],
+     "exileCardState": "",
+     "mustBeCommander": false,
+     "libraryCardState": "",
+     "graveyardCardState": "",
+     "battlefieldCardState": ""
+    }
+   ],
+   "legalities": {
+    "brawl": false,
+    "predh": false,
+    "legacy": false,
+    "modern": false,
+    "pauper": false,
+    "alchemy": false,
+    "pioneer": false,
+    "vintage": true,
+    "standard": false,
+    "commander": true,
+    "premodern": false,
+    "oathbreaker": false,
+    "standardBrawl": false,
+    "pauperCommander": false,
+    "competitiveBrawl": false,
+    "pauperCommanderMain": false
+   },
+   "popularity": 378632,
+   "bracketTag": "E",
+   "description": "Activate Sol Ring by tapping it, adding {C} {C}.\nCast the permanent that can be cast using {C} by paying its mana cost.\nHullbreaker Horror triggers, returning Sol Ring from the battlefield to your hand.\nCast Sol Ring by paying {1}. \nHullbreaker Horror triggers, returning the permanent cast in step 2 from the battlefield to your hand.\nRepeat.\nIf the permanent can be cast by paying {0}, this combo nets infinite colorless mana.",
+   "manaNeeded": "",
+   "variantCount": 1,
+   "saltVoteCount": 50,
+   "manaValueNeeded": 0,
+   "easyPrerequisites": "",
+   "notablePrerequisites": ""
+  }
+ ]
+}

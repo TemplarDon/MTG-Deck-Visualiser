@@ -1,0 +1,99 @@
+openapi: 3.0.3
+info:
+  title: analysis (internal)
+  version: "1.0.0"
+  description: Rule-based tags, synergy, themes, health, bracket and power. Port 8004.
+paths:
+  /health:
+    get:
+      operationId: health
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Health' } } } }
+  /analyse:
+    post:
+      operationId: analyseDeck
+      description: |
+        Analyse one deck version and store the result (replacing any earlier one for that version).
+        The caller sends the cards; analysis reads card data, tags and combos from the database itself.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AnalyseRequest' }
+      responses:
+        "200": { description: The stored analysis, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/DeckAnalysis' } } } }
+        "422": { description: Bad input, e.g. unknown oracle_id, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/Error' } } } }
+  /analysis/{deck_version_id}:
+    get:
+      operationId: getAnalysis
+      parameters:
+        - { name: deck_version_id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: Stored analysis, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/DeckAnalysis' } } } }
+        "404": { description: Not analysed yet, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/Error' } } } }
+  /analysis/{deck_version_id}/focus:
+    get:
+      operationId: getFocus
+      parameters:
+        - { name: deck_version_id, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: oracle_id, in: query, required: true, schema: { type: string } }
+        - { name: depth, in: query, schema: { type: integer, default: 1, minimum: 1, maximum: 2 } }
+      responses:
+        "200": { description: Focus graph, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/FocusGraph' } } } }
+        "404": { description: Version not analysed or card not in deck, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/Error' } } } }
+  /cards/{oracle_id}/tags:
+    get:
+      operationId: getCardTags
+      parameters:
+        - { name: oracle_id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Baseline tags.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [oracle_id, rules_version, tags]
+                properties:
+                  oracle_id: { type: string }
+                  rules_version: { type: string }
+                  tags: { type: array, items: { $ref: './common.yaml#/components/schemas/Tag' } }
+  /tags/rebuild:
+    post:
+      operationId: rebuildTags
+      description: Re-run the rules over every card. Called by ingest after a successful load.
+      responses:
+        "200":
+          description: Done.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [rules_version, cards_tagged, tags_written, seconds]
+                properties:
+                  rules_version: { type: string }
+                  cards_tagged: { type: integer }
+                  tags_written: { type: integer }
+                  seconds: { type: number }
+components:
+  schemas:
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [ok] }
+    DeckCardInput:
+      type: object
+      required: [oracle_id, qty, board]
+      properties:
+        oracle_id: { type: string }
+        qty: { type: integer, minimum: 1 }
+        board: { $ref: './common.yaml#/components/schemas/Board' }
+    AnalyseRequest:
+      type: object
+      required: [deck_version_id, cards, intent, settings]
+      properties:
+        deck_version_id: { type: integer, format: int64 }
+        cards: { type: array, items: { $ref: '#/components/schemas/DeckCardInput' } }
+        intent: { $ref: './common.yaml#/components/schemas/Intent' }
+        settings: { $ref: './common.yaml#/components/schemas/AnalysisSettings' }

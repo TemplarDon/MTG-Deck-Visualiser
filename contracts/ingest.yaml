@@ -1,0 +1,51 @@
+openapi: 3.0.3
+info:
+  title: ingest (internal)
+  version: "1.0.0"
+  description: Weekly card data load. Port 8001.
+paths:
+  /health:
+    get:
+      operationId: health
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Health' } } } }
+  /runs:
+    post:
+      operationId: startRun
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                source: { type: string, enum: [scryfall, tags, spellbook, all], default: all }
+                force: { type: boolean, default: false }
+      responses:
+        "202": { description: Started in the background, content: { application/json: { schema: { $ref: '#/components/schemas/IngestRun' } } } }
+        "409": { description: A run is already going, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/Error' } } } }
+  /runs/latest:
+    get:
+      operationId: getLatestRun
+      responses:
+        "200": { description: Most recent run, content: { application/json: { schema: { $ref: '#/components/schemas/IngestRun' } } } }
+        "404": { description: No run yet, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/Error' } } } }
+components:
+  schemas:
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [ok] }
+    IngestRun:
+      type: object
+      required: [id, source, trigger, status, counts, started_at]
+      properties:
+        id: { type: integer, format: int64 }
+        source: { type: string }
+        trigger: { type: string, enum: [manual, schedule, startup, api] }
+        status: { type: string, enum: [running, success, failed, skipped] }
+        counts: { type: object, additionalProperties: { type: integer } }
+        error: { type: string, nullable: true }
+        started_at: { type: string, format: date-time }
+        finished_at: { type: string, format: date-time, nullable: true }
