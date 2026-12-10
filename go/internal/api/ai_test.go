@@ -204,6 +204,35 @@ func TestReviewSummaryQueuedWhenMissing(t *testing.T) {
 	}
 }
 
+// TestReviewSummaryWaitsForTheCardCheck: while the card check is queued or running, the summary is not queued yet.
+func TestReviewSummaryWaitsForTheCardCheck(t *testing.T) {
+	h := newHarness(t)
+	deckID := importAndSave(t, h)
+	path := fmt.Sprintf("/api/v1/decks/%d/review", deckID)
+
+	for _, state := range []commonapi.AIStatusState{commonapi.AIStatusStateQueued, commonapi.AIStatusStateRunning} {
+		h.llm.status = commonapi.AIStatus{State: state, CardsTotal: 10, CardsDone: 3}
+		status, body := h.call(http.MethodGet, path, nil)
+		if status != http.StatusOK {
+			t.Fatalf("GET review while %s = %d, want 200", state, status)
+		}
+		var rev commonapi.DeckReview
+		decode(t, body, &rev)
+		if rev.Status != commonapi.DeckReviewStatusQueued || rev.Message == nil {
+			t.Errorf("review while %s = %+v, want queued with a waiting message", state, rev)
+		}
+		if len(h.llm.reviewJobs) != 0 {
+			t.Fatalf("summary queued while the card check is %s", state)
+		}
+	}
+
+	h.llm.status = commonapi.AIStatus{State: commonapi.AIStatusStateReady, CardsTotal: 10, CardsDone: 10}
+	h.call(http.MethodGet, path, nil)
+	if len(h.llm.reviewJobs) != 1 {
+		t.Errorf("reviews queued after the card check = %d, want 1", len(h.llm.reviewJobs))
+	}
+}
+
 // TestReviewDeepNeverRequestedIsOff: a deep review nobody asked for is off, and nothing is queued.
 func TestReviewDeepNeverRequestedIsOff(t *testing.T) {
 	h := newHarness(t)

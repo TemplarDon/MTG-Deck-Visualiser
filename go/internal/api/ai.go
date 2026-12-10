@@ -204,6 +204,12 @@ func (s *Server) GetReview(ctx context.Context, req publicapi.GetReviewRequestOb
 		msg := "Not requested yet."
 		return publicapi.GetReview200JSONResponse{Level: commonapi.Deep, Status: commonapi.DeckReviewStatusOff, Message: &msg}, nil
 	}
+	// The summary explains the analysis including the AI's tags, so it waits for the card check to finish.
+	if st := s.aiStatus(ctx, head.ID); st != nil &&
+		(st.State == commonapi.AIStatusStateQueued || st.State == commonapi.AIStatusStateRunning) {
+		msg := "Waiting for the AI card check to finish."
+		return publicapi.GetReview200JSONResponse{Level: commonapi.Summary, Status: commonapi.DeckReviewStatusQueued, Message: &msg}, nil
+	}
 	a, err := s.analysisForDeck(ctx, row)
 	if err != nil {
 		return nil, err
