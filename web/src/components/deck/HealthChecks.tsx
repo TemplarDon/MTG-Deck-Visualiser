@@ -1,0 +1,33 @@
+import type { AnalysedCard, HealthCheck } from "@/api/client";
+import { StatusWord } from "./StatusWord";
+import { healthTone, healthWord } from "./model";
+import s from "./deck.module.css";
+
+/** One compact item per health check, with its status word and, when it names cards, a list of them. */
+export function HealthChecks({ health, byId }: { health: HealthCheck[]; byId: Map<string, AnalysedCard> }) {
+  return (
+    <section aria-label="Deck checks" className={s.checks}>
+      {health.map((check) => (
+        <div key={check.id} className={s.check}>
+          <StatusWord tone={healthTone(check.status)}>{healthWord(check.status)}</StatusWord>
+          <div className={s.checkBody}>
+            <div className={s.checkLabel}>{check.label}</div>
+            <p className={s.checkMsg}>{check.message}</p>
+            {check.oracle_ids.length > 0 ? (
+              <details className={s.checkCards}>
+                <summary>
+                  {check.oracle_ids.length} {check.oracle_ids.length === 1 ? "card" : "cards"}
+                </summary>
+                <ul>
+                  {check.oracle_ids.map((id) => (
+                    <li key={id}>{byId.get(id)?.name ?? id}</li>
+                  ))}
+                </ul>
+              </details>
+            ) : null}
+          </div>
+        </div>
+      ))}
+    </section>
+  );
+}

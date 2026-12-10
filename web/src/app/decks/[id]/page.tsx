@@ -1,0 +1,128 @@
+"use client";
+
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { useState } from "react";
+import { api, ApiError } from "@/api/client";
+import type { AnalysedCard, DeckDetail } from "@/api/client";
+import { ErrorState, useAsync } from "@/components/ui";
+import { CardStacks } from "@/components/deck/CardStacks";
+import { DeckHeader } from "@/components/deck/DeckHeader";
+import { HealthChecks } from "@/components/deck/HealthChecks";
+import { SidePanel, type PanelName } from "@/components/deck/SidePanel";
+import { StaleBanner } from "@/components/deck/StaleBanner";
+import { SummaryTiles } from "@/components/deck/SummaryTiles";
+import s from "@/components/deck/deck.module.css";
+
+function messageOf(e: unknown): string {
+  return e instanceof ApiError ? e.message : "Something went wrong.";
+}
+
+/** Deck overview at /decks/[id]: one getDeck call feeds every part of the page. */
+export default function DeckPage() {
+  const params = useParams();
+  const deckId = Number(params.id);
+  const { data: deck, error, reload, setData } = useAsync(() => api.getDeck(deckId), `deck-${deckId}`);
+
+  const [selected, setSelected] = useState<string | null>(null);
+  const [panel, setPanel] = useState<PanelName>("bracket");
+  const [targetSaving, setTargetSaving] = useState(false);
+  const [targetError, setTargetError] = useState<string | null>(null);
+  const [reanalysing, setReanalysing] = useState(false);
+  const [reanalyseError, setReanalyseError] = useState<string | null>(null);
+
+  if (!deck) {
+    if (error instanceof ApiError && error.status === 404) {
+      return (
+        <div className="page-wide">
+          <div className={s.pageError}>
+            <p>{"This deck doesn't exist any more."}</p>
+            <Link href="/">Back to My decks</Link>
+          </div>
+        </div>
+      );
+    }
+    if (error) {
+      return (
+        <div className="page-wide">
+          <ErrorState error={error} onRetry={reload} title="Couldn't load this deck" />
+        </div>
+      );
+    }
+    return (
+      <div className="page-wide" aria-busy="true" aria-label="Loading deck">
+        <div className="skel" style={{ height: 80, width: 360, marginBottom: 20 }} />
+        <div className={s.tiles}>
+          {[0, 1, 2, 3, 4].map((i) => (
+            <div key={i} className="skel" style={{ height: 96 }} />
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  const current: DeckDetail = deck;
+  const { analysis } = current;
+  const byId = new Map<string, AnalysedCard>(analysis.cards.map((c) => [c.oracle_id, c] as const));
+  const selectedCard = selected ? byId.get(selected) : undefined;
+
+  function openBracket() {
+    setPanel("bracket");
+    document.getElementById("bracket-check")?.scrollIntoView({ block: "start" });
+  }
+
+  function selectCard(oracleId: string) {
+    setSelected(oracleId);
+    setPanel("card");
+    if (window.matchMedia("(max-width: 900px)").matches) {
+      document.getElementById("side-panel")?.scrollIntoView({ block: "start" });
+    }
+  }
+
+  async function saveTarget(target: number | null) {
+    setTargetSaving(true);
+    setTargetError(null);
+    try {
+      setData(await api.putIntent(deckId, { ...current.intent, target_bracket: target }));
+    } catch (e) {
+      setTargetError(messageOf(e));
+    } finally {
+      setTargetSaving(false);
+    }
+  }
+
+  async function reanalyse() {
+    setReanalysing(true);
+    setReanalyseError(null);
+    try {
+      setData(await api.putIntent(deckId, current.intent));
+    } catch (e) {
+      setReanalyseError(messageOf(e));
+    } finally {
+      setReanalysing(false);
+    }
+  }
+
+  return (
+    <div className="page-wide">
+      {deck.stale ? <StaleBanner busy={reanalysing} error={reanalyseError} onReanalyse={reanalyse} /> : null}
+      <DeckHeader deck={deck} />
+      <SummaryTiles deck={deck} onOpenBracket={openBracket} />
+      <HealthChecks health={analysis.health} byId={byId} />
+      <div className={s.body}>
+        <CardStacks cards={analysis.cards} keywords={analysis.keywords} selectedId={selected} onSelect={selectCard} />
+        <SidePanel
+          deck={deck}
+          byId={byId}
+          selected={selectedCard}
+          panel={panel}
+          onPanel={setPanel}
+          onSelect={selectCard}
+          saving={targetSaving}
+          error={targetError}
+          onTarget={saveTarget}
+        />
+      </div>
+    </div>
+  );
+}
