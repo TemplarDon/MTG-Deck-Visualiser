@@ -27,7 +27,7 @@ from mtg_common.analysis_models import (
 
 from analysis import bracket, deck, power, synergy, tagging
 from analysis import themes as themes_module
-from analysis.cards import load_deck_cards
+from analysis.cards import ai_reasons_for, load_deck_cards
 from analysis.rules import Rules
 from analysis.types import CardTag, DeckCard, DeckCombo
 
@@ -84,6 +84,7 @@ def analyse(conn, request: AnalyseRequest, rules: Rules, weights: dict) -> DeckA
     cards = load_deck_cards(
         conn, [(c.oracle_id, c.qty, c.board.value) for c in request.cards], rules
     )
+    reasons = ai_reasons_for(cards)
     deck_ids = [c.oracle_id for c in deck.deck_cards(cards)]
     combos = matched_combos(conn, deck_ids)
 
@@ -102,7 +103,7 @@ def analyse(conn, request: AnalyseRequest, rules: Rules, weights: dict) -> DeckA
         data_version=data_version(conn),
         computed_at=datetime.now(timezone.utc),
         keywords=[keyword_def(k) for k in rules.keywords],
-        cards=[analysed_card(c, links, scores, badge_map) for c in cards],
+        cards=[analysed_card(c, links, scores, badge_map, reasons.get(c.oracle_id, {})) for c in cards],
         stats=stats,
         edges=edge_list,
         keyword_map=synergy.keyword_map(cards, edge_list, rules),
@@ -128,8 +129,11 @@ def keyword_def(keyword) -> KeywordDef:
 
 
 def analysed_card(card: DeckCard, links: dict[str, int], scores: dict[str, int],
-                  badge_map: dict) -> AnalysedCard:
-    """One card in the analysis result. Maybe-board cards are included too."""
+                  badge_map: dict, reasons: dict | None = None) -> AnalysedCard:
+    """One card in the analysis result. Maybe-board cards are included too.
+
+    reasons: {(keyword, role): reason} for the card's AI-added tags.
+    """
     return AnalysedCard(
         oracle_id=card.oracle_id,
         name=card.name,
@@ -142,16 +146,21 @@ def analysed_card(card: DeckCard, links: dict[str, int], scores: dict[str, int],
         image_uris=ImageUris.model_validate(card.image_uris) if card.image_uris else None,
         game_changer=card.game_changer,
         group=Group(deck.card_group(card)),
-        tags=[tag_model(t) for t in card.tags],
+        tags=[tag_model(t, (reasons or {}).get((t.keyword, t.role))) for t in card.tags],
         links=links.get(card.oracle_id, 0),
         score=scores.get(card.oracle_id, 0),
         badges=badge_map.get(card.oracle_id, []),
     )
 
 
-def tag_model(tag: CardTag) -> Tag:
-    """A CardTag from the analysis modules as the API Tag model."""
-    return Tag(keyword=tag.keyword, role=Role(tag.role), source=Source1(tag.source))
+def tag_model(tag: CardTag, reason: str | None = None) -> Tag:
+    """A CardTag from the analysis modules as the API Tag model. The reason is kept only for AI tags."""
+    return Tag(
+        keyword=tag.keyword,
+        role=Role(tag.role),
+        source=Source1(tag.source),
+        reason=reason if tag.source == "ai" else None,
+    )
 
 
 def store(conn, analysis: DeckAnalysis) -> None:
