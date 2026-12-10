@@ -264,7 +264,7 @@ export interface components {
             bracket?: number | null;
             bracket_name?: string | null;
             target_bracket?: number | null;
-            /** @description Estimate minus target */
+            /** @description Estimate minus target, 0 if none. */
             over_by?: number;
             power?: number | null;
             card_count: number;
@@ -317,7 +317,7 @@ export interface components {
         ImportPreview: {
             deck_name: string;
             commanders: components["schemas"]["CardCandidate"][];
-            /** @description Sum of qty */
+            /** @description Sum of qty, commander + main. */
             card_count: number;
             /** @description Commander + main lines that resolved. */
             matched_count: number;
@@ -470,7 +470,7 @@ export interface components {
             badges: components["schemas"]["Badge"][];
         };
         CurvePoint: {
-            /** @description 0..7 */
+            /** @description 0..7, where 7 means 7 or more. */
             mv: number;
             count: number;
         };
@@ -479,7 +479,7 @@ export interface components {
             total_cards: number;
             lands: number;
             nonlands: number;
-            /** @description Mean cmc of non-land cards in commander + main */
+            /** @description Mean cmc of non-land cards in commander + main, weighted by qty, 2 decimals. */
             avg_mana_value: number;
             curve: components["schemas"]["CurvePoint"][];
             /** @description Count of each coloured mana symbol in mana costs of commander + main (weighted by qty). Hybrid counts for both. */
@@ -491,7 +491,7 @@ export interface components {
                 G: number;
                 C: number;
             };
-            /** @description Commander colour identity */
+            /** @description Commander colour identity, WUBRG order. */
             color_identity: string[];
         };
         SynergyEdge: {
@@ -559,7 +559,7 @@ export interface components {
             /** @enum {string} */
             id: "game_changers" | "mass_land_denial" | "extra_turns" | "two_card_combos" | "legality";
             name: string;
-            /** @description Short */
+            /** @description Short, e.g. "4 cards". */
             value: string;
             /** @enum {string} */
             status: "clear" | "raises" | "fail";
@@ -582,14 +582,14 @@ export interface components {
             /** @enum {string} */
             estimate_name: "Exhibition" | "Core" | "Upgraded" | "Optimized" | "cEDH";
             target?: number | null;
-            /** @description max(0 */
+            /** @description max(0, estimate - target); 0 when no target. */
             over_by: number;
             /** @description oracle_ids that push the estimate above the target. */
             cards_to_cut: string[];
             rules: components["schemas"]["BracketRule"][];
             /** @description Matched combos. */
             combos: components["schemas"]["Combo"][];
-            /** @description Things the list can't show */
+            /** @description Things the list can't show, as sentences. */
             unknowns: string[];
             /** @enum {string} */
             source: "rules";
@@ -598,14 +598,14 @@ export interface components {
             /** @enum {string} */
             id: "speed" | "consistency" | "interaction" | "win_power" | "mana_base" | "resilience";
             name: string;
-            /** @description 0-10 */
+            /** @description 0-10, one decimal. */
             value: number;
             weight: number;
             /** @description Up to 5 oracle_ids that raised this score most. */
             drivers: string[];
         };
         Power: {
-            /** @description Final score */
+            /** @description Final score, one decimal, inside the band. */
             score: number;
             /** @description Weighted average before clamping. */
             raw_score: number;
@@ -626,7 +626,7 @@ export interface components {
             /** Format: date-time */
             computed_at: string;
             keywords: components["schemas"]["KeywordDef"][];
-            /** @description Commander */
+            /** @description Commander, main and maybe cards. Only commander + main count in stats and synergy. */
             cards: components["schemas"]["AnalysedCard"][];
             stats: components["schemas"]["DeckStats"];
             edges: components["schemas"]["SynergyEdge"][];
@@ -645,9 +645,9 @@ export interface components {
                 code: string;
                 /** @description Plain sentence shown to the user. */
                 message: string;
-                /** @description Set when a downstream service failed */
+                /** @description Set when a downstream service failed, e.g. importer. */
                 service?: string;
-                /** @description Set with unsupported_site */
+                /** @description Set with unsupported_site, e.g. moxfield. */
                 site?: string;
             };
         };
