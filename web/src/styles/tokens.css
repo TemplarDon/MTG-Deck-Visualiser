@@ -1,0 +1,52 @@
+/* Design tokens from the v4 mockups (docs/reference/mockups). Dark theme only in MVP1.
+   Use these variables; never hard-code a colour that has a token. */
+:root {
+  /* surfaces */
+  --bg: #111318;
+  --bg-header: #15181e;
+  --surface: #1a1d24;
+  --surface-hover: #1f232b;
+  --surface-raised: #232733;
+  --surface-active: #2a2f3b;
+  --border: #2e3340;
+  --border-strong: #4a5060;
+
+  /* text */
+  --text: #ece9e2;
+  --text-strong: #f7f5f0;
+  --text-soft: #c9ccd3;
+  --text-muted: #a3a8b4;
+
+  /* accent (amber) */
+  --accent: #f0a04b;
+  --accent-hover: #ffc27d;
+  --accent-ink: #1a1206;          /* text on an accent button */
+  --accent-soft-bg: #2a2218;      /* selected chip background */
+  --accent-soft-text: #f7d6ae;
+  --warn-text: #f0c089;
+  --warn-bg: #3a2a18;
+  --warn-border: #8a6a3a;
+  --ok-text: #9ed3ae;
+  --bad-text: #e8697a;
+
+  /* mana colours (pip background / text) */
+  --mana-w-bg: #f3e7b8; --mana-w-fg: #2a2410;
+  --mana-u-bg: #9cc3ec; --mana-u-fg: #0b1a2b;
+  --mana-b-bg: #c7bfb5; --mana-b-fg: #1a1714;
+  --mana-r-bg: #f2a184; --mana-r-fg: #2a0f05;
+  --mana-g-bg: #9ed3ae; --mana-g-fg: #0e1a12;
+  --mana-c-bg: #d5d1c8; --mana-c-fg: #1a1714;
+
+  /* type */
+  --font-display: var(--font-space-grotesk), "Space Grotesk", sans-serif;
+  --font-body: var(--font-plex-sans), "IBM Plex Sans", sans-serif;
+  --font-mono: var(--font-plex-mono), "IBM Plex Mono", monospace;
+
+  /* shape and motion */
+  --radius-sm: 6px;
+  --radius: 10px;
+  --radius-lg: 14px;
+  --ease: 150ms ease-out;
+  --page-max: 1120px;
+  --page-max-wide: 1360px;
+}

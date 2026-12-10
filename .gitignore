@@ -13,3 +13,6 @@ __pycache__/
 .venv/
 go/bin/
 *.exe
+
+# Claude Code worktrees
+.claude/

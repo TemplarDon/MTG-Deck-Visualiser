@@ -1,0 +1,48 @@
+@import "../styles/tokens.css";
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+a { color: var(--accent); }
+a:hover { color: var(--accent-hover); }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+
+/* Visible focus on every control (mockup rule). */
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible,
+textarea:focus-visible, [tabindex]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+h1, h2, h3 { font-family: var(--font-display); margin: 0; }
+
+.mono { font-family: var(--font-mono); }
+.muted { color: var(--text-muted); }
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* Page container */
+.page { max-width: var(--page-max); margin: 0 auto; padding: 36px 32px 56px; }
+.page-wide { max-width: var(--page-max-wide); margin: 0 auto; padding: 28px 32px 56px; }
+@media (max-width: 640px) {
+  .page, .page-wide { padding: 24px 16px 40px; }
+}
+
+/* Loading skeleton pulse */
+@keyframes pulse { 0%, 100% { opacity: .45 } 50% { opacity: .9 } }
+.skel { animation: pulse 1.4s ease-in-out infinite; background: var(--surface-raised); border-radius: var(--radius-sm); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
