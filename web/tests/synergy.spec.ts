@@ -24,13 +24,13 @@ test("the keyword map has a circle for each in-rule keyword", async ({ page }) =
 
 test("a keyword selected on the map stays in the Keyword chip on Themes", async ({ page }) => {
   await openSynergy(page, "?view=map");
-  await page.getByRole("button", { name: "Sac trigger, 9 cards", exact: true }).click();
-  const chip = page.getByRole("button", { name: "Keyword: Sac trigger" });
+  await page.getByRole("button", { name: "Sacrifice payoff, 9 cards", exact: true }).click();
+  const chip = page.getByRole("button", { name: "Keyword: Sacrifice payoff" });
   await expect(chip).toBeVisible();
   await page.getByRole("tab", { name: "Themes" }).click();
   await expect(page).toHaveURL(/view=themes/);
   await expect(page).toHaveURL(/kw=sac_trigger/);
-  await expect(page.getByRole("button", { name: "Keyword: Sac trigger" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Keyword: Sacrifice payoff" })).toBeVisible();
 });
 
 test("a card picked in the keyword panel opens Focus on it from the Card chip", async ({ page }) => {
@@ -47,8 +47,8 @@ test("a card picked in the keyword panel opens Focus on it from the Card chip", 
 });
 
 test("a card with no links shows the zero-link state in Focus", async ({ page }) => {
-  // Ignoble Hierarch is a non-land card with no links. Maestros Theater is a land.
-  for (const name of ["Ignoble Hierarch", "Maestros Theater"]) {
+  // Elvish Mystic is a non-land card with no links. Maestros Theater is a land.
+  for (const name of ["Elvish Mystic", "Maestros Theater"]) {
     await openSynergy(page, `?view=focus&card=${cardId(name)}`);
     await expect(page.getByText("No synergy links", { exact: true })).toBeVisible();
     await expect(
