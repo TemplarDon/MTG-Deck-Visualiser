@@ -1,0 +1,50 @@
+"""Load the keyword list the AI may use, from rules/keywords.yaml. Owned by Q2.
+
+Each keyword gets the roles the AI may give it: `enabler` if it has enabler patterns, or its oracle_tag_role or
+types_role is enabler; `payoff` likewise. A keyword with no role at all may be either.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+ROLES = ("enabler", "payoff")
+
+
+@dataclass(frozen=True)
+class Keyword:
+    id: str
+    name: str
+    definition: str
+    roles: tuple[str, ...]      # subset of ROLES, in ROLES order
+
+
+def load_keywords(rules_dir: Path | str) -> list[Keyword]:
+    """Read rules_dir/keywords.yaml and return the keywords in file order."""
+    text = (Path(rules_dir) / "keywords.yaml").read_text(encoding="utf-8")
+    data = yaml.safe_load(text) or {}
+    return [_keyword(entry) for entry in data.get("keywords") or []]
+
+
+def _keyword(entry: dict[str, Any]) -> Keyword:
+    return Keyword(
+        id=entry["id"],
+        name=entry.get("name", entry["id"]),
+        definition=entry.get("definition", ""),
+        roles=_roles(entry),
+    )
+
+
+def _roles(entry: dict[str, Any]) -> tuple[str, ...]:
+    """The roles the AI may assign; both when the rule gives none."""
+    patterns = entry.get("patterns") or {}
+    roles = tuple(role for role in ROLES if _rule_has_role(entry, patterns, role))
+    return roles or ROLES
+
+
+def _rule_has_role(entry: dict[str, Any], patterns: dict[str, Any], role: str) -> bool:
+    return bool(patterns.get(role)) or entry.get("oracle_tag_role") == role or entry.get("types_role") == role
