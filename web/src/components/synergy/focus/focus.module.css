@@ -1,0 +1,34 @@
+/* Focus canvas. Colours come from tokens.css; keyword colours arrive inline from the data. */
+
+.centre {
+  box-sizing: border-box; width: 200px; height: 150px; padding: 8px; border-radius: 16px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  background: var(--surface-raised); border: 1px solid var(--border-strong); box-shadow: 0 4px 18px rgb(0 0 0 / 0.3);
+}
+.centreArt { width: 120px; height: 72px; object-fit: cover; border-radius: 8px; }
+.centreName {
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: var(--text-strong); font: 700 14px var(--font-display);
+}
+.centreStats { color: var(--text-muted); font-size: 11px; white-space: nowrap; }
+
+.ringCard {
+  box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%; height: 100%;
+  padding: 0 8px; border: 0; border-radius: 999px; background: transparent; color: var(--text);
+  font-size: 13px; text-align: left; cursor: pointer;
+}
+.ringCardLeft { flex-direction: row-reverse; text-align: right; }
+.ringCard:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ringAvatar { width: 36px; height: 36px; flex: none; border-radius: 50%; border: 2px solid; object-fit: cover; }
+.ringDot { width: 36px; height: 36px; flex: none; border-radius: 50%; }
+.ringName { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.groupLabel {
+  display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; border: 2px solid;
+  border-radius: 999px; font: 700 12px var(--font-display); white-space: nowrap; cursor: pointer;
+}
+.groupLabel:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.groupCount { font: 600 12px var(--font-mono); opacity: 0.85; }
+
+/* A node that has left the graph fades out and must not take clicks while it does. */
+:global(.react-flow__node.is-leaving) { pointer-events: none; }

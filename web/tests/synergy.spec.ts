@@ -49,8 +49,8 @@ test("a card picked in the keyword panel opens Focus on it from the Card chip", 
 });
 
 test("a card with no links shows the zero-link state in Focus", async ({ page }) => {
-  // Ignoble Hierarch is a non-land card with no links. Maestros Theater is a land.
-  for (const name of ["Ignoble Hierarch", "Maestros Theater"]) {
+  // Elvish Mystic is a non-land card with no links. Maestros Theater is a land.
+  for (const name of ["Elvish Mystic", "Maestros Theater"]) {
     await openSynergy(page, `?view=focus&card=${cardId(name)}`);
     await expect(page.getByText("No synergy links", { exact: true })).toBeVisible();
     await expect(

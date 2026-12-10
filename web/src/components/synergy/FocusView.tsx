@@ -1,14 +1,20 @@
 "use client";
-/** Focus: one card in the centre, with the cards it links to on a ring, grouped by the keyword that links them. */
-import { useState } from "react";
+/**
+ * Focus: one card in the centre, with the cards it links to round it, grouped by the keyword that links them.
+ * The graph stays mounted when the centre changes, so cards that stay move and new ones fade in.
+ */
+import { useMemo, useState } from "react";
 import { api } from "@/api/client";
-import type { FocusGraph } from "@/api/client";
+import type { AnalysedCard, FocusGraph } from "@/api/client";
 import Link from "next/link";
 import { ErrorState, useAsync } from "@/components/ui";
+import { GraphCanvas } from "@/components/graph/GraphCanvas";
 import insight from "@/components/deck/ai.module.css";
-import { MirrorList, onActivateKey } from "./parts";
+import { MirrorList } from "./parts";
 import { keywordOf, rankOf, type SynergyModel } from "./model";
-import { FOCUS_CENTRE, FOCUS_SIZE, focusRing, type RingGroup } from "./layout";
+import { buildFocusFlow, focusRing } from "./focus/focusGraph";
+import { focusNodeTypes } from "./focus/FocusNodes";
+import { useLeavingNodes } from "./focus/useLeavingNodes";
 import styles from "./synergy.module.css";
 
 type Props = {
@@ -29,10 +35,9 @@ export function FocusView({ deckId, model, card, onCard, onKeyword }: Props) {
   }
   return (
     <FocusGraphView
-      key={centre.oracle_id}
       deckId={deckId}
       model={model}
-      centreId={centre.oracle_id}
+      centre={centre}
       search={search}
       onSearch={setSearch}
       onCard={onCard}
@@ -44,16 +49,15 @@ export function FocusView({ deckId, model, card, onCard, onKeyword }: Props) {
 type GraphProps = {
   deckId: number;
   model: SynergyModel;
-  centreId: string;
+  centre: AnalysedCard;
   search: string;
   onSearch: (text: string) => void;
   onCard: (id: string) => void;
   onKeyword: (id: string) => void;
 };
 
-/** Loads the focus graph for one centre card. Keyed by the card, so the group filter resets when the centre changes. */
-function FocusGraphView({ deckId, model, centreId, search, onSearch, onCard, onKeyword }: GraphProps) {
-  const centre = model.cardById.get(centreId)!;
+/** Loads the focus graph for the centre card and draws it. The keyword filter is dropped when the new centre has no such group. */
+function FocusGraphView({ deckId, model, centre, search, onSearch, onCard, onKeyword }: GraphProps) {
   const zeroLinks = centre.links === 0;
   // A card with no links has nothing to fetch: the rules-only answer is the same as the API's.
   const { data, error, loading, reload } = useAsync<FocusGraph | null>(
@@ -62,24 +66,17 @@ function FocusGraphView({ deckId, model, centreId, search, onSearch, onCard, onK
   );
   const [group, setGroup] = useState<string | null>(null);
 
-  if (loading) {
-    return (
-      <div className={styles.split} aria-busy="true">
-        <div className={`skel ${styles.skeleton}`} />
-        <div className={`skel ${styles.skeleton}`} />
-      </div>
-    );
-  }
-  if (error) {
-    return <ErrorState error={error} onRetry={reload} title="Couldn't load this card's links" />;
-  }
-
-  const ring = data ? focusRing(data) : [];
+  // While the links load, the ring is empty: the old cards fade out and the new ones fade in.
+  const ring = useMemo(() => (!loading && data ? focusRing(data, model) : []), [loading, data, model]);
+  const activeGroup = group && ring.some((g) => g.keyword === group) ? group : null;
+  const shown = useMemo(
+    () => (activeGroup ? ring.filter((g) => g.keyword === activeGroup) : ring),
+    [ring, activeGroup],
+  );
   const rank = data ? data.rank : rankOf(model, centre);
-  const shown = group ? ring.filter((g) => g.keyword === group) : ring;
 
   function pickGroup(keyword: string) {
-    if (group === keyword) {
+    if (activeGroup === keyword) {
       setGroup(null);
       return;
     }
@@ -87,8 +84,26 @@ function FocusGraphView({ deckId, model, centreId, search, onSearch, onCard, onK
     onKeyword(keyword);
   }
 
+  const flow = buildFocusFlow({
+    model,
+    centre,
+    groups: shown,
+    selectedKeyword: activeGroup,
+    loading,
+    rank,
+    onCard,
+    onPick: pickGroup,
+  });
+  const nodes = useLeavingNodes(flow.nodes);
+
+  if (error) {
+    return <ErrorState error={error} onRetry={reload} title="Couldn't load this card's links" />;
+  }
+
   const needle = search.trim().toLowerCase();
   const matches = needle ? model.synergy.filter((c) => c.name.toLowerCase().includes(needle)) : model.synergy;
+  const noLinks = !loading && ring.length === 0;
+  const fitKey = `${centre.oracle_id}|${loading ? "wait" : "ready"}|${activeGroup ?? ""}`;
 
   return (
     <div className={styles.split}>
@@ -104,13 +119,13 @@ function FocusGraphView({ deckId, model, centreId, search, onSearch, onCard, onK
           <Link className={insight.insightLink} href={`/decks/${deckId}/cards/${encodeURIComponent(centre.oracle_id)}`}>
             Card insight →
           </Link>
-          {ring.length > 0 ? (
+          {!loading && ring.length > 0 ? (
             <>
               <p className={styles.sectionLabel}>Linked through</p>
               <div className={styles.pillList}>
                 {ring.map((g) => {
                   const def = keywordOf(model, g.keyword);
-                  const on = group === g.keyword;
+                  const on = activeGroup === g.keyword;
                   return (
                     <button
                       key={g.keyword}
@@ -145,8 +160,8 @@ function FocusGraphView({ deckId, model, centreId, search, onSearch, onCard, onK
               <button
                 key={c.oracle_id}
                 type="button"
-                aria-pressed={c.oracle_id === centreId}
-                className={`${styles.searchRow} ${c.oracle_id === centreId ? styles.searchRowOn : ""}`}
+                aria-pressed={c.oracle_id === centre.oracle_id}
+                className={`${styles.searchRow} ${c.oracle_id === centre.oracle_id ? styles.searchRowOn : ""}`}
                 onClick={() => onCard(c.oracle_id)}
               >
                 <span className={styles.searchRowName}>{c.name}</span>
@@ -157,7 +172,7 @@ function FocusGraphView({ deckId, model, centreId, search, onSearch, onCard, onK
         </div>
       </aside>
 
-      {ring.length === 0 ? (
+      {noLinks ? (
         <div className={styles.focusCanvas}>
           <div className={styles.empty}>
             <strong>No synergy links</strong>
@@ -165,154 +180,25 @@ function FocusGraphView({ deckId, model, centreId, search, onSearch, onCard, onK
           </div>
         </div>
       ) : (
-        <div className={styles.focusCanvas}>
-          <div className={styles.canvasWrap}>
-            <FocusSvg model={model} centre={centre} groups={shown} selected={group} onPick={pickGroup} onCard={onCard} />
-          </div>
-          <MirrorList
-            label={`Cards linked to ${centre.name}:`}
-            items={ring.flatMap((g) => g.nodes.map((n) => `${n.name}, through ${keywordOf(model, g.keyword).name}, synergy ${n.score}`))}
+        <div className={styles.focusCanvas} aria-busy={loading}>
+          <GraphCanvas
+            ariaLabel={`Cards linked to ${centre.name}`}
+            nodes={nodes}
+            edges={flow.edges}
+            nodeTypes={focusNodeTypes}
+            height={560}
+            fitKey={fitKey}
+            minimap={false}
           />
+          {!loading ? (
+            <MirrorList
+              label={`Cards linked to ${centre.name}:`}
+              items={ring.flatMap((g) => g.nodes.map((n) => `${n.name}, through ${g.name}, synergy ${n.score}`))}
+            />
+          ) : null}
         </div>
       )}
     </div>
-  );
-}
-
-function FocusSvg({
-  model,
-  centre,
-  groups,
-  selected,
-  onPick,
-  onCard,
-}: {
-  model: SynergyModel;
-  centre: { name: string; score: number };
-  groups: RingGroup[];
-  selected: string | null;
-  onPick: (keyword: string) => void;
-  onCard: (id: string) => void;
-}) {
-  const cx = FOCUS_CENTRE.x;
-  const cy = FOCUS_CENTRE.y;
-  return (
-    <svg
-      role="group"
-      aria-label={`Cards linked to ${centre.name}`}
-      width={FOCUS_SIZE.width}
-      height={FOCUS_SIZE.height}
-      viewBox={`0 0 ${FOCUS_SIZE.width} ${FOCUS_SIZE.height}`}
-    >
-      {groups.map((g) => {
-        const def = keywordOf(model, g.keyword);
-        return (
-          <g key={`spoke-${g.keyword}`}>
-            <line
-              x1={cx}
-              y1={cy}
-              x2={g.hub.x}
-              y2={g.hub.y}
-              style={{ stroke: def.color, strokeWidth: 3 + g.nodes.length / 3, opacity: 0.75 }}
-            />
-            {g.nodes.map((n) => (
-              <line
-                key={`${g.keyword}-${n.id}`}
-                x1={g.hub.x}
-                y1={g.hub.y}
-                x2={n.point.x}
-                y2={n.point.y}
-                style={{ stroke: def.color, strokeWidth: 1, opacity: 0.45 }}
-              />
-            ))}
-          </g>
-        );
-      })}
-      {groups.map((g) => {
-        const def = keywordOf(model, g.keyword);
-        const text = `${def.abbr}  ${def.name} · ${g.nodes.length}`;
-        const width = text.length * 7.5 + 28;
-        const on = selected === g.keyword;
-        return (
-          <g
-            key={`pill-${g.keyword}`}
-            role="button"
-            tabIndex={0}
-            aria-pressed={on}
-            aria-label={`${def.name}, ${g.nodes.length} cards`}
-            className={styles.svgButton}
-            onClick={() => onPick(g.keyword)}
-            onKeyDown={onActivateKey(() => onPick(g.keyword))}
-          >
-            <rect
-              x={g.hub.x - width / 2}
-              y={g.hub.y - 16}
-              width={width}
-              height={32}
-              rx={16}
-              style={{ fill: on ? def.color : "var(--bg)", stroke: def.color, strokeWidth: 2 }}
-            />
-            <text
-              x={g.hub.x}
-              y={g.hub.y}
-              textAnchor="middle"
-              dominantBaseline="central"
-              style={{ fill: on ? "var(--bg)" : def.color, fontSize: 12, fontWeight: 700, fontFamily: "var(--font-display)" }}
-            >
-              {text}
-            </text>
-          </g>
-        );
-      })}
-      {groups.flatMap((g) => {
-        const def = keywordOf(model, g.keyword);
-        return g.nodes.map((n) => {
-          const right = Math.cos(n.angle) >= 0;
-          return (
-            <g
-              key={`node-${n.id}`}
-              role="button"
-              tabIndex={0}
-              aria-label={`${n.name}, synergy ${n.score}`}
-              className={styles.svgButton}
-              onClick={() => onCard(n.id)}
-              onKeyDown={onActivateKey(() => onCard(n.id))}
-            >
-              <circle cx={n.point.x} cy={n.point.y} r={7} style={{ fill: def.color }} />
-              <text
-                x={n.point.x + (right ? 12 : -12)}
-                y={n.point.y + 4}
-                textAnchor={right ? "start" : "end"}
-                style={{ fill: "var(--text-soft)", fontSize: 11.5 }}
-              >
-                {n.name}
-              </text>
-            </g>
-          );
-        });
-      })}
-      <g role="img" aria-label={`Centre card: ${centre.name}, synergy ${centre.score}`}>
-        <circle cx={cx} cy={cy} r={36} style={{ fill: "var(--accent)" }} />
-        <text
-          x={cx}
-          y={cy}
-          textAnchor="middle"
-          dominantBaseline="central"
-          className="mono"
-          style={{ fill: "var(--accent-ink)", fontSize: 20, fontWeight: 600 }}
-        >
-          {centre.score}
-        </text>
-        <text
-          x={cx}
-          y={cy + 56}
-          textAnchor="middle"
-          style={{ fill: "var(--text-strong)", fontSize: 14, fontWeight: 700, fontFamily: "var(--font-display)" }}
-        >
-          {centre.name}
-        </text>
-      </g>
-    </svg>
   );
 }
 

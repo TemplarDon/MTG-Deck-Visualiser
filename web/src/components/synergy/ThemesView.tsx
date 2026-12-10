@@ -1,11 +1,14 @@
 "use client";
-/** Themes: one hub per theme, cards clustered beside their hub, bridge cards between hubs. */
+/**
+ * Themes: one hub per theme, cards around their hubs (bridge cards between hubs), drawn with React Flow.
+ * The selected theme is the keyword in the URL; a card in the URL is selected too.
+ */
 import { useMemo } from "react";
 import type { AnalysedCard } from "@/api/client";
-import { CardRow, KeywordPill, MirrorList, onActivateKey } from "./parts";
-import { keywordOf, type SynergyModel, type Theme } from "./model";
-import { THEMES_SIZE } from "./layout";
-import { layoutThemes } from "./themeLayout";
+import { CardRow, KeywordPill, MirrorList } from "./parts";
+import { keywordOf, type SynergyModel } from "./model";
+import { ThemesCanvas } from "./themes/ThemesCanvas";
+import { buildThemeFlow, layoutThemes, themeMemberships } from "./themes/themeGraph";
 import styles from "./synergy.module.css";
 
 type Props = {
@@ -19,38 +22,34 @@ type Props = {
   onFocus: () => void;
 };
 
-const CARD_RADIUS = 8;
-
 export function ThemesView({ model, kw, card, onHub, onCard, onFocus }: Props) {
   const themes = model.analysis.themes.themes;
   const hubIds = useMemo(() => themes.map((t) => t.keyword), [themes]);
 
   // Theme membership of each card, in theme order: core cards have one theme, bridge cards have several.
-  const memberships = useMemo(() => {
-    const out = new Map<string, string[]>();
-    for (const t of themes) {
-      for (const id of [...t.core_ids, ...t.bridge_ids]) {
-        const list = out.get(id) ?? [];
-        if (!list.includes(t.keyword)) list.push(t.keyword);
-        out.set(id, list);
-      }
-    }
-    return out;
-  }, [themes]);
+  const memberships = useMemo(() => themeMemberships(themes), [themes]);
 
-  const layout = useMemo(
-    () =>
-      layoutThemes(
-        hubIds,
-        [...memberships].map(([id, hubs]) => ({ id, hubs })),
-      ),
-    [hubIds, memberships],
-  );
+  // Positions depend only on the deck, so they stay put when the selection changes.
+  const points = useMemo(() => layoutThemes(model, themes, memberships), [model, themes, memberships]);
 
   const hubId = hubIds.includes(kw) ? kw : (hubIds[0] ?? "");
   const theme = themes.find((t) => t.keyword === hubId);
   const selected = model.cardById.get(card);
-  const selectedHubs = selected ? (memberships.get(selected.oracle_id) ?? []) : [];
+
+  const flow = useMemo(
+    () =>
+      buildThemeFlow({
+        model,
+        themes,
+        memberships,
+        points,
+        hubKeyword: hubId,
+        card,
+        onHub,
+        onCard,
+      }),
+    [model, themes, memberships, points, hubId, card, onHub, onCard],
+  );
 
   const core = theme ? cardsOf(model, theme.core_ids) : [];
   const bridges = theme ? cardsOf(model, theme.bridge_ids) : [];
@@ -80,118 +79,13 @@ export function ThemesView({ model, kw, card, onHub, onCard, onFocus }: Props) {
             );
           })}
         </div>
-        <div className={styles.canvasWrap}>
-          <svg
-            role="group"
-            aria-label="Theme map"
-            width={THEMES_SIZE.width}
-            height={THEMES_SIZE.height}
-            viewBox={`0 0 ${THEMES_SIZE.width} ${THEMES_SIZE.height}`}
-          >
-            {[...memberships].flatMap(([id, hubs]) => {
-              const p = layout.cards.get(id);
-              if (!p) return [];
-              return hubs.map((h) => {
-                const hp = layout.hubs.get(h);
-                if (!hp) return null;
-                const on = h === hubId || id === card;
-                return (
-                  <line
-                    key={`${id}-${h}`}
-                    x1={p.x}
-                    y1={p.y}
-                    x2={hp.x}
-                    y2={hp.y}
-                    style={{
-                      stroke: keywordOf(model, h).color,
-                      strokeWidth: id === card ? 2 : 1,
-                      opacity: on ? 0.75 : 0.07,
-                    }}
-                  />
-                );
-              });
-            })}
-            {themes.map((t: Theme) => {
-              const p = layout.hubs.get(t.keyword);
-              if (!p) return null;
-              const def = keywordOf(model, t.keyword);
-              const on = t.keyword === hubId || (selected ? selectedHubs.includes(t.keyword) : false);
-              const label = `${def.name} · ${t.card_count}`;
-              return (
-                <g
-                  key={t.keyword}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={label}
-                  aria-pressed={t.keyword === hubId}
-                  className={styles.svgButton}
-                  onClick={() => onHub(t.keyword)}
-                  onKeyDown={onActivateKey(() => onHub(t.keyword))}
-                >
-                  <rect
-                    x={p.x - 74}
-                    y={p.y - 22}
-                    width={148}
-                    height={44}
-                    rx={22}
-                    style={{ fill: on ? def.color : "var(--surface)", stroke: def.color, strokeWidth: 2 }}
-                  />
-                  <text
-                    x={p.x}
-                    y={p.y}
-                    textAnchor="middle"
-                    dominantBaseline="central"
-                    style={{ fill: on ? "var(--bg)" : def.color, fontSize: 14, fontWeight: 700 }}
-                  >
-                    {label}
-                  </text>
-                </g>
-              );
-            })}
-            {[...memberships].map(([id, hubs]) => {
-              const p = layout.cards.get(id);
-              const c = model.cardById.get(id);
-              if (!p || !c) return null;
-              const lit = hubs.includes(hubId);
-              const isSelected = id === card;
-              const second = hubs[1];
-              return (
-                <g
-                  key={id}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={c.name}
-                  aria-pressed={isSelected}
-                  className={styles.svgButton}
-                  onClick={() => onCard(id)}
-                  onKeyDown={onActivateKey(() => onCard(id))}
-                >
-                  {isSelected ? (
-                    <circle cx={p.x} cy={p.y} r={CARD_RADIUS + 5} fill="none" style={{ stroke: "var(--text-strong)", strokeWidth: 2 }} />
-                  ) : null}
-                  {second ? (
-                    <circle cx={p.x} cy={p.y} r={CARD_RADIUS + 3} fill="none" style={{ stroke: keywordOf(model, second).color, strokeWidth: 2 }} />
-                  ) : null}
-                  <circle
-                    cx={p.x}
-                    cy={p.y}
-                    r={CARD_RADIUS}
-                    style={{ fill: keywordOf(model, hubs[0]).color, opacity: lit || isSelected ? 1 : 0.22 }}
-                  />
-                </g>
-              );
-            })}
-            {selected && selectedHubs.length > 0 && layout.cards.get(selected.oracle_id) ? (
-              <text
-                x={layout.cards.get(selected.oracle_id)!.x + 14}
-                y={layout.cards.get(selected.oracle_id)!.y + 4}
-                style={{ fill: "var(--text-strong)", fontSize: 12, paintOrder: "stroke", stroke: "var(--bg)", strokeWidth: 3, pointerEvents: "none" }}
-              >
-                {selected.name}
-              </text>
-            ) : null}
-          </svg>
-        </div>
+        <ThemesCanvas
+          ariaLabel="Theme map"
+          nodes={flow.nodes}
+          edges={flow.edges}
+          fitIds={flow.themeNodeIds}
+          fitKey={hubId}
+        />
         <MirrorList
           label="Cards and their themes:"
           items={[...memberships].map(([id, hubs]) => `${model.cardById.get(id)?.name ?? id}: ${hubs.map((h) => keywordOf(model, h).name).join(", ")}`)}

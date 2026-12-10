@@ -1,0 +1,103 @@
+"use client";
+/** Custom React Flow nodes for the Themes canvas: a theme hub (a named pill) and a card (art or a dot, name on demand). */
+import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
+import { motion, useReducedMotion } from "motion/react";
+import type { CardData, HubData } from "./themeGraph";
+import { CARD_SIZE } from "./themeGraph";
+import styles from "./themes.module.css";
+
+/** Edges attach at the node centre; the handles themselves are invisible. */
+const centreHandle = {
+  opacity: 0,
+  left: "50%",
+  top: "50%",
+  transform: "translate(-50%, -50%)",
+  pointerEvents: "none" as const,
+};
+
+export function HubNode({ data }: NodeProps<Node>) {
+  const d = data as unknown as HubData;
+  const reduced = useReducedMotion();
+  return (
+    <motion.div
+      className={styles.hub}
+      style={{
+        width: "100%",
+        height: "100%",
+        background: d.active ? d.color : "var(--surface)",
+        borderColor: d.color,
+        color: d.active ? "var(--bg)" : "var(--text-strong)",
+      }}
+      initial={reduced ? false : { opacity: 0, scale: 0.8 }}
+      animate={{ opacity: 1, scale: 1 }}
+      transition={{ duration: reduced ? 0 : 0.35, delay: reduced ? 0 : d.index * 0.03 }}
+    >
+      <Handle type="target" position={Position.Top} style={centreHandle} isConnectable={false} />
+      <button
+        type="button"
+        className={`nodrag ${styles.hubButton}`}
+        aria-label={`${d.name}, ${d.count} cards`}
+        aria-pressed={d.active}
+        onClick={d.onSelect}
+      >
+        <span className={styles.hubTag} style={{ background: d.color }} aria-hidden="true">
+          {d.abbr}
+        </span>
+        <span className={styles.hubName}>{d.name}</span>
+        <span className={styles.hubCount} aria-hidden="true">
+          {d.count}
+        </span>
+      </button>
+      <Handle type="source" position={Position.Bottom} style={centreHandle} isConnectable={false} />
+    </motion.div>
+  );
+}
+
+export function CardNode({ data }: NodeProps<Node>) {
+  const d = data as unknown as CardData;
+  const reduced = useReducedMotion();
+  const ring = d.selected
+    ? `0 0 0 3px var(--text-strong)`
+    : d.second
+      ? `0 0 0 3px ${d.second}`
+      : undefined;
+  return (
+    <motion.div
+      className={`${styles.cardNode} ${d.showName ? styles.showName : ""}`}
+      initial={reduced ? false : { opacity: 0, scale: 0.6 }}
+      animate={{ opacity: 1, scale: 1 }}
+      transition={{ duration: reduced ? 0 : 0.3, delay: reduced ? 0 : d.index * 0.015 }}
+      style={{ width: CARD_SIZE, height: CARD_SIZE }}
+    >
+      <Handle type="target" position={Position.Top} style={centreHandle} isConnectable={false} />
+      <button
+        type="button"
+        className={`nodrag ${styles.cardButton}`}
+        aria-label={d.name}
+        aria-pressed={d.selected}
+        onClick={d.onSelect}
+      >
+        {d.art ? (
+          // Card art from Scryfall: the button's aria-label carries the name, so the image needs no alt text.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            className={styles.avatar}
+            src={d.art}
+            alt=""
+            loading="lazy"
+            style={{ borderColor: d.color, boxShadow: ring }}
+          />
+        ) : (
+          <span className={styles.dot} style={{ background: d.color, boxShadow: ring }} aria-hidden="true" />
+        )}
+      </button>
+      <span className={styles.cardLabel} aria-hidden="true">
+        {d.name}
+      </span>
+      <Handle type="source" position={Position.Bottom} style={centreHandle} isConnectable={false} />
+    </motion.div>
+  );
+}
+
+/** The node types for the Themes canvas. Defined once, outside the component, so React Flow keeps them. */
+export const themeNodeTypes = { hub: HubNode, card: CardNode };
