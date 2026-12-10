@@ -2,7 +2,16 @@ import Link from "next/link";
 import type { AnalysedCard, DeckAnalysis } from "@/api/client";
 import { Badge, KeywordBadge } from "@/components/ui";
 import { bracketReasons, linkCounts, strongestPartners } from "./model";
+import ai from "./ai.module.css";
 import s from "./deck.module.css";
+
+/** Where a tag came from, in the words the Card insight page uses too. */
+const SOURCE_LABEL: Record<string, string> = {
+  regex: "Rules text",
+  oracle_tag: "Scryfall tag",
+  type: "Card type",
+  ai: "AI",
+};
 
 /** Side panel for the selected card: score, bracket reasons, links by keyword, tags and partners. */
 export function CardPanel({
@@ -85,18 +94,24 @@ export function CardPanel({
       </div>
 
       <div className={s.section}>
-        <div className={s.sectionTitle}>Keyword tags · rules</div>
+        <div className={s.sectionTitle}>Keyword tags</div>
         {card.tags.length === 0 ? (
           <p className={s.text}>No keyword tags</p>
         ) : (
-          <div className={s.tagRow}>
+          <div className={ai.tagList}>
             {card.tags.map((t) => {
               const def = keywords.get(t.keyword);
               return (
-                <span key={`${t.keyword}-${t.role}`} className={s.tag}>
-                  {def ? <KeywordBadge keyword={def} /> : <span>{t.keyword}</span>}
-                  <span className={s.role}>{t.role}</span>
-                </span>
+                <div key={`${t.keyword}-${t.role}-${t.source}`} className={ai.tagItem}>
+                  <span className={s.tag}>
+                    {def ? <KeywordBadge keyword={def} /> : <span>{t.keyword}</span>}
+                    <span className={s.role}>{t.role}</span>
+                    <span className={`${ai.source} ${t.source === "ai" ? ai.sourceAi : ""}`}>
+                      {SOURCE_LABEL[t.source] ?? t.source}
+                    </span>
+                  </span>
+                  {t.source === "ai" && t.reason ? <p className={ai.muted}>{t.reason}</p> : null}
+                </div>
               );
             })}
           </div>
@@ -116,12 +131,17 @@ export function CardPanel({
             ))}
           </div>
         )}
-        <Link
-          className={s.focusLink}
-          href={`/decks/${deckId}/synergy?view=focus&card=${encodeURIComponent(card.oracle_id)}`}
-        >
-          Focus graph →
-        </Link>
+        <div className={ai.linkRow}>
+          <Link
+            className={s.focusLink}
+            href={`/decks/${deckId}/synergy?view=focus&card=${encodeURIComponent(card.oracle_id)}`}
+          >
+            Focus graph →
+          </Link>
+          <Link className={ai.insightLink} href={`/decks/${deckId}/cards/${encodeURIComponent(card.oracle_id)}`}>
+            Card insight →
+          </Link>
+        </div>
       </div>
     </div>
   );

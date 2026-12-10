@@ -3,7 +3,9 @@
 import { useState } from "react";
 import { api } from "@/api/client";
 import type { FocusGraph } from "@/api/client";
+import Link from "next/link";
 import { ErrorState, useAsync } from "@/components/ui";
+import insight from "@/components/deck/ai.module.css";
 import { MirrorList, onActivateKey } from "./parts";
 import { keywordOf, rankOf, type SynergyModel } from "./model";
 import { FOCUS_CENTRE, FOCUS_SIZE, focusRing, type RingGroup } from "./layout";
@@ -99,6 +101,9 @@ function FocusGraphView({ deckId, model, centreId, search, onSearch, onCard, onK
             <Stat label="Links" value={String(centre.links)} />
             <Stat label="Rank" value={String(rank)} suffix={` / ${model.synergy.length}`} />
           </div>
+          <Link className={insight.insightLink} href={`/decks/${deckId}/cards/${encodeURIComponent(centre.oracle_id)}`}>
+            Card insight →
+          </Link>
           {ring.length > 0 ? (
             <>
               <p className={styles.sectionLabel}>Linked through</p>

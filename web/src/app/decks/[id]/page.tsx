@@ -2,16 +2,19 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api, ApiError } from "@/api/client";
 import type { AnalysedCard, DeckDetail } from "@/api/client";
 import { ErrorState, useAsync } from "@/components/ui";
+import { AIReview } from "@/components/deck/AIReview";
+import { AIStatusBar } from "@/components/deck/AIStatusBar";
 import { CardStacks } from "@/components/deck/CardStacks";
 import { DeckHeader } from "@/components/deck/DeckHeader";
 import { HealthChecks } from "@/components/deck/HealthChecks";
 import { SidePanel, type PanelName } from "@/components/deck/SidePanel";
 import { StaleBanner } from "@/components/deck/StaleBanner";
 import { SummaryTiles } from "@/components/deck/SummaryTiles";
+import ai from "@/components/deck/ai.module.css";
 import s from "@/components/deck/deck.module.css";
 
 function messageOf(e: unknown): string {
@@ -30,6 +33,19 @@ export default function DeckPage() {
   const [targetError, setTargetError] = useState<string | null>(null);
   const [reanalysing, setReanalysing] = useState(false);
   const [reanalyseError, setReanalyseError] = useState<string | null>(null);
+
+  // While the AI is reading the deck, re-fetch it every 5 s so new tags and the summary appear by themselves.
+  const aiBusy = deck?.ai?.state === "queued" || deck?.ai?.state === "running";
+  useEffect(() => {
+    if (!aiBusy) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      api.getDeck(deckId).then(setData, () => {
+        // A failed poll is retried on the next tick.
+      });
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [aiBusy, deckId, setData]);
 
   if (!deck) {
     if (error instanceof ApiError && error.status === 404) {
@@ -105,11 +121,15 @@ export default function DeckPage() {
 
   return (
     <div className="page-wide">
+      <AIStatusBar ai={deck.ai} />
       {deck.stale ? <StaleBanner busy={reanalysing} error={reanalyseError} onReanalyse={reanalyse} /> : null}
       <DeckHeader deck={deck} />
       <SummaryTiles deck={deck} onOpenBracket={openBracket} />
       <HealthChecks health={analysis.health} byId={byId} />
       <div className={s.body}>
+        <div className={ai.row}>
+          <AIReview deckId={deck.id} />
+        </div>
         <CardStacks cards={analysis.cards} keywords={analysis.keywords} selectedId={selected} onSelect={selectCard} />
         <SidePanel
           deck={deck}

@@ -1,0 +1,48 @@
+/* AI pieces on the Deck page and Card panel. Colours and sizes come from tokens.css only. */
+
+/* Status line under the header, shown while the AI is busy or when it needs attention. */
+.statusBar {
+  display: flex; flex-direction: column; gap: 8px; margin: 0 0 16px;
+  padding: 12px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  font-size: 13px; color: var(--text-soft);
+}
+.statusWarn { border-color: var(--warn-border); background: var(--warn-bg); color: var(--warn-text); }
+.progressTrack { height: 4px; border-radius: 2px; background: var(--surface-active); overflow: hidden; }
+.progressFill { display: block; height: 100%; background: var(--accent); transition: width var(--ease); }
+
+/* Panel above the card stacks: a full-width row inside the Deck page body. */
+.row { flex: 1 1 100%; min-width: 0; }
+
+.panel {
+  display: flex; flex-direction: column; gap: 12px; padding: 16px 18px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
+}
+.panelHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.titleGroup { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.title { margin: 0; font-size: 16px; font-family: var(--font-display); color: var(--text-strong); }
+.modelLabel {
+  padding: 2px 8px; border-radius: 6px; border: 1px solid var(--border);
+  font: 500 11px var(--font-mono); color: var(--text-muted);
+}
+.toggle { min-height: 36px; padding: 0 10px; border-radius: var(--radius-sm); color: var(--text-soft); }
+.caveat { margin: 0; font-size: 12px; color: var(--text-muted); }
+.body { display: flex; flex-direction: column; gap: 14px; }
+.sectionHead { margin: 0 0 4px; font-size: 14px; font-family: var(--font-display); color: var(--text-strong); }
+.sectionBody { margin: 0; font-size: 13px; line-height: 1.55; color: var(--text-soft); }
+.sectionBody + .sectionBody { margin-top: 6px; }
+.bullets { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.55; color: var(--text-soft); }
+.muted { margin: 0; font-size: 13px; color: var(--text-muted); }
+.warnText { margin: 0; font-size: 13px; color: var(--warn-text); }
+.skel { height: 14px; margin: 6px 0; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+/* Card panel: source pill on each tag and the reason for AI tags. */
+.tagList { display: flex; flex-direction: column; gap: 8px; }
+.tagItem { display: flex; flex-direction: column; gap: 4px; }
+.source {
+  padding: 0 6px; border-radius: 4px; border: 1px solid var(--border-strong);
+  font: 600 11px var(--font-body); color: var(--text-soft);
+}
+.sourceAi { border-color: var(--accent); color: var(--accent-soft-text); background: var(--accent-soft-bg); }
+.linkRow { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; }
+.insightLink { display: inline-flex; align-items: center; min-height: 40px; font-weight: 600; }
