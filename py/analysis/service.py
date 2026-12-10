@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import threading
 from datetime import datetime, timezone
 
 from psycopg.types.json import Jsonb
@@ -187,12 +188,19 @@ def get_analysis(conn, deck_version_id: int) -> DeckAnalysis | None:
     return DeckAnalysis.model_validate(row[0])
 
 
+_tags_lock = threading.Lock()
+
+
 def ensure_tags(conn, rules: Rules) -> None:
-    """Rebuild the baseline tags when they were made with other rules (or not at all)."""
-    if tagging.current_rules_version(conn) == rules.version:
-        return
-    result = tagging.rebuild(conn, rules)
-    conn.commit()
+    """Rebuild the baseline tags when they were made with other rules (or not at all).
+
+    The lock stops the startup thread and a request from rebuilding at the same time.
+    """
+    with _tags_lock:
+        if tagging.current_rules_version(conn) == rules.version:
+            return
+        result = tagging.rebuild(conn, rules)
+        conn.commit()
     log.info("tags rebuilt: %s", result)
 
 
