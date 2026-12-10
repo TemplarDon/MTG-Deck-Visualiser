@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from analysis import ai_tags
+from analysis import rules as rules_module
 from analysis.rules import Rules
 from analysis.tagging import signals_for, tags_for
 from analysis.types import DeckCard
@@ -27,13 +29,33 @@ GROUP BY c.oracle_id
 """
 
 
-def load_deck_cards(conn, inputs: list[tuple[str, int, str]], rules: Rules) -> list[DeckCard]:
+class DeckCards(list):
+    """The DeckCard list, plus what the AI changed on each card.
+
+    reasons: oracle_id -> {(keyword, role): reason} for the tags the AI added.
+    removed: oracle_id -> [{"keyword", "reason"}] for the baseline tags the AI removed.
+    A list subclass, so every caller that treats it as a list keeps working.
+    """
+
+    def __init__(self, items=(), reasons=None, removed=None):
+        super().__init__(items)
+        self.reasons: dict[str, dict] = reasons or {}
+        self.removed: dict[str, list[dict]] = removed or {}
+
+
+def ai_reasons_for(deck_cards) -> dict[str, dict]:
+    """oracle_id -> {(keyword, role): reason} for the AI-added tags of these cards ({} for a plain list)."""
+    return dict(getattr(deck_cards, "reasons", None) or {})
+
+
+def load_deck_cards(conn, inputs: list[tuple[str, int, str]], rules: Rules) -> DeckCards:
     """Build one DeckCard per input, in input order.
 
     inputs are (oracle_id, qty, board). Raises UnknownCardError if any oracle_id is not in card.cards.
+    Baseline tags are merged with the card pass's AI answers (analysis/ai_tags.py).
     """
     if not inputs:
-        return []
+        return DeckCards()
     oracle_ids = [oid for oid, _, _ in inputs]
     rows = conn.execute(_CARDS_SQL, (list(set(oracle_ids)),)).fetchall()
     by_id = {row[0]: row for row in rows}
@@ -43,6 +65,14 @@ def load_deck_cards(conn, inputs: list[tuple[str, int, str]], rules: Rules) -> l
         raise UnknownCardError(missing)
 
     tags = tags_for(conn, oracle_ids, rules)
+    ai_results = ai_tags.load_ai_results(
+        conn,
+        [(oid, by_id[oid][5]) for oid in dict.fromkeys(oracle_ids)],
+        ai_tags.current_prompt_version(rules_module.rules_dir()),
+    )
+    valid_keywords = rules.keyword_ids()
+    reasons: dict[str, dict] = {}
+    removed: dict[str, list[dict]] = {}
     cards: list[DeckCard] = []
     for oracle_id, qty, board in inputs:
         (_, name, type_line, cmc, mana_cost, oracle_text, color_identity,
@@ -50,6 +80,11 @@ def load_deck_cards(conn, inputs: list[tuple[str, int, str]], rules: Rules) -> l
         type_line = type_line or ""
         oracle_text = oracle_text or ""
         slug_set = set(slugs)
+        effective, card_reasons, card_removed = ai_tags.merge(
+            tags[oracle_id], ai_results.get(oracle_id), valid_keywords
+        )
+        reasons[oracle_id] = card_reasons
+        removed[oracle_id] = card_removed
         cards.append(DeckCard(
             oracle_id=oracle_id,
             name=name,
@@ -63,7 +98,7 @@ def load_deck_cards(conn, inputs: list[tuple[str, int, str]], rules: Rules) -> l
             game_changer=bool(game_changer),
             legal_commander=bool(legal_commander),
             image_uris=image_uris,
-            tags=tags[oracle_id],
+            tags=effective,
             signals=signals_for(type_line, oracle_text, name, slug_set, rules),
         ))
-    return cards
+    return DeckCards(cards, reasons=reasons, removed=removed)
