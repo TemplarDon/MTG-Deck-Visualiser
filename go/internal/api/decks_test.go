@@ -270,6 +270,27 @@ func TestReimport(t *testing.T) {
 	}
 }
 
+// TestListDecksCarddbDown: with carddb stopped, the list still answers 200 with commander ids and empty names.
+func TestListDecksCarddbDown(t *testing.T) {
+	h := newHarness(t)
+	deckID := importAndSave(t, h)
+	h.carddb.srv.Close()
+
+	status, body := h.call(http.MethodGet, "/api/v1/decks", nil)
+	if status != http.StatusOK {
+		t.Fatalf("GET /decks with carddb down = %d, want 200", status)
+	}
+	var list publicapi.ListDecks200JSONResponse
+	decode(t, body, &list)
+	if len(list.Decks) != 1 || list.Decks[0].Id != deckID {
+		t.Fatalf("decks = %+v, want the saved deck", list.Decks)
+	}
+	cmdrs := list.Decks[0].Commanders
+	if len(cmdrs) != 1 || cmdrs[0].OracleId != "cmdr-1" || cmdrs[0].Name != "" || cmdrs[0].ImageUris != nil {
+		t.Errorf("commanders = %+v, want cmdr-1 with empty name and no art", cmdrs)
+	}
+}
+
 // TestSynergyFocus: the focus graph for a card, with the depth and not-found rules.
 func TestSynergyFocus(t *testing.T) {
 	h := newHarness(t)

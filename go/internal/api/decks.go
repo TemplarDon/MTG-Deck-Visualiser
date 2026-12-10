@@ -110,6 +110,7 @@ func (s *Server) isStale(ctx context.Context, dataVersion string) bool {
 // ---------- views ----------
 
 // summarise builds the list entries. Commander names and art come from one carddb call.
+// If carddb is down, the entries keep the commander oracle ids with empty names and no art.
 // Bracket and power come from each deck's stored analysis and stay empty when it is missing or down.
 func (s *Server) summarise(ctx context.Context, rows []deckRow) ([]publicapi.DeckSummary, error) {
 	var ids []string
@@ -120,9 +121,10 @@ func (s *Server) summarise(ctx context.Context, rows []deckRow) ([]publicapi.Dec
 	if len(ids) > 0 {
 		list, err := s.fetchCards(ctx, uniqueStrings(ids))
 		if err != nil {
-			return nil, err
+			slog.WarnContext(ctx, "carddb unavailable for deck list; commander names left empty", "err", err)
+		} else {
+			cards = cardIndex(list)
 		}
-		cards = cardIndex(list)
 	}
 	out := make([]publicapi.DeckSummary, 0, len(rows))
 	for _, r := range rows {
@@ -135,7 +137,7 @@ func (s *Server) summarise(ctx context.Context, rows []deckRow) ([]publicapi.Dec
 func deckSummary(r deckRow, cards map[string]commonapi.Card, a *commonapi.DeckAnalysis) publicapi.DeckSummary {
 	commanders := make([]summaryCommander, 0, len(r.CommanderIDs))
 	for _, id := range r.CommanderIDs {
-		name, art := id, (*commonapi.ImageUris)(nil)
+		name, art := "", (*commonapi.ImageUris)(nil)
 		if c, ok := cards[id]; ok {
 			name, art = c.Name, c.ImageUris
 		}
