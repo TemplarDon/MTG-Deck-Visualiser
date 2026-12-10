@@ -183,6 +183,7 @@ func (s *Server) deckDetail(ctx context.Context, row deckRow, a commonapi.DeckAn
 		UpdatedAt:  row.UpdatedAt,
 		Stale:      s.isStale(ctx, a.DataVersion),
 		Analysis:   a,
+		Ai:         s.aiStatus(ctx, row.VersionID),
 	}
 }
 
@@ -409,6 +410,7 @@ func (s *Server) ReimportDeck(ctx context.Context, req publicapi.ReimportDeckReq
 		if _, err := s.analyse(ctx, row.ID, versionID); err != nil {
 			slog.WarnContext(ctx, "analysis after reimport failed; the deck page will retry", "deck_id", row.ID, "err", err)
 		}
+		s.queueCardPass(ctx, versionID)
 	}
 	return publicapi.ReimportDeck200JSONResponse{Changed: changed, DeckId: row.ID, VersionId: versionID}, nil
 }
