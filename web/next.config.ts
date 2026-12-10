@@ -7,6 +7,8 @@ const apiUrl = process.env.API_URL ?? "http://127.0.0.1:8000";
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  // Playwright and local tools open the dev server on 127.0.0.1; Next 16 blocks that origin in dev unless listed.
+  allowedDevOrigins: ["127.0.0.1"],
   images: {
     remotePatterns: [{ protocol: "https", hostname: "cards.scryfall.io" }],
   },

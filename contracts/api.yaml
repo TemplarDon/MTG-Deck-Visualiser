@@ -239,7 +239,7 @@ components:
         bracket: { type: integer, nullable: true, description: Estimated bracket; null if not analysed. }
         bracket_name: { type: string, nullable: true }
         target_bracket: { type: integer, nullable: true }
-        over_by: { type: integer, description: Estimate minus target, 0 if none. }
+        over_by: { type: integer, description: 'Estimate minus target, 0 if none.' }
         power: { type: number, nullable: true }
         card_count: { type: integer }
         source_site: { type: string }
@@ -290,7 +290,7 @@ components:
       properties:
         deck_name: { type: string }
         commanders: { type: array, items: { $ref: './common.yaml#/components/schemas/CardCandidate' } }
-        card_count: { type: integer, description: Sum of qty, commander + main. }
+        card_count: { type: integer, description: 'Sum of qty, commander + main.' }
         matched_count: { type: integer, description: Commander + main lines that resolved. }
         line_count: { type: integer, description: Commander + main lines in total. }
         maybe_count: { type: integer }

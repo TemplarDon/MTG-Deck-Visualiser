@@ -1,0 +1,63 @@
+{
+ "data_version": "35c205d281ba",
+ "sources": [
+  {
+   "source": "default_cards",
+   "bulk_updated_at": "2026-10-03T09:05:39.295+00:00",
+   "records": 0,
+   "loaded_at": "2026-12-10T10:49:43.745047Z"
+  },
+  {
+   "source": "oracle_cards",
+   "bulk_updated_at": "2026-10-03T09:01:53.878+00:00",
+   "records": 0,
+   "loaded_at": "2026-12-10T10:49:43.745047Z"
+  },
+  {
+   "source": "oracle_tags",
+   "bulk_updated_at": "2026-10-03T09:00:35.876+00:00",
+   "records": 0,
+   "loaded_at": "2026-12-10T10:49:43.745047Z"
+  },
+  {
+   "source": "rulings",
+   "bulk_updated_at": "2026-10-03T09:00:31.624+00:00",
+   "records": 0,
+   "loaded_at": "2026-12-10T10:49:43.745047Z"
+  },
+  {
+   "source": "spellbook",
+   "bulk_updated_at": "fixture",
+   "records": 4,
+   "loaded_at": "2026-12-10T10:49:43.745047Z"
+  }
+ ],
+ "last_ingest": {
+  "id": 1,
+  "status": "success",
+  "counts": {
+   "cards": 212
+  },
+  "error": null,
+  "started_at": "2026-12-07T10:49:46.149715Z",
+  "finished_at": "2026-12-07T10:51:46.149715Z"
+ },
+ "services": [
+  {
+   "name": "carddb",
+   "ok": true
+  },
+  {
+   "name": "importer",
+   "ok": true
+  },
+  {
+   "name": "analysis",
+   "ok": true
+  },
+  {
+   "name": "ingest",
+   "ok": true
+  }
+ ]
+}

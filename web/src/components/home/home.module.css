@@ -1,0 +1,51 @@
+.head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; }
+.title { font-size: 34px; }
+.sub { margin: 6px 0 0; color: var(--text-soft); font-size: 15px; }
+
+.importBtn {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 22px;
+  border-radius: var(--radius); background: var(--accent); color: var(--accent-ink);
+  font-weight: 700; font-size: 15px; text-decoration: none;
+}
+.importBtn:hover { background: var(--accent-hover); color: var(--accent-ink); }
+
+.tableWrap {
+  margin-top: 24px; overflow-x: auto; background: var(--surface);
+  border: 1px solid var(--border); border-radius: var(--radius-lg);
+}
+.table { width: 100%; min-width: 640px; border-collapse: collapse; }
+.table th, .table td {
+  text-align: left; vertical-align: middle; padding: 14px 16px; border-bottom: 1px solid var(--border);
+}
+.table thead th { color: var(--text-muted); font-size: 12px; font-weight: 600; }
+.table tbody tr { transition: background-color var(--ease); }
+.table tbody tr:hover { background: var(--surface-hover); }
+.table tbody tr:last-child > * { border-bottom: 0; }
+.rowHead { font-weight: 400; }
+
+.nameLink { display: block; text-decoration: none; color: var(--text); }
+.deckName { display: block; font-family: var(--font-display); font-weight: 700; font-size: 16px; }
+.deckMeta { display: block; margin-top: 2px; color: var(--text-muted); font-size: 13px; }
+
+.bracketCell { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.okText { color: var(--ok-text); font-size: 12px; }
+.warnText { color: var(--warn-text); font-size: 12px; }
+.power { font: 600 16px var(--font-mono); }
+.powerScale { color: var(--text-muted); font-size: 12px; }
+.source { color: var(--text-soft); font-size: 13px; }
+.none { color: var(--text-muted); }
+
+.skelRow { height: 56px; margin: 14px 16px; }
+.skelBox { margin-top: 24px; }
+
+.footer {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px;
+  color: var(--text-muted); font-size: 13px; line-height: 1.5;
+}
+
+.empty {
+  margin-top: 24px; padding: 24px; display: flex; flex-direction: column; align-items: flex-start; gap: 14px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
+  color: var(--text-soft);
+}
+.empty p { margin: 0; }
