@@ -24,8 +24,8 @@ components:
                 Machine-readable. Known codes: unsupported_site, invalid_url, deck_not_public,
                 fetch_failed, fetch_timeout, not_found, validation_failed, service_unavailable, internal.
             message: { type: string, description: Plain sentence shown to the user. }
-            service: { type: string, description: Set when a downstream service failed, e.g. importer. }
-            site: { type: string, description: Set with unsupported_site, e.g. moxfield. }
+            service: { type: string, description: 'Set when a downstream service failed, e.g. importer.' }
+            site: { type: string, description: 'Set with unsupported_site, e.g. moxfield.' }
 
     Board:
       type: string
@@ -50,8 +50,8 @@ components:
         board: { $ref: '#/components/schemas/Board' }
         set: { type: string, description: Lower-case set code. }
         collector_number: { type: string }
-        scryfall_id: { type: string, description: Printing id, when the site gives one. }
-        oracle_id: { type: string, description: Oracle id, when the site gives one. }
+        scryfall_id: { type: string, description: 'Printing id, when the site gives one.' }
+        oracle_id: { type: string, description: 'Oracle id, when the site gives one.' }
         site_tags: { type: array, items: { type: string }, description: The site's own categories. }
 
     NormalisedDeck:
@@ -62,7 +62,7 @@ components:
         source_url: { type: string, description: The link the user pasted. }
         source_deck_id: { type: string }
         name: { type: string }
-        edh_bracket: { type: integer, nullable: true, minimum: 1, maximum: 5, description: The owner's bracket on the site, if set. }
+        edh_bracket: { type: integer, nullable: true, minimum: 1, maximum: 5, description: 'The owner''s bracket on the site, if set.' }
         cards: { type: array, items: { $ref: '#/components/schemas/CardRef' } }
 
     CardFace:
@@ -126,7 +126,7 @@ components:
         status: { type: string, enum: [resolved, ambiguous, not_found] }
         matched_by: { type: string, enum: [scryfall_id, oracle_id, set_number, exact_name, face_name] }
         oracle_id: { type: string }
-        scryfall_id: { type: string, description: The printing, when one was matched. }
+        scryfall_id: { type: string, description: 'The printing, when one was matched.' }
         name: { type: string, description: Our full card name. }
         candidates: { type: array, items: { $ref: '#/components/schemas/CardCandidate' } }
 
@@ -220,7 +220,7 @@ components:
       type: object
       required: [mv, count]
       properties:
-        mv: { type: integer, description: 0..7, where 7 means 7 or more. }
+        mv: { type: integer, description: '0..7, where 7 means 7 or more.' }
         count: { type: integer }
 
     DeckStats:
@@ -230,7 +230,7 @@ components:
         total_cards: { type: integer, description: Sum of qty over commander + main. }
         lands: { type: integer }
         nonlands: { type: integer }
-        avg_mana_value: { type: number, description: Mean cmc of non-land cards in commander + main, weighted by qty, 2 decimals. }
+        avg_mana_value: { type: number, description: 'Mean cmc of non-land cards in commander + main, weighted by qty, 2 decimals.' }
         curve: { type: array, items: { $ref: '#/components/schemas/CurvePoint' } }
         pips:
           type: object
@@ -243,7 +243,7 @@ components:
             R: { type: integer }
             G: { type: integer }
             C: { type: integer }
-        color_identity: { type: array, items: { type: string }, description: Commander colour identity, WUBRG order. }
+        color_identity: { type: array, items: { type: string }, description: 'Commander colour identity, WUBRG order.' }
 
     SynergyEdge:
       type: object
@@ -324,7 +324,7 @@ components:
       properties:
         id: { type: string, enum: [game_changers, mass_land_denial, extra_turns, two_card_combos, legality] }
         name: { type: string }
-        value: { type: string, description: Short, e.g. "4 cards". }
+        value: { type: string, description: 'Short, e.g. "4 cards".' }
         status: { type: string, enum: [clear, raises, fail] }
         floor: { type: integer, nullable: true, description: Lowest bracket this rule allows; null when it sets none. }
         detail: { type: string }
@@ -337,11 +337,11 @@ components:
         estimate: { type: integer, minimum: 1, maximum: 5 }
         estimate_name: { type: string, enum: [Exhibition, Core, Upgraded, Optimized, cEDH] }
         target: { type: integer, nullable: true, minimum: 1, maximum: 5 }
-        over_by: { type: integer, description: max(0, estimate - target); 0 when no target. }
+        over_by: { type: integer, description: 'max(0, estimate - target); 0 when no target.' }
         cards_to_cut: { type: array, items: { type: string }, description: oracle_ids that push the estimate above the target. }
         rules: { type: array, items: { $ref: '#/components/schemas/BracketRule' } }
         combos: { type: array, items: { $ref: '#/components/schemas/Combo' }, description: Matched combos. }
-        unknowns: { type: array, items: { type: string }, description: Things the list can't show, as sentences. }
+        unknowns: { type: array, items: { type: string }, description: 'Things the list can''t show, as sentences.' }
         source: { type: string, enum: [rules] }
 
     PowerSubscore:
@@ -350,7 +350,7 @@ components:
       properties:
         id: { type: string, enum: [speed, consistency, interaction, win_power, mana_base, resilience] }
         name: { type: string }
-        value: { type: number, description: 0-10, one decimal. }
+        value: { type: number, description: '0-10, one decimal.' }
         weight: { type: number }
         drivers: { type: array, items: { type: string }, description: Up to 5 oracle_ids that raised this score most. }
 
@@ -358,7 +358,7 @@ components:
       type: object
       required: [score, raw_score, band, subscores, source]
       properties:
-        score: { type: number, description: Final score, one decimal, inside the band. }
+        score: { type: number, description: 'Final score, one decimal, inside the band.' }
         raw_score: { type: number, description: Weighted average before clamping. }
         band:
           type: object
@@ -379,7 +379,7 @@ components:
         data_version: { type: string }
         computed_at: { type: string, format: date-time }
         keywords: { type: array, items: { $ref: '#/components/schemas/KeywordDef' } }
-        cards: { type: array, items: { $ref: '#/components/schemas/AnalysedCard' }, description: Commander, main and maybe cards. Only commander + main count in stats and synergy. }
+        cards: { type: array, items: { $ref: '#/components/schemas/AnalysedCard' }, description: 'Commander, main and maybe cards. Only commander + main count in stats and synergy.' }
         stats: { $ref: '#/components/schemas/DeckStats' }
         edges: { type: array, items: { $ref: '#/components/schemas/SynergyEdge' } }
         keyword_map: { $ref: '#/components/schemas/KeywordMap' }

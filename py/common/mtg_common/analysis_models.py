@@ -30,9 +30,11 @@ class Error1(BaseModel):
     )
     message: str = Field(..., description="Plain sentence shown to the user.")
     service: str | None = Field(
-        None, description="Set when a downstream service failed"
+        None, description="Set when a downstream service failed, e.g. importer."
     )
-    site: str | None = Field(None, description="Set with unsupported_site")
+    site: str | None = Field(
+        None, description="Set with unsupported_site, e.g. moxfield."
+    )
 
 
 class Error(BaseModel):
@@ -53,8 +55,12 @@ class CardRef(BaseModel):
     board: Board
     set: str | None = Field(None, description="Lower-case set code.")
     collector_number: str | None = None
-    scryfall_id: str | None = Field(None, description="Printing id")
-    oracle_id: str | None = Field(None, description="Oracle id")
+    scryfall_id: str | None = Field(
+        None, description="Printing id, when the site gives one."
+    )
+    oracle_id: str | None = Field(
+        None, description="Oracle id, when the site gives one."
+    )
     site_tags: list[str] | None = Field(None, description="The site's own categories.")
 
 
@@ -68,7 +74,7 @@ class NormalisedDeck(BaseModel):
     source_deck_id: str | None = None
     name: str
     edh_bracket: int | None = Field(
-        None, description="The owner's bracket on the site", ge=1, le=5
+        None, description="The owner's bracket on the site, if set.", ge=1, le=5
     )
     cards: list[CardRef]
 
@@ -140,7 +146,9 @@ class ResolvedRef(BaseModel):
     status: Status1
     matched_by: MatchedBy | None = None
     oracle_id: str | None = None
-    scryfall_id: str | None = Field(None, description="The printing")
+    scryfall_id: str | None = Field(
+        None, description="The printing, when one was matched."
+    )
     name: str | None = Field(None, description="Our full card name.")
     candidates: list[CardCandidate] | None = None
 
@@ -259,7 +267,7 @@ class AnalysedCard(BaseModel):
 
 
 class CurvePoint(BaseModel):
-    mv: int = Field(..., description="0..7")
+    mv: int = Field(..., description="0..7, where 7 means 7 or more.")
     count: int
 
 
@@ -277,14 +285,17 @@ class DeckStats(BaseModel):
     lands: int
     nonlands: int
     avg_mana_value: float = Field(
-        ..., description="Mean cmc of non-land cards in commander + main"
+        ...,
+        description="Mean cmc of non-land cards in commander + main, weighted by qty, 2 decimals.",
     )
     curve: list[CurvePoint]
     pips: Pips = Field(
         ...,
         description="Count of each coloured mana symbol in mana costs of commander + main (weighted by qty). Hybrid counts for both.",
     )
-    color_identity: list[str] = Field(..., description="Commander colour identity")
+    color_identity: list[str] = Field(
+        ..., description="Commander colour identity, WUBRG order."
+    )
 
 
 class SynergyEdge(BaseModel):
@@ -387,7 +398,7 @@ class Status3(StrEnum):
 class BracketRule(BaseModel):
     id: Id1
     name: str
-    value: str = Field(..., description="Short")
+    value: str = Field(..., description='Short, e.g. "4 cards".')
     status: Status3
     floor: int | None = Field(
         None, description="Lowest bracket this rule allows; null when it sets none."
@@ -412,13 +423,17 @@ class Bracket(BaseModel):
     estimate: int = Field(..., ge=1, le=5)
     estimate_name: EstimateName
     target: int | None = Field(None, ge=1, le=5)
-    over_by: int = Field(..., description="max(0")
+    over_by: int = Field(
+        ..., description="max(0, estimate - target); 0 when no target."
+    )
     cards_to_cut: list[str] = Field(
         ..., description="oracle_ids that push the estimate above the target."
     )
     rules: list[BracketRule]
     combos: list[Combo] = Field(..., description="Matched combos.")
-    unknowns: list[str] = Field(..., description="Things the list can't show")
+    unknowns: list[str] = Field(
+        ..., description="Things the list can't show, as sentences."
+    )
     source: Source2
 
 
@@ -434,7 +449,7 @@ class Id2(StrEnum):
 class PowerSubscore(BaseModel):
     id: Id2
     name: str
-    value: float = Field(..., description="0-10")
+    value: float = Field(..., description="0-10, one decimal.")
     weight: float
     drivers: list[str] = Field(
         ..., description="Up to 5 oracle_ids that raised this score most."
@@ -447,7 +462,7 @@ class Band(BaseModel):
 
 
 class Power(BaseModel):
-    score: float = Field(..., description="Final score")
+    score: float = Field(..., description="Final score, one decimal, inside the band.")
     raw_score: float = Field(..., description="Weighted average before clamping.")
     band: Band
     subscores: list[PowerSubscore]
@@ -460,7 +475,10 @@ class DeckAnalysis(BaseModel):
     data_version: str
     computed_at: AwareDatetime
     keywords: list[KeywordDef]
-    cards: list[AnalysedCard] = Field(..., description="Commander")
+    cards: list[AnalysedCard] = Field(
+        ...,
+        description="Commander, main and maybe cards. Only commander + main count in stats and synergy.",
+    )
     stats: DeckStats
     edges: list[SynergyEdge]
     keyword_map: KeywordMap
