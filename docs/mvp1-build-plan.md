@@ -376,3 +376,17 @@ All agents ran on Claude Haiku; no larger model was used. Changes from the plan 
 - Test data: `scripts/make_fixtures.py` (from the local SQLite cards), `scripts/test-db.sh <name>` (one test database per agent), `scripts/make-mock-data.sh` (web mock data from a real analysis).
 
 Checks on main: Go tests (carddb, importer, api), 117 analysis tests, 7 ingest tests, 20 web Playwright specs on the mock API, and 4 live end-to-end specs on the real stack (`pnpm exec playwright test -c playwright.live.config.ts`). First live ingest: 35,129 cards, 53 Game Changers, 131,811 combos in 1m44s.
+
+## 11. MVP2 as built (2026-12-10)
+
+- **AI** runs in a new Python service `llm` (port 8005) through any OpenAI-compatible chat completions API. The key and base URL are in
+  `.env` (`LLM_API_KEY`, `LLM_BASE_URL`); models, prices, batch size, prompt versions and the US$5 monthly cap are in `rules/llm.yaml`.
+  Defaults: `gpt-6-luna` (card pass, summary), `gpt-6.1-terra` (low-confidence cards), `gpt-6.2-sol` (deep review, on request only).
+  No key → every AI status is "off" and the app works as in MVP1.
+- **Flow:** new deck version → api queues the card pass → llm checks only uncached cards (cache key: oracle_id + Oracle text hash +
+  prompt version) → llm calls `POST /api/v1/internal/ai-ready` → api re-runs analysis (effective tags = baseline − AI removals + AI
+  additions with reasons) and queues the summary review (cached by decklist hash).
+- **UI:** Deck page AI status bar, AI summary panel with an optional deep review, AI tags with reasons in the card panel, and a
+  read-only Card insight page at `/decks/{id}/cards/{oracle_id}`. Nothing asks the user to check the AI.
+- **Keyword list:** `rules/keywords.draft.yaml` (57 keywords, 70 pairs) waits for review; rules can now also match card types.
+- **Tests:** `scripts/fake_openai.py` is a fake OpenAI-compatible server for testing the AI flow end to end without a key.

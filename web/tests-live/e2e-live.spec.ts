@@ -25,9 +25,10 @@ test("a Moxfield link is refused with a clear message", async ({ page }) => {
 test("My decks lists the imported deck, and its Synergy workspace loads all three views", async ({ page, request }) => {
   const list = await (await request.get("/api/v1/decks")).json();
   expect(list.decks.length).toBeGreaterThan(0);
-  const id = list.decks[0].id;
+  const deck = list.decks.find((d: { source_url: string | null }) => (d.source_url ?? "").includes("29094880")) ?? list.decks[0];
+  const id = deck.id;
   await page.goto("/");
-  await expect(page.getByText(list.decks[0].name).first()).toBeVisible();
+  await expect(page.getByText(deck.name).first()).toBeVisible();
   for (const view of ["map", "themes", "focus"]) {
     await page.goto(`/decks/${id}/synergy?view=${view}`);
     await expect(page.getByRole("heading", { name: "Synergy" })).toBeVisible();
@@ -37,7 +38,16 @@ test("My decks lists the imported deck, and its Synergy workspace loads all thre
 
 test("re-importing the same link creates no new version", async ({ request }) => {
   const list = await (await request.get("/api/v1/decks")).json();
-  const res = await request.post(`/api/v1/decks/${list.decks[0].id}/reimport`);
+  const test = list.decks.find((d: { source_url: string | null }) => (d.source_url ?? "").includes("29094880"));
+  const res = await request.post(`/api/v1/decks/${test.id}/reimport`);
   expect(res.status()).toBe(200);
   expect((await res.json()).changed).toBe(false);
+});
+
+test.afterAll(async ({ request }) => {
+  // Remove the test deck so the owner's My decks list is left as it was.
+  const list = await (await request.get("/api/v1/decks")).json();
+  for (const d of list.decks) {
+    if ((d.source_url ?? "").includes("29094880")) await request.delete(`/api/v1/decks/${d.id}`);
+  }
 });
