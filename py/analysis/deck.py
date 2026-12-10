@@ -1,0 +1,186 @@
+"""Per-deck stats, card groups and health checks. Pure functions: no database, no HTTP.
+
+Deck cards are commander and main board cards (maybe-board cards are ignored everywhere here).
+Synergy cards are deck cards that are not lands.
+"""
+
+from __future__ import annotations
+
+import re
+from collections import Counter
+
+from mtg_common.analysis_models import (
+    CurvePoint,
+    DeckStats,
+    HealthCheck,
+    Id,
+    Pips,
+    Status2,
+)
+
+from analysis.types import DeckCard
+
+WUBRG = ["W", "U", "B", "R", "G"]
+GROUP_TYPES = ["Creature", "Planeswalker", "Battle", "Artifact", "Enchantment", "Instant", "Sorcery"]
+PIP_COLOURS = {"W", "U", "B", "R", "G", "C"}
+SYMBOL_RE = re.compile(r"\{([^}]*)\}")
+
+
+def deck_cards(cards: list[DeckCard]) -> list[DeckCard]:
+    """Commander and main cards."""
+    return [c for c in cards if c.in_deck]
+
+
+def synergy_cards(cards: list[DeckCard]) -> list[DeckCard]:
+    """Deck cards that are not lands."""
+    return [c for c in deck_cards(cards) if not c.is_land]
+
+
+def card_group(card: DeckCard) -> str:
+    """The stack group for a card: Commander, Land, the first matching type, or Other."""
+    if card.board == "commander":
+        return "Commander"
+    if card.is_land:
+        return "Land"
+    front_face_words = card.type_line.split(" // ")[0].split()
+    for group in GROUP_TYPES:
+        if group in front_face_words:
+            return group
+    return "Other"
+
+
+def pip_counts(mana_cost: str) -> Counter:
+    """Coloured pips in one mana cost. Hybrid symbols count each colour; numbers, X and Phyrexian P are ignored."""
+    counts: Counter = Counter()
+    for symbol in SYMBOL_RE.findall(mana_cost):
+        for part in symbol.split("/"):
+            if part in PIP_COLOURS:
+                counts[part] += 1
+    return counts
+
+
+def stats(cards: list[DeckCard]) -> DeckStats:
+    """Totals, curve, pips and colour identity over deck cards, weighted by quantity."""
+    deck = deck_cards(cards)
+    spells = [c for c in deck if not c.is_land]
+    total = sum(c.qty for c in deck)
+    lands = sum(c.qty for c in deck if c.is_land)
+    spell_qty = sum(c.qty for c in spells)
+    avg_mv = round(sum(c.cmc * c.qty for c in spells) / spell_qty, 2) if spell_qty else 0.0
+
+    buckets = [0] * 8
+    for c in spells:
+        buckets[min(int(c.cmc), 7)] += c.qty
+    curve = [CurvePoint(mv=mv, count=buckets[mv]) for mv in range(8)]
+
+    pips: Counter = Counter()
+    for c in deck:
+        for colour, n in pip_counts(c.mana_cost).items():
+            pips[colour] += n * c.qty
+
+    commander_identity: set[str] = set()
+    for c in deck:
+        if c.board == "commander":
+            commander_identity.update(c.color_identity)
+
+    return DeckStats(
+        total_cards=total,
+        lands=lands,
+        nonlands=total - lands,
+        avg_mana_value=avg_mv,
+        curve=curve,
+        pips=Pips(W=pips["W"], U=pips["U"], B=pips["B"], R=pips["R"], G=pips["G"], C=pips["C"]),
+        color_identity=[x for x in WUBRG if x in commander_identity],
+    )
+
+
+def health(cards: list[DeckCard], deck_stats: DeckStats) -> list[HealthCheck]:
+    """The deck health checks, in a fixed order."""
+    deck = deck_cards(cards)
+    return [
+        _card_count_check(deck_stats),
+        _land_count_check(deck_stats),
+        _colour_identity_check(deck),
+        _keyword_count_check(Id.ramp, "Ramp", "ramp", "ramp", deck, 8),
+        _keyword_count_check(Id.draw, "Card draw", "draw", "card draw", deck, 8),
+        _keyword_count_check(Id.removal, "Removal", "removal", "removal", deck, 5),
+        _legality_check(deck),
+    ]
+
+
+def _card_count_check(deck_stats: DeckStats) -> HealthCheck:
+    total = deck_stats.total_cards
+    if total == 100:
+        status, message = Status2.pass_, "The deck has 100 cards."
+    else:
+        status = Status2.fail
+        message = f"The deck has {total} cards; Commander decks have exactly 100."
+    return HealthCheck(id=Id.card_count, label="Cards", status=status, message=message, oracle_ids=[])
+
+
+def _land_count_check(deck_stats: DeckStats) -> HealthCheck:
+    lands = deck_stats.lands
+    if lands < 33:
+        status, message = Status2.warn, f"{lands} lands is low; most Commander decks run 33 to 40."
+    elif lands > 40:
+        status, message = Status2.warn, f"{lands} lands is high; most Commander decks run 33 to 40."
+    else:
+        status, message = Status2.pass_, f"{lands} lands, within the usual 33 to 40."
+    return HealthCheck(id=Id.land_count, label="Lands", status=status, message=message, oracle_ids=[])
+
+
+def _colour_identity_check(deck: list[DeckCard]) -> HealthCheck:
+    commanders = [c for c in deck if c.board == "commander"]
+    label = "Colour identity"
+    if not commanders:
+        return HealthCheck(
+            id=Id.color_identity, label=label, status=Status2.warn,
+            message="No commander, so colour identity can't be checked.", oracle_ids=[],
+        )
+    allowed: set[str] = set()
+    for c in commanders:
+        allowed.update(c.color_identity)
+    offenders = sorted((c for c in deck if not set(c.color_identity) <= allowed), key=lambda c: c.name)
+    if offenders:
+        names = ", ".join(c.name for c in offenders)
+        return HealthCheck(
+            id=Id.color_identity, label=label, status=Status2.fail,
+            message=f"Outside the commander's colour identity: {names}.",
+            oracle_ids=[c.oracle_id for c in offenders],
+        )
+    return HealthCheck(
+        id=Id.color_identity, label=label, status=Status2.pass_,
+        message="Every card fits the commander's colour identity.", oracle_ids=[],
+    )
+
+
+def _keyword_count_check(
+    check_id: Id, label: str, keyword: str, phrase: str, deck: list[DeckCard], minimum: int,
+) -> HealthCheck:
+    """Counts non-land deck cards with a keyword; warns below the minimum."""
+    counted = sorted(
+        (c for c in deck if not c.is_land and keyword in c.keywords()), key=lambda c: c.name,
+    )
+    n = len(counted)
+    if n >= minimum:
+        status, message = Status2.pass_, f"{n} cards with {phrase}, meeting the target of {minimum}."
+    else:
+        status, message = Status2.warn, f"{n} cards with {phrase}; aim for {minimum} or more."
+    return HealthCheck(
+        id=check_id, label=label, status=status, message=message,
+        oracle_ids=[c.oracle_id for c in counted],
+    )
+
+
+def _legality_check(deck: list[DeckCard]) -> HealthCheck:
+    illegal = sorted((c for c in deck if not c.legal_commander), key=lambda c: c.name)
+    if illegal:
+        names = ", ".join(c.name for c in illegal)
+        return HealthCheck(
+            id=Id.legality, label="Commander legality", status=Status2.fail,
+            message=f"Not legal in Commander: {names}.", oracle_ids=[c.oracle_id for c in illegal],
+        )
+    return HealthCheck(
+        id=Id.legality, label="Commander legality", status=Status2.pass_,
+        message="Every card is legal in Commander.", oracle_ids=[],
+    )
