@@ -1,0 +1,200 @@
+"use client";
+
+import Link from "next/link";
+import { api, ApiError } from "@/api/client";
+import type { AnalysedCard, CardInsight as Insight, DeckDetail } from "@/api/client";
+import { Badge, ErrorState, useAsync } from "@/components/ui";
+import { boardLabel } from "./labels";
+import { InsightPartners } from "./InsightPartners";
+import { InsightTags } from "./InsightTags";
+import s from "./insight.module.css";
+
+/** Read-only insight for one card in one deck: loads the card and the deck, then shows the sections. */
+export function CardInsight({ deckId, oracleId }: { deckId: number; oracleId: string }) {
+  const insight = useAsync(() => api.getCardInsight(deckId, oracleId), `insight-${deckId}-${oracleId}`);
+  const deck = useAsync(() => api.getDeck(deckId), `deck-${deckId}`);
+
+  if (insight.error instanceof ApiError && insight.error.status === 404) {
+    return (
+      <div className="page-wide">
+        <Link href={`/decks/${deckId}`}>← Deck</Link>
+        <div className={s.notFound}>
+          <p>{"This card isn't in this deck."}</p>
+          <Link href={`/decks/${deckId}`}>Back to the deck</Link>
+        </div>
+      </div>
+    );
+  }
+
+  const error = insight.error ?? deck.error;
+  if (error) {
+    return (
+      <div className="page-wide">
+        <Link href={`/decks/${deckId}`}>← Deck</Link>
+        <ErrorState
+          error={error}
+          title="Couldn't load this card"
+          onRetry={() => {
+            insight.reload();
+            deck.reload();
+          }}
+        />
+      </div>
+    );
+  }
+
+  if (!insight.data || !deck.data) {
+    return (
+      <div className="page-wide" aria-busy="true" aria-label="Loading card">
+        <Link href={`/decks/${deckId}`}>← Deck</Link>
+        <div className={s.layout} style={{ marginTop: 20 }}>
+          <div className="skel" style={{ height: 480 }} />
+          <div>
+            <div className="skel" style={{ height: 40, width: 320, marginBottom: 16 }} />
+            <div className="skel" style={{ height: 120 }} />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return <Loaded deckId={deckId} oracleId={oracleId} insight={insight.data} deck={deck.data} />;
+}
+
+/** The page body once both requests have answered. */
+function Loaded({
+  deckId,
+  oracleId,
+  insight,
+  deck,
+}: {
+  deckId: number;
+  oracleId: string;
+  insight: Insight;
+  deck: DeckDetail;
+}) {
+  const { card, in_deck: inDeck, ai } = insight;
+  const keywords = new Map(deck.analysis.keywords.map((k) => [k.id, k] as const));
+  const byId = new Map<string, AnalysedCard>(deck.analysis.cards.map((c) => [c.oracle_id, c] as const));
+  const art = card.image_uris?.large ?? card.image_uris?.normal;
+  const aiOff = deck.ai?.state === "off";
+  const showNote = ai !== undefined || !aiOff;
+
+  return (
+    <div className="page-wide">
+      <div className={s.topRow}>
+        <Link href={`/decks/${deckId}`}>← Deck</Link>
+        <Link href={`/decks/${deckId}/synergy?view=focus&card=${encodeURIComponent(oracleId)}`}>Focus graph →</Link>
+      </div>
+
+      <div className={s.layout}>
+        <aside className={s.side} aria-label="Card">
+          {art ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img className={s.art} src={art} alt={card.name} loading="lazy" />
+          ) : null}
+          {card.mana_cost ? <p className={`${s.mana} mono`}>{card.mana_cost}</p> : null}
+          <p className={s.typeLine}>{card.type_line}</p>
+          {card.oracle_text ? <p className={s.oracle}>{card.oracle_text}</p> : null}
+        </aside>
+
+        <div className={s.main}>
+          <h1 className={s.name}>{card.name}</h1>
+          <p className={s.meta}>
+            {inDeck.group} · {boardLabel(inDeck.board)}
+          </p>
+          <div className={s.stats}>
+            <span>
+              Synergy <strong className="mono">{inDeck.score}</strong>
+            </span>
+            <span>
+              Links <strong className="mono">{inDeck.links}</strong>
+            </span>
+          </div>
+          {inDeck.badges.length > 0 ? (
+            <div className={s.badges}>
+              {inDeck.badges.map((b) => (
+                <Badge key={b} kind={b} />
+              ))}
+            </div>
+          ) : null}
+
+          {showNote ? (
+            <section className={s.section} aria-labelledby="insight-what">
+              <h2 id="insight-what" className={s.heading}>
+                What it does
+              </h2>
+              {ai?.note ? (
+                <>
+                  <p className={s.noteLabel}>AI note{ai.model ? ` · ${ai.model}` : ""}</p>
+                  <p className={s.note}>{ai.note}</p>
+                </>
+              ) : (
+                <p className={s.muted}>No AI note yet.</p>
+              )}
+            </section>
+          ) : null}
+
+          <section className={s.section} aria-labelledby="insight-tags">
+            <h2 id="insight-tags" className={s.heading}>
+              Keyword tags
+            </h2>
+            <InsightTags tags={insight.tags} removed={insight.removed_by_ai ?? []} keywords={keywords} />
+          </section>
+
+          {insight.partners.length > 0 ? (
+            <section className={s.section} aria-labelledby="insight-partners">
+              <h2 id="insight-partners" className={s.heading}>
+                Works with
+              </h2>
+              <InsightPartners deckId={deckId} partners={insight.partners} keywords={keywords} />
+            </section>
+          ) : null}
+
+          {insight.combos.length > 0 ? (
+            <section className={s.section} aria-labelledby="insight-combos">
+              <h2 id="insight-combos" className={s.heading}>
+                Combos
+              </h2>
+              <ul className={s.combos}>
+                {insight.combos.map((c) => (
+                  <li key={c.id} className={s.combo}>
+                    <p className={s.comboCards}>
+                      {c.oracle_ids.map((id, i) => {
+                        const other = byId.get(id);
+                        return (
+                          <span key={id}>
+                            {other ? (
+                              <Link href={`/decks/${deckId}/cards/${encodeURIComponent(id)}`}>{other.name}</Link>
+                            ) : (
+                              <span className={s.muted}>Card outside this deck</span>
+                            )}
+                            {i < c.oracle_ids.length - 1 ? " + " : ""}
+                          </span>
+                        );
+                      })}
+                    </p>
+                    {c.produces.length > 0 ? <p className={s.muted}>Produces: {c.produces.join(", ")}</p> : null}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
+          {insight.bracket_notes.length > 0 ? (
+            <section className={s.section} aria-labelledby="insight-bracket">
+              <h2 id="insight-bracket" className={s.heading}>
+                Bracket
+              </h2>
+              {insight.bracket_notes.map((note) => (
+                <p key={note} className={s.note}>
+                  {note}
+                </p>
+              ))}
+            </section>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}
