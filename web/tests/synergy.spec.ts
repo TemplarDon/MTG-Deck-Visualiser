@@ -6,7 +6,6 @@ import { expect, test } from "@playwright/test";
 const deck = JSON.parse(readFileSync(join(__dirname, "..", "mock", "data", "deck-1.json"), "utf8"));
 const analysis = deck.analysis;
 const inRule = analysis.keyword_map.keywords.filter((k: { in_rule: boolean }) => k.in_rule);
-const keywordName = (id: string) => analysis.keywords.find((k: { id: string }) => k.id === id).name;
 const cardId = (name: string) => analysis.cards.find((c: { name: string }) => c.name === name).oracle_id;
 
 async function openSynergy(page: import("@playwright/test").Page, query = "") {
@@ -14,23 +13,26 @@ async function openSynergy(page: import("@playwright/test").Page, query = "") {
   await expect(page.getByRole("heading", { level: 1, name: "Synergy" })).toBeVisible();
 }
 
-test("the keyword map has a circle for each in-rule keyword", async ({ page }) => {
+test("the keyword map has a node for each in-rule keyword", async ({ page }) => {
   await openSynergy(page, "?view=map");
   for (const k of inRule) {
-    const name = keywordName(k.keyword);
-    await expect(page.getByRole("button", { name: `${name}, ${k.count} cards`, exact: true })).toBeVisible();
+    const def = analysis.keywords.find((d: { id: string }) => d.id === k.keyword);
+    const kind = def.engine ? "engine keyword" : "support keyword";
+    await expect(
+      page.getByRole("button", { name: `${def.name}, ${k.count} cards, ${kind}`, exact: true }),
+    ).toBeVisible();
   }
 });
 
 test("a keyword selected on the map stays in the Keyword chip on Themes", async ({ page }) => {
   await openSynergy(page, "?view=map");
-  await page.getByRole("button", { name: "Sac trigger, 9 cards", exact: true }).click();
-  const chip = page.getByRole("button", { name: "Keyword: Sac trigger" });
+  await page.getByRole("button", { name: "Sacrifice payoff, 9 cards, engine keyword", exact: true }).click();
+  const chip = page.getByRole("button", { name: "Keyword: Sacrifice payoff" });
   await expect(chip).toBeVisible();
   await page.getByRole("tab", { name: "Themes" }).click();
   await expect(page).toHaveURL(/view=themes/);
   await expect(page).toHaveURL(/kw=sac_trigger/);
-  await expect(page.getByRole("button", { name: "Keyword: Sac trigger" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Keyword: Sacrifice payoff" })).toBeVisible();
 });
 
 test("a card picked in the keyword panel opens Focus on it from the Card chip", async ({ page }) => {
