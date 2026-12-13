@@ -172,14 +172,14 @@ components:
       type: object
       required: [keyword, role, source]
       properties:
-        keyword: { type: string, description: Keyword id from rules/keywords.yaml. }
+        keyword: { type: string, description: Keyword id from config/rules/keywords.yaml. }
         role: { type: string, enum: [enabler, payoff] }
         source: { type: string, enum: [regex, oracle_tag, type, ai] }
         reason: { type: string, nullable: true, description: 'Short reason, only for source ai (15 words or fewer).' }
 
     KeywordDef:
       type: object
-      description: Copied from rules/keywords.yaml so the UI can label and colour keywords.
+      description: Copied from config/rules/keywords.yaml so the UI can label and colour keywords.
       required: [id, name, abbr, color, engine, definition]
       properties:
         id: { type: string }
@@ -188,7 +188,7 @@ components:
         color: { type: string }
         engine: { type: boolean }
         definition: { type: string, description: What the keyword means. }
-        enabler_description: { type: string, nullable: true, description: 'What an enabler of this keyword is (from rules/keywords.yaml; null when not written yet).' }
+        enabler_description: { type: string, nullable: true, description: 'What an enabler of this keyword is (from config/rules/keywords.yaml; null when not written yet).' }
         payoff_description: { type: string, nullable: true, description: 'What a payoff of this keyword is (null when not written yet).' }
 
     Badge:

@@ -1,0 +1,9 @@
+package: carddbapi
+output: libs/go-contracts/carddbapi/gen.go
+generate:
+  models: true
+  std-http-server: true
+  strict-server: true
+  client: true
+import-mapping:
+  ./common.yaml: mtgviz/libs/go-contracts/commonapi

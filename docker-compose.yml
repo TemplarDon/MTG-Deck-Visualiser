@@ -1,10 +1,8 @@
 name: mtg-deck-visualiser
 # MTG Deck Visualiser, MVP1. Start everything with:  docker compose up -d --build
-# Only web (3000), api (8000) and db (5432) are published, and only on 127.0.0.1.
+# Only web-app (3000), hub-api-server (8000) and db (5432) are published, and only on 127.0.0.1.
 
 x-go-service: &go-service
-  build:
-    context: ./go
   restart: unless-stopped
   depends_on:
     migrate:
@@ -33,7 +31,7 @@ services:
       retries: 20
 
   migrate:
-    build: ./migrations
+    build: ./db/migrations
     command: ["postgres://postgres:${POSTGRES_PASSWORD:-dev_postgres}@db:5432/mtg?sslmode=disable", "up"]
     environment:
       INGEST_DB_PASSWORD: ${INGEST_DB_PASSWORD:-dev_ingest}
@@ -46,23 +44,23 @@ services:
       db:
         condition: service_healthy
 
-  ingest:
+  card-data-ingest-service:
     <<: *py-service
     build:
-      context: ./py
-      args: { SERVICE: ingest }
+      context: .
+      dockerfile: services/card-data-ingest-service/Dockerfile
     environment:
       DATABASE_URL: postgres://ingest_rw:${INGEST_DB_PASSWORD:-dev_ingest}@db:5432/mtg
       PORT: "8001"
       BULK_DIR: /data/bulk
-      ANALYSIS_URL: http://analysis:8004
+      ANALYSIS_URL: http://deck-analysis-service:8004
       TZ: ${TZ:-Asia/Singapore}
     volumes:
       - bulk-cache:/data/bulk
-      - ./py/ingest:/app/ingest
-      - ./py/common:/app/common
+      - ./services/card-data-ingest-service/ingest:/app/ingest
+      - ./libs/python-common:/app/common
       - ./fixtures:/app/fixtures:ro
-      - ./rules:/app/rules:ro
+      - ./config/rules:/app/rules:ro
       - ./contracts:/app/contracts:ro
     healthcheck: &py-health
       test: ["CMD", "python", "-c", "import urllib.request,os;urllib.request.urlopen('http://127.0.0.1:'+os.environ['PORT']+'/health')"]
@@ -71,50 +69,50 @@ services:
       retries: 10
       start_period: 10s
 
-  carddb:
+  cards-database:
     <<: *go-service
     build:
-      context: ./go
-      args: { SERVICE: carddb }
+      context: .
+      dockerfile: services/cards-database/Dockerfile
     environment:
       DATABASE_URL: postgres://carddb_ro:${CARDDB_DB_PASSWORD:-dev_carddb}@db:5432/mtg
       PORT: "8002"
 
-  importer:
+  deck-import-service:
     <<: *go-service
     build:
-      context: ./go
-      args: { SERVICE: importer }
+      context: .
+      dockerfile: services/deck-import-service/Dockerfile
     environment:
       DATABASE_URL: postgres://importer_rw:${IMPORTER_DB_PASSWORD:-dev_importer}@db:5432/mtg
       PORT: "8003"
 
-  analysis:
+  deck-analysis-service:
     <<: *py-service
     build:
-      context: ./py
-      args: { SERVICE: analysis }
+      context: .
+      dockerfile: services/deck-analysis-service/Dockerfile
     environment:
       DATABASE_URL: postgres://analysis_rw:${ANALYSIS_DB_PASSWORD:-dev_analysis}@db:5432/mtg
       PORT: "8004"
       RULES_DIR: /app/rules
     volumes:
-      - ./py/analysis:/app/analysis
-      - ./py/common:/app/common
+      - ./services/deck-analysis-service/analysis:/app/analysis
+      - ./libs/python-common:/app/common
       - ./fixtures:/app/fixtures:ro
-      - ./rules:/app/rules:ro
+      - ./config/rules:/app/rules:ro
       - ./contracts:/app/contracts:ro
     healthcheck: *py-health
 
-  llm:
+  ai-gateway-service:
     <<: *py-service
     build:
-      context: ./py
-      args: { SERVICE: llm }
+      context: .
+      dockerfile: services/ai-gateway-service/Dockerfile
     environment:
       DATABASE_URL: postgres://llm_rw:${LLM_DB_PASSWORD:-dev_llm}@db:5432/mtg
       PORT: "8005"
-      API_URL: http://api:8000
+      API_URL: http://hub-api-server:8000
       RULES_DIR: /app/rules
       # Every AI setting comes from .env with no defaults; if any is missing the AI stays off and says which.
       LLM_BASE_URL: ${LLM_BASE_URL:-}
@@ -127,45 +125,45 @@ services:
       LLM_MAX_OUTPUT_TOKENS: ${LLM_MAX_OUTPUT_TOKENS:-}
       LLM_REASONING_EFFORT: ${LLM_REASONING_EFFORT:-}
     volumes:
-      - ./py/llm:/app/llm
-      - ./py/common:/app/common
+      - ./services/ai-gateway-service/llm:/app/llm
+      - ./libs/python-common:/app/common
       - ./fixtures:/app/fixtures:ro
-      - ./rules:/app/rules:ro
+      - ./config/rules:/app/rules:ro
       - ./contracts:/app/contracts:ro
     healthcheck: *py-health
 
-  api:
+  hub-api-server:
     <<: *go-service
     build:
-      context: ./go
-      args: { SERVICE: api }
+      context: .
+      dockerfile: services/hub-api-server/Dockerfile
     environment:
       DATABASE_URL: postgres://api_rw:${API_DB_PASSWORD:-dev_api}@db:5432/mtg
       PORT: "8000"
-      CARDDB_URL: http://carddb:8002
-      IMPORTER_URL: http://importer:8003
-      ANALYSIS_URL: http://analysis:8004
-      INGEST_URL: http://ingest:8001
-      LLM_URL: http://llm:8005
+      CARDDB_URL: http://cards-database:8002
+      IMPORTER_URL: http://deck-import-service:8003
+      ANALYSIS_URL: http://deck-analysis-service:8004
+      INGEST_URL: http://card-data-ingest-service:8001
+      LLM_URL: http://ai-gateway-service:8005
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:
       migrate: { condition: service_completed_successfully }
-      carddb: { condition: service_started }
-      importer: { condition: service_started }
-      analysis: { condition: service_started }
-      ingest: { condition: service_started }
-      llm: { condition: service_started }
+      cards-database: { condition: service_started }
+      deck-import-service: { condition: service_started }
+      deck-analysis-service: { condition: service_started }
+      card-data-ingest-service: { condition: service_started }
+      ai-gateway-service: { condition: service_started }
 
-  web:
-    build: ./web
+  web-app:
+    build: ./services/web-app
     restart: unless-stopped
     environment:
-      API_URL: http://api:8000
+      API_URL: http://hub-api-server:8000
     ports:
       - "127.0.0.1:3000:3000"
     depends_on:
-      - api
+      - hub-api-server
 
 volumes:
   pgdata:

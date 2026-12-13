@@ -1,0 +1,9 @@
+package: publicapi
+output: libs/go-contracts/publicapi/gen.go
+generate:
+  models: true
+  std-http-server: true
+  strict-server: true
+  embedded-spec: true
+import-mapping:
+  ./common.yaml: mtgviz/libs/go-contracts/commonapi

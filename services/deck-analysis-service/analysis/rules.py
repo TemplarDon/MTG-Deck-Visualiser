@@ -1,0 +1,112 @@
+"""Load config/rules/keywords.yaml and config/rules/power-weights.yaml. Owned by step 0; agents use it, never edit it."""
+
+from __future__ import annotations
+
+import hashlib
+import os
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import yaml
+
+
+def rules_dir() -> Path:
+    """RULES_DIR env (set by Compose to /app/rules), else the repo's config/rules/ folder."""
+    env = os.environ.get("RULES_DIR")
+    if env:
+        return Path(env)
+    return Path(__file__).resolve().parents[3] / "config" / "rules"
+
+
+@dataclass
+class KeywordRule:
+    id: str
+    name: str
+    abbr: str
+    color: str
+    engine: bool
+    definition: str
+    enabler_patterns: list[re.Pattern]
+    payoff_patterns: list[re.Pattern]
+    oracle_tags: list[str]
+    oracle_tag_role: str
+    exclude_types: list[str]
+    types: list[str] = field(default_factory=list)      # type-line words that give `types_role`
+    enabler_description: str | None = None               # shown in the keyword info popup
+    payoff_description: str | None = None
+    types_role: str = "enabler"
+    group: str = ""                                      # heading for the UI, e.g. "Tokens"
+
+
+@dataclass
+class Signal:
+    id: str
+    patterns: list[re.Pattern]
+    oracle_tags: list[str]
+
+
+@dataclass
+class Rules:
+    version: str                                  # first 12 hex chars of sha256 of keywords.yaml
+    keywords: list[KeywordRule]
+    relations: list[tuple[str, str]]              # undirected keyword pairs
+    signals: list[Signal]
+    body: dict = field(repr=False)                # the parsed YAML, stored in analysis.mechanic_rules
+
+    def keyword(self, keyword_id: str) -> KeywordRule:
+        for k in self.keywords:
+            if k.id == keyword_id:
+                return k
+        raise KeyError(keyword_id)
+
+    def keyword_ids(self) -> list[str]:
+        return [k.id for k in self.keywords]
+
+    def related(self, a: str, b: str) -> bool:
+        return (a, b) in self.relations or (b, a) in self.relations
+
+
+def load(path: Path | str | None = None) -> Rules:
+    """Parse and validate keywords.yaml. Raises ValueError on a bad file."""
+    p = Path(path) if path else rules_dir() / "keywords.yaml"
+    raw = p.read_bytes()
+    body = yaml.safe_load(raw)
+    version = hashlib.sha256(raw).hexdigest()[:12]
+    kws: list[KeywordRule] = []
+    for k in body["keywords"]:
+        pats = k.get("patterns") or {}
+        kws.append(KeywordRule(
+            id=k["id"], name=k["name"], abbr=k["abbr"], color=k["color"], engine=bool(k.get("engine")),
+            # `description` is the newer field name; `definition` is kept for older rules files.
+            definition=k.get("description") or k.get("definition") or "",
+            enabler_description=k.get("enabler_description"),
+            payoff_description=k.get("payoff_description"),
+            enabler_patterns=[re.compile(x) for x in pats.get("enabler") or []],
+            payoff_patterns=[re.compile(x) for x in pats.get("payoff") or []],
+            oracle_tags=list(k.get("oracle_tags") or []),
+            oracle_tag_role=k.get("oracle_tag_role", "enabler"),
+            exclude_types=list(k.get("exclude_types") or []),
+            types=list(k.get("types") or []),
+            types_role=k.get("types_role", "enabler"),
+            group=k.get("group", ""),
+        ))
+    ids = {k.id for k in kws}
+    if len(ids) != len(kws):
+        raise ValueError("duplicate keyword id in rules")
+    relations = [(r["a"], r["b"]) for r in body.get("relations") or []]
+    for a, b in relations:
+        if a not in ids or b not in ids:
+            raise ValueError(f"relation uses an unknown keyword: {a}, {b}")
+    signals = [Signal(id=sid, patterns=[re.compile(x) for x in s.get("patterns") or []],
+                      oracle_tags=list(s.get("oracle_tags") or []))
+               for sid, s in (body.get("bracket_signals") or {}).items()]
+    return Rules(version=version, keywords=kws, relations=relations, signals=signals, body=body)
+
+
+def load_power_weights(path: Path | str | None = None) -> dict:
+    """The parsed power-weights.yaml as a dict: {weights, inputs, bands}. bands keys are ints 1-5."""
+    p = Path(path) if path else rules_dir() / "power-weights.yaml"
+    data = yaml.safe_load(p.read_text(encoding="utf-8"))
+    data["bands"] = {int(k): v for k, v in data["bands"].items()}
+    return data

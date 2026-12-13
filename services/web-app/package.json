@@ -1,0 +1,46 @@
+{
+  "name": "web-app",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "mock": "node mock/server.mjs",
+    "test:e2e": "playwright test",
+    "gen:api": "openapi-typescript ../../contracts/hub-api-server.yaml -o src/api/schema.d.ts"
+  },
+  "dependencies": {
+    "@xyflow/react": "13.0.3",
+    "d3-force": "^3.0.1",
+    "motion": "14.14.0",
+    "next": "16.5.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-force-graph-2d": "1.29.2",
+    "react-force-graph-3d": "1.29.2",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@types/d3-force": "^3.0.10",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@types/three": "^0.187.0",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.1",
+    "openapi-typescript": "^7.13.0",
+    "typescript": "^5"
+  },
+  "packageManager": "pnpm@11.1.2",
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "24.x",
+      "onFail": "download"
+    }
+  }
+}

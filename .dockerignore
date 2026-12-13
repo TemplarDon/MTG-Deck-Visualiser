@@ -1,0 +1,9 @@
+# Build context for the Go and Python service images: only what they COPY.
+*
+!go.mod
+!go.sum
+!libs
+!services
+services/web-app
+**/__pycache__
+**/.pytest_cache

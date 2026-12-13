@@ -1,9 +1,0 @@
-package: importerapi
-output: internal/gen/importerapi/gen.go
-generate:
-  models: true
-  std-http-server: true
-  strict-server: true
-  client: true
-import-mapping:
-  ./common.yaml: mtgviz/internal/gen/commonapi

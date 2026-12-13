@@ -1,7 +1,0 @@
-package: ingestapi
-output: internal/gen/ingestapi/gen.go
-generate:
-  models: true
-  client: true
-import-mapping:
-  ./common.yaml: mtgviz/internal/gen/commonapi

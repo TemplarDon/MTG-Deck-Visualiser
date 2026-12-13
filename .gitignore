@@ -5,13 +5,13 @@
 # build output
 node_modules/
 .next/
-web/test-results/
-web/playwright-report/
+services/web-app/test-results/
+services/web-app/playwright-report/
 __pycache__/
 *.pyc
 .pytest_cache/
 .venv/
-go/bin/
+bin/
 *.exe
 
 # Claude Code worktrees

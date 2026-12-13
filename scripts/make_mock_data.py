@@ -1,8 +1,8 @@
-"""Build web/mock/data/*.json from a real analysis of the Korvold sample deck (fixtures/archidekt/deck-public.json).
+"""Build services/web-app/mock/data/*.json from a real analysis of the Korvold sample deck (fixtures/archidekt/deck-public.json).
 
 Runs inside the analysis container against a test database loaded with fixtures:
   bash scripts/test-db.sh mtg_test_mock
-  docker compose run --rm --no-deps -v "$(pwd -W)/web/mock:/mock" \
+  docker compose run --rm --no-deps -v "$(pwd -W)/services/web-app/mock:/mock" \
     -e DATABASE_URL=postgres://postgres:dev_postgres@db:5432/mtg_test_mock analysis python /app/scripts_mock.py
 (see scripts/make-mock-data.sh, which does exactly this)
 """

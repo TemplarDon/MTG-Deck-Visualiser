@@ -1,0 +1,7 @@
+package: llmapi
+output: libs/go-contracts/llmapi/gen.go
+generate:
+  models: true
+  client: true
+import-mapping:
+  ./common.yaml: mtgviz/libs/go-contracts/commonapi
