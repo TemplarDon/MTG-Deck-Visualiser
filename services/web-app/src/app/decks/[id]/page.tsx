@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api, ApiError } from "@/api/client";
-import type { AnalysedCard, DeckDetail } from "@/api/client";
+import type { DeckDetail } from "@/api/client";
 import { ErrorState, useAsync } from "@/components/ui";
 import { AIReview } from "@/components/deck/AIReview";
 import { AIStatusBar } from "@/components/deck/AIStatusBar";
@@ -12,7 +12,7 @@ import { CardControls, CardStacks } from "@/components/deck/CardStacks";
 import { useDeckView } from "@/components/deck/useDeckView";
 import { DeckHeader } from "@/components/deck/DeckHeader";
 import { HealthChecks } from "@/components/deck/HealthChecks";
-import type { CardFilter, GroupMode } from "@/components/deck/model";
+import { cardsById, type CardFilter, type GroupMode } from "@/components/deck/model";
 import { SidePanel, type PanelName } from "@/components/deck/SidePanel";
 import { StaleBanner } from "@/components/deck/StaleBanner";
 import { SummaryTiles } from "@/components/deck/SummaryTiles";
@@ -85,7 +85,7 @@ export default function DeckPage() {
 
   const current: DeckDetail = deck;
   const { analysis } = current;
-  const byId = new Map<string, AnalysedCard>(analysis.cards.map((c) => [c.oracle_id, c] as const));
+  const byId = cardsById(analysis.cards);
   registerCards(analysis.cards);
   const selectedCard = selected ? byId.get(selected) : undefined;
 

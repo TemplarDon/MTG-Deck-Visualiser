@@ -154,6 +154,10 @@
 .badges { display: inline-flex; gap: 2px; flex: none; }
 .empty { color: var(--text-muted); }
 
+/* Maybeboard and sideboard, set apart under the deck stacks. */
+.aside { margin-top: 24px; padding-top: 16px; border-top: 1px dashed var(--border); }
+.asideNote { margin: 0 0 12px; font-size: 13px; color: var(--text-muted); }
+
 /* Side panel */
 .side {
   flex: 1 1 340px; min-width: 0; max-width: 440px;

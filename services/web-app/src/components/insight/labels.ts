@@ -15,7 +15,7 @@ const ROLE_LABELS: Record<string, string> = {
 const BOARD_LABELS: Record<string, string> = {
   commander: "Commander",
   main: "Main deck",
-  maybe: "Maybeboard",
+  maybe: "Maybeboard or sideboard",
 };
 
 /** Where a tag came from, in words. Unknown sources are shown as they are. */
@@ -28,7 +28,7 @@ export function roleLabel(role: string): string {
   return ROLE_LABELS[role] ?? role;
 }
 
-/** "Commander", "Main deck" or "Maybeboard". */
+/** "Commander", "Main deck" or "Maybeboard or sideboard". */
 export function boardLabel(board: string): string {
   return BOARD_LABELS[board] ?? board;
 }

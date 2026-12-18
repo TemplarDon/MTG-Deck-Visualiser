@@ -4,7 +4,7 @@
  */
 import type { AnalysedCard, Bracket, BracketRule, KeywordDef, Power, SynergyEdge } from "@/api/client";
 
-export type CardFilter = "all" | "engine" | "outside" | "bracket" | "maybe";
+export type CardFilter = "all" | "engine" | "outside" | "bracket";
 export type GroupMode = "type" | "keyword" | "mv";
 export type Combo = Bracket["combos"][number];
 export type Tone = "ok" | "warn" | "bad";
@@ -14,7 +14,6 @@ export const FILTERS: { id: CardFilter; label: string }[] = [
   { id: "engine", label: "In engine" },
   { id: "outside", label: "Outside" },
   { id: "bracket", label: "Bracket-relevant" },
-  { id: "maybe", label: "Maybeboard" },
 ];
 
 export const GROUP_MODES: { id: GroupMode; label: string }[] = [
@@ -52,8 +51,6 @@ export function matchesFilter(card: AnalysedCard, filter: CardFilter): boolean {
   switch (filter) {
     case "all":
       return true;
-    case "maybe":
-      return card.board === "maybe";
     case "bracket":
       return card.badges.length > 0;
     case "engine":
@@ -127,6 +124,16 @@ export function groupByKeyword(cards: AnalysedCard[], keywords: KeywordDef[]): S
 /** Cards that count in stats and synergy: commander and main, never the maybeboard. */
 export function deckCards(cards: AnalysedCard[]): AnalysedCard[] {
   return cards.filter((c) => c.board !== "maybe");
+}
+
+/** Maybeboard and sideboard cards: listed apart from the deck, never counted. */
+export function asideCards(cards: AnalysedCard[]): AnalysedCard[] {
+  return cards.filter((c) => c.board === "maybe");
+}
+
+/** Cards by oracle id. A card that is both in the deck and set aside resolves to the deck copy. */
+export function cardsById(cards: AnalysedCard[]): Map<string, AnalysedCard> {
+  return new Map([...asideCards(cards), ...deckCards(cards)].map((c) => [c.oracle_id, c] as const));
 }
 
 /** Non-land deck cards (commander and main). */

@@ -68,34 +68,41 @@ export function CardPanel({
         </div>
       ) : null}
 
-      <div className={s.section}>
-        <div className={s.spread}>
-          <span className={s.sectionLabel}>Synergy score</span>
-          <span className={s.powerNum} data-testid="synergy-score">
-            {card.score}
-          </span>
+      {card.board === "maybe" ? (
+        <p className={s.text}>Maybeboard or sideboard: not part of the deck, so it has no score or links.</p>
+      ) : (
+        <>
+        <div className={s.section}>
+          <div className={s.spread}>
+            <span className={s.sectionLabel}>Synergy score</span>
+            <span className={s.powerNum} data-testid="synergy-score">
+              {card.score}
+            </span>
+          </div>
+          <div className={s.barTrack}>
+            <span className={s.barFill} style={{ width: `${card.score}%` }} />
+          </div>
         </div>
-        <div className={s.barTrack}>
-          <span className={s.barFill} style={{ width: `${card.score}%` }} />
-        </div>
-      </div>
 
-      <div className={s.section}>
-        <div className={s.sectionTitle}>Links by keyword</div>
-        {links.length === 0 ? (
-          <p className={s.text}>No links to other cards.</p>
-        ) : (
-          links.map((l) => {
-            const def = keywords.get(l.keyword);
-            return (
-              <div key={l.keyword} className={s.kwRow}>
-                {def ? <KeywordBadge keyword={def} /> : <span>{l.keyword}</span>}
-                <span className={s.kwCount}>{l.count}</span>
-              </div>
-            );
-          })
-        )}
-      </div>
+        <div className={s.section}>
+          <div className={s.sectionTitle}>Links by keyword</div>
+          {links.length === 0 ? (
+            <p className={s.text}>No links to other cards.</p>
+          ) : (
+            links.map((l) => {
+              const def = keywords.get(l.keyword);
+              return (
+                <div key={l.keyword} className={s.kwRow}>
+                  {def ? <KeywordBadge keyword={def} /> : <span>{l.keyword}</span>}
+                  <span className={s.kwCount}>{l.count}</span>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        </>
+      )}
 
       <div className={s.section}>
         <div className={s.sectionTitle}>Keyword tags</div>
@@ -143,12 +150,14 @@ export function CardPanel({
           </div>
         )}
         <div className={ai.linkRow}>
-          <Link
-            className={s.focusLink}
-            href={`/decks/${deckId}/synergy?view=focus&card=${encodeURIComponent(card.oracle_id)}`}
-          >
-            Focus graph →
-          </Link>
+          {card.board === "maybe" ? null : (
+            <Link
+              className={s.focusLink}
+              href={`/decks/${deckId}/synergy?view=focus&card=${encodeURIComponent(card.oracle_id)}`}
+            >
+              Focus graph →
+            </Link>
+          )}
           <Link className={ai.insightLink} href={`/decks/${deckId}/cards/${encodeURIComponent(card.oracle_id)}`}>
             Card insight →
           </Link>

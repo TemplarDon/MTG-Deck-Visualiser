@@ -137,3 +137,13 @@ def test_matched_combos(conn):
 
     three = service.matched_combos(conn, [cauldron, ovens, mayhem])
     assert [c.id for c in three] == ["fixture-1", "fixture-3"]
+
+
+def test_maybe_board_copy_of_a_deck_card_has_no_links_or_score():
+    from analysis.types import DeckCard
+
+    for board, expected in (("main", (3, 80)), ("maybe", (0, 0))):
+        card = DeckCard(oracle_id="x", name="X", qty=1, board=board, type_line="Instant", cmc=1.0,
+                        mana_cost="{R}", color_identity=["R"], game_changer=False, tags=[])
+        result = service.analysed_card(card, {"x": 3}, {"x": 80}, {})
+        assert (result.links, result.score) == expected

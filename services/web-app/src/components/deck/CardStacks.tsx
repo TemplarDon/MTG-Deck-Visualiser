@@ -3,6 +3,8 @@ import type { AnalysedCard, KeywordDef } from "@/api/client";
 import { Badge } from "@/components/ui";
 import {
   FILTERS,
+  asideCards,
+  deckCards,
   GROUP_MODES,
   filterCards,
   groupByKeyword,
@@ -40,7 +42,7 @@ export function CardControls({
   onView: (view: DeckView) => void;
   onSize: (size: CardSize) => void;
 }) {
-  const hasMaybe = cards.some((c) => c.board === "maybe");
+  const counted = deckCards(cards);
   return (
     <div className={s.controls}>
       <div className={s.controlGroup}>
@@ -48,7 +50,7 @@ export function CardControls({
           Show
         </span>
         <div role="group" aria-labelledby="show-label" className={s.segGroup}>
-          {FILTERS.filter((f) => f.id !== "maybe" || hasMaybe).map((f) => (
+          {FILTERS.map((f) => (
             <button
               key={f.id}
               type="button"
@@ -56,7 +58,7 @@ export function CardControls({
               aria-pressed={filter === f.id}
               onClick={() => onFilter(f.id)}
             >
-              {f.label} <span className={s.segCount}>{qtyOf(filterCards(cards, f.id))}</span>
+              {f.label} <span className={s.segCount}>{qtyOf(filterCards(counted, f.id))}</span>
             </button>
           ))}
         </div>
@@ -144,8 +146,10 @@ export function CardStacks({
   preconnect("https://cards.scryfall.io");
   const cardsView = view === "cards";
   const width = CARD_SIZES.find((z) => z.id === size)?.width ?? 220;
+  const counted = deckCards(cards);
+  const aside = asideCards(cards);
   const groups =
-    mode === "type" ? groupByType(cards) : mode === "mv" ? groupByManaValue(cards) : groupByKeyword(cards, keywords);
+    mode === "type" ? groupByType(counted) : mode === "mv" ? groupByManaValue(counted) : groupByKeyword(counted, keywords);
 
   return (
     <section className={s.stacksCol} aria-label="Cards">
@@ -169,6 +173,24 @@ export function CardStacks({
           ))}
         </div>
       )}
+      {aside.length > 0 ? (
+        <div className={s.aside} data-testid="aside-cards">
+          <p className={s.asideNote}>Not part of the deck. These cards are left out of every count and score.</p>
+          <div
+            className={cardsView ? s.stackCol : s.stackRow}
+            style={cardsView ? ({ "--card-w": `${width}px` } as React.CSSProperties) : undefined}
+          >
+            <Stack
+              group={{ key: "aside", name: "Maybeboard and sideboard", cards: aside }}
+              filter="all"
+              cardsView={cardsView}
+              first={false}
+              selectedId={selectedId}
+              onSelect={onSelect}
+            />
+          </div>
+        </div>
+      ) : null}
     </section>
   );
 }
@@ -265,7 +287,7 @@ function CardRow({
         </span>
         <span className={s.rowMeta}>
           <span className={s.rowType}>{card.type_line}</span>
-          <span className={s.rowScore}>Synergy {card.score}</span>
+          {card.board === "maybe" ? null : <span className={s.rowScore}>Synergy {card.score}</span>}
         </span>
       </span>
     </button>

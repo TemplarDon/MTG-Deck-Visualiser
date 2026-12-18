@@ -131,3 +131,27 @@ test("an infinite combo carries an Infinite badge in the bracket check", async (
   const side = page.getByRole("complementary", { name: "Side panel" });
   await expect(side.getByText("∞ Infinite", { exact: true }).first()).toBeVisible();
 });
+
+test("maybeboard and sideboard cards are listed apart and left out of the counts", async ({ page }) => {
+  const cards = analysis.cards as (MockCard & { board: string; qty: number })[];
+  const aside = cards.filter((c) => c.board === "maybe");
+  const counted = cards.filter((c) => c.board !== "maybe").reduce((n, c) => n + c.qty, 0);
+  await page.goto("/decks/1?view=list");
+
+  await expect(page.getByRole("button", { name: /^All/ })).toContainText(String(counted));
+  const apart = page.getByTestId("aside-cards");
+  await expect(apart.getByRole("heading", { level: 3, name: "Maybeboard and sideboard" })).toBeVisible();
+  for (const c of aside) {
+    await expect(apart.getByRole("button", { name: c.name })).toBeVisible();
+    // Only there: not in the deck's own type stacks as well.
+    await expect(page.getByRole("region", { name: "Cards" }).getByRole("button", { name: c.name })).toHaveCount(1);
+  }
+
+  await expect(apart).not.toContainText("Synergy ");
+
+  await apart.getByRole("button", { name: aside[0].name }).click();
+  const panel = page.getByRole("complementary", { name: "Side panel" });
+  await expect(panel.getByText("not part of the deck")).toBeVisible();
+  await expect(panel.getByTestId("synergy-score")).toHaveCount(0);
+  await expect(panel.getByRole("link", { name: /Focus graph/ })).toHaveCount(0);
+});

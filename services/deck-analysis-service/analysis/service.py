@@ -135,6 +135,7 @@ def analysed_card(card: DeckCard, links: dict[str, int], scores: dict[str, int],
     """One card in the analysis result. Maybe-board cards are included too.
 
     reasons: {(keyword, role): reason} for the card's AI-added tags.
+    A maybe-board card has no links or score, even when the same card is also in the deck.
     """
     return AnalysedCard(
         oracle_id=card.oracle_id,
@@ -149,8 +150,8 @@ def analysed_card(card: DeckCard, links: dict[str, int], scores: dict[str, int],
         game_changer=card.game_changer,
         group=Group(deck.card_group(card)),
         tags=[tag_model(t, (reasons or {}).get((t.keyword, t.role))) for t in card.tags],
-        links=links.get(card.oracle_id, 0),
-        score=scores.get(card.oracle_id, 0),
+        links=links.get(card.oracle_id, 0) if card.in_deck else 0,
+        score=scores.get(card.oracle_id, 0) if card.in_deck else 0,
         engine=strength.is_engine(card),
         badges=badge_map.get(card.oracle_id, []),
     )

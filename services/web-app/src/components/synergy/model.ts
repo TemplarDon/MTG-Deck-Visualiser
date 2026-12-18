@@ -3,6 +3,7 @@
  * Everything shown here comes from the API; nothing is invented.
  */
 import type { AnalysedCard, DeckAnalysis, KeywordDef, KeywordMap, Themes } from "@/api/client";
+import { cardsById } from "@/components/deck/model";
 
 export type KeywordStat = KeywordMap["keywords"][number];
 export type KeywordPair = KeywordMap["pairs"][number];
@@ -32,7 +33,7 @@ export type SynergyModel = {
 };
 
 export function buildModel(analysis: DeckAnalysis): SynergyModel {
-  const cardById = new Map(analysis.cards.map((c) => [c.oracle_id, c]));
+  const cardById = cardsById(analysis.cards);
   const synergy = analysis.cards
     .filter((c) => c.board !== "maybe" && c.group !== "Land")
     .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));

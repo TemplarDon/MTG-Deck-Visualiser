@@ -4,6 +4,7 @@ import Link from "next/link";
 import { api, ApiError } from "@/api/client";
 import type { AnalysedCard, CardInsight as Insight, DeckDetail } from "@/api/client";
 import { Badge, ErrorState, useAsync } from "@/components/ui";
+import { cardsById } from "@/components/deck/model";
 import { boardLabel } from "./labels";
 import { InsightPartners } from "./InsightPartners";
 import { InsightTags } from "./InsightTags";
@@ -78,7 +79,7 @@ function Loaded({
 }) {
   const { card, in_deck: inDeck, ai } = insight;
   const keywords = new Map(deck.analysis.keywords.map((k) => [k.id, k] as const));
-  const byId = new Map<string, AnalysedCard>(deck.analysis.cards.map((c) => [c.oracle_id, c] as const));
+  const byId = cardsById(deck.analysis.cards);
   registerCards(deck.analysis.cards);
   const art = card.image_uris?.large ?? card.image_uris?.normal;
   const aiOff = deck.ai?.state === "off";
@@ -91,7 +92,9 @@ function Loaded({
     <div className="page-wide">
       <div className={s.topRow}>
         <Link href={`/decks/${deckId}`}>← Back to deck</Link>
-        <Link href={`/decks/${deckId}/synergy?view=focus&card=${encodeURIComponent(oracleId)}`}>Open in focus graph →</Link>
+        {inDeck.board === "maybe" ? null : (
+          <Link href={`/decks/${deckId}/synergy?view=focus&card=${encodeURIComponent(oracleId)}`}>Open in focus graph →</Link>
+        )}
       </div>
 
       <div className={s.layout}>
@@ -105,29 +108,33 @@ function Loaded({
           {card.mana_cost ? <p className={`${s.mana} mono`}>{card.mana_cost}</p> : null}
           <p className={s.typeLine}>{card.type_line}</p>
           {card.oracle_text ? <p className={s.oracle}>{card.oracle_text}</p> : null}
-          <div className={s.statCard}>
-            <div className={s.statRow}>
-              <div>
-                <div className={s.statLabel}>Synergy</div>
-                <div className={`${s.statValue} ${s.statAccent}`}>{inDeck.score}</div>
-              </div>
-              <div>
-                <div className={s.statLabel}>Links</div>
-                <div className={s.statValue}>{inDeck.links}</div>
-              </div>
-              <div>
-                <div className={s.statLabel}>Rank</div>
-                <div className={s.statValue}>
-                  {rank}
-                  <span className={s.statLabel}>/{spells.length}</span>
+          {inDeck.board === "maybe" ? (
+            <p className={s.statNote}>Maybeboard or sideboard: not part of the deck, so it has no score, links or rank.</p>
+          ) : (
+            <div className={s.statCard}>
+              <div className={s.statRow}>
+                <div>
+                  <div className={s.statLabel}>Synergy</div>
+                  <div className={`${s.statValue} ${s.statAccent}`}>{inDeck.score}</div>
+                </div>
+                <div>
+                  <div className={s.statLabel}>Links</div>
+                  <div className={s.statValue}>{inDeck.links}</div>
+                </div>
+                <div>
+                  <div className={s.statLabel}>Rank</div>
+                  <div className={s.statValue}>
+                    {rank}
+                    <span className={s.statLabel}>/{spells.length}</span>
+                  </div>
                 </div>
               </div>
+              <p className={s.statNote}>
+                Calculated, not AI: the score adds up the pair strengths of its 5 strongest partners, relative to{" "}
+                {best ? <CardText text={`${best.name}, the best card in the deck`} /> : "the best card in the deck"}.
+              </p>
             </div>
-            <p className={s.statNote}>
-              Calculated, not AI: the score adds up the pair strengths of its 5 strongest partners, relative to{" "}
-              {best ? <CardText text={`${best.name}, the best card in the deck`} /> : "the best card in the deck"}.
-            </p>
-          </div>
+          )}
         </aside>
 
         <div className={s.main}>
