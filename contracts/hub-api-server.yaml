@@ -470,6 +470,8 @@ components:
         name: { type: string }
         score: { type: integer }
         keywords: { type: array, items: { type: string }, description: 'Keyword ids on this card that link it to the partner, each once.' }
+        strength: { type: integer, minimum: 0, maximum: 100, description: 'How strongly this card and the partner work together (SynergyEdge.strength). Partners are listed strongest first.' }
+        combo: { type: boolean, description: True when the two cards are in a Commander Spellbook combo matched in the deck. }
 
     CardInsight:
       type: object

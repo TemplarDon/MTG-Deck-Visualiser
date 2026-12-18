@@ -6,6 +6,7 @@ import { MarkerType, type Edge, type Node } from "@xyflow/react";
 import type { AnalysedCard, FocusGraph } from "@/api/client";
 import { keywordOf, type SynergyModel } from "../model";
 import { artOf } from "../themes/themeGraph";
+import { partnerStrengths, strengthLabel, strengthStroke } from "../strength";
 
 /** Layout space in px. The canvas fits the view to the nodes, so this only sets the spacing. */
 export const FOCUS_LAYOUT = { width: 1000, height: 720, cx: 500, cy: 360, ringRadius: 500, labelRadius: 175 };
@@ -22,6 +23,9 @@ export type RingNode = {
   id: string;
   name: string;
   score: number;
+  /** Pair strength with the centre (0-100), when the analysis has one. */
+  strength?: number;
+  combo?: boolean;
   art?: string;
   point: Point;
   right: boolean;
@@ -114,6 +118,7 @@ export function focusRing(graph: FocusGraph, model: SynergyModel): RingGroup[] {
     pairs.set(mine, byPartner);
   }
   const centreCard = model.cardById.get(centreId);
+  const strengths = partnerStrengths(centreId, graph.edges);
   const byId = new Map(graph.nodes.filter((n) => n.depth > 0).map((n) => [n.oracle_id, n]));
   const seen = new Set<string>();
   const groups = graph.groups
@@ -124,9 +129,11 @@ export function focusRing(graph: FocusGraph, model: SynergyModel): RingGroup[] {
         .map((id) => {
           seen.add(id);
           const n = byId.get(id)!;
-          return { id, name: n.name, score: n.score };
+          const ps = strengths.get(id);
+          return { id, name: n.name, score: n.score, strength: ps?.strength, combo: ps?.combo };
         })
-        .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name)),
+        // Strongest partners first (when strengths exist), then by synergy score.
+        .sort((a, b) => (b.strength ?? -1) - (a.strength ?? -1) || b.score - a.score || a.name.localeCompare(b.name)),
     }))
     .filter((g) => g.nodes.length > 0);
 
@@ -151,6 +158,8 @@ export function focusRing(graph: FocusGraph, model: SynergyModel): RingGroup[] {
         id: n.id,
         name: n.name,
         score: n.score,
+        strength: n.strength,
+        combo: n.combo,
         art: card ? artOf(card) : undefined,
         point: polar(angle, radius + ((placed + k) % 2 ? stagger : 0)),
         right: Math.cos(angle) >= 0,
@@ -251,7 +260,9 @@ export function buildFocusFlow(input: FocusFlowInput): { nodes: Node[]; edges: E
         color: g.color,
         right: n.right,
         via: n.via,
-        relation: `${g.name} ${FLOW_ARROW[g.flow]} ${n.via.map((v) => v.name).join(", ")}`,
+        relation:
+          `${g.name} ${FLOW_ARROW[g.flow]} ${n.via.map((v) => v.name).join(", ")}` +
+          (n.strength != null ? ` · ${strengthLabel({ strength: n.strength, combo: n.combo })}` : ""),
         onSelect: () => onCard(n.id),
       };
       nodes.push({
@@ -270,7 +281,8 @@ export function buildFocusFlow(input: FocusFlowInput): { nodes: Node[]; edges: E
         target: `card:${n.id}`,
         type: "default",
         selectable: false,
-        style: { stroke: g.color, strokeWidth: 2, opacity: 0.7 },
+        // Thicker, more solid lines for stronger pairs; weak pairs stay visible but faint.
+        style: { stroke: g.color, strokeWidth: strengthStroke(n.strength).width, opacity: strengthStroke(n.strength).opacity },
         // Arrow at the payoff's end: the partner when the centre enables, the centre when it is the payoff.
         ...(g.flow === "out" ? { markerEnd: { type: MarkerType.ArrowClosed, color: g.color, width: 16, height: 16 } } : {}),
         ...(g.flow === "in" ? { markerStart: { type: MarkerType.ArrowClosed, color: g.color, width: 16, height: 16 } } : {}),

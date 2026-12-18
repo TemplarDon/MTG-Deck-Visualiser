@@ -10,7 +10,7 @@ type Partner = CardInsight["partners"][number];
 
 const FIRST_COUNT = 12;
 
-/** Linked cards, highest score first. The first 12 show; the rest sit behind "Show all". */
+/** Linked cards, strongest pair first (the API's order). The first 12 show; the rest sit behind "Show all". */
 export function InsightPartners({
   deckId,
   partners,
@@ -30,7 +30,9 @@ export function InsightPartners({
           <li key={p.oracle_id}>
             <Link className={s.partner} href={`/decks/${deckId}/cards/${encodeURIComponent(p.oracle_id)}`}>
               <span className={s.partnerName}>{p.name}</span>
-              <span className={s.partnerScore}>Synergy {p.score}</span>
+              <span className={s.partnerScore}>
+                {p.strength != null ? (p.combo ? "Combo · " : `Strength ${p.strength} · `) : null}Synergy {p.score}
+              </span>
               <span className={s.partnerKeywords}>
                 {p.keywords.map((id) => {
                   const kw = keywords.get(id);

@@ -80,7 +80,11 @@ export default function Lab2D({ graph, width, height, showDirection, selectedId,
       linkLabel={(l) => l.label}
       linkColor={(l) => {
         const dim = focus && !(idOf(l.source) === focus || idOf(l.target) === focus);
-        return dim ? "rgba(142,148,162,0.08)" : l.color;
+        if (dim) return "rgba(142,148,162,0.08)";
+        // Weak pairs are faint, strong ones solid (hex colour + alpha byte).
+        return /^#[0-9a-f]{6}$/i.test(l.color) && l.opacity < 1
+          ? l.color + Math.round(l.opacity * 255).toString(16).padStart(2, "0")
+          : l.color;
       }}
       linkWidth={(l) => (focus && (idOf(l.source) === focus || idOf(l.target) === focus) ? l.width + 1 : l.width)}
       linkDirectionalArrowLength={(l) => (showDirection && l.directed ? 5 : 0)}

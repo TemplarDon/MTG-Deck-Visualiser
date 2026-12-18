@@ -16,6 +16,7 @@ from mtg_common.analysis_models import (
     SynergyEdge,
 )
 
+from analysis import strength
 from analysis.deck import deck_cards, synergy_cards
 from analysis.rules import Rules
 from analysis.types import ENABLER, PAYOFF, DeckCard
@@ -62,16 +63,27 @@ def link_counts(cards: list[DeckCard], edge_list: list[SynergyEdge]) -> dict[str
     return {oracle_id: len(others) for oracle_id, others in neighbours.items()}
 
 
-def scores(counts: dict[str, int], cards: list[DeckCard]) -> dict[str, int]:
-    """0-100 score per deck card: links relative to the most-linked synergy card. Lands score 0."""
+def scores(counts: dict[str, int], cards: list[DeckCard],
+           edge_list: list[SynergyEdge] | None = None) -> dict[str, int]:
+    """0-100 synergy score per deck card, relative to the best synergy card. Lands score 0.
+
+    When the edges carry a strength (see analysis.strength), a card's raw score is the sum of its 5 strongest
+    partner strengths, so a few tight partners beat many loose links. Otherwise (no edges given, or a stored
+    result from before strengths existed) it is the link count.
+    """
     syn = synergy_cards(cards)
-    max_links = max((counts.get(c.oracle_id, 0) for c in syn), default=0)
+    if edge_list and all(e.strength is not None for e in edge_list):
+        partners = strength.partner_strengths(edge_list)
+        raw = {c.oracle_id: strength.raw_score(partners.get(c.oracle_id, {})) for c in syn}
+    else:
+        raw = {c.oracle_id: counts.get(c.oracle_id, 0) for c in syn}
+    top = max(raw.values(), default=0)
     result: dict[str, int] = {}
     for c in deck_cards(cards):
-        if c.is_land or max_links == 0:
+        if c.is_land or top == 0:
             result[c.oracle_id] = 0
         else:
-            result[c.oracle_id] = round(counts.get(c.oracle_id, 0) / max_links * 100)
+            result[c.oracle_id] = round(raw.get(c.oracle_id, 0) / top * 100)
     return result
 
 
@@ -141,7 +153,7 @@ def focus(cards: list[DeckCard], edge_list: list[SynergyEdge], center_id: str, d
         raise ValueError("depth must be 1 or 2")
 
     counts = link_counts(cards, edge_list)
-    score_of = scores(counts, cards)
+    score_of = scores(counts, cards, edge_list)
 
     depth_of: dict[str, int] = {center_id: 0}
     first_ring = _neighbours(center_id, edge_list)
@@ -176,6 +188,6 @@ def focus(cards: list[DeckCard], edge_list: list[SynergyEdge], center_id: str, d
         if linked:
             groups.append(FocusGroup(keyword=kw, oracle_ids=_ids_by_name([by_id[i] for i in linked])))
 
-    centre_links = counts.get(center_id, 0)
-    rank = 1 + sum(1 for c in syn if counts.get(c.oracle_id, 0) > centre_links)
+    centre_score = score_of.get(center_id, 0)
+    rank = 1 + sum(1 for c in syn if score_of.get(c.oracle_id, 0) > centre_score)
     return FocusGraph(center=center_id, rank=rank, nodes=nodes, edges=shown_edges, groups=groups)

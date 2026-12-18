@@ -128,8 +128,9 @@ func removedByAI(keywords []string) []removedTag {
 	return out
 }
 
-// partnersOf lists the cards that share an edge with this card, each with its score and the keywords on this card
-// that link them. Highest score first, then by name.
+// partnersOf lists the cards that share an edge with this card, each with its score, the pair's strength and the
+// keywords on this card that link them. Strongest pair first, then highest score, then by name. Analyses stored
+// before strengths existed have no strength, so they sort by score as before.
 func partnersOf(a commonapi.DeckAnalysis, oracleID string) []publicapi.CardPartner {
 	byID := map[string]commonapi.AnalysedCard{}
 	for _, c := range a.Cards {
@@ -158,18 +159,37 @@ func partnersOf(a commonapi.DeckAnalysis, oracleID string) []publicapi.CardPartn
 			order = append(order, other)
 		}
 		p.Keywords = appendOnce(p.Keywords, mine)
+		if e.Strength != nil && (p.Strength == nil || *e.Strength > *p.Strength) {
+			v := *e.Strength
+			p.Strength = &v
+		}
+		if e.Combo != nil && *e.Combo {
+			yes := true
+			p.Combo = &yes
+		}
 	}
 	out := make([]publicapi.CardPartner, 0, len(order))
 	for _, id := range order {
 		out = append(out, *partners[id])
 	}
 	sort.SliceStable(out, func(i, j int) bool {
+		if si, sj := strengthOf(out[i]), strengthOf(out[j]); si != sj {
+			return si > sj
+		}
 		if out[i].Score != out[j].Score {
 			return out[i].Score > out[j].Score
 		}
 		return out[i].Name < out[j].Name
 	})
 	return out
+}
+
+// strengthOf is the partner's pair strength, or -1 when the analysis has none.
+func strengthOf(p publicapi.CardPartner) int {
+	if p.Strength == nil {
+		return -1
+	}
+	return *p.Strength
 }
 
 // appendOnce adds s to the list unless it is already there.

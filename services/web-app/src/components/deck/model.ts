@@ -159,18 +159,28 @@ export function strongestPartners(
   edges: SynergyEdge[],
   byId: Map<string, AnalysedCard>,
   limit = 5,
-): AnalysedCard[] {
-  const ids = new Set<string>();
+): { card: AnalysedCard; strength?: number; combo: boolean }[] {
+  // Strongest pair first; analyses from before pair strengths fall back to the partner's synergy score.
+  const pairs = new Map<string, { strength?: number; combo: boolean }>();
   for (const e of edges) {
-    if (e.a === oracleId) ids.add(e.b);
-    else if (e.b === oracleId) ids.add(e.a);
+    const other = e.a === oracleId ? e.b : e.b === oracleId ? e.a : null;
+    if (!other || other === oracleId) continue;
+    const have = pairs.get(other) ?? { combo: false };
+    if (e.strength != null) have.strength = Math.max(have.strength ?? 0, e.strength);
+    if (e.combo) have.combo = true;
+    pairs.set(other, have);
   }
-  const cards: AnalysedCard[] = [];
-  ids.forEach((id) => {
+  const out: { card: AnalysedCard; strength?: number; combo: boolean }[] = [];
+  pairs.forEach((p, id) => {
     const card = byId.get(id);
-    if (card) cards.push(card);
+    if (card) out.push({ card, ...p });
   });
-  return cards.sort((x, y) => y.score - x.score || x.name.localeCompare(y.name)).slice(0, limit);
+  return out
+    .sort(
+      (x, y) =>
+        (y.strength ?? -1) - (x.strength ?? -1) || y.card.score - x.card.score || x.card.name.localeCompare(y.card.name),
+    )
+    .slice(0, limit);
 }
 
 function ruleFloor(rules: BracketRule[], id: string): number | null {

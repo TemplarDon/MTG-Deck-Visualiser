@@ -25,7 +25,7 @@ from mtg_common.analysis_models import (
     Tag,
 )
 
-from analysis import bracket, deck, power, synergy, tagging
+from analysis import bracket, deck, power, strength, synergy, tagging
 from analysis import themes as themes_module
 from analysis.cards import ai_reasons_for, load_deck_cards
 from analysis.rules import Rules
@@ -88,9 +88,9 @@ def analyse(conn, request: AnalyseRequest, rules: Rules, weights: dict) -> DeckA
     deck_ids = [c.oracle_id for c in deck.deck_cards(cards)]
     combos = matched_combos(conn, deck_ids)
 
-    edge_list = synergy.edges(cards, rules)
+    edge_list = strength.annotate(cards, synergy.edges(cards, rules), rules, combos)
     links = synergy.link_counts(cards, edge_list)
-    scores = synergy.scores(links, cards)
+    scores = synergy.scores(links, cards, edge_list)
 
     bracket_result = bracket.estimate(cards, combos, request.intent, request.settings)
     badge_map = bracket.badges(cards, combos)
@@ -151,6 +151,7 @@ def analysed_card(card: DeckCard, links: dict[str, int], scores: dict[str, int],
         tags=[tag_model(t, (reasons or {}).get((t.keyword, t.role))) for t in card.tags],
         links=links.get(card.oracle_id, 0),
         score=scores.get(card.oracle_id, 0),
+        engine=strength.is_engine(card),
         badges=badge_map.get(card.oracle_id, []),
     )
 

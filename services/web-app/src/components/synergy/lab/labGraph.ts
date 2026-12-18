@@ -11,6 +11,7 @@
  */
 import type { AnalysedCard, KeywordDef } from "@/api/client";
 import { keywordOf, type SynergyModel } from "../model";
+import { strengthLabel, strengthStroke } from "../strength";
 
 export type LabNode = {
   id: string;
@@ -28,6 +29,8 @@ export type LabLink = {
   directed: boolean; // true: source is the enabler, target the payoff
   color: string;
   width: number;
+  /** 0-1 line opacity from the pair's strength (1 when the analysis has none). */
+  opacity: number;
   label: string;
 };
 
@@ -54,7 +57,10 @@ export function cardGraph(model: SynergyModel, onlyKeyword?: string): LabGraph {
   const cards = model.synergy.filter((c) => c.links > 0);
   const byId = new Map(cards.map((c) => [c.oracle_id, c]));
 
-  type Pair = { a: string; b: string; forward: number; backward: number; plain: number; labels: Set<string>; kw: string };
+  type Pair = {
+    a: string; b: string; forward: number; backward: number; plain: number; labels: Set<string>; kw: string;
+    strength?: number; combo: boolean;
+  };
   const pairs = new Map<string, Pair>();
   for (const e of model.analysis.edges) {
     const A = byId.get(e.a);
@@ -63,7 +69,9 @@ export function cardGraph(model: SynergyModel, onlyKeyword?: string): LabGraph {
     if (onlyKeyword && e.keyword_a !== onlyKeyword && e.keyword_b !== onlyKeyword) continue;
     const [a, b, ka, kb, CA, CB] = e.a < e.b ? [e.a, e.b, e.keyword_a, e.keyword_b, A, B] : [e.b, e.a, e.keyword_b, e.keyword_a, B, A];
     const key = `${a}|${b}`;
-    const p = pairs.get(key) ?? { a, b, forward: 0, backward: 0, plain: 0, labels: new Set<string>(), kw: ka };
+    const p = pairs.get(key) ?? { a, b, forward: 0, backward: 0, plain: 0, labels: new Set<string>(), kw: ka, combo: false };
+    if (e.strength != null) p.strength = Math.max(p.strength ?? 0, e.strength);
+    if (e.combo) p.combo = true;
     const ra = rolesOf(CA, ka);
     const rb = rolesOf(CB, kb);
     const aEnables = ra.has("enabler") && !ra.has("payoff") && rb.has("payoff") && !rb.has("enabler");
@@ -99,8 +107,10 @@ export function cardGraph(model: SynergyModel, onlyKeyword?: string): LabGraph {
       target: backwardOnly ? p.a : p.b,
       directed,
       color: directed ? keywordOf(model, p.kw).color : NEUTRAL,
-      width: Math.min(4, 0.6 + total * 0.5),
-      label: [...p.labels].join(" · "),
+      // With strengths: width and opacity follow the pair's strength. Without: the old count-based width.
+      width: p.strength != null ? 0.4 + (strengthStroke(p.strength).width - 1) * 0.9 : Math.min(4, 0.6 + total * 0.5),
+      opacity: p.strength != null ? strengthStroke(p.strength).opacity : 1,
+      label: [...p.labels].join(" · ") + (p.strength != null ? ` · ${strengthLabel(p)}` : ""),
     });
   }
 
@@ -158,6 +168,7 @@ export function keywordGraph(model: SynergyModel): LabGraph {
       directed,
       color: directed ? keywordOf(model, src).color : NEUTRAL,
       width: Math.min(8, 1 + Math.log2(1 + p.weight)),
+      opacity: 1,
       label: `${keywordOf(model, src).name} ${directed ? "→" : "+"} ${keywordOf(model, dst).name} · ${p.weight} card pairs`,
     };
   });

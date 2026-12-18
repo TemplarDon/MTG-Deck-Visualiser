@@ -272,9 +272,13 @@ class AnalysedCard(BaseModel):
     )
     score: int = Field(
         ...,
-        description="round(links / max links in deck * 100); 0 when max is 0.",
+        description="Synergy score: the sum of the strengths of its 5 strongest partners, relative to the best synergy card in the deck (0-100). Lands score 0.",
         ge=0,
         le=100,
+    )
+    engine: bool | None = Field(
+        None,
+        description="True when the card works repeatedly (a permanent with a trigger, activated or static ability); false for one-shot cards such as instants, sorceries and enters-only permanents. Rules-based.",
     )
     badges: list[Badge]
 
@@ -311,11 +315,31 @@ class DeckStats(BaseModel):
     )
 
 
+class Direction(StrEnum):
+    a_to_b = "a_to_b"
+    b_to_a = "b_to_a"
+    none = "none"
+
+
 class SynergyEdge(BaseModel):
     a: str = Field(..., description="oracle_id of the card holding keyword_a.")
     b: str = Field(..., description="oracle_id of the card holding keyword_b.")
     keyword_a: str
     keyword_b: str
+    strength: int | None = Field(
+        None,
+        description="How strongly the two cards work together (the same on every edge of the pair): relation weight, enabler-to-payoff fit, whether each card is an engine, mana value, and stacked links. 100 means a Commander Spellbook combo; other pairs top out at 90.",
+        ge=0,
+        le=100,
+    )
+    direction: Direction | None = Field(
+        None,
+        description="a_to_b when card a enables keyword_a and card b pays off keyword_b (b_to_a the reverse); none when the roles do not say.",
+    )
+    combo: bool | None = Field(
+        None,
+        description="True when both cards are in a Commander Spellbook combo matched in the deck.",
+    )
 
 
 class KeywordStat(BaseModel):

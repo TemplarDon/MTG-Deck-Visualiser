@@ -11,6 +11,9 @@ from pathlib import Path
 import yaml
 
 
+DEFAULT_RELATION_WEIGHT = 2
+
+
 def rules_dir() -> Path:
     """RULES_DIR env (set by Compose to /app/rules), else the repo's config/rules/ folder."""
     env = os.environ.get("RULES_DIR")
@@ -53,6 +56,11 @@ class Rules:
     relations: list[tuple[str, str]]              # undirected keyword pairs
     signals: list[Signal]
     body: dict = field(repr=False)                # the parsed YAML, stored in analysis.mechanic_rules
+    relation_weights: dict[frozenset[str], int] = field(default_factory=dict)  # 1-3 per relation
+
+    def relation_weight(self, a: str, b: str) -> int:
+        """How tightly keywords a and b feed each other, 1-3 (DEFAULT_RELATION_WEIGHT when unset)."""
+        return self.relation_weights.get(frozenset((a, b)), DEFAULT_RELATION_WEIGHT)
 
     def keyword(self, keyword_id: str) -> KeywordRule:
         for k in self.keywords:
@@ -95,13 +103,20 @@ def load(path: Path | str | None = None) -> Rules:
     if len(ids) != len(kws):
         raise ValueError("duplicate keyword id in rules")
     relations = [(r["a"], r["b"]) for r in body.get("relations") or []]
+    relation_weights: dict[frozenset[str], int] = {}
+    for r in body.get("relations") or []:
+        weight = int(r.get("weight", DEFAULT_RELATION_WEIGHT))
+        if weight not in (1, 2, 3):
+            raise ValueError(f"relation weight must be 1, 2 or 3: {r['a']}, {r['b']}")
+        relation_weights[frozenset((r["a"], r["b"]))] = weight
     for a, b in relations:
         if a not in ids or b not in ids:
             raise ValueError(f"relation uses an unknown keyword: {a}, {b}")
     signals = [Signal(id=sid, patterns=[re.compile(x) for x in s.get("patterns") or []],
                       oracle_tags=list(s.get("oracle_tags") or []))
                for sid, s in (body.get("bracket_signals") or {}).items()]
-    return Rules(version=version, keywords=kws, relations=relations, signals=signals, body=body)
+    return Rules(version=version, keywords=kws, relations=relations, signals=signals, body=body,
+                 relation_weights=relation_weights)
 
 
 def load_power_weights(path: Path | str | None = None) -> dict:

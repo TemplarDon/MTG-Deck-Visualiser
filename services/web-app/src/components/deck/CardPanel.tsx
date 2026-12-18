@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { AnalysedCard, DeckAnalysis } from "@/api/client";
 import { Badge, KeywordBadge } from "@/components/ui";
+import { strengthLabel } from "@/components/synergy/strength";
 import { bracketReasons, linkCounts, strongestPartners } from "./model";
 import ai from "./ai.module.css";
 import s from "./deck.module.css";
@@ -125,8 +126,15 @@ export function CardPanel({
         ) : (
           <div className={s.chips}>
             {partners.map((p) => (
-              <button key={p.oracle_id} type="button" className={s.nameChip} onClick={() => onSelect(p.oracle_id)}>
-                {p.name}
+              <button
+                key={p.card.oracle_id}
+                type="button"
+                className={s.nameChip}
+                onClick={() => onSelect(p.card.oracle_id)}
+                title={p.strength != null ? strengthLabel(p) : undefined}
+              >
+                {p.card.name}
+                {p.strength != null ? <span className={s.chipStrength}>{p.combo ? "Combo" : p.strength}</span> : null}
               </button>
             ))}
           </div>

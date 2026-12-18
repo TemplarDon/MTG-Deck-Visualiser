@@ -172,3 +172,32 @@ func TestCardInsightWithoutAI(t *testing.T) {
 		t.Errorf("partners = %d, want 3 from the analysis", len(in.Partners))
 	}
 }
+
+func TestPartnersSortByStrengthThenScore(t *testing.T) {
+	strong, weak, combo := 90, 20, 100
+	yes := true
+	a := commonapi.DeckAnalysis{
+		Cards: []commonapi.AnalysedCard{
+			{OracleId: "me", Name: "Me"},
+			{OracleId: "hi-score", Name: "High score", Score: 100},
+			{OracleId: "tight", Name: "Tight", Score: 10},
+			{OracleId: "combo", Name: "Combo", Score: 5},
+		},
+		Edges: []commonapi.SynergyEdge{
+			{A: "me", B: "hi-score", KeywordA: "x", KeywordB: "y", Strength: &weak},
+			{A: "tight", B: "me", KeywordA: "y", KeywordB: "x", Strength: &strong},
+			{A: "me", B: "combo", KeywordA: "x", KeywordB: "z", Strength: &combo, Combo: &yes},
+		},
+	}
+	got := partnersOf(a, "me")
+	var order []string
+	for _, p := range got {
+		order = append(order, p.OracleId)
+	}
+	if fmt.Sprint(order) != "[combo tight hi-score]" {
+		t.Fatalf("partners = %v, want strongest pair first: [combo tight hi-score]", order)
+	}
+	if got[0].Combo == nil || !*got[0].Combo || got[1].Strength == nil || *got[1].Strength != 90 {
+		t.Errorf("partners = %+v, want combo flag and strength carried over", got)
+	}
+}

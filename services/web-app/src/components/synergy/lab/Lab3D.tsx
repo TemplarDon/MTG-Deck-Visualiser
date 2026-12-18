@@ -166,7 +166,7 @@ export default function Lab3D({ graph, width, height, showDirection, selectedId,
       linkLabel={(l) => l.label}
       linkColor={(l) => (focus && !touches(l) ? "rgba(142,148,162,0.05)" : l.color)}
       linkOpacity={0.55}
-      linkWidth={(l) => (touches(l) ? 1.4 : 0.6)}
+      linkWidth={(l) => (touches(l) ? 1.4 : 0.6) * (0.5 + l.opacity / 2)}
       linkDirectionalArrowLength={(l) => (showDirection && l.directed ? 4 : 0)}
       linkDirectionalArrowRelPos={0.85}
       linkDirectionalParticles={(l) => (showDirection && l.directed && (!focus || touches(l)) ? 3 : 0)}

@@ -13,6 +13,8 @@
 #   5. Cards whose type line has a word in `exclude_types` never get the keyword.
 #   6. `relations` are undirected keyword pairs; two different cards are linked when one has keyword a
 #      and the other has keyword b. A pair with a == b links two cards that share that keyword.
+#      Each relation has `weight` 1-3: how tightly the two keywords feed each other (3 = direct, repeatable
+#      feed such as sac outlet + death trigger; 1 = loose or incidental). Missing weight means 2.
 #   7. `engine: true` keywords form themes; `engine: false` ones are support (counted, shown, no theme).
 #
 # Text for the keyword info popup: `definition` says what the keyword means (the loader also accepts
@@ -22,7 +24,7 @@
 # v2 (2026-12-11): 13 keywords added from Scryfall Tagger families the list lacked: untappers, tap
 # abilities, tap down, tap your team (convoke), opponent discard, clones, bounce your own, creature
 # enters payoff, cast from exile, goad, burn and pings, doublers, energy.
-version_note: "fixed list v2: 70 keywords, 93 synergy pairs"
+version_note: "fixed list v2: 70 keywords, 93 synergy pairs, weighted 1-3"
 
 keywords:
   # ---------------- Sacrifice and death ----------------
@@ -1227,115 +1229,115 @@ keywords:
 
 relations:
   # Sacrifice and death (Aristocrats)
-  - { a: sac_outlet,      b: dies_trigger }
-  - { a: sac_outlet,      b: death_value }
-  - { a: sac_outlet,      b: creature_tokens }
-  - { a: sac_outlet,      b: treasure }
-  - { a: sac_outlet,      b: food }
-  - { a: sac_outlet,      b: clue }
-  - { a: sac_outlet,      b: reanimation }
-  - { a: sac_outlet,      b: recursion }
-  - { a: sac_trigger,     b: sac_outlet }
-  - { a: sac_trigger,     b: creature_tokens }
-  - { a: sac_trigger,     b: treasure }
-  - { a: sac_trigger,     b: food }
-  - { a: sac_trigger,     b: clue }
-  - { a: dies_trigger,    b: creature_tokens }
-  - { a: dies_trigger,    b: wipe }
-  - { a: dies_trigger,    b: death_value }
-  - { a: drain,           b: dies_trigger }
-  - { a: drain,           b: lifegain }
+  - { a: sac_outlet,      b: dies_trigger, weight: 3 }
+  - { a: sac_outlet,      b: death_value, weight: 3 }
+  - { a: sac_outlet,      b: creature_tokens, weight: 3 }
+  - { a: sac_outlet,      b: treasure,   weight: 2 }
+  - { a: sac_outlet,      b: food,       weight: 1 }
+  - { a: sac_outlet,      b: clue,       weight: 1 }
+  - { a: sac_outlet,      b: reanimation, weight: 2 }
+  - { a: sac_outlet,      b: recursion,  weight: 1 }
+  - { a: sac_trigger,     b: sac_outlet, weight: 3 }
+  - { a: sac_trigger,     b: creature_tokens, weight: 2 }
+  - { a: sac_trigger,     b: treasure,   weight: 2 }
+  - { a: sac_trigger,     b: food,       weight: 1 }
+  - { a: sac_trigger,     b: clue,       weight: 1 }
+  - { a: dies_trigger,    b: creature_tokens, weight: 3 }
+  - { a: dies_trigger,    b: wipe,       weight: 1 }
+  - { a: dies_trigger,    b: death_value, weight: 2 }
+  - { a: drain,           b: dies_trigger, weight: 2 }
+  - { a: drain,           b: lifegain,   weight: 2 }
   # Tokens
-  - { a: token_payoff,    b: creature_tokens }
-  - { a: token_payoff,    b: treasure }
-  - { a: token_payoff,    b: food }
-  - { a: token_payoff,    b: clue }
-  - { a: token_payoff,    b: artifact_tokens }
-  - { a: artifact_payoff, b: treasure }
-  - { a: artifact_payoff, b: food }
-  - { a: artifact_payoff, b: clue }
-  - { a: artifact_payoff, b: artifact_tokens }
-  - { a: artifact_payoff, b: artifacts }
-  - { a: food,            b: lifegain }
+  - { a: token_payoff,    b: creature_tokens, weight: 3 }
+  - { a: token_payoff,    b: treasure,   weight: 2 }
+  - { a: token_payoff,    b: food,       weight: 2 }
+  - { a: token_payoff,    b: clue,       weight: 2 }
+  - { a: token_payoff,    b: artifact_tokens, weight: 2 }
+  - { a: artifact_payoff, b: treasure,   weight: 2 }
+  - { a: artifact_payoff, b: food,       weight: 2 }
+  - { a: artifact_payoff, b: clue,       weight: 2 }
+  - { a: artifact_payoff, b: artifact_tokens, weight: 3 }
+  - { a: artifact_payoff, b: artifacts,  weight: 2 }
+  - { a: food,            b: lifegain,   weight: 1 }
   # Counters
-  - { a: counters_payoff, b: p1p1_counters }
-  - { a: counters_payoff, b: m1m1_counters }
-  - { a: proliferate,     b: p1p1_counters }
-  - { a: proliferate,     b: m1m1_counters }
-  - { a: proliferate,     b: planeswalkers }
-  - { a: proliferate,     b: poison }
-  - { a: p1p1_counters,   b: creature_tokens }
-  - { a: m1m1_counters,   b: dies_trigger }
+  - { a: counters_payoff, b: p1p1_counters, weight: 3 }
+  - { a: counters_payoff, b: m1m1_counters, weight: 2 }
+  - { a: proliferate,     b: p1p1_counters, weight: 2 }
+  - { a: proliferate,     b: m1m1_counters, weight: 2 }
+  - { a: proliferate,     b: planeswalkers, weight: 2 }
+  - { a: proliferate,     b: poison,     weight: 3 }
+  - { a: p1p1_counters,   b: creature_tokens, weight: 1 }
+  - { a: m1m1_counters,   b: dies_trigger, weight: 1 }
   # Graveyard
-  - { a: graveyard_payoff, b: self_mill }
-  - { a: reanimation,     b: self_mill }
-  - { a: recursion,       b: self_mill }
-  - { a: reanimation,     b: discard }
-  - { a: graveyard_payoff, b: discard }
+  - { a: graveyard_payoff, b: self_mill, weight: 3 }
+  - { a: reanimation,     b: self_mill,  weight: 3 }
+  - { a: recursion,       b: self_mill,  weight: 2 }
+  - { a: reanimation,     b: discard,    weight: 3 }
+  - { a: graveyard_payoff, b: discard,   weight: 2 }
   # Spells
-  - { a: spellslinger,    b: spells }
-  - { a: spell_copy,      b: spells }
-  - { a: cost_reduction,  b: spells }
-  - { a: spells,          b: recursion }
+  - { a: spellslinger,    b: spells,     weight: 3 }
+  - { a: spell_copy,      b: spells,     weight: 2 }
+  - { a: cost_reduction,  b: spells,     weight: 2 }
+  - { a: spells,          b: recursion,  weight: 1 }
   # Permanent types
-  - { a: enchantment_payoff, b: enchantments }
-  - { a: voltron_payoff,  b: equipment_auras }
-  - { a: equipment_auras, b: evasion }
-  - { a: planeswalkers,   b: planeswalkers }
-  - { a: vehicles,        b: creature_tokens }
-  - { a: legends,         b: legends }
+  - { a: enchantment_payoff, b: enchantments, weight: 3 }
+  - { a: voltron_payoff,  b: equipment_auras, weight: 3 }
+  - { a: equipment_auras, b: evasion,    weight: 1 }
+  - { a: planeswalkers,   b: planeswalkers, weight: 1 }
+  - { a: vehicles,        b: creature_tokens, weight: 1 }
+  - { a: legends,         b: legends,    weight: 1 }
   # Lands
-  - { a: landfall,        b: extra_lands }
-  - { a: landfall,        b: land_sacrifice }
-  - { a: land_sacrifice,  b: sac_trigger }
-  - { a: extra_lands,     b: land_sacrifice }
+  - { a: landfall,        b: extra_lands, weight: 3 }
+  - { a: landfall,        b: land_sacrifice, weight: 3 }
+  - { a: land_sacrifice,  b: sac_trigger, weight: 2 }
+  - { a: extra_lands,     b: land_sacrifice, weight: 1 }
   # Life
-  - { a: lifegain,        b: lifegain_payoff }
+  - { a: lifegain,        b: lifegain_payoff, weight: 3 }
   # Combat
-  - { a: attack_payoff,   b: extra_combat }
-  - { a: attack_payoff,   b: evasion }
-  - { a: attack_payoff,   b: creature_tokens }
-  - { a: attack_payoff,   b: haste }
-  - { a: extra_combat,    b: evasion }
+  - { a: attack_payoff,   b: extra_combat, weight: 3 }
+  - { a: attack_payoff,   b: evasion,    weight: 2 }
+  - { a: attack_payoff,   b: creature_tokens, weight: 2 }
+  - { a: attack_payoff,   b: haste,      weight: 1 }
+  - { a: extra_combat,    b: evasion,    weight: 1 }
   # Blink
-  - { a: flicker,         b: etb_value }
-  - { a: etb_value,       b: reanimation }
+  - { a: flicker,         b: etb_value,  weight: 3 }
+  - { a: etb_value,       b: reanimation, weight: 2 }
   # Cards in hand
-  - { a: wheel,           b: draw_payoff }
-  - { a: draw,            b: draw_payoff }
-  - { a: wheel,           b: discard }
+  - { a: wheel,           b: draw_payoff, weight: 3 }
+  - { a: draw,            b: draw_payoff, weight: 3 }
+  - { a: wheel,           b: discard,    weight: 2 }
   # Opponents
-  - { a: theft,           b: sac_outlet }
-  - { a: mill_opponents,  b: self_mill }
-  - { a: group_hug,       b: draw_payoff }
+  - { a: theft,           b: sac_outlet, weight: 3 }
+  - { a: mill_opponents,  b: self_mill,  weight: 1 }
+  - { a: group_hug,       b: draw_payoff, weight: 1 }
   # Tap and untap (added 2026-12-11)
-  - { a: untap,           b: tap_ability }
-  - { a: untap,           b: tap_fuel }
-  - { a: tapper,          b: attack_payoff }
-  - { a: tap_fuel,        b: creature_tokens }
-  - { a: tap_fuel,        b: artifact_tokens }
+  - { a: untap,           b: tap_ability, weight: 3 }
+  - { a: untap,           b: tap_fuel,   weight: 2 }
+  - { a: tapper,          b: attack_payoff, weight: 1 }
+  - { a: tap_fuel,        b: creature_tokens, weight: 2 }
+  - { a: tap_fuel,        b: artifact_tokens, weight: 2 }
   # Opponent discard
-  - { a: hand_attack,     b: hand_attack }
-  - { a: hand_attack,     b: wheel }
+  - { a: hand_attack,     b: hand_attack, weight: 1 }
+  - { a: hand_attack,     b: wheel,      weight: 1 }
   # Clones, bounce and creature enters
-  - { a: clone,           b: etb_value }
-  - { a: clone,           b: creaturefall }
-  - { a: self_bounce,     b: etb_value }
-  - { a: self_bounce,     b: creaturefall }
-  - { a: creaturefall,    b: creature_tokens }
-  - { a: creaturefall,    b: flicker }
-  - { a: creaturefall,    b: reanimation }
+  - { a: clone,           b: etb_value,  weight: 2 }
+  - { a: clone,           b: creaturefall, weight: 2 }
+  - { a: self_bounce,     b: etb_value,  weight: 3 }
+  - { a: self_bounce,     b: creaturefall, weight: 2 }
+  - { a: creaturefall,    b: creature_tokens, weight: 3 }
+  - { a: creaturefall,    b: flicker,    weight: 2 }
+  - { a: creaturefall,    b: reanimation, weight: 2 }
   # Cast from exile, goad, burn
-  - { a: impulse_draw,    b: impulse_draw }
-  - { a: goad,            b: goad }
-  - { a: burn,            b: burn }
+  - { a: impulse_draw,    b: impulse_draw, weight: 1 }
+  - { a: goad,            b: goad,       weight: 1 }
+  - { a: burn,            b: burn,       weight: 1 }
   # Doublers and energy
-  - { a: doublers,        b: creature_tokens }
-  - { a: doublers,        b: p1p1_counters }
-  - { a: doublers,        b: etb_value }
-  - { a: doublers,        b: treasure }
-  - { a: doublers,        b: planeswalkers }
-  - { a: energy,          b: energy }
+  - { a: doublers,        b: creature_tokens, weight: 3 }
+  - { a: doublers,        b: p1p1_counters, weight: 3 }
+  - { a: doublers,        b: etb_value,  weight: 2 }
+  - { a: doublers,        b: treasure,   weight: 2 }
+  - { a: doublers,        b: planeswalkers, weight: 1 }
+  - { a: energy,          b: energy,     weight: 2 }
 
 bracket_signals:
   extra_turn:

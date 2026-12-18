@@ -477,6 +477,10 @@ export interface components {
             score: number;
             /** @description Keyword ids on this card that link it to the partner, each once. */
             keywords: string[];
+            /** @description How strongly this card and the partner work together (SynergyEdge.strength). Partners are listed strongest first. */
+            strength?: number;
+            /** @description True when the two cards are in a Commander Spellbook combo matched in the deck. */
+            combo?: boolean;
         };
         CardInsight: {
             /** Format: int64 */
@@ -564,8 +568,10 @@ export interface components {
             tags: components["schemas"]["Tag"][];
             /** @description Number of other deck cards this card is linked to. */
             links: number;
-            /** @description round(links / max links in deck * 100); 0 when max is 0. */
+            /** @description Synergy score: the sum of the strengths of its 5 strongest partners, relative to the best synergy card in the deck (0-100). Lands score 0. */
             score: number;
+            /** @description True when the card works repeatedly (a permanent with a trigger, activated or static ability); false for one-shot cards such as instants, sorceries and enters-only permanents. Rules-based. */
+            engine?: boolean;
             badges: components["schemas"]["Badge"][];
         };
         CurvePoint: {
@@ -600,6 +606,15 @@ export interface components {
             b: string;
             keyword_a: string;
             keyword_b: string;
+            /** @description How strongly the two cards work together (the same on every edge of the pair): relation weight, enabler-to-payoff fit, whether each card is an engine, mana value, and stacked links. 100 means a Commander Spellbook combo; other pairs top out at 90. */
+            strength?: number;
+            /**
+             * @description a_to_b when card a enables keyword_a and card b pays off keyword_b (b_to_a the reverse); none when the roles do not say.
+             * @enum {string}
+             */
+            direction?: "a_to_b" | "b_to_a" | "none";
+            /** @description True when both cards are in a Commander Spellbook combo matched in the deck. */
+            combo?: boolean;
         };
         KeywordStat: {
             keyword: string;

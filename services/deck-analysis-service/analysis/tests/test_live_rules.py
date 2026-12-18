@@ -65,3 +65,9 @@ def test_every_keyword_has_info_popup_text(live):
         assert k.get("description") or k.get("definition"), k["id"]
         assert k.get("enabler_description"), k["id"]
         assert k.get("payoff_description"), k["id"]
+
+
+def test_every_live_relation_has_a_weight_from_1_to_3(live):
+    assert len(live.relation_weights) == len(live.relations)
+    assert set(live.relation_weights.values()) <= {1, 2, 3}
+    assert live.relation_weight("sac_outlet", "dies_trigger") == 3
