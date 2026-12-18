@@ -4,15 +4,13 @@
  */
 import type { AnalysedCard, Bracket, BracketRule, KeywordDef, Power, SynergyEdge } from "@/api/client";
 
-export type CardFilter = "all" | "engine" | "outside" | "bracket";
+export type CardFilter = "all" | "bracket";
 export type GroupMode = "type" | "keyword" | "mv";
 export type Combo = Bracket["combos"][number];
 export type Tone = "ok" | "warn" | "bad";
 
 export const FILTERS: { id: CardFilter; label: string }[] = [
   { id: "all", label: "All" },
-  { id: "engine", label: "In engine" },
-  { id: "outside", label: "Outside" },
   { id: "bracket", label: "Bracket-relevant" },
 ];
 
@@ -45,19 +43,9 @@ export function qtyOf(cards: AnalysedCard[]): number {
   return cards.reduce((n, c) => n + c.qty, 0);
 }
 
-/** True when a card matches a "Show" filter. Lands never count as in or outside the engine. */
+/** True when a card matches a "Show" filter. */
 export function matchesFilter(card: AnalysedCard, filter: CardFilter): boolean {
-  const land = card.group === "Land";
-  switch (filter) {
-    case "all":
-      return true;
-    case "bracket":
-      return card.badges.length > 0;
-    case "engine":
-      return !land && card.links > 0;
-    case "outside":
-      return !land && card.links === 0;
-  }
+  return filter === "all" || card.badges.length > 0;
 }
 
 /** Cards that match a "Show" filter. */

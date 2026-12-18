@@ -96,7 +96,7 @@ test("the view switch shows full card images with alt text and keeps the filters
 
   // Same stack headings and the "n of m" counts under a filter.
   await expect(stacks.getByRole("heading", { level: 3, name: "Creature", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: /^In engine/ }).click();
+  await page.getByRole("button", { name: /^Bracket-relevant/ }).click();
   await expect(stacks.getByText(/ of /).first()).toBeVisible();
 
   // Clicking a card opens the side panel.
