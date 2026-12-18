@@ -2,6 +2,7 @@
 /** Choices the owner must make before a list can be visualised: the commander and unclear card names. */
 import type { CardCandidate, PendingChoices } from "@/api/client";
 import s from "./import.module.css";
+import { registerCards } from "@/components/ui/cardRegistry";
 
 /** The picks made so far: card index to the chosen oracle id, or null for "Leave it out". */
 export type Picks = Record<number, string | null>;
@@ -28,6 +29,7 @@ function State({ done }: { done: boolean }) {
 }
 
 export function ChoicesPanel({ pending, commander, onCommander, picks, onPick }: Props) {
+  registerCards([...pending.commander_candidates, ...pending.unresolved.flatMap((u) => u.candidates)]);
   const total = (pending.needs_commander ? 1 : 0) + pending.unresolved.length;
   const left =
     (pending.needs_commander && !commander ? 1 : 0) + pending.unresolved.filter((u) => !(u.index in picks)).length;
@@ -62,7 +64,7 @@ export function ChoicesPanel({ pending, commander, onCommander, picks, onPick }:
                 />
                 <Thumb card={c} />
                 <span className={s.choiceText}>
-                  <span>{c.name}</span>
+                  <span data-card={c.oracle_id}>{c.name}</span>
                   {c.type_line ? <span className={s.choiceSub}>{c.type_line}</span> : null}
                 </span>
               </label>
@@ -97,7 +99,7 @@ export function ChoicesPanel({ pending, commander, onCommander, picks, onPick }:
                   />
                   <Thumb card={c} />
                   <span className={s.choiceText}>
-                    <span>{c.name}</span>
+                    <span data-card={c.oracle_id}>{c.name}</span>
                     {c.type_line ? <span className={s.choiceSub}>{c.type_line}</span> : null}
                   </span>
                 </label>

@@ -241,6 +241,7 @@ function CardRow({
       type="button"
       className={`${s.row} ${selected ? s.rowOn : ""} ${dim ? s.rowDim : ""}`}
       aria-pressed={selected}
+      data-card={card.oracle_id}
       onClick={() => onSelect(card.oracle_id)}
     >
       {art ? (

@@ -122,7 +122,9 @@ function FocusGraphView({ deckId, model, centre, search, onSearch, onCard, onKey
       <aside className={styles.focusLayout}>
         <div className={styles.focusCard}>
           <div className={styles.panelLabel}>{centre.group}</div>
-          <h2 className={styles.panelTitle}>{centre.name}</h2>
+          <h2 className={styles.panelTitle} data-card={centre.oracle_id}>
+            {centre.name}
+          </h2>
           <div className={styles.focusStats}>
             <Stat label="Synergy" value={String(centre.score)} accent />
             <Stat label="Links" value={String(centre.links)} />
@@ -171,7 +173,7 @@ function FocusGraphView({ deckId, model, centre, search, onSearch, onCard, onKey
               <div className={styles.strengthPick}>
                 <span className={styles.strengthBig}>{picked.combo ? "100" : picked.strength}</span>
                 <span>
-                  {strengthWord(picked)}, with {picked.name}
+                  {strengthWord(picked)}, with <span data-card={picked.id}>{picked.name}</span>
                 </span>
               </div>
             ) : null}
@@ -183,6 +185,7 @@ function FocusGraphView({ deckId, model, centre, search, onSearch, onCard, onKey
                     key={p.id}
                     type="button"
                     aria-pressed={compare === p.id}
+                    data-card={p.id}
                     className={`${styles.pill} ${compare === p.id ? styles.pillOn : ""}`}
                     onClick={() => setCompare(compare === p.id ? null : p.id)}
                   >
@@ -199,7 +202,7 @@ function FocusGraphView({ deckId, model, centre, search, onSearch, onCard, onKey
             </div>
             {picked ? (
               <button type="button" className={styles.secondary} style={{ marginTop: 8 }} onClick={() => onCard(picked.id)}>
-                Focus on {picked.name}
+                Focus on <span data-card={picked.id}>{picked.name}</span>
               </button>
             ) : null}
           </div>
@@ -225,6 +228,7 @@ function FocusGraphView({ deckId, model, centre, search, onSearch, onCard, onKey
                 key={c.oracle_id}
                 type="button"
                 aria-pressed={c.oracle_id === centre.oracle_id}
+                data-card={c.oracle_id}
                 className={`${styles.searchRow} ${c.oracle_id === centre.oracle_id ? styles.searchRowOn : ""}`}
                 onClick={() => onCard(c.oracle_id)}
               >

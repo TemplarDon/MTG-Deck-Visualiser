@@ -194,7 +194,9 @@
 .cardKicker { font-size: 12px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--text-muted); }
 .cardName { margin-top: 4px; font-size: 22px; font-family: var(--font-display); overflow-wrap: anywhere; }
 .cardType { margin-top: 4px; color: var(--text-soft); }
-.bigArt { display: block; width: 100%; max-width: 260px; border-radius: 12px; border: 1px solid var(--border); }
+.bigArtBox { width: 100%; max-width: 260px; }
+.bigArtFace { border-radius: 12px; }
+.bigArt { display: block; width: 100%; border-radius: 12px; border: 1px solid var(--border); }
 .reason { margin: 0; font-size: 13px; color: var(--text-soft); line-height: 1.45; }
 .barRow { display: flex; flex-wrap: wrap; gap: 8px; }
 .kwRow { display: flex; align-items: center; gap: 8px; font-size: 13px; }
@@ -249,7 +251,7 @@
 .tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .tileOn { border-color: var(--accent); }
 .tileFace {
-  position: relative; display: block; width: 100%; aspect-ratio: 488 / 680; overflow: hidden;
+  display: block; width: 100%; aspect-ratio: 488 / 680; overflow: hidden;
   border-radius: 10px; background: var(--surface-raised);
 }
 .tileImg { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 10px; }

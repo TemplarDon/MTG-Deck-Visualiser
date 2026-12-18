@@ -29,7 +29,7 @@ export function InsightPartners({
         {shown.map((p) => (
           <li key={p.oracle_id}>
             <Link className={s.partner} href={`/decks/${deckId}/cards/${encodeURIComponent(p.oracle_id)}`}>
-              <span className={s.partnerName}>{p.name}</span>
+              <span className={s.partnerName} data-card={p.oracle_id}>{p.name}</span>
               {p.strength != null ? (
                 <span className={s.strength} title={p.combo ? "Commander Spellbook combo" : `Pair strength ${p.strength}`}>
                   <span className={s.strengthBar} aria-hidden="true">

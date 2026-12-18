@@ -37,7 +37,7 @@ export function CentreNode({ data }: NodeProps<Node>) {
         // eslint-disable-next-line @next/next/no-img-element
         <img className={styles.centreArt} src={d.art} alt="" />
       ) : null}
-      <span className={styles.centreName}>{d.name}</span>
+      <span className={styles.centreName} data-card={d.id}>{d.name}</span>
       <span className={styles.centreStats}>
         Synergy {d.score} · Links {d.links} · Rank {d.rank} / {d.rankOf}
       </span>
@@ -71,7 +71,8 @@ export function FocusCardNode({ data }: NodeProps<Node>) {
         type="button"
         className={`nodrag ${styles.ringCard}`}
         aria-label={`${d.name}, synergy ${d.score}, ${d.relation}`}
-        title={`${d.name}\n${d.relation}`}
+        data-card={d.id}
+        data-card-note={d.relation}
         onClick={d.onSelect}
       >
         <span className={styles.ringName}>{d.name}</span>

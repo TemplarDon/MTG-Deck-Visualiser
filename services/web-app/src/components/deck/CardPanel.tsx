@@ -5,6 +5,7 @@ import { strengthLabel } from "@/components/synergy/strength";
 import { bracketReasons, linkCounts, strongestPartners } from "./model";
 import ai from "./ai.module.css";
 import s from "./deck.module.css";
+import { TiltCard } from "@/components/ui/TiltCard";
 
 /** Where a tag came from, in the words the Card insight page uses too. */
 const SOURCE_LABEL: Record<string, string> = {
@@ -46,8 +47,10 @@ export function CardPanel({
       </div>
 
       {bigArt ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img className={s.bigArt} src={bigArt} alt={card.name} loading="lazy" />
+        <TiltCard className={s.bigArtBox} faceClassName={s.bigArtFace}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className={s.bigArt} src={bigArt} alt={card.name} loading="lazy" />
+        </TiltCard>
       ) : null}
 
       {card.badges.length > 0 ? (
@@ -133,7 +136,7 @@ export function CardPanel({
                 onClick={() => onSelect(p.card.oracle_id)}
                 title={p.strength != null ? strengthLabel(p) : undefined}
               >
-                {p.card.name}
+                <span data-card={p.card.oracle_id}>{p.card.name}</span>
                 {p.strength != null ? <span className={s.chipStrength}>{p.combo ? "Combo" : p.strength}</span> : null}
               </button>
             ))}

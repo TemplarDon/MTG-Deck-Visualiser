@@ -75,6 +75,7 @@ export function CardNode({ data }: NodeProps<Node>) {
         className={`nodrag ${styles.cardButton}`}
         aria-label={d.name}
         aria-pressed={d.selected}
+        data-card={d.id}
         onClick={d.onSelect}
       >
         {d.art ? (

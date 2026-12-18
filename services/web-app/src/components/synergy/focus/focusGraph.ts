@@ -64,6 +64,7 @@ export function flowOf(card: AnalysedCard, keyword: string): Flow {
 export const FLOW_ARROW: Record<Flow, string> = { out: "→", in: "←", both: "+" };
 
 export type CentreData = {
+  id: string;
   name: string;
   art?: string;
   score: number;
@@ -75,6 +76,7 @@ export type CentreData = {
   keywords: KwChip[];
 };
 export type CardData = {
+  id: string;
   name: string;
   art?: string;
   score: number;
@@ -203,6 +205,7 @@ export function buildFocusFlow(input: FocusFlowInput): { nodes: Node[]; edges: E
   const cy = FOCUS_LAYOUT.cy;
 
   const centreData: CentreData = {
+    id: centre.oracle_id,
     name: centre.name,
     art: artOf(centre),
     score: centre.score,
@@ -254,6 +257,7 @@ export function buildFocusFlow(input: FocusFlowInput): { nodes: Node[]; edges: E
     });
     for (const n of g.nodes) {
       const data: CardData = {
+        id: n.id,
         name: n.name,
         art: n.art,
         score: n.score,

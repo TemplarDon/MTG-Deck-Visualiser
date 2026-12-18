@@ -143,7 +143,7 @@ export function ThemesView({ model, kw, card, onHub, onCard, onFocus }: Props) {
             ))}
             {selected ? (
               <button type="button" className={styles.primaryAction} onClick={onFocus}>
-                Focus {selected.name} →
+                Focus <span data-card={selected.oracle_id}>{selected.name}</span> →
               </button>
             ) : null}
           </>

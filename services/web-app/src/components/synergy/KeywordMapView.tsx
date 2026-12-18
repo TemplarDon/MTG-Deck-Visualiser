@@ -165,7 +165,7 @@ function PairPanel({ model, pairIndex, onBack }: { model: SynergyModel; pairInde
   const pair = model.pairs[pairIndex];
   const a = keywordOf(model, pair.a);
   const b = keywordOf(model, pair.b);
-  const names = (ids: string[]) => ids.map((id) => model.cardById.get(id)?.name).filter((n): n is string => Boolean(n));
+  const names = (ids: string[]) => ids.map((id) => model.cardById.get(id)).filter((c): c is AnalysedCard => Boolean(c));
   const left = names(pair.a_ids);
   const right = names(pair.b_ids);
   return (
@@ -183,8 +183,8 @@ function PairPanel({ model, pairIndex, onBack }: { model: SynergyModel; pairInde
         {pair.weight} card pairs. Every card on the left works with every card on the right.
       </p>
       <div className={styles.pairGrid}>
-        <PairList title={`${a.name} · ${left.length}`} names={left} />
-        <PairList title={`${b.name} · ${right.length}`} names={right} />
+        <PairList title={`${a.name} · ${left.length}`} cards={left} />
+        <PairList title={`${b.name} · ${right.length}`} cards={right} />
       </div>
       <button type="button" className={styles.secondary} onClick={onBack}>
         Back to {a.name}
@@ -193,14 +193,14 @@ function PairPanel({ model, pairIndex, onBack }: { model: SynergyModel; pairInde
   );
 }
 
-function PairList({ title, names }: { title: string; names: string[] }) {
+function PairList({ title, cards }: { title: string; cards: AnalysedCard[] }) {
   return (
     <div>
       <p className={styles.sectionLabel}>{title}</p>
       <div className={styles.pairCards}>
-        {names.map((n, i) => (
-          <span key={`${n}-${i}`} className={styles.pairCard}>
-            {n}
+        {cards.map((c, i) => (
+          <span key={`${c.oracle_id}-${i}`} className={styles.pairCard} data-card={c.oracle_id}>
+            {c.name}
           </span>
         ))}
       </div>

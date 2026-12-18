@@ -11,6 +11,7 @@ import { InsightTags } from "@/components/insight/InsightTags";
 import type { SynergyModel } from "../model";
 import styles from "../synergy.module.css";
 import s from "./focus.module.css";
+import { CardText } from "@/components/ui/CardText";
 
 export function FocusInsight({ deckId, oracleId, model }: { deckId: number; oracleId: string; model: SynergyModel }) {
   const { data, error } = useAsync(() => api.getCardInsight(deckId, oracleId), `insight-${deckId}-${oracleId}`);
@@ -27,7 +28,9 @@ export function FocusInsight({ deckId, oracleId, model }: { deckId: number; orac
           What it does
         </p>
         {ai?.note ? (
-          <p className={s.insightNote}>{ai.note}</p>
+          <p className={s.insightNote}>
+            <CardText text={ai.note} />
+          </p>
         ) : (
           <p className={s.insightMuted}>No AI note yet.</p>
         )}
@@ -54,7 +57,7 @@ export function FocusInsight({ deckId, oracleId, model }: { deckId: number; orac
           <ul className={s.insightList}>
             {data.combos.map((c) => (
               <li key={c.id}>
-                {c.oracle_ids.map((id) => model.cardById.get(id)?.name ?? "Card outside this deck").join(" + ")}
+                <CardText text={c.oracle_ids.map((id) => model.cardById.get(id)?.name ?? "Card outside this deck").join(" + ")} />
                 {c.produces.length > 0 ? <span className={s.insightMuted}> · {c.produces.join(", ")}</span> : null}
               </li>
             ))}
@@ -69,7 +72,7 @@ export function FocusInsight({ deckId, oracleId, model }: { deckId: number; orac
           </p>
           {data.bracket_notes.map((n) => (
             <p key={n} className={s.insightNote}>
-              {n}
+              <CardText text={n} />
             </p>
           ))}
         </section>

@@ -27,6 +27,7 @@ export type HubData = {
 };
 
 export type CardData = {
+  id: string;
   name: string;
   art?: string;
   color: string;
@@ -155,6 +156,7 @@ export function buildThemeFlow(input: ThemeFlowInput): ThemeFlow {
     const selected = id === card;
     const faded = Boolean(theme) && !inTheme && !selected;
     const data: CardData = {
+      id,
       name: c.name,
       art: artOf(c),
       color: keywordOf(model, hubs[0]).color,

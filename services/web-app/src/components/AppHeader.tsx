@@ -8,6 +8,7 @@ import { api } from "@/api/client";
 import type { DeckSummary } from "@/api/client";
 import { ManaPips, useAsync } from "@/components/ui";
 import styles from "./AppHeader.module.css";
+import { registerCards } from "@/components/ui/cardRegistry";
 
 /** "Bracket 4 · Power 7.0 · 100 cards", with "Not rated" when the deck has no bracket yet. */
 function deckMetaText(deck: DeckSummary): string {
@@ -24,7 +25,13 @@ function commanderNames(deck: DeckSummary): string {
 /** "Card · Mayhem Devil" for the card tab; falls back to "Card" until the name loads. */
 function CardTabLabel({ deckId, oracleId }: { deckId: number; oracleId: string }) {
   const { data } = useAsync(() => api.getCardInsight(deckId, oracleId), `header-card-${deckId}-${oracleId}`);
-  return <>{data ? `Card · ${data.card.name}` : "Card"}</>;
+  if (!data) return <>Card</>;
+  registerCards([data.card]);
+  return (
+    <>
+      Card · <span data-card={data.card.oracle_id}>{data.card.name}</span>
+    </>
+  );
 }
 
 /** Small card-shaped picture of the deck's commander; a plain swatch when no image is known. */

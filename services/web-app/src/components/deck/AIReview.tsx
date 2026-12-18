@@ -6,6 +6,7 @@ import { api, ApiError } from "@/api/client";
 import type { DeckReview } from "@/api/client";
 import { Button } from "@/components/ui";
 import s from "./ai.module.css";
+import { CardText } from "@/components/ui/CardText";
 
 type Level = "summary" | "deep";
 type Section = NonNullable<DeckReview["sections"]>[number];
@@ -84,12 +85,14 @@ function Sections({ sections }: { sections: Section[] }) {
             b.kind === "list" ? (
               <ul key={i} className={s.bullets}>
                 {b.items.map((item, j) => (
-                  <li key={j}>{item}</li>
+                  <li key={j}>
+                    <CardText text={item} />
+                  </li>
                 ))}
               </ul>
             ) : (
               <p key={i} className={s.sectionBody}>
-                {b.text}
+                <CardText text={b.text} />
               </p>
             ),
           )}

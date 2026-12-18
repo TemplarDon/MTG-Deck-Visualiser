@@ -2,6 +2,7 @@ import type { AnalysedCard, HealthCheck } from "@/api/client";
 import { StatusWord } from "./StatusWord";
 import { healthTone, healthWord } from "./model";
 import s from "./deck.module.css";
+import { CardText } from "@/components/ui/CardText";
 
 /** One compact item per health check, with its status word and, when it names cards, a list of them. */
 export function HealthChecks({ health, byId }: { health: HealthCheck[]; byId: Map<string, AnalysedCard> }) {
@@ -12,7 +13,9 @@ export function HealthChecks({ health, byId }: { health: HealthCheck[]; byId: Ma
           <StatusWord tone={healthTone(check.status)}>{healthWord(check.status)}</StatusWord>
           <div className={s.checkBody}>
             <div className={s.checkLabel}>{check.label}</div>
-            <p className={s.checkMsg}>{check.message}</p>
+            <p className={s.checkMsg}>
+              <CardText text={check.message} />
+            </p>
             {check.oracle_ids.length > 0 ? (
               <details className={s.checkCards}>
                 <summary>
@@ -20,7 +23,9 @@ export function HealthChecks({ health, byId }: { health: HealthCheck[]; byId: Ma
                 </summary>
                 <ul>
                   {check.oracle_ids.map((id) => (
-                    <li key={id}>{byId.get(id)?.name ?? id}</li>
+                    <li key={id}>
+                      <span data-card={id}>{byId.get(id)?.name ?? id}</span>
+                    </li>
                   ))}
                 </ul>
               </details>

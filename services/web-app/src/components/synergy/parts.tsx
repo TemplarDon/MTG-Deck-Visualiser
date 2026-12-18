@@ -22,6 +22,7 @@ export function CardRow({
       type="button"
       className={`${styles.row} ${pressed ? styles.rowPressed : ""}`}
       aria-pressed={pressed}
+      data-card={card.oracle_id}
       onClick={onSelect}
     >
       <span className={styles.rowName}>{card.name}</span>

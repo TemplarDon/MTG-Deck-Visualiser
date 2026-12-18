@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import ForceGraph3D, { type ForceGraphMethods } from "react-force-graph-3d";
 import * as THREE from "three";
 import type { LabGraph, LabLink, LabNode } from "./labGraph";
+import { cardPicture, hoverCard } from "@/components/ui/cardRegistry";
 
 type Props = {
   graph: LabGraph;
@@ -162,7 +163,7 @@ export default function Lab3D({ graph, width, height, showDirection, selectedId,
       nodeId="id"
       nodeVal={(n) => n.val}
       nodeThreeObject={nodeObject}
-      nodeLabel={(n) => `<b>${n.name}</b><br/><span style="opacity:.75">${n.sub}</span>`}
+      nodeLabel={(n) => n.kind === "card" && cardPicture(n.id) ? "" : `<b>${n.name}</b><br/><span style="opacity:.75">${n.sub}</span>`}
       linkLabel={(l) => l.label}
       linkColor={(l) => (focus && !touches(l) ? "rgba(142,148,162,0.05)" : l.color)}
       linkOpacity={0.55}
@@ -174,7 +175,10 @@ export default function Lab3D({ graph, width, height, showDirection, selectedId,
       linkDirectionalParticleWidth={(l) => (touches(l) ? 2.5 : 1.6)}
       linkDirectionalParticleColor={(l) => l.color}
       cooldownTicks={200}
-      onNodeHover={(n) => setHover(n ? n.id : null)}
+      onNodeHover={(n) => {
+        setHover(n ? n.id : null);
+        hoverCard(n?.kind === "card" ? n.id : null, n?.sub);
+      }}
       onNodeClick={(n) => onSelect(n)}
       onBackgroundClick={onBackground}
     />

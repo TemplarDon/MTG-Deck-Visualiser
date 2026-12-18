@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { forceCollide } from "d3-force";
 import ForceGraph2D, { type ForceGraphMethods } from "react-force-graph-2d";
 import type { LabGraph, LabLink, LabNode } from "./labGraph";
+import { cardPicture, hoverCard } from "@/components/ui/cardRegistry";
 
 type Props = {
   graph: LabGraph;
@@ -76,7 +77,7 @@ export default function Lab2D({ graph, width, height, showDirection, selectedId,
       backgroundColor="#1a1d24"
       nodeId="id"
       nodeVal={(n) => n.val}
-      nodeLabel={(n) => `${n.name}<br/><span style="opacity:.75">${n.sub}</span>`}
+      nodeLabel={(n) => n.kind === "card" && cardPicture(n.id) ? "" : `${n.name}<br/><span style="opacity:.75">${n.sub}</span>`}
       linkLabel={(l) => l.label}
       linkColor={(l) => {
         const dim = focus && !(idOf(l.source) === focus || idOf(l.target) === focus);
@@ -94,7 +95,10 @@ export default function Lab2D({ graph, width, height, showDirection, selectedId,
       linkDirectionalParticleWidth={(l) => (focus && (idOf(l.source) === focus || idOf(l.target) === focus) ? 3 : 2)}
       linkDirectionalParticleColor={(l) => l.color}
       cooldownTicks={160}
-      onNodeHover={(n) => setHover(n ? n.id : null)}
+      onNodeHover={(n) => {
+        setHover(n ? n.id : null);
+        hoverCard(n?.kind === "card" ? n.id : null, n?.sub);
+      }}
       onNodeClick={(n) => onSelect(n)}
       onBackgroundClick={onBackground}
       nodeCanvasObjectMode={() => "replace"}

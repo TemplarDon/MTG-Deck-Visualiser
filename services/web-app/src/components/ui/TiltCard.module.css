@@ -1,0 +1,24 @@
+.tilt { display: block; position: relative; }
+.face { display: block; position: relative; transition: transform var(--ease), box-shadow var(--ease); }
+.tilt[data-tilt] { z-index: 2; }
+.tilt[data-tilt] .face {
+  transform: perspective(800px) translateY(-4px) rotateX(var(--rx)) rotateY(var(--ry)) scale(1.03);
+  box-shadow: 0 14px 28px rgb(0 0 0 / 0.55);
+  /* follow the pointer closely; the slower easing is for arriving and leaving */
+  transition: transform 60ms linear, box-shadow var(--ease);
+}
+.foil {
+  position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
+  background:
+    radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgb(255 255 255 / 0.55), transparent 45%),
+    linear-gradient(115deg, transparent 15%, rgb(0 231 255 / 0.6) 32%, rgb(255 60 220 / 0.5) 48%, rgb(255 224 70 / 0.55) 64%, transparent 82%);
+  background-size: 100% 100%, 250% 250%;
+  background-position: 0 0, var(--mx, 50%) var(--my, 50%);
+  mix-blend-mode: color-dodge;
+  transition: opacity var(--ease);
+}
+.tilt[data-tilt] .foil { opacity: 0.45; }
+@media (prefers-reduced-motion: reduce) {
+  .face { transform: none !important; }
+  .foil { display: none; }
+}

@@ -8,6 +8,9 @@ import { boardLabel } from "./labels";
 import { InsightPartners } from "./InsightPartners";
 import { InsightTags } from "./InsightTags";
 import s from "./insight.module.css";
+import { registerCards } from "@/components/ui/cardRegistry";
+import { CardText } from "@/components/ui/CardText";
+import { TiltCard } from "@/components/ui/TiltCard";
 
 /** Read-only insight for one card in one deck: loads the card and the deck, then shows the sections. */
 export function CardInsight({ deckId, oracleId }: { deckId: number; oracleId: string }) {
@@ -76,6 +79,7 @@ function Loaded({
   const { card, in_deck: inDeck, ai } = insight;
   const keywords = new Map(deck.analysis.keywords.map((k) => [k.id, k] as const));
   const byId = new Map<string, AnalysedCard>(deck.analysis.cards.map((c) => [c.oracle_id, c] as const));
+  registerCards(deck.analysis.cards);
   const art = card.image_uris?.large ?? card.image_uris?.normal;
   const aiOff = deck.ai?.state === "off";
   const spells = deck.analysis.cards.filter((c) => c.board !== "maybe" && c.group !== "Land");
@@ -93,8 +97,10 @@ function Loaded({
       <div className={s.layout}>
         <aside className={s.side} aria-label="Card">
           {art ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img className={s.art} src={art} alt={card.name} loading="lazy" />
+            <TiltCard className={s.artBox} faceClassName={s.artFace}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img className={s.art} src={art} alt={card.name} loading="lazy" />
+            </TiltCard>
           ) : null}
           {card.mana_cost ? <p className={`${s.mana} mono`}>{card.mana_cost}</p> : null}
           <p className={s.typeLine}>{card.type_line}</p>
@@ -119,7 +125,7 @@ function Loaded({
             </div>
             <p className={s.statNote}>
               Calculated, not AI: the score adds up the pair strengths of its 5 strongest partners, relative to{" "}
-              {best ? `${best.name}, the best card in the deck` : "the best card in the deck"}.
+              {best ? <CardText text={`${best.name}, the best card in the deck`} /> : "the best card in the deck"}.
             </p>
           </div>
         </aside>
@@ -145,7 +151,9 @@ function Loaded({
               {ai?.note ? (
                 <>
                   <p className={s.noteLabel}>AI note{ai.model ? ` · ${ai.model}` : ""}</p>
-                  <p className={s.note}>{ai.note}</p>
+                  <p className={s.note}>
+                    <CardText text={ai.note} />
+                  </p>
                 </>
               ) : (
                 <p className={s.muted}>No AI note yet.</p>
@@ -187,7 +195,9 @@ function Loaded({
                         return (
                           <span key={id}>
                             {other ? (
-                              <Link href={`/decks/${deckId}/cards/${encodeURIComponent(id)}`}>{other.name}</Link>
+                              <Link href={`/decks/${deckId}/cards/${encodeURIComponent(id)}`} data-card={id}>
+                                {other.name}
+                              </Link>
                             ) : (
                               <span className={s.muted}>Card outside this deck</span>
                             )}
@@ -210,7 +220,7 @@ function Loaded({
               </h2>
               {insight.bracket_notes.map((note) => (
                 <p key={note} className={s.note}>
-                  {note}
+                  <CardText text={note} />
                 </p>
               ))}
             </section>

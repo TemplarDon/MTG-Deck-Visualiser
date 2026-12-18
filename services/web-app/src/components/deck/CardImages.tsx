@@ -4,6 +4,7 @@ import type { AnalysedCard } from "@/api/client";
 import { Badge } from "@/components/ui";
 import { CARD_SIZES, type CardSize } from "./useDeckView";
 import s from "./deck.module.css";
+import { TiltCard } from "@/components/ui/TiltCard";
 
 /** Image URLs already requested (by the grid or the prefetcher), so nothing is fetched twice. */
 const requested = new Set<string>();
@@ -92,7 +93,22 @@ export function CardTile({
       aria-pressed={selected}
       onClick={() => onSelect(card.oracle_id)}
     >
-      <span className={s.tileFace} data-testid="card-face">
+      <TiltCard
+        faceClassName={s.tileFace}
+        testId="card-face"
+        overlay={
+          <>
+            {card.qty > 1 ? <span className={`${s.tileQty} mono`}>×{card.qty}</span> : null}
+            {card.badges.length > 0 ? (
+              <span className={s.tileBadges}>
+                {card.badges.map((b) => (
+                  <Badge key={b} kind={b} />
+                ))}
+              </span>
+            ) : null}
+          </>
+        }
+      >
         {showImage ? (
           <>
             {!loaded ? <span className={`skel ${s.tileSkel}`} aria-hidden="true" /> : null}
@@ -118,15 +134,7 @@ export function CardTile({
             <span className={s.tileFallbackType}>{card.type_line}</span>
           </span>
         )}
-        {card.qty > 1 ? <span className={`${s.tileQty} mono`}>×{card.qty}</span> : null}
-        {card.badges.length > 0 ? (
-          <span className={s.tileBadges}>
-            {card.badges.map((b) => (
-              <Badge key={b} kind={b} />
-            ))}
-          </span>
-        ) : null}
-      </span>
+      </TiltCard>
     </button>
   );
 }

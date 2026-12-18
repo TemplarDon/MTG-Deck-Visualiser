@@ -4,6 +4,8 @@ import type { Import } from "@/api/client";
 import { colourNames } from "@/components/ui";
 import { plural } from "./format";
 import s from "./import.module.css";
+import { registerCards } from "@/components/ui/cardRegistry";
+import { CardText } from "@/components/ui/CardText";
 
 type Props = { fetching: boolean; imp: Import | null };
 
@@ -37,6 +39,7 @@ function Preview({ imp }: { imp: Import }) {
   const lines = p.line_count ?? p.matched_count;
   const commanderNames = p.commanders.map((c) => c.name).join(" & ");
   const needsCommander = imp.status === "needs_input" && p.commanders.length === 0;
+  registerCards([...p.commanders, ...p.game_changers]);
 
   return (
     <>
@@ -45,7 +48,7 @@ function Preview({ imp }: { imp: Import }) {
         <div className={s.deckSub}>
           {needsCommander
             ? "Commander: not chosen yet"
-            : `Commander: ${commanderNames} · ${colourNames(p.color_identity)}`}
+            : <CardText text={`Commander: ${commanderNames} · ${colourNames(p.color_identity)}`} />}
         </div>
       </div>
 

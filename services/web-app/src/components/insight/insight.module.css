@@ -16,7 +16,9 @@
   .art { max-width: 280px; }
 }
 
-.art { display: block; width: 100%; max-width: 340px; height: auto; border-radius: var(--radius-lg); border: 1px solid var(--border); }
+.artBox { width: 100%; max-width: 340px; }
+.artFace { border-radius: var(--radius-lg); }
+.art { display: block; width: 100%; height: auto; border-radius: var(--radius-lg); border: 1px solid var(--border); }
 .mana { margin: 14px 0 0; color: var(--text-soft); font-size: 14px; overflow-wrap: anywhere; }
 .typeLine { margin: 4px 0 0; color: var(--text-soft); overflow-wrap: anywhere; }
 .oracle { margin: 12px 0 0; white-space: pre-line; color: var(--text); line-height: 1.5; overflow-wrap: anywhere; }

@@ -3,6 +3,7 @@ import { BRACKET_NAMES } from "@/api/client";
 import { StatusWord } from "./StatusWord";
 import { ruleStatus } from "./model";
 import s from "./deck.module.css";
+import { CardText } from "@/components/ui/CardText";
 
 const TARGETS = [1, 2, 3, 4, 5];
 
@@ -92,12 +93,14 @@ export function BracketPanel({
                 <span className={s.ruleValue}>{rule.value}</span>
                 <StatusWord tone={status.tone}>{status.word}</StatusWord>
               </div>
-              <p className={s.ruleDetail}>{rule.detail}</p>
+              <p className={s.ruleDetail}>
+                <CardText text={rule.detail} />
+              </p>
               {rule.oracle_ids.length > 0 ? (
                 <div className={s.chips}>
                   {rule.oracle_ids.map((id) => (
                     <button key={id} type="button" className={s.nameChip} onClick={() => onSelect(id)}>
-                      {nameOf(id)}
+                      <span data-card={id}>{nameOf(id)}</span>
                       {cutIds.has(id) ? <span className={s.cutMark}>cut</span> : null}
                     </button>
                   ))}
@@ -107,7 +110,7 @@ export function BracketPanel({
                 <ul className={s.combos}>
                   {bracket.combos.map((combo) => (
                     <li key={combo.id}>
-                      {combo.oracle_ids.map(nameOf).join(" + ")}. Produces: {combo.produces.join(", ") || "none listed"}
+                      <CardText text={combo.oracle_ids.map(nameOf).join(" + ")} />. Produces: {combo.produces.join(", ") || "none listed"}
                     </li>
                   ))}
                 </ul>

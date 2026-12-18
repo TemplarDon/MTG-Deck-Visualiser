@@ -18,6 +18,7 @@ import { StaleBanner } from "@/components/deck/StaleBanner";
 import { SummaryTiles } from "@/components/deck/SummaryTiles";
 import ai from "@/components/deck/ai.module.css";
 import s from "@/components/deck/deck.module.css";
+import { registerCards } from "@/components/ui/cardRegistry";
 
 function messageOf(e: unknown): string {
   return e instanceof ApiError ? e.message : "Something went wrong.";
@@ -85,6 +86,7 @@ export default function DeckPage() {
   const current: DeckDetail = deck;
   const { analysis } = current;
   const byId = new Map<string, AnalysedCard>(analysis.cards.map((c) => [c.oracle_id, c] as const));
+  registerCards(analysis.cards);
   const selectedCard = selected ? byId.get(selected) : undefined;
 
   function openBracket() {

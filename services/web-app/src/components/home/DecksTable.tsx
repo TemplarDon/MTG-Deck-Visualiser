@@ -6,6 +6,8 @@ import { BracketChip, ManaPips } from "@/components/ui";
 import { openedText, sourceFromUrl, sourceLabel } from "./format";
 import s from "./home.module.css";
 import { DeleteDeckButton } from "@/components/ui/DeleteDeckButton";
+import { registerCards } from "@/components/ui/cardRegistry";
+import { CardText } from "@/components/ui/CardText";
 
 /** Commander names joined with " & ", e.g. "Tymna & Kraum". */
 function commanderNames(deck: DeckSummary): string {
@@ -21,6 +23,7 @@ function bracketNote(deck: DeckSummary): { text: string; warn: boolean } | null 
 }
 
 function DeckRow({ deck, onDeleted }: { deck: DeckSummary; onDeleted: (id: number) => void }) {
+  registerCards(deck.commanders);
   const note = bracketNote(deck);
   return (
     <tr>
@@ -28,7 +31,7 @@ function DeckRow({ deck, onDeleted }: { deck: DeckSummary; onDeleted: (id: numbe
         <Link href={`/decks/${deck.id}`} className={s.nameLink}>
           <span className={s.deckName}>{deck.name}</span>
           <span className={s.deckMeta}>
-            {commanderNames(deck)} · {openedText(deck)}
+            <CardText text={commanderNames(deck)} /> · {openedText(deck)}
           </span>
         </Link>
       </th>

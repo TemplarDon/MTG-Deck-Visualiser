@@ -16,6 +16,7 @@ import { buildModel, defaultCard, defaultKeyword, keywordOf } from "./model";
 import { LabView } from "./lab/LabView";
 import { queryHref, readQuery, type SynergyQuery, type View } from "./query";
 import styles from "./synergy.module.css";
+import { registerCards } from "@/components/ui/cardRegistry";
 
 const TABS: { view: View; label: string; sub: string }[] = [
   { view: "map", label: "Keyword map", sub: "Overall synergy" },
@@ -54,6 +55,7 @@ function Workspace({ deck, deckId }: { deck: DeckDetail; deckId: number }) {
   const searchParams = useSearchParams();
   const raw = readQuery(searchParams);
   const model = useMemo(() => buildModel(deck.analysis), [deck]);
+  registerCards(deck.analysis.cards);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   // Unknown ids in the URL fall back to the defaults, so every view always has something to show.
