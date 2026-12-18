@@ -19,7 +19,7 @@ test("the keyword info popup explains the keyword, its enablers and its payoffs"
 });
 
 test("keyword tags in the Deck card panel have an info button", async ({ page }) => {
-  await page.goto("/decks/1");
+  await page.goto("/decks/1?view=list");
   await page.getByRole("region", { name: "Cards" }).getByRole("button").filter({ hasText: "Synergy" }).first().click();
   const side = page.getByRole("complementary", { name: "Side panel" });
   await expect(side.getByRole("button", { name: /^What .+ means$/ }).first()).toBeVisible();

@@ -76,7 +76,7 @@ test("the page has no horizontal scroll at 375 px wide", async ({ page }) => {
 });
 
 test("the view switch shows full card images with alt text and keeps the filters and card panel", async ({ page }) => {
-  await page.goto("/decks/1");
+  await page.goto("/decks/1?view=list");
   const stacks = page.getByRole("region", { name: "Cards" });
   await expect(page.getByRole("button", { name: "List", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(stacks.locator("[data-testid=card-face]")).toHaveCount(0);

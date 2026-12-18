@@ -32,10 +32,10 @@ function writeStorage(key: string, value: string) {
 
 /**
  * List/Cards view (kept in the URL as ?view=cards and in localStorage) and the card size (localStorage).
- * Defaults to List and Medium on the first render so server and client markup match; the saved choice is applied after mount.
+ * Defaults to Cards and Medium on the first render so server and client markup match; the saved choice is applied after mount.
  */
 export function useDeckView() {
-  const [view, setViewState] = useState<DeckView>("list");
+  const [view, setViewState] = useState<DeckView>("cards");
   const [size, setSizeState] = useState<CardSize>("m");
 
   useEffect(() => {
