@@ -86,13 +86,13 @@
 .segOn { background: var(--surface-raised); color: var(--text); font-weight: 600; }
 .segCount { font: 600 11px var(--font-mono); opacity: .8; }
 
-.stackRow { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 18px 14px; padding-bottom: 12px; }
-.stack { flex: none; width: 200px; display: flex; flex-direction: column; }
+.stackRow { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 22px 18px; padding-bottom: 12px; }
+.stack { flex: none; width: 256px; display: flex; flex-direction: column; }
 .stackHead {
   display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
   padding: 0 2px 8px; margin-bottom: 8px; border-bottom: 2px solid var(--border);
 }
-.stackName { font: 700 14px var(--font-display); }
+.stackName { font: 700 15px var(--font-display); }
 .stackCount { font: 400 12px var(--font-mono); color: var(--text-muted); }
 .stackList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
 .row {
@@ -106,16 +106,16 @@
 .rowDim:hover, .rowDim:focus-visible { opacity: 1; }
 .rowOn { background: var(--surface-raised); border-color: var(--border-strong); }
 .art {
-  flex: none; width: 36px; height: 50px; object-fit: cover; border-radius: 4px;
+  flex: none; width: 56px; height: 78px; object-fit: cover; border-radius: 5px;
   background: var(--surface-raised); border: 1px solid var(--border);
 }
 .rowBody { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.rowTitle { display: flex; align-items: center; gap: 4px; min-width: 0; font-weight: 600; font-size: 12px; }
+.rowTitle { display: flex; align-items: center; gap: 4px; min-width: 0; font-weight: 600; font-size: 14px; }
 .rowName { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .qty { flex: none; font: 600 11px var(--font-mono); }
-.rowMeta { display: flex; justify-content: space-between; gap: 6px; min-width: 0; color: var(--text-muted); font-size: 11px; }
+.rowMeta { display: flex; justify-content: space-between; gap: 6px; min-width: 0; color: var(--text-muted); font-size: 12px; }
 .rowType { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-.rowScore { flex: none; font: 600 11px var(--font-mono); color: var(--text-soft); }
+.rowScore { flex: none; font: 600 12px var(--font-mono); color: var(--text-soft); }
 .badges { display: inline-flex; gap: 2px; flex: none; }
 .empty { color: var(--text-muted); }
 
