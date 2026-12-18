@@ -219,6 +219,7 @@ components:
         score: { type: integer, minimum: 0, maximum: 100, description: 'Synergy score: the sum of the strengths of its 5 strongest partners, relative to the best synergy card in the deck (0-100). Lands score 0.' }
         engine: { type: boolean, description: 'True when the card works repeatedly (a permanent with a trigger, activated or static ability); false for one-shot cards such as instants, sorceries and enters-only permanents. Rules-based.' }
         badges: { type: array, items: { $ref: '#/components/schemas/Badge' } }
+        categories: { type: array, items: { type: string }, description: "The source site's categories for this card, primary first. Added by the hub API when a deck is read." }
 
     CurvePoint:
       type: object

@@ -433,6 +433,30 @@ func setCurrentVersion(ctx context.Context, db dbtx, deckID, versionID int64, co
 	return err
 }
 
+// versionCategories returns the site categories of one version's cards, keyed by "oracle_id/board".
+func versionCategories(ctx context.Context, db dbtx, versionID int64) (map[string][]string, error) {
+	rows, err := db.Query(ctx, `
+		SELECT oracle_id::text, board, site_tags FROM app.deck_cards
+		WHERE version_id = $1 AND cardinality(site_tags) > 0 ORDER BY oracle_id, board, scryfall_id`, versionID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string][]string{}
+	for rows.Next() {
+		var oracleID, board string
+		var tags []string
+		if err := rows.Scan(&oracleID, &board, &tags); err != nil {
+			return nil, err
+		}
+		key := oracleID + "/" + board
+		if _, seen := out[key]; !seen {
+			out[key] = tags
+		}
+	}
+	return out, rows.Err()
+}
+
 // versionCards returns the cards of one version in the shape the analysis service takes.
 func versionCards(ctx context.Context, db dbtx, versionID int64) ([]analysisapi.DeckCardInput, error) {
 	rows, err := db.Query(ctx, `

@@ -2,7 +2,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { AnalysedCard } from "@/api/client";
 import { Badge } from "@/components/ui";
-import { CARD_SIZES, type CardSize } from "./useDeckView";
 import s from "./deck.module.css";
 import { TiltCard } from "@/components/ui/TiltCard";
 
@@ -88,6 +87,7 @@ export function CardTile({
       ref={btn}
       type="button"
       className={`${s.tile} ${selected ? s.tileOn : ""}`}
+      data-testid="card-tile"
       aria-pressed={selected}
       onClick={() => onSelect(card.oracle_id)}
     >
@@ -135,8 +135,4 @@ export function CardTile({
       </TiltCard>
     </button>
   );
-}
-
-export function sizeWidth(size: CardSize): number {
-  return CARD_SIZES.find((x) => x.id === size)?.width ?? 220;
 }

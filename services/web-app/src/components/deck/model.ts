@@ -4,13 +4,14 @@
  */
 import type { AnalysedCard, Bracket, BracketRule, KeywordDef, Power, SynergyEdge } from "@/api/client";
 
-export type GroupMode = "type" | "keyword" | "mv";
+export type GroupMode = "type" | "keyword" | "category" | "mv";
 export type Combo = Bracket["combos"][number];
 export type Tone = "ok" | "warn" | "bad";
 
 export const GROUP_MODES: { id: GroupMode; label: string }[] = [
   { id: "type", label: "Type" },
   { id: "keyword", label: "Keyword" },
+  { id: "category", label: "Category" },
   { id: "mv", label: "Mana value" },
 ];
 
@@ -91,6 +92,47 @@ export function groupByKeyword(cards: AnalysedCard[], keywords: KeywordDef[]): S
   const none = buckets.get(NO_KEYWORD);
   if (none) groups.push({ key: NO_KEYWORD, name: "No keyword", cards: none });
   return groups;
+}
+
+const NO_CATEGORY = "No category";
+
+/** Stacks by the source site's own categories: each card under its first one, A to Z, the rest last. */
+export function groupByCategory(cards: AnalysedCard[]): StackGroup[] {
+  const buckets = new Map<string, AnalysedCard[]>();
+  for (const card of cards) {
+    const key = card.categories?.[0] ?? NO_CATEGORY;
+    buckets.set(key, [...(buckets.get(key) ?? []), card]);
+  }
+  return [...buckets.keys()]
+    .sort((a, b) => Number(a === NO_CATEGORY) - Number(b === NO_CATEGORY) || a.localeCompare(b))
+    .map((name) => ({ key: name, name, cards: buckets.get(name) ?? [] }));
+}
+
+/** Stacks for the chosen grouping, each sorted by mana value and then name. */
+export function stacksFor(mode: GroupMode, cards: AnalysedCard[], keywords: KeywordDef[]): StackGroup[] {
+  const groups =
+    mode === "type"
+      ? groupByType(cards)
+      : mode === "mv"
+        ? groupByManaValue(cards)
+        : mode === "category"
+          ? groupByCategory(cards)
+          : groupByKeyword(cards, keywords);
+  return groups.map((g) => ({ ...g, cards: [...g.cards].sort((a, b) => a.cmc - b.cmc || a.name.localeCompare(b.name)) }));
+}
+
+/**
+ * Deals stacks into columns: each goes to the column that is shortest so far, so short stacks fill the gaps
+ * under each other. `heightOf` must not depend on whether a stack is collapsed, or stacks would jump around.
+ */
+export function intoColumns<T>(items: T[], count: number, heightOf: (item: T) => number): T[][] {
+  const columns = Array.from({ length: Math.max(1, Math.min(count, items.length)) }, () => ({ h: 0, items: [] as T[] }));
+  for (const item of items) {
+    const shortest = columns.reduce((a, b) => (b.h < a.h ? b : a));
+    shortest.items.push(item);
+    shortest.h += heightOf(item);
+  }
+  return columns.map((c) => c.items);
 }
 
 /** Cards that count in stats and synergy: commander and main, never the maybeboard. */

@@ -170,8 +170,24 @@ func deckSummary(r deckRow, cards map[string]commonapi.Card, a *commonapi.DeckAn
 	return sum
 }
 
+// withCategories copies the source site's categories onto the analysed cards. They only group cards on the deck
+// page, so a failed read leaves them out instead of failing the page.
+func (s *Server) withCategories(ctx context.Context, versionID int64, cards []commonapi.AnalysedCard) {
+	byCard, err := versionCategories(ctx, s.pool, versionID)
+	if err != nil {
+		slog.WarnContext(ctx, "card categories unavailable", "version_id", versionID, "err", err)
+		return
+	}
+	for i := range cards {
+		if names := byCard[cards[i].OracleId+"/"+string(cards[i].Board)]; len(names) > 0 {
+			cards[i].Categories = &names
+		}
+	}
+}
+
 // deckDetail is the full deck view for one analysis and intent.
 func (s *Server) deckDetail(ctx context.Context, row deckRow, a commonapi.DeckAnalysis, in commonapi.Intent) publicapi.DeckDetail {
+	s.withCategories(ctx, row.VersionID, a.Cards)
 	return publicapi.DeckDetail{
 		Id:         row.ID,
 		Name:       row.Name,

@@ -281,6 +281,10 @@ class AnalysedCard(BaseModel):
         description="True when the card works repeatedly (a permanent with a trigger, activated or static ability); false for one-shot cards such as instants, sorceries and enters-only permanents. Rules-based.",
     )
     badges: list[Badge]
+    categories: list[str] | None = Field(
+        None,
+        description="The source site's categories for this card, primary first. Added by the hub API when a deck is read.",
+    )
 
 
 class CurvePoint(BaseModel):

@@ -6,9 +6,9 @@ export type CardSize = "s" | "m" | "l";
 
 /** Card widths in px for the Cards view. */
 export const CARD_SIZES: { id: CardSize; label: string; width: number }[] = [
-  { id: "s", label: "S", width: 160 },
-  { id: "m", label: "M", width: 220 },
-  { id: "l", label: "L", width: 300 },
+  { id: "s", label: "S", width: 130 },
+  { id: "m", label: "M", width: 170 },
+  { id: "l", label: "L", width: 230 },
 ];
 
 const VIEW_KEY = "deck-view";

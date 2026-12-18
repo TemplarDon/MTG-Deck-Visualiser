@@ -131,14 +131,21 @@ export default function DeckPage() {
       {deck.stale ? <StaleBanner busy={reanalysing} error={reanalyseError} onReanalyse={reanalyse} /> : null}
       <DeckHeader
         deck={deck}
-        controls={<CardControls mode={mode} onMode={setMode} view={view} size={size} onView={setView} onSize={setSize} />}
+        controls={
+          <CardControls
+            mode={mode}
+            onMode={setMode}
+            view={view}
+            size={size}
+            onView={setView}
+            onSize={setSize}
+            categories={analysis.cards.some((c) => c.categories?.length)}
+          />
+        }
       />
       <SummaryTiles deck={deck} onOpenBracket={openBracket} />
       <HealthChecks health={analysis.health} byId={byId} />
       <div className={s.body}>
-        <div className={ai.row}>
-          <AIReview deckId={deck.id} />
-        </div>
         <CardStacks cards={analysis.cards} keywords={analysis.keywords} mode={mode} view={view} size={size} selectedId={selected} onSelect={selectCard} />
         <SidePanel
           deck={deck}
@@ -151,6 +158,10 @@ export default function DeckPage() {
           error={targetError}
           onTarget={saveTarget}
         />
+        {/* Below the deck, so the cards are in view without scrolling past the summary. */}
+        <div className={ai.row}>
+          <AIReview deckId={deck.id} />
+        </div>
       </div>
     </div>
   );

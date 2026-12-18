@@ -574,6 +574,8 @@ export interface components {
             /** @description True when the card works repeatedly (a permanent with a trigger, activated or static ability); false for one-shot cards such as instants, sorceries and enters-only permanents. Rules-based. */
             engine?: boolean;
             badges: components["schemas"]["Badge"][];
+            /** @description The source site's categories for this card, primary first. Added by the hub API when a deck is read. */
+            categories?: string[];
         };
         CurvePoint: {
             /** @description 0..7, where 7 means 7 or more. */
