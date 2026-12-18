@@ -1,13 +1,27 @@
 import Link from "next/link";
 import type { DeckDetail } from "@/api/client";
 import { ManaPips } from "@/components/ui";
-import { aimLine, averageSynergy, curveBarHeight, curveLabel, curveTitle, engineCardCount, powerDrivers } from "./model";
+import {
+  aimLine,
+  averageSynergy,
+  curveBarHeight,
+  curveLabel,
+  curveTitle,
+  engineCardCount,
+  powerDrivers,
+} from "./model";
 import s from "./deck.module.css";
 
 const COLOURS = ["W", "U", "B", "R", "G", "C"];
 
 /** The row of summary tiles: cards, curve, colour pips, synergy, bracket and power. */
-export function SummaryTiles({ deck, onOpenBracket }: { deck: DeckDetail; onOpenBracket: () => void }) {
+export function SummaryTiles({
+  deck,
+  onOpenBracket,
+}: {
+  deck: DeckDetail;
+  onOpenBracket: () => void;
+}) {
   const { stats, bracket, power, cards } = deck.analysis;
   const pips: Record<string, number> = stats.pips;
   const aim = aimLine(bracket);
@@ -58,7 +72,11 @@ export function SummaryTiles({ deck, onOpenBracket }: { deck: DeckDetail; onOpen
         </div>
       </div>
 
-      <Link href={`/decks/${deck.id}/synergy`} className={`${s.tile} ${s.tileInteractive}`} data-testid="tile-synergy">
+      <Link
+        href={`/decks/${deck.id}/synergy`}
+        className={`${s.tile} ${s.tileInteractive}`}
+        data-testid="tile-synergy"
+      >
         <div className={s.tileTop}>
           <span>Deck synergy</span>
         </div>
@@ -75,6 +93,7 @@ export function SummaryTiles({ deck, onOpenBracket }: { deck: DeckDetail; onOpen
         type="button"
         className={`${s.tile} ${s.tileInteractive} ${aim.over ? s.tileWarn : ""}`}
         onClick={onOpenBracket}
+        aria-label={`Bracket ${bracket.estimate}, ${bracket.estimate_name}, estimated. ${aim.text}. Open bracket check`}
         data-testid="tile-bracket"
       >
         <div className={s.tileTop}>
@@ -88,7 +107,13 @@ export function SummaryTiles({ deck, onOpenBracket }: { deck: DeckDetail; onOpen
         <span className={aim.over ? s.aimWarn : s.aimText}>{aim.text}</span>
       </button>
 
-      <button type="button" className={`${s.tile} ${s.tileInteractive}`} onClick={onOpenBracket} data-testid="tile-power">
+      <button
+        type="button"
+        className={`${s.tile} ${s.tileInteractive}`}
+        onClick={onOpenBracket}
+        aria-label={`Power level ${power.score.toFixed(1)} out of 10. Open bracket check`}
+        data-testid="tile-power"
+      >
         <div className={s.tileTop}>
           <span>Power level</span>
           <span>
@@ -100,8 +125,17 @@ export function SummaryTiles({ deck, onOpenBracket }: { deck: DeckDetail; onOpen
           <span className={s.tileOf}>/ 10</span>
         </div>
         <div className={s.powerBar} aria-hidden="true">
-          <span className={s.powerBand} style={{ left: `${band.min * 10}%`, width: `${(band.max - band.min) * 10}%` }} />
-          <span className={s.powerMark} style={{ left: `calc(${power.score * 10}% - 2px)` }} />
+          <span
+            className={s.powerBand}
+            style={{
+              left: `${band.min * 10}%`,
+              width: `${(band.max - band.min) * 10}%`,
+            }}
+          />
+          <span
+            className={s.powerMark}
+            style={{ left: `calc(${power.score * 10}% - 2px)` }}
+          />
         </div>
         <span className={s.tileSub}>Most from {powerDrivers(power)}</span>
       </button>

@@ -27,6 +27,9 @@
 .toggle { min-height: 36px; padding: 0 10px; border-radius: var(--radius-sm); color: var(--text-soft); }
 .caveat { margin: 0; font-size: 12px; color: var(--text-muted); }
 .body { display: flex; flex-direction: column; gap: 14px; }
+/* Sections sit side by side on wide screens, one per row on phones. */
+.sectionGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 16px 24px; padding-top: 12px; border-top: 1px solid var(--border); }
+.sectionItem { min-width: 0; }
 .sectionHead { margin: 0 0 4px; font-size: 14px; font-family: var(--font-display); color: var(--text-strong); }
 .sectionBody { margin: 0; font-size: 13px; line-height: 1.55; color: var(--text-soft); }
 .sectionBody + .sectionBody { margin-top: 6px; }

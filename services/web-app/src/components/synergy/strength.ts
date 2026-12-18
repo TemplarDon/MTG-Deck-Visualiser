@@ -31,3 +31,10 @@ export function strengthLabel(p: PairStrength | { strength?: number | null; comb
   if (p.combo) return "Combo";
   return p.strength == null ? "" : `Strength ${p.strength}`;
 }
+
+/** Plain word for a strength: "Combo", "Strong" (75+), "Solid" (50+) or "Light". */
+export function strengthWord(p: { strength?: number | null; combo?: boolean | null }): string {
+  if (p.combo) return "Combo";
+  if (p.strength == null) return "";
+  return p.strength >= 75 ? "Strong" : p.strength >= 50 ? "Solid" : "Light";
+}

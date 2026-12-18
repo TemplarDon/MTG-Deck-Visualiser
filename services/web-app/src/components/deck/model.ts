@@ -4,20 +4,23 @@
  */
 import type { AnalysedCard, Bracket, BracketRule, KeywordDef, Power, SynergyEdge } from "@/api/client";
 
-export type CardFilter = "all" | "main" | "maybe";
-export type GroupMode = "type" | "keyword";
+export type CardFilter = "all" | "engine" | "outside" | "bracket" | "maybe";
+export type GroupMode = "type" | "keyword" | "mv";
 export type Combo = Bracket["combos"][number];
 export type Tone = "ok" | "warn" | "bad";
 
 export const FILTERS: { id: CardFilter; label: string }[] = [
   { id: "all", label: "All" },
-  { id: "main", label: "Commander + main" },
+  { id: "engine", label: "In engine" },
+  { id: "outside", label: "Outside" },
+  { id: "bracket", label: "Bracket-relevant" },
   { id: "maybe", label: "Maybeboard" },
 ];
 
 export const GROUP_MODES: { id: GroupMode; label: string }[] = [
   { id: "type", label: "Type" },
   { id: "keyword", label: "Keyword" },
+  { id: "mv", label: "Mana value" },
 ];
 
 /** Type stack order, as in AnalysedCard.group. */
@@ -43,11 +46,39 @@ export function qtyOf(cards: AnalysedCard[]): number {
   return cards.reduce((n, c) => n + c.qty, 0);
 }
 
-/** Cards shown for a "Show" filter. "main" is commander + main board. */
+/** True when a card matches a "Show" filter. Lands never count as in or outside the engine. */
+export function matchesFilter(card: AnalysedCard, filter: CardFilter): boolean {
+  const land = card.group === "Land";
+  switch (filter) {
+    case "all":
+      return true;
+    case "maybe":
+      return card.board === "maybe";
+    case "bracket":
+      return card.badges.length > 0;
+    case "engine":
+      return !land && card.links > 0;
+    case "outside":
+      return !land && card.links === 0;
+  }
+}
+
+/** Cards that match a "Show" filter. */
 export function filterCards(cards: AnalysedCard[], filter: CardFilter): AnalysedCard[] {
-  if (filter === "all") return cards;
-  if (filter === "maybe") return cards.filter((c) => c.board === "maybe");
-  return cards.filter((c) => c.board !== "maybe");
+  return filter === "all" ? cards : cards.filter((c) => matchesFilter(c, filter));
+}
+
+/** Stacks by mana value: commander first, then 0-5, 6+ and lands last. Empty stacks are left out. */
+export function groupByManaValue(cards: AnalysedCard[]): StackGroup[] {
+  const keyOf = (c: AnalysedCard): string => {
+    if (c.group === "Commander") return "Commander";
+    if (c.group === "Land") return "Lands";
+    return c.cmc >= 6 ? "6+ mana" : `${Math.floor(c.cmc)} mana`;
+  };
+  const order = ["Commander", "0 mana", "1 mana", "2 mana", "3 mana", "4 mana", "5 mana", "6+ mana", "Lands"];
+  return order
+    .map((name) => ({ key: name, name, cards: cards.filter((c) => keyOf(c) === name) }))
+    .filter((g) => g.cards.length > 0);
 }
 
 /** Type group name for a card; unknown groups fall into "Other". */

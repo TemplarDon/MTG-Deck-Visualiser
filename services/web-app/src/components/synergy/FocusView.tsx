@@ -16,6 +16,7 @@ import { focusNodeTypes } from "./focus/FocusNodes";
 import { useLeavingNodes } from "./focus/useLeavingNodes";
 import { FocusInsight } from "./focus/FocusInsight";
 import { FLOW_ARROW } from "./focus/focusGraph";
+import { strengthStroke, strengthWord } from "./strength";
 import styles from "./synergy.module.css";
 
 type Props = {
@@ -66,6 +67,7 @@ function FocusGraphView({ deckId, model, centre, search, onSearch, onCard, onKey
     `focus-${deckId}-${centre.oracle_id}`,
   );
   const [group, setGroup] = useState<string | null>(null);
+  const [compare, setCompare] = useState<string | null>(null);
 
   // While the links load, the ring is empty: the old cards fade out and the new ones fade in.
   const ring = useMemo(() => (!loading && data ? focusRing(data, model) : []), [loading, data, model]);
@@ -74,6 +76,15 @@ function FocusGraphView({ deckId, model, centre, search, onSearch, onCard, onKey
     () => (activeGroup ? ring.filter((g) => g.keyword === activeGroup) : ring),
     [ring, activeGroup],
   );
+  // Partners with a pair strength, strongest first (the API gives no per-part breakdown, so none is shown).
+  const partners = useMemo(() => {
+    const seen = new Map<string, { id: string; name: string; strength: number; combo: boolean }>();
+    for (const g of ring)
+      for (const n of g.nodes)
+        if (n.strength != null && !seen.has(n.id)) seen.set(n.id, { id: n.id, name: n.name, strength: n.strength, combo: !!n.combo });
+    return [...seen.values()].sort((a, b) => b.strength - a.strength || a.name.localeCompare(b.name));
+  }, [ring]);
+  const picked = partners.find((p) => p.id === compare) ?? null;
   const rank = data ? data.rank : rankOf(model, centre);
 
   function pickGroup(keyword: string) {
@@ -152,6 +163,47 @@ function FocusGraphView({ deckId, model, centre, search, onSearch, onCard, onKey
             </>
           ) : null}
         </div>
+
+        {partners.length > 0 ? (
+          <div className={styles.focusCard} aria-label="Pair strength">
+            <div className={styles.sectionLabel}>Pair strength · strongest partners first</div>
+            {picked ? (
+              <div className={styles.strengthPick}>
+                <span className={styles.strengthBig}>{picked.combo ? "100" : picked.strength}</span>
+                <span>
+                  {strengthWord(picked)}, with {picked.name}
+                </span>
+              </div>
+            ) : null}
+            <div className={styles.pillList}>
+              {partners.slice(0, 12).map((p) => {
+                const st = strengthStroke(p.strength);
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    aria-pressed={compare === p.id}
+                    className={`${styles.pill} ${compare === p.id ? styles.pillOn : ""}`}
+                    onClick={() => setCompare(compare === p.id ? null : p.id)}
+                  >
+                    <span style={{ flex: 1, textAlign: "left", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      {p.name}
+                    </span>
+                    <span className={styles.weightBar} aria-hidden="true">
+                      <span className={styles.weightFill} style={{ width: `${p.strength}%`, opacity: st.opacity, background: "var(--accent)" }} />
+                    </span>
+                    <span className={styles.pillCount}>{p.combo ? "Combo" : p.strength}</span>
+                  </button>
+                );
+              })}
+            </div>
+            {picked ? (
+              <button type="button" className={styles.secondary} style={{ marginTop: 8 }} onClick={() => onCard(picked.id)}>
+                Focus on {picked.name}
+              </button>
+            ) : null}
+          </div>
+        ) : null}
 
         <div className={styles.focusCard}>
           <FocusInsight deckId={deckId} oracleId={centre.oracle_id} model={model} />

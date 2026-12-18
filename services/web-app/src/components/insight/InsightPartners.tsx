@@ -30,9 +30,15 @@ export function InsightPartners({
           <li key={p.oracle_id}>
             <Link className={s.partner} href={`/decks/${deckId}/cards/${encodeURIComponent(p.oracle_id)}`}>
               <span className={s.partnerName}>{p.name}</span>
-              <span className={s.partnerScore}>
-                {p.strength != null ? (p.combo ? "Combo · " : `Strength ${p.strength} · `) : null}Synergy {p.score}
-              </span>
+              {p.strength != null ? (
+                <span className={s.strength} title={p.combo ? "Commander Spellbook combo" : `Pair strength ${p.strength}`}>
+                  <span className={s.strengthBar} aria-hidden="true">
+                    <span className={s.strengthFill} style={{ width: `${p.strength}%` }} />
+                  </span>
+                  <span className={s.strengthNum}>{p.combo ? "Combo" : `Strength ${p.strength}`}</span>
+                </span>
+              ) : null}
+              <span className={s.partnerScore}>Synergy {p.score}</span>
               <span className={s.partnerKeywords}>
                 {p.keywords.map((id) => {
                   const kw = keywords.get(id);

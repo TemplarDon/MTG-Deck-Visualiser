@@ -87,9 +87,6 @@ function Workspace({ deck, deckId }: { deck: DeckDetail; deckId: number }) {
     <div className="page-wide">
       <div className={styles.header}>
         <div>
-          <p className={styles.deckLine}>
-            {deck.name} · {stats.total_cards} cards
-          </p>
           <h1 className={styles.title}>Synergy</h1>
           <p className={styles.statLine}>
             {model.linkedCount} of {stats.nonlands} spells feed the engine · {model.pairCount} card links from{" "}
@@ -124,7 +121,7 @@ function Workspace({ deck, deckId }: { deck: DeckDetail; deckId: number }) {
       </div>
 
       <div className={styles.context} aria-live="polite">
-        <span className="muted">Carried across views</span>
+        <span className="muted">Jump to</span>
         <button
           type="button"
           className={`${styles.chip} ${styles.kwChip}`}
@@ -136,7 +133,7 @@ function Workspace({ deck, deckId }: { deck: DeckDetail; deckId: number }) {
         <button type="button" className={`${styles.chip} ${styles.cardChip}`} onClick={() => go({ view: "focus" })}>
           Card: {cardRow?.name ?? ""} <span className={styles.score}>{cardRow?.score ?? 0}</span>
         </button>
-        <span className="muted">Pick either chip to jump to the view that explains it.</span>
+        <span className="muted">{stats.total_cards} cards in the deck. Pick a chip to open the view that explains it.</span>
       </div>
 
       <div id="synergy-panel" role="tabpanel" aria-labelledby={`synergy-tab-${raw.view}`}>

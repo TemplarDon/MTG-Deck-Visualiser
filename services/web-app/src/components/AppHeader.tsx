@@ -2,49 +2,193 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
+import { api } from "@/api/client";
+import type { DeckSummary } from "@/api/client";
+import { ManaPips, useAsync } from "@/components/ui";
 import styles from "./AppHeader.module.css";
 
+/** "Bracket 4 · Power 7.0 · 100 cards", with "Not rated" when the deck has no bracket yet. */
+function deckMetaText(deck: DeckSummary): string {
+  const bracket = deck.bracket != null ? `Bracket ${deck.bracket}` : "Not rated";
+  const power = deck.power != null ? ` · Power ${deck.power.toFixed(1)}` : "";
+  return `${bracket}${power} · ${deck.card_count} cards`;
+}
+
+/** Commander names joined with " & ". */
+function commanderNames(deck: DeckSummary): string {
+  return deck.commanders.map((c) => c.name).join(" & ");
+}
+
+/** "Card · Mayhem Devil" for the card tab; falls back to "Card" until the name loads. */
+function CardTabLabel({ deckId, oracleId }: { deckId: number; oracleId: string }) {
+  const { data } = useAsync(() => api.getCardInsight(deckId, oracleId), `header-card-${deckId}-${oracleId}`);
+  return <>{data ? `Card · ${data.card.name}` : "Card"}</>;
+}
+
+/** Small card-shaped swatch that stands in for the deck's art. */
+function DeckSwatch({ large = false }: { large?: boolean }) {
+  return <span aria-hidden="true" className={large ? styles.swatchLarge : styles.swatch} />;
+}
+
 /**
- * Top bar from the mockups. Shared by every page (rendered in app/layout.tsx).
- * Inside a deck (/decks/[id]...) it also shows the Deck and Synergy tabs for that deck.
+ * The deck being reviewed: its name (a button that opens the deck switcher), its commander and colours,
+ * and the tabs that belong to that deck. Shown only on /decks/[id]... pages.
+ */
+function DeckBar({ deckId, pathname, oracleId }: { deckId: number; pathname: string; oracleId: string | null }) {
+  const { data, error } = useAsync(() => api.listDecks(), `header-decks-${deckId}`);
+  const decks = data?.decks ?? [];
+  const current = decks.find((d) => d.id === deckId);
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef<HTMLDivElement>(null);
+
+  // Close the switcher on Escape or on a click outside it.
+  useEffect(() => {
+    if (!open) return;
+    function onPointer(e: MouseEvent) {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false);
+    }
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setOpen(false);
+    }
+    document.addEventListener("mousedown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  const tabs: { href: string; label: ReactNode; active: boolean }[] = [
+    { href: `/decks/${deckId}`, label: "Deck", active: pathname === `/decks/${deckId}` },
+    { href: `/decks/${deckId}/synergy`, label: "Synergy", active: pathname.startsWith(`/decks/${deckId}/synergy`) },
+  ];
+  if (oracleId) {
+    // Only the card's own page has a card tab: the overview has no card to open.
+    tabs.push({ href: `/decks/${deckId}/cards/${oracleId}`, label: <CardTabLabel deckId={deckId} oracleId={oracleId} />, active: true });
+  }
+
+  const name = current?.name ?? (error ? "Deck" : "Loading…");
+
+  return (
+    <div className={styles.deckBar}>
+      <div className={styles.reviewing}>
+        <span className={styles.reviewingLabel}>Reviewing</span>
+        <div className={styles.switchWrap} ref={wrapRef}>
+          <button
+            type="button"
+            className={styles.switchBtn}
+            aria-expanded={open}
+            aria-controls="deck-switcher"
+            aria-label={`Deck being reviewed: ${name}. Switch deck`}
+            onClick={() => setOpen((o) => !o)}
+            disabled={!current}
+          >
+            <DeckSwatch large />
+            <span className={styles.switchText}>
+              <span className={styles.switchName}>
+                {name}
+                <span aria-hidden="true" className={styles.caret}>▾</span>
+              </span>
+              {current ? (
+                <span className={styles.switchMeta}>
+                  {commanderNames(current)}
+                  <ManaPips colors={current.color_identity} />
+                  {deckMetaText(current)}
+                </span>
+              ) : null}
+            </span>
+          </button>
+
+          {open && decks.length > 0 ? (
+            <div id="deck-switcher" className={styles.popover}>
+              <div className={styles.popoverHead}>Switch deck</div>
+              {decks.map((d) => {
+                const isCurrent = d.id === deckId;
+                return (
+                  <Link
+                    key={d.id}
+                    href={`/decks/${d.id}`}
+                    className={isCurrent ? `${styles.option} ${styles.optionCurrent}` : styles.option}
+                    aria-current={isCurrent ? "true" : undefined}
+                    onClick={() => setOpen(false)}
+                  >
+                    <DeckSwatch />
+                    <span className={styles.optionText}>
+                      <span className={styles.optionName}>{d.name}</span>
+                      <span className={styles.optionMeta}>{deckMetaText(d)}</span>
+                    </span>
+                    <ManaPips colors={d.color_identity} />
+                    <span aria-hidden="true" className={styles.tick}>{isCurrent ? "✓" : ""}</span>
+                  </Link>
+                );
+              })}
+              <Link href="/" className={styles.allDecks} onClick={() => setOpen(false)}>
+                All decks
+              </Link>
+            </div>
+          ) : null}
+        </div>
+      </div>
+
+      <nav aria-label="This deck" className={styles.tabs}>
+        {tabs.map((t) => (
+          <Link
+            key={t.href}
+            href={t.href}
+            className={t.active ? `${styles.tab} ${styles.tabActive}` : styles.tab}
+            aria-current={t.active ? "page" : undefined}
+          >
+            {t.label}
+          </Link>
+        ))}
+      </nav>
+    </div>
+  );
+}
+
+/**
+ * Top bar from the mockups (V5). Shared by every page (rendered in app/layout.tsx).
+ * Row 1: brand and the app links. Inside a deck (/decks/[id]...) row 2 names the deck being reviewed
+ * and shows the tabs for that deck. Suggestions and Chat are MVP4 and are not shown.
  */
 export function AppHeader() {
   const pathname = usePathname() ?? "/";
-  const deckMatch = pathname.match(/^\/decks\/(\d+)/);
-  const deckId = deckMatch?.[1];
+  const deckMatch = pathname.match(/^\/decks\/(\d+)(?:\/|$)/);
+  const deckId = deckMatch ? Number(deckMatch[1]) : null;
+  const cardMatch = pathname.match(/^\/decks\/\d+\/cards\/([^/]+)/);
+  const oracleId = cardMatch ? decodeURIComponent(cardMatch[1]) : null;
 
   const links: { href: string; label: string; active: boolean }[] = [
     { href: "/", label: "My decks", active: pathname === "/" },
     { href: "/import", label: "Import", active: pathname.startsWith("/import") },
   ];
-  if (deckId) {
-    links.push(
-      { href: `/decks/${deckId}`, label: "Deck", active: pathname === `/decks/${deckId}` },
-      { href: `/decks/${deckId}/synergy`, label: "Synergy", active: pathname.startsWith(`/decks/${deckId}/synergy`) },
-    );
-  }
 
   return (
     <header className={styles.header}>
-      <Link href="/" className={styles.brand}>
-        <svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="var(--accent)" strokeWidth="2" aria-hidden="true">
-          <rect x="3" y="6" width="12" height="17" rx="2" />
-          <rect x="9" y="3" width="12" height="17" rx="2" fill="var(--bg-header)" />
-        </svg>
-        <span>Deck Visualiser</span>
-      </Link>
-      <nav aria-label="Main" className={styles.nav}>
-        {links.map((l) => (
-          <Link
-            key={l.href}
-            href={l.href}
-            className={l.active ? `${styles.link} ${styles.active}` : styles.link}
-            aria-current={l.active ? "page" : undefined}
-          >
-            {l.label}
-          </Link>
-        ))}
-      </nav>
+      <div className={styles.top}>
+        <Link href="/" className={styles.brand}>
+          <svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="var(--accent)" strokeWidth="2" aria-hidden="true">
+            <rect x="3" y="6" width="12" height="17" rx="2" />
+            <rect x="9" y="3" width="12" height="17" rx="2" fill="var(--bg-header)" />
+          </svg>
+          <span>Deck Visualiser</span>
+        </Link>
+        <nav aria-label="Main" className={styles.nav}>
+          {links.map((l) => (
+            <Link
+              key={l.href}
+              href={l.href}
+              className={l.active ? `${styles.link} ${styles.active}` : styles.link}
+              aria-current={l.active ? "page" : undefined}
+            >
+              {l.label}
+            </Link>
+          ))}
+        </nav>
+      </div>
+      {deckId != null ? <DeckBar key={deckId} deckId={deckId} pathname={pathname} oracleId={oracleId} /> : null}
     </header>
   );
 }

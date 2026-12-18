@@ -78,13 +78,16 @@ function Loaded({
   const byId = new Map<string, AnalysedCard>(deck.analysis.cards.map((c) => [c.oracle_id, c] as const));
   const art = card.image_uris?.large ?? card.image_uris?.normal;
   const aiOff = deck.ai?.state === "off";
+  const spells = deck.analysis.cards.filter((c) => c.board !== "maybe" && c.group !== "Land");
+  const rank = 1 + spells.filter((c) => c.links > inDeck.links).length;
+  const best = spells.reduce<AnalysedCard | null>((m, c) => (!m || c.links > m.links ? c : m), null);
   const showNote = ai !== undefined || !aiOff;
 
   return (
     <div className="page-wide">
       <div className={s.topRow}>
-        <Link href={`/decks/${deckId}`}>← Deck</Link>
-        <Link href={`/decks/${deckId}/synergy?view=focus&card=${encodeURIComponent(oracleId)}`}>Focus graph →</Link>
+        <Link href={`/decks/${deckId}`}>← Back to deck</Link>
+        <Link href={`/decks/${deckId}/synergy?view=focus&card=${encodeURIComponent(oracleId)}`}>Open in focus graph →</Link>
       </div>
 
       <div className={s.layout}>
@@ -96,21 +99,36 @@ function Loaded({
           {card.mana_cost ? <p className={`${s.mana} mono`}>{card.mana_cost}</p> : null}
           <p className={s.typeLine}>{card.type_line}</p>
           {card.oracle_text ? <p className={s.oracle}>{card.oracle_text}</p> : null}
+          <div className={s.statCard}>
+            <div className={s.statRow}>
+              <div>
+                <div className={s.statLabel}>Synergy</div>
+                <div className={`${s.statValue} ${s.statAccent}`}>{inDeck.score}</div>
+              </div>
+              <div>
+                <div className={s.statLabel}>Links</div>
+                <div className={s.statValue}>{inDeck.links}</div>
+              </div>
+              <div>
+                <div className={s.statLabel}>Rank</div>
+                <div className={s.statValue}>
+                  {rank}
+                  <span className={s.statLabel}>/{spells.length}</span>
+                </div>
+              </div>
+            </div>
+            <p className={s.statNote}>
+              Calculated, not AI: the score adds up the pair strengths of its 5 strongest partners, relative to{" "}
+              {best ? `${best.name}, the best card in the deck` : "the best card in the deck"}.
+            </p>
+          </div>
         </aside>
 
         <div className={s.main}>
           <h1 className={s.name}>{card.name}</h1>
           <p className={s.meta}>
-            {inDeck.group} · {boardLabel(inDeck.board)}
+            {inDeck.group} · {boardLabel(inDeck.board)} · {deck.name}
           </p>
-          <div className={s.stats}>
-            <span>
-              Synergy <strong className="mono">{inDeck.score}</strong>
-            </span>
-            <span>
-              Links <strong className="mono">{inDeck.links}</strong>
-            </span>
-          </div>
           {inDeck.badges.length > 0 ? (
             <div className={s.badges}>
               {inDeck.badges.map((b) => (
@@ -147,6 +165,10 @@ function Loaded({
               <h2 id="insight-partners" className={s.heading}>
                 Works with
               </h2>
+              <p className={s.partnersNote}>
+                {insight.partners.length} cards work with {card.name}, strongest pair first. The number is the pair
+                strength (0-100, 100 for a known combo), calculated by fixed rules, not by AI.
+              </p>
               <InsightPartners deckId={deckId} partners={insight.partners} keywords={keywords} />
             </section>
           ) : null}

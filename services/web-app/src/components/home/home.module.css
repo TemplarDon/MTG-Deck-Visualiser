@@ -30,6 +30,7 @@
 .bracketCell { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .okText { color: var(--ok-text); font-size: 12px; }
 .warnText { color: var(--warn-text); font-size: 12px; }
+.finishLink { font-size: 13px; font-weight: 600; text-decoration: none; }
 .power { font: 600 16px var(--font-mono); }
 .powerScale { color: var(--text-muted); font-size: 12px; }
 .source { color: var(--text-soft); font-size: 13px; }

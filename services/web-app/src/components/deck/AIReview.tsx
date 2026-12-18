@@ -76,9 +76,9 @@ function parseBody(body: string): Block[] {
 
 function Sections({ sections }: { sections: Section[] }) {
   return (
-    <>
+    <div className={s.sectionGrid}>
       {sections.map((sec) => (
-        <div key={sec.heading} className={s.body}>
+        <div key={sec.heading} className={s.sectionItem}>
           <h3 className={s.sectionHead}>{sec.heading}</h3>
           {parseBody(sec.body).map((b, i) =>
             b.kind === "list" ? (
@@ -95,7 +95,7 @@ function Sections({ sections }: { sections: Section[] }) {
           )}
         </div>
       ))}
-    </>
+    </div>
   );
 }
 

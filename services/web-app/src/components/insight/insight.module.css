@@ -67,3 +67,16 @@
 .combo { min-width: 0; }
 .comboCards { margin: 0; overflow-wrap: anywhere; }
 .combo .muted { margin: 4px 0 0; font-size: 13px; }
+
+/* v5: stats card under the art, pair strength bars in "Works with". */
+.statCard { margin-top: 16px; padding: 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); }
+.statRow { display: flex; flex-wrap: wrap; gap: 18px; }
+.statLabel { color: var(--text-muted); font-size: 12px; }
+.statValue { font: 600 22px var(--font-mono); }
+.statAccent { color: var(--accent); }
+.statNote { margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--border); color: var(--text-muted); font-size: 12px; line-height: 1.5; }
+.partnersNote { margin: 0 0 12px; color: var(--text-muted); font-size: 13px; line-height: 1.5; }
+.strength { display: inline-flex; align-items: center; gap: 8px; }
+.strengthBar { width: 64px; height: 6px; border-radius: 3px; background: var(--surface-active); overflow: hidden; }
+.strengthFill { display: block; height: 100%; background: var(--accent); }
+.strengthNum { font: 600 12px var(--font-mono); color: var(--text-soft); }

@@ -122,6 +122,11 @@ export function ImportFlow({ initialImport, initialIssue }: Props) {
     }
   }
 
+  const pendingLeft =
+    imp?.status === "needs_input" && imp.pending_choices
+      ? (imp.pending_choices.needs_commander && !commander ? 1 : 0) +
+        imp.pending_choices.unresolved.filter((u) => !(u.index in picks)).length
+      : 0;
   const choicesOk = imp !== null && choicesDone(imp, commander, picks);
   const canVisualise = choicesOk && !submitting;
   const ctaNote = fetching
@@ -129,7 +134,7 @@ export function ImportFlow({ initialImport, initialIssue }: Props) {
     : !imp
       ? "Add a deck to continue"
       : !choicesOk
-        ? "Make every choice to continue"
+        ? `${pendingLeft || 1} to sort out`
         : "";
 
   return (

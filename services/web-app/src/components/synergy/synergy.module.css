@@ -4,7 +4,6 @@
   display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px;
 }
 .title { font-size: 30px; }
-.deckLine { margin: 0 0 4px; color: var(--text-muted); }
 .statLine { margin: 4px 0 0; color: var(--text-muted); }
 
 .tablist {
@@ -172,3 +171,7 @@
 
 /* Focus "Linked through" pill: what the partners bring, e.g. "← Artifacts, Artifact tokens". */
 .pillRelation { display: block; color: var(--text-muted); font-size: 11px; line-height: 14px; }
+
+/* Focus "Pair strength" panel. */
+.strengthPick { display: flex; align-items: baseline; gap: 8px; margin: 0 0 8px; color: var(--text-soft); }
+.strengthBig { font: 600 26px var(--font-mono); color: var(--accent); }

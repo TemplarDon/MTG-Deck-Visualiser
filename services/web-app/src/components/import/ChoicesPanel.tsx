@@ -23,12 +23,32 @@ type Props = {
   onPick: (index: number, oracleId: string | null) => void;
 };
 
+function State({ done }: { done: boolean }) {
+  return <span className={done ? s.stateOk : s.stateTodo}>{done ? "Sorted" : "Needs you"}</span>;
+}
+
 export function ChoicesPanel({ pending, commander, onCommander, picks, onPick }: Props) {
+  const total = (pending.needs_commander ? 1 : 0) + pending.unresolved.length;
+  const left =
+    (pending.needs_commander && !commander ? 1 : 0) + pending.unresolved.filter((u) => !(u.index in picks)).length;
   return (
-    <section aria-label="Choices to make" className={s.card}>
+    <section aria-labelledby="fix-h" className={`${s.card} ${s.cardWarn}`}>
+      <div>
+        <h2 id="fix-h" className={s.h2}>
+          {total === 1 ? "One thing to sort out first" : `${total} things to sort out first`}
+        </h2>
+        <p className={s.lead}>
+          {left === 0
+            ? "All sorted. You can visualise the deck now."
+            : "The rest of the list matched. Choose below to continue."}
+        </p>
+      </div>
       {pending.needs_commander ? (
-        <fieldset className={s.fieldset}>
-          <legend className={`${s.h2} ${s.legend}`}>Which card is the commander?</legend>
+        <fieldset className={`${s.fieldset} ${s.problem}`}>
+          <legend className={`${s.legend} ${s.legendRow}`}>
+            <span>Which card is the commander?</span>
+            <State done={commander !== null} />
+          </legend>
           <div className={s.choiceList}>
             {pending.commander_candidates.map((c) => (
               <label key={c.oracle_id} className={s.choice}>
@@ -58,8 +78,11 @@ export function ChoicesPanel({ pending, commander, onCommander, picks, onPick }:
             ? "More than one card matches. Pick one."
             : "No card with this name was found. Pick a match or leave it out.";
         return (
-          <fieldset key={u.index} className={s.fieldset}>
-            <legend className={s.legend}>{u.name}</legend>
+          <fieldset key={u.index} className={`${s.fieldset} ${s.problem}`}>
+            <legend className={`${s.legend} ${s.legendRow}`}>
+              <span className={s.mono}>{u.name}</span>
+              <State done={u.index in picks} />
+            </legend>
             <p className={s.hint}>{hint}</p>
             <div className={s.choiceList}>
               {u.candidates.map((c) => (

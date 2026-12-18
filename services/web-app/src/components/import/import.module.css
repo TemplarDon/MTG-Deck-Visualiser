@@ -129,3 +129,12 @@
 .cta { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 16px; margin-top: 24px; }
 .ctaNote { color: var(--text-muted); font-size: 13px; }
 .ctaIssue { width: 100%; }
+
+/* Things to sort out (v5) */
+.cardWarn { border-color: var(--warn-border); }
+.problem { padding: 14px; border-radius: var(--radius); background: var(--bg-header); border: 1px solid var(--border); }
+.legendRow { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; float: left; width: 100%; }
+.legendRow + * { clear: both; }
+.mono { font-family: var(--font-mono); }
+.stateOk { font-size: 12px; font-weight: 600; color: var(--ok-text); }
+.stateTodo { font-size: 12px; font-weight: 600; color: var(--accent-soft-text); }

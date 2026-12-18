@@ -75,6 +75,9 @@ function PendingRow({ pending }: { pending: PendingImport }) {
         <span className={s.bracketCell}>
           <BracketChip bracket={null} />
           {pending.reason ? <span className={s.warnText}>{pending.reason}</span> : null}
+          <Link href={`/import?resume=${pending.id}`} className={s.finishLink}>
+            Finish import →
+          </Link>
         </span>
       </td>
       <td className={s.none}>n/a</td>
@@ -98,14 +101,12 @@ export function DecksTable({
     <table className={s.table} aria-label="Saved decks">
       <thead>
         <tr>
-          <th scope="col" style={{ width: "38%" }}>Deck</th>
+          <th scope="col" style={{ width: "34%" }}>Deck</th>
           <th scope="col" style={{ width: "14%" }}>Colours</th>
           <th scope="col" style={{ width: "18%" }}>Bracket</th>
           <th scope="col" style={{ width: "12%" }}>Power</th>
-          <th scope="col" style={{ width: "14%" }}>Source</th>
-          <th scope="col" style={{ width: "4%" }}>
-            <span className="visually-hidden">Actions</span>
-          </th>
+          <th scope="col" style={{ width: "12%" }}>Source</th>
+          <th scope="col" style={{ width: "10%" }}>Actions</th>
         </tr>
       </thead>
       <tbody>

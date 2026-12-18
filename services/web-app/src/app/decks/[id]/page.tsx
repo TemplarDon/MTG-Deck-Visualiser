@@ -8,9 +8,10 @@ import type { AnalysedCard, DeckDetail } from "@/api/client";
 import { ErrorState, useAsync } from "@/components/ui";
 import { AIReview } from "@/components/deck/AIReview";
 import { AIStatusBar } from "@/components/deck/AIStatusBar";
-import { CardStacks } from "@/components/deck/CardStacks";
+import { CardControls, CardStacks } from "@/components/deck/CardStacks";
 import { DeckHeader } from "@/components/deck/DeckHeader";
 import { HealthChecks } from "@/components/deck/HealthChecks";
+import type { CardFilter, GroupMode } from "@/components/deck/model";
 import { SidePanel, type PanelName } from "@/components/deck/SidePanel";
 import { StaleBanner } from "@/components/deck/StaleBanner";
 import { SummaryTiles } from "@/components/deck/SummaryTiles";
@@ -28,6 +29,8 @@ export default function DeckPage() {
   const { data: deck, error, reload, setData } = useAsync(() => api.getDeck(deckId), `deck-${deckId}`);
 
   const [selected, setSelected] = useState<string | null>(null);
+  const [filter, setFilter] = useState<CardFilter>("all");
+  const [mode, setMode] = useState<GroupMode>("type");
   const [panel, setPanel] = useState<PanelName>("bracket");
   const [targetSaving, setTargetSaving] = useState(false);
   const [targetError, setTargetError] = useState<string | null>(null);
@@ -123,14 +126,17 @@ export default function DeckPage() {
     <div className="page-wide">
       <AIStatusBar ai={deck.ai} />
       {deck.stale ? <StaleBanner busy={reanalysing} error={reanalyseError} onReanalyse={reanalyse} /> : null}
-      <DeckHeader deck={deck} />
+      <DeckHeader
+        deck={deck}
+        controls={<CardControls cards={analysis.cards} filter={filter} mode={mode} onFilter={setFilter} onMode={setMode} />}
+      />
       <SummaryTiles deck={deck} onOpenBracket={openBracket} />
       <HealthChecks health={analysis.health} byId={byId} />
       <div className={s.body}>
         <div className={ai.row}>
           <AIReview deckId={deck.id} />
         </div>
-        <CardStacks cards={analysis.cards} keywords={analysis.keywords} selectedId={selected} onSelect={selectCard} />
+        <CardStacks cards={analysis.cards} keywords={analysis.keywords} filter={filter} mode={mode} selectedId={selected} onSelect={selectCard} />
         <SidePanel
           deck={deck}
           byId={byId}
