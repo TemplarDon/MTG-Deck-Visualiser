@@ -259,11 +259,16 @@
 .infinite {
   display: inline-block; margin-right: 6px; padding: 0 7px; border-radius: 999px;
   background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 11px;
-  animation: pulseRing 1.8s ease-out infinite;
+  position: relative;
+}
+/* The ring animates only transform and opacity, which cost no repaint (an animated box-shadow repaints every frame). */
+.infinite::after {
+  content: ""; position: absolute; inset: -3px; border-radius: inherit; pointer-events: none; opacity: 0;
+  border: 3px solid var(--accent); animation: pulseRing 1.8s ease-out infinite;
 }
 @keyframes pulseRing {
-  from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 70%, transparent); }
-  70%, to { box-shadow: 0 0 0 6px transparent; }
+  from { opacity: .7; transform: scale(.92, .8); }
+  70%, to { opacity: 0; transform: scale(1.08, 1.4); }
 }
 
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }

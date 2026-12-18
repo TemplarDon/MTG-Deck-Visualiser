@@ -4,7 +4,8 @@
  * Engine keywords are solid, support keywords outlined. It animates in once and centres the view
  * when it becomes the selected keyword.
  */
-import { useEffect, useRef } from "react";
+import { memo, useEffect, useRef } from "react";
+import { sameData } from "@/components/graph/sameData";
 import type { CSSProperties } from "react";
 import { Handle, Position, useReactFlow, type NodeProps } from "@xyflow/react";
 import { motion, useReducedMotion } from "motion/react";
@@ -23,7 +24,7 @@ const centreHandle: CSSProperties = {
   transform: "translate(-50%, -50%)",
 };
 
-export function KeywordNode({ data }: NodeProps<KeywordNodeType>) {
+function KeywordNodeView({ data }: NodeProps<KeywordNodeType>) {
   const flow = useReactFlow();
   const reduced = useReducedMotion();
   const wasSelected = useRef(data.selected);
@@ -63,3 +64,5 @@ export function KeywordNode({ data }: NodeProps<KeywordNodeType>) {
     </motion.div>
   );
 }
+
+export const KeywordNode = memo(KeywordNodeView, sameData);

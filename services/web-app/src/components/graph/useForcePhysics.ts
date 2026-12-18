@@ -75,15 +75,30 @@ export function useForcePhysics(nodes: Node[], edges: Edge[], opts: PhysicsOptio
     [nodes, edges],
   );
 
+  // Which input node each published node was made from, to reuse the ones that have not changed.
+  const madeFrom = useRef(new WeakMap<Node, Node>());
+
   const publish = useCallback(() => {
     const map = simNodes.current;
     setLive((prev) => {
-      const measured = new Map(prev.map((p) => [p.id, p.measured]));
-      return latest.current.map((n) => {
+      const before = new Map(prev.map((p) => [p.id, p]));
+      let changed = prev.length !== latest.current.length;
+      const next = latest.current.map((n, i) => {
         const s = map.get(n.id);
         const pos = s ? { x: (s.x ?? s.homeX) - s.w / 2, y: (s.y ?? s.homeY) - s.h / 2 } : n.position;
-        return { ...n, position: pos, measured: measured.get(n.id) ?? n.measured };
+        const old = before.get(n.id);
+        // A node that moved under a quarter pixel keeps its object, so React Flow does not draw it again.
+        const still =
+          old &&
+          madeFrom.current.get(old) === n &&
+          Math.abs(old.position.x - pos.x) < 0.25 &&
+          Math.abs(old.position.y - pos.y) < 0.25;
+        const node = still ? old : { ...n, position: pos, measured: old?.measured ?? n.measured };
+        madeFrom.current.set(node, n);
+        if (node !== prev[i]) changed = true;
+        return node;
       });
+      return changed ? next : prev;
     });
   }, []);
 

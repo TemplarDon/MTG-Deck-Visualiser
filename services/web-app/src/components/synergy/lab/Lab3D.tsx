@@ -42,12 +42,18 @@ type Entry = {
   /** The Magic card back, shown until the art has loaded. */
   back?: HTMLImageElement;
   node: GNode;
+  /** What the canvas shows now, so it is only redrawn and uploaded to the GPU when that changes. */
+  drawn?: string;
 };
 
 function draw(e: Entry, selected: boolean, glow?: string) {
   const ctx = e.canvas.getContext("2d");
   if (!ctx) return;
   const n = e.node;
+  const picture = [e.img, e.back].find((i) => i && i.complete && i.naturalWidth > 0);
+  const state = `${selected}|${glow ?? ""}|${picture?.src ?? ""}`;
+  if (e.drawn === state) return;
+  e.drawn = state;
   ctx.clearRect(0, 0, W, H);
   // Name above the picture, on a dark pill so it reads against links.
   ctx.font = `700 ${n.kind === "keyword" ? 46 : 40}px "IBM Plex Sans", "Segoe UI", sans-serif`;
@@ -80,7 +86,6 @@ function draw(e: Entry, selected: boolean, glow?: string) {
   ctx.beginPath();
   ctx.arc(cx, cy, r, 0, Math.PI * 2);
   ctx.closePath();
-  const picture = [e.img, e.back].find((i) => i && i.complete && i.naturalWidth > 0);
   if (picture) {
     ctx.clip();
     const s = Math.min(picture.naturalWidth, picture.naturalHeight);
@@ -208,6 +213,9 @@ export default function Lab3D({ graph, width, height, showDirection, selectedId,
 
   const touches = (l: GLink) => !!focus && (idOf(l.source) === focus || idOf(l.target) === focus);
 
+  // With nothing faded, a big graph would have well over a thousand particles, each its own draw call.
+  const particles = graph.links.length > 200 ? 1 : 3;
+
   return (
     <ForceGraph3D<GNode, GLink>
       ref={ref}
@@ -220,12 +228,14 @@ export default function Lab3D({ graph, width, height, showDirection, selectedId,
       nodeThreeObject={nodeObject}
       nodeLabel={(n) => n.kind === "card" && cardPicture(n.id) ? "" : `<b>${n.name}</b><br/><span style="opacity:.75">${n.sub}</span>`}
       linkLabel={(l) => l.label}
-      linkColor={(l) => (focus && !touches(l) ? "rgba(142,148,162,0.05)" : l.color)}
+      linkColor={(l) => l.color}
+      // Faded links are all but invisible, yet each would still cost a draw call every frame.
+      linkVisibility={(l) => !focus || touches(l)}
       linkOpacity={0.55}
       linkWidth={(l) => (touches(l) ? 1.4 : 0.6) * (0.5 + l.opacity / 2)}
       linkDirectionalArrowLength={(l) => (showDirection && l.directed ? 4 : 0)}
       linkDirectionalArrowRelPos={0.85}
-      linkDirectionalParticles={(l) => (showDirection && l.directed && !still && (!focus || touches(l)) ? 3 : 0)}
+      linkDirectionalParticles={(l) => (showDirection && l.directed && !still ? (focus ? 3 : particles) : 0)}
       linkDirectionalParticleSpeed={0.006}
       linkDirectionalParticleWidth={(l) => (touches(l) ? 2.5 : 1.6)}
       linkDirectionalParticleColor={(l) => l.color}

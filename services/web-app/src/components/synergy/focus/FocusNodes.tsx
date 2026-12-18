@@ -2,6 +2,8 @@
 /** Custom React Flow nodes for the Focus canvas: the centre card, a linked card, and a keyword label on each arc. */
 import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
 import { motion, useReducedMotion } from "motion/react";
+import { memo } from "react";
+import { sameData } from "@/components/graph/sameData";
 import type { CardData, CentreData, GroupData } from "./focusGraph";
 import { RING_BUBBLE_CENTRE_Y, RING_SIZE } from "./focusGraph";
 import styles from "./focus.module.css";
@@ -27,7 +29,7 @@ function useNodeMotion(leaving: boolean | undefined) {
   };
 }
 
-export function CentreNode({ data }: NodeProps<Node>) {
+function CentreNodeView({ data }: NodeProps<Node>) {
   const d = data as unknown as CentreData;
   return (
     <div className={styles.centre} role="img" aria-label={`Centre card: ${d.name}, synergy ${d.score}`}>
@@ -61,7 +63,7 @@ export function CentreNode({ data }: NodeProps<Node>) {
   );
 }
 
-export function FocusCardNode({ data }: NodeProps<Node>) {
+function FocusCardNodeView({ data }: NodeProps<Node>) {
   const d = data as unknown as CardData;
   const motionProps = useNodeMotion(d.leaving);
   return (
@@ -97,7 +99,7 @@ export function FocusCardNode({ data }: NodeProps<Node>) {
   );
 }
 
-export function KeywordGroupNode({ data }: NodeProps<Node>) {
+function KeywordGroupNodeView({ data }: NodeProps<Node>) {
   const d = data as unknown as GroupData;
   const motionProps = useNodeMotion(d.leaving);
   return (
@@ -119,6 +121,10 @@ export function KeywordGroupNode({ data }: NodeProps<Node>) {
     </motion.div>
   );
 }
+
+export const CentreNode = memo(CentreNodeView, sameData);
+export const FocusCardNode = memo(FocusCardNodeView, sameData);
+export const KeywordGroupNode = memo(KeywordGroupNodeView, sameData);
 
 /** The node types for the Focus canvas. Defined once, outside the component, so React Flow keeps them. */
 export const focusNodeTypes = { centre: CentreNode, card: FocusCardNode, group: KeywordGroupNode };

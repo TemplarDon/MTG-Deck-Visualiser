@@ -2,6 +2,8 @@
 /** Custom React Flow nodes for the Themes canvas: a theme hub (a named pill) and a card (art or a dot, name on demand). */
 import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
 import { motion, useReducedMotion } from "motion/react";
+import { memo } from "react";
+import { sameData } from "@/components/graph/sameData";
 import type { CardData, HubData } from "./themeGraph";
 import { CARD_SIZE } from "./themeGraph";
 import styles from "./themes.module.css";
@@ -15,7 +17,7 @@ const centreHandle = {
   pointerEvents: "none" as const,
 };
 
-export function HubNode({ data }: NodeProps<Node>) {
+function HubNodeView({ data }: NodeProps<Node>) {
   const d = data as unknown as HubData;
   const reduced = useReducedMotion();
   return (
@@ -53,7 +55,7 @@ export function HubNode({ data }: NodeProps<Node>) {
   );
 }
 
-export function CardNode({ data }: NodeProps<Node>) {
+function CardNodeView({ data }: NodeProps<Node>) {
   const d = data as unknown as CardData;
   const reduced = useReducedMotion();
   const ring = d.selected
@@ -99,6 +101,9 @@ export function CardNode({ data }: NodeProps<Node>) {
     </motion.div>
   );
 }
+
+export const HubNode = memo(HubNodeView, sameData);
+export const CardNode = memo(CardNodeView, sameData);
 
 /** The node types for the Themes canvas. Defined once, outside the component, so React Flow keeps them. */
 export const themeNodeTypes = { hub: HubNode, card: CardNode };

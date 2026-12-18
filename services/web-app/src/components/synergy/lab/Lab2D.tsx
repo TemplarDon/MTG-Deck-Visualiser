@@ -23,10 +23,28 @@ type GLink = Omit<LabLink, "source" | "target"> & { source: string | GNode; targ
 
 const idOf = (end: string | GNode) => (typeof end === "string" ? end : end.id);
 
+/** Side of a cached round picture, px. Big enough for a node at the closest zoom. */
+const DISC = 192;
+
+/** The middle of a picture cut to a circle. Done once: clipping every node on every frame is slow. */
+function disc(img: HTMLImageElement): HTMLCanvasElement {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = DISC;
+  const ctx = canvas.getContext("2d")!;
+  ctx.beginPath();
+  ctx.arc(DISC / 2, DISC / 2, DISC / 2, 0, 2 * Math.PI);
+  ctx.clip();
+  ctx.imageSmoothingQuality = "high";
+  const s = Math.min(img.naturalWidth, img.naturalHeight);
+  ctx.drawImage(img, (img.naturalWidth - s) / 2, (img.naturalHeight - s) / 2, s, s, 0, 0, DISC, DISC);
+  return canvas;
+}
+
 export default function Lab2D({ graph, width, height, showDirection, selectedId, onSelect, onBackground }: Props) {
   const ref = useRef<ForceGraphMethods<GNode, GLink> | undefined>(undefined);
   const [hover, setHover] = useState<string | null>(null);
   const images = useRef(new Map<string, HTMLImageElement>());
+  const discs = useRef(new Map<string, HTMLCanvasElement>());
 
   // Copy: the library mutates nodes and links (positions, object references).
   const data = useMemo(
@@ -128,14 +146,19 @@ export default function Lab2D({ graph, width, height, showDirection, selectedId,
     return () => clearTimeout(t);
   }, [graph, still]);
 
-  function image(url: string): HTMLImageElement | undefined {
+  function image(url: string): HTMLCanvasElement | undefined {
+    const done = discs.current.get(url);
+    if (done) return done;
     let img = images.current.get(url);
     if (!img) {
       img = new Image();
       img.src = url;
       images.current.set(url, img);
     }
-    return img.complete && img.naturalWidth > 0 ? img : undefined;
+    if (!img.complete || img.naturalWidth === 0) return undefined;
+    const round = disc(img);
+    discs.current.set(url, round);
+    return round;
   }
 
   return (
@@ -199,19 +222,14 @@ export default function Lab2D({ graph, width, height, showDirection, selectedId,
           ctx.fill();
           ctx.restore();
         }
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(x, y, r, 0, 2 * Math.PI);
-        ctx.closePath();
         if (img) {
-          ctx.clip();
-          const s = Math.min(img.naturalWidth, img.naturalHeight);
-          ctx.drawImage(img, (img.naturalWidth - s) / 2, (img.naturalHeight - s) / 2, s, s, x - r, y - r, r * 2, r * 2);
+          ctx.drawImage(img, x - r, y - r, r * 2, r * 2);
         } else {
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, 2 * Math.PI);
           ctx.fillStyle = n.color;
           ctx.fill();
         }
-        ctx.restore();
         ctx.beginPath();
         ctx.arc(x, y, r, 0, 2 * Math.PI);
         ctx.lineWidth = n.id === selectedId ? 3 / scale + 1 : 1.5;
