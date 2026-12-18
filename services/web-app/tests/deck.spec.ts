@@ -117,3 +117,17 @@ test("a card image that fails to load is replaced by a name tile", async ({ page
   const stacks = page.getByRole("region", { name: "Cards" });
   await expect(stacks.locator("[data-testid=card-fallback]").first()).toBeVisible();
 });
+
+test("with reduced motion the numbers show at once and nothing animates", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/decks/1");
+  await expect(page.getByTestId("tile-power")).toBeVisible();
+  expect(await page.getByTestId("tile-power").innerText()).toContain(analysis.power.score.toFixed(1));
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+});
+
+test("an infinite combo carries an Infinite badge in the bracket check", async ({ page }) => {
+  await page.goto("/decks/1");
+  const side = page.getByRole("complementary", { name: "Side panel" });
+  await expect(side.getByText("∞ Infinite", { exact: true }).first()).toBeVisible();
+});

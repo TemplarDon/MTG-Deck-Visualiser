@@ -57,6 +57,41 @@
 .checkCards summary { cursor: pointer; min-height: 28px; display: flex; align-items: center; }
 .checkCards ul { margin: 4px 0 0; padding-left: 18px; color: var(--text-soft); }
 
+/* Checks tick in one by one (--i is the position); a pass gets a small burst round its word. */
+.tick { position: relative; flex: none; align-self: flex-start; display: inline-flex; --delay: calc(var(--i, 0) * 180ms + 150ms); }
+.tick > * { animation: tickIn 320ms cubic-bezier(.3, 1.6, .5, 1) var(--delay) backwards; }
+.checkBody { animation: fadeIn 300ms ease-out calc(var(--i, 0) * 180ms + 150ms) backwards; }
+.burst::before, .burst::after { content: ""; position: absolute; pointer-events: none; opacity: 0; }
+.burst::before {
+  inset: 0; border: 2px solid var(--ok-text); border-radius: var(--radius-sm);
+  animation: ring 500ms ease-out calc(var(--delay) + 160ms);
+}
+.burst::after {
+  left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%;
+  animation: sparks 550ms ease-out calc(var(--delay) + 160ms);
+}
+@keyframes tickIn { from { opacity: 0; transform: scale(.4); } }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } }
+@keyframes ring { from { opacity: .9; transform: scale(1); } to { opacity: 0; transform: scale(1.45, 1.8); } }
+@keyframes sparks {
+  from {
+    opacity: 1;
+    box-shadow: 0 -6px var(--ok-text), 12px -5px var(--ok-text), 12px 5px var(--ok-text),
+      0 6px var(--ok-text), -12px 5px var(--ok-text), -12px -5px var(--ok-text);
+  }
+  to {
+    opacity: 0;
+    box-shadow: 0 -20px var(--ok-text), 28px -15px var(--ok-text), 28px 15px var(--ok-text),
+      0 20px var(--ok-text), -28px 15px var(--ok-text), -28px -15px var(--ok-text);
+  }
+}
+
+/* Gauges sweep in from zero when the page opens. */
+.sweepBar { transform-origin: left; animation: sweep 900ms cubic-bezier(.2, .7, .2, 1) calc(var(--i, 0) * 80ms) backwards; }
+.sweepMark { animation: slide 900ms cubic-bezier(.2, .7, .2, 1) backwards; }
+@keyframes sweep { from { transform: scaleX(0); } }
+@keyframes slide { from { left: -2px; } }
+
 /* Status words: text first, colour second */
 .status {
   flex: none; display: inline-flex; align-items: center; height: 22px; padding: 0 8px;
@@ -156,7 +191,21 @@
 .ruleName { flex: 1; min-width: 0; font-weight: 600; }
 .ruleValue { font: 600 13px var(--font-mono); }
 .ruleDetail { margin: 4px 0 0; font-size: 12px; color: var(--text-muted); line-height: 1.45; }
-.combos { margin: 8px 0 0; padding-left: 18px; font-size: 12px; color: var(--text-soft); }
+.combos { margin: 8px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: 12px; color: var(--text-soft); }
+/* Commander Spellbook combos glow softly; the glow sits outside the box so the text stays plain. */
+.combo {
+  padding: 8px 10px; border: 1px solid var(--warn-border); border-radius: 8px; background: var(--accent-soft-bg);
+  box-shadow: 0 0 12px -2px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.infinite {
+  display: inline-block; margin-right: 6px; padding: 0 7px; border-radius: 999px;
+  background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 11px;
+  animation: pulseRing 1.8s ease-out infinite;
+}
+@keyframes pulseRing {
+  from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 70%, transparent); }
+  70%, to { box-shadow: 0 0 0 6px transparent; }
+}
 
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .nameChip {

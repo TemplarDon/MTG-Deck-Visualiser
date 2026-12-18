@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { AnalysedCard, HealthCheck } from "@/api/client";
 import { StatusWord } from "./StatusWord";
 import { healthTone, healthWord } from "./model";
@@ -8,9 +9,11 @@ import { CardText } from "@/components/ui/CardText";
 export function HealthChecks({ health, byId }: { health: HealthCheck[]; byId: Map<string, AnalysedCard> }) {
   return (
     <section aria-label="Deck checks" className={s.checks}>
-      {health.map((check) => (
-        <div key={check.id} className={s.check}>
-          <StatusWord tone={healthTone(check.status)}>{healthWord(check.status)}</StatusWord>
+      {health.map((check, i) => (
+        <div key={check.id} className={s.check} style={{ "--i": i } as CSSProperties}>
+          <span className={`${s.tick} ${check.status === "pass" ? s.burst : ""}`}>
+            <StatusWord tone={healthTone(check.status)}>{healthWord(check.status)}</StatusWord>
+          </span>
           <div className={s.checkBody}>
             <div className={s.checkLabel}>{check.label}</div>
             <p className={s.checkMsg}>

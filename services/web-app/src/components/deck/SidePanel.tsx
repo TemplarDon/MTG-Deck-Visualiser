@@ -1,3 +1,5 @@
+"use client";
+import { useState } from "react";
 import type { AnalysedCard, DeckDetail } from "@/api/client";
 import { BadgeLegend } from "./BadgeLegend";
 import { BracketPanel } from "./BracketPanel";
@@ -29,6 +31,9 @@ export function SidePanel({
   error: string | null;
   onTarget: (target: number | null) => void;
 }) {
+  // The opening animations play once: switching back to the bracket check shows the final values.
+  const [intro, setIntro] = useState(true);
+  if (intro && panel !== "bracket") setIntro(false);
   const cardLabel = selected ? `Card · ${selected.name.split(",")[0]}` : "Card";
   return (
     <aside id="side-panel" className={s.side} aria-label="Side panel">
@@ -60,8 +65,9 @@ export function SidePanel({
             error={error}
             onTarget={onTarget}
             onSelect={onSelect}
+            intro={intro}
           />
-          <PowerPanel power={deck.analysis.power} estimate={deck.analysis.bracket.estimate} byId={byId} />
+          <PowerPanel power={deck.analysis.power} estimate={deck.analysis.bracket.estimate} byId={byId} intro={intro} />
           <BadgeLegend />
         </>
       ) : (

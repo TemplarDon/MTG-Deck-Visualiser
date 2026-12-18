@@ -1,7 +1,9 @@
+"use client";
 import type { AnalysedCard, DeckDetail } from "@/api/client";
 import { BRACKET_NAMES } from "@/api/client";
 import { StatusWord } from "./StatusWord";
 import { ruleStatus } from "./model";
+import { useCountUp } from "./useCountUp";
 import s from "./deck.module.css";
 import { CardText } from "@/components/ui/CardText";
 
@@ -18,6 +20,7 @@ export function BracketPanel({
   error,
   onTarget,
   onSelect,
+  intro,
 }: {
   deck: DeckDetail;
   byId: Map<string, AnalysedCard>;
@@ -25,17 +28,20 @@ export function BracketPanel({
   error: string | null;
   onTarget: (target: number | null) => void;
   onSelect: (oracleId: string) => void;
+  /** True until the side panel is first switched: count up as the page opens, not on every return. */
+  intro: boolean;
 }) {
   const { bracket } = deck.analysis;
   const target = deck.intent.target_bracket ?? null;
   const nameOf = (id: string) => byId.get(id)?.name ?? id;
   const cutIds = new Set(bracket.cards_to_cut);
+  const shownEstimate = Math.round(useCountUp(bracket.estimate, { from: 1, animate: intro }));
 
   return (
     <section id="bracket-check" className={s.section} aria-labelledby="bracket-heading">
       <div className={s.estRow}>
         <div className={s.estBox}>
-          <span className={s.estNum}>{bracket.estimate}</span>
+          <span className={s.estNum}>{shownEstimate}</span>
           <span className={s.estLabel}>BRACKET</span>
         </div>
         <div>
@@ -109,7 +115,12 @@ export function BracketPanel({
               {rule.id === "two_card_combos" && bracket.combos.length > 0 ? (
                 <ul className={s.combos}>
                   {bracket.combos.map((combo) => (
-                    <li key={combo.id}>
+                    <li key={combo.id} className={s.combo}>
+                      {combo.produces.some((p) => /infinite/i.test(p)) ? (
+                        <span className={s.infinite}>
+                          <span aria-hidden="true">∞ </span>Infinite
+                        </span>
+                      ) : null}
                       <CardText text={combo.oracle_ids.map(nameOf).join(" + ")} />. Produces: {combo.produces.join(", ") || "none listed"}
                     </li>
                   ))}

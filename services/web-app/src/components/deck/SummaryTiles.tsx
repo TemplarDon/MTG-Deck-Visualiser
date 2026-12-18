@@ -1,3 +1,4 @@
+"use client";
 import Link from "next/link";
 import type { DeckDetail } from "@/api/client";
 import { ManaPips } from "@/components/ui";
@@ -10,6 +11,7 @@ import {
   engineCardCount,
   powerDrivers,
 } from "./model";
+import { useCountUp } from "./useCountUp";
 import s from "./deck.module.css";
 
 const COLOURS = ["W", "U", "B", "R", "G", "C"];
@@ -28,6 +30,8 @@ export function SummaryTiles({
   const curveMax = Math.max(0, ...stats.curve.map((p) => p.count));
   const pipColours = COLOURS.filter((c) => pips[c] > 0);
   const band = power.band;
+  const shownBracket = Math.round(useCountUp(bracket.estimate, { from: 1 }));
+  const shownPower = useCountUp(power.score);
 
   return (
     <section className={s.tiles} aria-label="Deck summary">
@@ -101,7 +105,7 @@ export function SummaryTiles({
           <span>estimated</span>
         </div>
         <div className={s.tileValue}>
-          B{bracket.estimate}
+          B{shownBracket}
           <span className={s.tileOf}>{bracket.estimate_name}</span>
         </div>
         <span className={aim.over ? s.aimWarn : s.aimText}>{aim.text}</span>
@@ -121,19 +125,19 @@ export function SummaryTiles({
           </span>
         </div>
         <div className={s.tileValue}>
-          {power.score.toFixed(1)}
+          {shownPower.toFixed(1)}
           <span className={s.tileOf}>/ 10</span>
         </div>
         <div className={s.powerBar} aria-hidden="true">
           <span
-            className={s.powerBand}
+            className={`${s.powerBand} ${s.sweepBar}`}
             style={{
               left: `${band.min * 10}%`,
               width: `${(band.max - band.min) * 10}%`,
             }}
           />
           <span
-            className={s.powerMark}
+            className={`${s.powerMark} ${s.sweepMark}`}
             style={{ left: `calc(${power.score * 10}% - 2px)` }}
           />
         </div>
