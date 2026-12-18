@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import type { ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { api } from "@/api/client";
 import type { DeckSummary } from "@/api/client";
 import { ManaPips, useAsync } from "@/components/ui";
 import styles from "./AppHeader.module.css";
 import { registerCards } from "@/components/ui/cardRegistry";
+import { CommanderReveal } from "./CommanderReveal";
 
 /** "Bracket 4 · Power 7.0 · 100 cards", with "Not rated" when the deck has no bracket yet. */
 function deckMetaText(deck: DeckSummary): string {
@@ -34,10 +35,21 @@ function CardTabLabel({ deckId, oracleId }: { deckId: number; oracleId: string }
   );
 }
 
+function commanderImage(deck?: DeckSummary): string | undefined {
+  return deck?.commanders.map((c) => c.image_uris?.small ?? c.image_uris?.normal).find(Boolean) ?? undefined;
+}
+
+/** A left-to-right gradient through the deck's colour identity, for the top bar glow. */
+function identityGradient(colors: string[]): string {
+  const stops = (colors.length ? colors : ["C"]).map((c) => `var(--mana-${c.toLowerCase()}-bg)`);
+  if (stops.length === 1) stops.push(stops[0]);
+  return `linear-gradient(90deg, ${stops.join(", ")})`;
+}
+
 /** Small card-shaped picture of the deck's commander; a plain swatch when no image is known. */
 function DeckSwatch({ deck, large = false }: { deck?: DeckSummary; large?: boolean }) {
   const cls = large ? styles.swatchLarge : styles.swatch;
-  const src = deck?.commanders.map((c) => c.image_uris?.small ?? c.image_uris?.normal).find(Boolean);
+  const src = commanderImage(deck);
   if (!src) return <span aria-hidden="true" className={cls} />;
   // Plain img on purpose: Scryfall URLs are used as-is.
   // eslint-disable-next-line @next/next/no-img-element
@@ -54,6 +66,11 @@ function DeckBar({ deckId, pathname, oracleId }: { deckId: number; pathname: str
   const current = decks.find((d) => d.id === deckId);
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
+  // The colour glow lights up as the commander turns face up.
+  const [flipped, setFlipped] = useState(false);
+  const onReveal = useCallback(() => setFlipped(true), []);
+  const commanderSrc = commanderImage(current);
+  const glow = current !== undefined && (flipped || !commanderSrc);
 
   // Close the switcher on Escape or on a click outside it.
   useEffect(() => {
@@ -84,7 +101,15 @@ function DeckBar({ deckId, pathname, oracleId }: { deckId: number; pathname: str
   const name = current?.name ?? (error ? "Deck" : "Loading…");
 
   return (
-    <div className={styles.deckBar}>
+    <div className={glow ? `${styles.deckBar} ${styles.glowOn}` : styles.deckBar}>
+      {glow ? (
+        <span
+          aria-hidden="true"
+          className={styles.identityGlow}
+          data-testid="identity-glow"
+          style={{ "--identity": identityGradient(current.color_identity) } as CSSProperties}
+        />
+      ) : null}
       <div className={styles.reviewing}>
         <span className={styles.reviewingLabel}>Reviewing</span>
         <div className={styles.switchWrap} ref={wrapRef}>
@@ -97,7 +122,11 @@ function DeckBar({ deckId, pathname, oracleId }: { deckId: number; pathname: str
             onClick={() => setOpen((o) => !o)}
             disabled={!current}
           >
-            <DeckSwatch deck={current} large />
+            {commanderSrc ? (
+              <CommanderReveal src={commanderSrc} onReveal={onReveal} />
+            ) : (
+              <DeckSwatch deck={current} large />
+            )}
             <span className={styles.switchText}>
               <span className={styles.switchName}>
                 {name}

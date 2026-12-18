@@ -3,7 +3,7 @@
  * Small shared UI pieces used by every page. Owned by step 0; web agents use them, never edit them.
  */
 import { useEffect, useState } from "react";
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from "react";
 import { ApiError, BRACKET_NAMES } from "@/api/client";
 import type { KeywordDef } from "@/api/client";
 import { KeywordInfo } from "./KeywordInfo";
@@ -35,7 +35,7 @@ export function ManaPips({ colors, counts }: { colors: string[]; counts?: Record
   return (
     <span className={s.pips} role="img" aria-label={colourNames(colors)}>
       {list.map((c) => (
-        <span key={c} className={s.pip} style={{ background: MANA[c]?.bg, color: MANA[c]?.fg }}>
+        <span key={c} className={s.pip} style={{ background: MANA[c]?.bg, color: MANA[c]?.fg, "--pip": MANA[c]?.bg } as CSSProperties}>
           {c}
           {counts ? <span className={s.pipCount}>{counts[c] ?? 0}</span> : null}
         </span>
