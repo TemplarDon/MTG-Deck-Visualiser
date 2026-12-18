@@ -208,6 +208,13 @@ paths:
       responses:
         "200": { description: The import, content: { application/json: { schema: { $ref: '#/components/schemas/Import' } } } }
         "404": { $ref: '#/components/responses/NotFound' }
+    delete:
+      operationId: deleteImport
+      description: Discard an unfinished import. An import that already became a deck is refused with 409; delete the deck instead.
+      responses:
+        "204": { description: Deleted }
+        "404": { $ref: '#/components/responses/NotFound' }
+        "409": { description: Import already done, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/Error' } } } }
   /imports/{import_id}/answers:
     parameters:
       - { name: import_id, in: path, required: true, schema: { type: integer, format: int64 } }

@@ -268,3 +268,28 @@ func TestImportBadInput(t *testing.T) {
 		t.Errorf("answer after done = %d, want 409", status)
 	}
 }
+
+// TestDeleteImport: an unfinished import can be discarded; a finished one is refused with 409.
+func TestDeleteImport(t *testing.T) {
+	h := newHarness(t)
+	status, imp := h.importLink()
+	if status != http.StatusCreated {
+		t.Fatalf("import = %d, want 201", status)
+	}
+	path := fmt.Sprintf("/api/v1/imports/%d", imp.Id)
+	if status, _ := h.call(http.MethodDelete, path, nil); status != http.StatusNoContent {
+		t.Fatalf("DELETE unfinished import = %d, want 204", status)
+	}
+	if status, _ := h.call(http.MethodGet, path, nil); status != http.StatusNotFound {
+		t.Errorf("GET after delete = %d, want 404", status)
+	}
+	if status, _ := h.call(http.MethodDelete, path, nil); status != http.StatusNotFound {
+		t.Errorf("second DELETE = %d, want 404", status)
+	}
+
+	importAndSave(t, h)
+	done := h.scalar(`SELECT max(id) FROM app.imports WHERE status = 'done'`)
+	if status, _ := h.call(http.MethodDelete, fmt.Sprintf("/api/v1/imports/%d", done), nil); status != http.StatusConflict {
+		t.Errorf("DELETE finished import = %d, want 409", status)
+	}
+}

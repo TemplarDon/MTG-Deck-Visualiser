@@ -59,7 +59,7 @@ function DeckRow({ deck, onDeleted }: { deck: DeckSummary; onDeleted: (id: numbe
   );
 }
 
-function PendingRow({ pending }: { pending: PendingImport }) {
+function PendingRow({ pending, onRemoved }: { pending: PendingImport; onRemoved: (id: number) => void }) {
   const commanders = pending.commander_names ?? [];
   const meta = commanders.length ? `${commanders.join(" & ")} · import not finished` : "import not finished";
   return (
@@ -82,7 +82,15 @@ function PendingRow({ pending }: { pending: PendingImport }) {
       </td>
       <td className={s.none}>n/a</td>
       <td className={s.source}>{sourceFromUrl(pending.url)}</td>
-      <td />
+      <td className={s.actionsCell}>
+        <DeleteDeckButton
+          deckId={pending.id}
+          deckName={pending.deck_name || pending.url}
+          onDeleted={() => onRemoved(pending.id)}
+          kind="import"
+          compact
+        />
+      </td>
     </tr>
   );
 }
@@ -92,10 +100,12 @@ export function DecksTable({
   decks,
   pending,
   onDeleted,
+  onImportRemoved,
 }: {
   decks: DeckSummary[];
   pending: PendingImport[];
   onDeleted: (id: number) => void;
+  onImportRemoved: (id: number) => void;
 }) {
   return (
     <table className={s.table} aria-label="Saved decks">
@@ -114,7 +124,7 @@ export function DecksTable({
           <DeckRow key={d.id} deck={d} onDeleted={onDeleted} />
         ))}
         {pending.map((p) => (
-          <PendingRow key={`pending-${p.id}`} pending={p} />
+          <PendingRow key={`pending-${p.id}`} pending={p} onRemoved={onImportRemoved} />
         ))}
       </tbody>
     </table>

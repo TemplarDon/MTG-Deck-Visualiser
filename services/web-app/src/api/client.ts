@@ -80,6 +80,7 @@ export const api = {
   getDeck: (id: number) => request<DeckDetail>("GET", `/decks/${id}`),
   updateDeck: (id: number, body: { name?: string }) => request<DeckSummary>("PATCH", `/decks/${id}`, body),
   deleteDeck: (id: number) => request<void>("DELETE", `/decks/${id}`),
+  deleteImport: (id: number) => request<void>("DELETE", `/imports/${id}`),
   putIntent: (id: number, intent: Intent) => request<DeckDetail>("PUT", `/decks/${id}/intent`, intent),
   reimportDeck: (id: number) =>
     request<{ deck_id: number; version_id: number; changed: boolean }>("POST", `/decks/${id}/reimport`),

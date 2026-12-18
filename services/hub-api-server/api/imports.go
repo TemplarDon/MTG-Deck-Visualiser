@@ -557,6 +557,24 @@ func (s *Server) GetImport(ctx context.Context, req publicapi.GetImportRequestOb
 	return publicapi.GetImport200JSONResponse(importView(row)), nil
 }
 
+// DeleteImport discards an unfinished import. A finished one is a saved deck's record and is refused.
+func (s *Server) DeleteImport(ctx context.Context, req publicapi.DeleteImportRequestObject) (publicapi.DeleteImportResponseObject, error) {
+	tag, err := s.pool.Exec(ctx, `DELETE FROM app.imports WHERE id = $1 AND status <> $2`, req.ImportId, statusDone)
+	if err != nil {
+		return nil, err
+	}
+	if tag.RowsAffected() == 0 {
+		row, err := s.loadImport(ctx, s.pool, req.ImportId)
+		if err != nil {
+			return nil, err // a 404 when it doesn't exist
+		}
+		if row.Status == statusDone {
+			return nil, &apiError{Status: 409, Code: "already_done", Message: "This import is already saved as a deck. Delete the deck instead."}
+		}
+	}
+	return publicapi.DeleteImport204Response{}, nil
+}
+
 // AnswerImport applies the user's choices. It saves the deck when nothing is left open, or else stores the
 // import as needs_input with the choices that remain.
 func (s *Server) AnswerImport(ctx context.Context, req publicapi.AnswerImportRequestObject) (publicapi.AnswerImportResponseObject, error) {

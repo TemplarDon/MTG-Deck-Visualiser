@@ -73,6 +73,9 @@ export function MyDecksPage() {
             decks={decks}
             pending={pending}
             onDeleted={(id) => list.data && list.setData({ ...list.data, decks: decks.filter((d) => d.id !== id) })}
+            onImportRemoved={(id) =>
+              list.data && list.setData({ ...list.data, pending_imports: pending.filter((p) => p.id !== id) })
+            }
           />
         </div>
       )}
