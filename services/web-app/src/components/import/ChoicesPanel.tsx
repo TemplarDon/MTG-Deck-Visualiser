@@ -13,7 +13,7 @@ function Thumb({ card }: { card: CardCandidate }) {
   if (!src) return null;
   // Plain img on purpose: Scryfall URLs are used as-is (see docs/archive/briefs/WEB-COMMON.md).
   // eslint-disable-next-line @next/next/no-img-element
-  return <img className={s.thumb} src={src} alt={card.name} loading="lazy" width={44} height={62} />;
+  return <img className={`cardback ${s.thumb}`} src={src} alt={card.name} loading="lazy" width={44} height={62} />;
 }
 
 type Props = {

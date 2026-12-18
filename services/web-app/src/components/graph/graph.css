@@ -40,3 +40,40 @@
   .graph-canvas .react-flow__edge-path { transition: none; }
   .graph-canvas .react-flow__edge.animated path { animation: none; }
 }
+
+/* Selection effects (Ripple.tsx). The extra class in each selector beats React Flow's dashed "animated" style. */
+.graph-canvas .react-flow__edge path.ripple-wave {
+  fill: none;
+  pointer-events: none;
+  stroke-linecap: round;
+  stroke-dasharray: 0.16 2;
+  filter: brightness(1.6);
+  animation: ripple-out 800ms ease-out 2 both;
+}
+.graph-canvas .react-flow__edge path.ripple-wave.is-reverse { animation-name: ripple-in; }
+@keyframes ripple-out { from { stroke-dashoffset: 0.17; } to { stroke-dashoffset: -1.01; } }
+@keyframes ripple-in { from { stroke-dashoffset: -1.01; } to { stroke-dashoffset: 0.17; } }
+
+.graph-canvas .react-flow__edge path.ripple-pulse {
+  fill: none;
+  pointer-events: none;
+  stroke-dasharray: none;
+  opacity: 0;
+  animation: ripple-pulse 1.8s ease-in-out infinite;
+}
+@keyframes ripple-pulse { 50% { opacity: 0.45; } }
+
+/* Partners of the selected node light up as the wave reaches them, and stay a little brighter. */
+.graph-canvas .react-flow__node.is-partner {
+  filter: brightness(1.18) drop-shadow(0 0 6px var(--glow));
+  animation: ripple-arrive 700ms ease-out var(--delay) backwards;
+}
+@keyframes ripple-arrive {
+  0% { filter: brightness(1) drop-shadow(0 0 0 var(--glow)); }
+  45% { filter: brightness(1.7) drop-shadow(0 0 16px var(--glow)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .graph-canvas .react-flow__edge path.ripple-wave,
+  .graph-canvas .react-flow__edge path.ripple-pulse { display: none; }
+}

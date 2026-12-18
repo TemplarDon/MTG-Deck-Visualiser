@@ -1,19 +1,19 @@
 "use client";
 /**
- * The Themes canvas. Same look as the shared GraphCanvas, plus one thing that canvas cannot do: when the selected
- * theme changes, the view fits to that theme's nodes (not to the whole graph). Reduced motion gets an instant fit.
+ * The Themes canvas. Same look as the shared GraphCanvas, but the camera eases to the picked card, and fits the whole
+ * graph again when the theme changes (the selected theme stands out by fading everything else).
  */
 import "@xyflow/react/dist/style.css";
 import "@/components/graph/graph.css";
 
-import { useEffect, useRef } from "react";
+import { CameraFocus } from "@/components/graph/CameraFocus";
+import { rippleEdgeTypes } from "@/components/graph/Ripple";
 import {
   Background,
   BackgroundVariant,
   Controls,
   ReactFlow,
   ReactFlowProvider,
-  useReactFlow,
   type Edge,
   type Node,
 } from "@xyflow/react";
@@ -25,39 +25,17 @@ import { FitOnSettle } from "@/components/graph/GraphCanvas";
 type Props = {
   nodes: Node[];
   edges: Edge[];
+  /** Extra lines that are drawn but don't pull on the layout. */
+  links: Edge[];
   ariaLabel: string;
-  /** Node ids to fit the view to when `fitKey` changes. */
-  fitIds: string[];
+  /** The picked card's node: the camera eases over to it. */
+  focusId?: string;
+  /** When it changes with nothing picked, the whole graph is fitted again. */
   fitKey: string;
+  onPaneClick: () => void;
 };
 
-function prefersReducedMotion(): boolean {
-  return typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-}
-
-/** Fits the view to the selected theme whenever `fitKey` changes. The first render is left to React Flow's own fit. */
-function FitToTheme({ fitIds, fitKey }: { fitIds: string[]; fitKey: string }) {
-  const flow = useReactFlow();
-  const idsKey = fitIds.join(",");
-  const first = useRef(true);
-  useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
-    const ids = idsKey ? idsKey.split(",") : [];
-    const t = setTimeout(() => {
-      // Keep the whole graph in view: zooming into one theme hid the other hubs and crowded the labels.
-      // The selected theme stands out by fading everything else instead.
-      void ids;
-      void flow.fitView({ padding: 0.15, duration: prefersReducedMotion() ? 0 : 500 });
-    }, 30);
-    return () => clearTimeout(t);
-  }, [fitKey, idsKey, flow]);
-  return null;
-}
-
-export function ThemesCanvas({ nodes, edges, ariaLabel, fitIds, fitKey }: Props) {
+export function ThemesCanvas({ nodes, edges, links, ariaLabel, focusId, fitKey, onPaneClick }: Props) {
   const physics = useForcePhysics(nodes, edges, { padding: 6 });
   return (
     <div className={`graph-canvas is-live ${styles.canvas}`} role="figure" aria-label={ariaLabel}>
@@ -66,7 +44,9 @@ export function ThemesCanvas({ nodes, edges, ariaLabel, fitIds, fitKey }: Props)
           nodes={physics.nodes}
           onNodesChange={physics.onNodesChange}
           onNodeDragStop={physics.onNodeDragStop}
-          edges={edges}
+          edges={[...edges, ...links]}
+          edgeTypes={rippleEdgeTypes}
+          onPaneClick={onPaneClick}
           nodeTypes={themeNodeTypes}
           forceColorMode="dark"
           fitView
@@ -82,8 +62,9 @@ export function ThemesCanvas({ nodes, edges, ariaLabel, fitIds, fitKey }: Props)
         >
           <Background variant={BackgroundVariant.Dots} gap={22} size={1.2} color="var(--border)" />
           <Controls showInteractive={false} position="bottom-left" />
-          <FitToTheme fitIds={fitIds} fitKey={fitKey} />
-          <FitOnSettle settled={physics.settled} />
+          <CameraFocus nodeId={focusId} fitKey={fitKey} />
+          {/* A late fit after the nodes settle would pull the camera off the picked card. */}
+          <FitOnSettle settled={focusId ? 0 : physics.settled} />
         </ReactFlow>
       </ReactFlowProvider>
     </div>

@@ -49,13 +49,11 @@ function prefetchObserver(): IntersectionObserver | null {
 export function CardTile({
   card,
   selected,
-  dim,
   priority,
   onSelect,
 }: {
   card: AnalysedCard;
   selected: boolean;
-  dim: boolean;
   priority: boolean;
   onSelect: (oracleId: string) => void;
 }) {
@@ -89,7 +87,7 @@ export function CardTile({
     <button
       ref={btn}
       type="button"
-      className={`${s.tile} ${selected ? s.tileOn : ""} ${dim ? s.rowDim : ""}`}
+      className={`${s.tile} ${selected ? s.tileOn : ""}`}
       aria-pressed={selected}
       onClick={() => onSelect(card.oracle_id)}
     >
@@ -111,7 +109,7 @@ export function CardTile({
       >
         {showImage ? (
           <>
-            {!loaded ? <span className={`skel ${s.tileSkel}`} aria-hidden="true" /> : null}
+            {!loaded ? <span className={`skel cardback ${s.tileSkel}`} aria-hidden="true" /> : null}
             {/* Scryfall serves these with long cache headers, so the URL is used as-is (see CardImages notes). */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img

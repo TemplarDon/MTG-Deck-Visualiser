@@ -12,6 +12,7 @@
 import type { AnalysedCard, KeywordDef } from "@/api/client";
 import { keywordOf, type SynergyModel } from "../model";
 import { strengthLabel, strengthStroke } from "../strength";
+import { isStrong } from "@/components/graph/motion";
 
 export type LabNode = {
   id: string;
@@ -31,6 +32,8 @@ export type LabLink = {
   width: number;
   /** 0-1 line opacity from the pair's strength (1 when the analysis has none). */
   opacity: number;
+  /** A combo or a heavy pair: it pulses when one of its ends is selected. */
+  strong: boolean;
   label: string;
 };
 
@@ -110,6 +113,7 @@ export function cardGraph(model: SynergyModel, onlyKeyword?: string): LabGraph {
       // With strengths: width and opacity follow the pair's strength. Without: the old count-based width.
       width: p.strength != null ? 0.4 + (strengthStroke(p.strength).width - 1) * 0.9 : Math.min(4, 0.6 + total * 0.5),
       opacity: p.strength != null ? strengthStroke(p.strength).opacity : 1,
+      strong: isStrong(p),
       label: [...p.labels].join(" · ") + (p.strength != null ? ` · ${strengthLabel(p)}` : ""),
     });
   }
@@ -169,6 +173,7 @@ export function keywordGraph(model: SynergyModel): LabGraph {
       color: directed ? keywordOf(model, src).color : NEUTRAL,
       width: Math.min(8, 1 + Math.log2(1 + p.weight)),
       opacity: 1,
+      strong: p.weight >= model.maxWeight * 0.6,
       label: `${keywordOf(model, src).name} ${directed ? "→" : "+"} ${keywordOf(model, dst).name} · ${p.weight} card pairs`,
     };
   });

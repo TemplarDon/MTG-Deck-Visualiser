@@ -35,7 +35,7 @@ export function CentreNode({ data }: NodeProps<Node>) {
       {d.art ? (
         // The img sits inside a role="img" group whose label carries the card name, so it needs no alt text.
         // eslint-disable-next-line @next/next/no-img-element
-        <img className={styles.centreArt} src={d.art} alt="" />
+        <img className={`cardback ${styles.centreArt}`} src={d.art} alt="" />
       ) : null}
       <span className={styles.centreName} data-card={d.id}>{d.name}</span>
       <span className={styles.centreStats}>
@@ -78,7 +78,7 @@ export function FocusCardNode({ data }: NodeProps<Node>) {
         <span className={styles.ringName}>{d.name}</span>
         {d.art ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img className={styles.ringAvatar} src={d.art} alt="" loading="lazy" style={{ borderColor: d.color }} />
+          <img className={`cardback ${styles.ringAvatar}`} src={d.art} alt="" loading="lazy" style={{ borderColor: d.color }} />
         ) : (
           <span className={styles.ringDot} style={{ background: d.color }} aria-hidden="true" />
         )}

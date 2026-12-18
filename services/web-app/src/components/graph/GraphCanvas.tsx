@@ -17,6 +17,8 @@ import "@xyflow/react/dist/style.css";
 import "./graph.css";
 
 import { useEffect } from "react";
+import { CameraFocus } from "./CameraFocus";
+import { rippleEdgeTypes } from "./Ripple";
 import { useForcePhysics } from "./useForcePhysics";
 import {
   Background,
@@ -45,6 +47,8 @@ type Props = {
   fitKey?: string | number;
   minimap?: boolean;
   minimapColor?: (node: Node) => string;
+  /** A node the camera eases over to; when unset again, the view fits the whole graph. */
+  focusId?: string;
 };
 
 function prefersReducedMotion(): boolean {
@@ -82,6 +86,7 @@ export function GraphCanvas({
   fitKey,
   minimap = true,
   minimapColor,
+  focusId,
 }: Props) {
   const physics = useForcePhysics(nodes, edges);
   return (
@@ -93,7 +98,7 @@ export function GraphCanvas({
           onNodeDragStop={physics.onNodeDragStop}
           edges={edges}
           nodeTypes={nodeTypes}
-          edgeTypes={edgeTypes}
+          edgeTypes={edgeTypes ?? rippleEdgeTypes}
           forceColorMode="dark"
           fitView
           fitViewOptions={{ padding: 0.15 }}
@@ -121,6 +126,7 @@ export function GraphCanvas({
             />
           ) : null}
           <FitOnChange fitKey={fitKey} />
+          <CameraFocus nodeId={focusId} />
           <FitOnSettle settled={physics.settled} />
         </ReactFlow>
       </ReactFlowProvider>

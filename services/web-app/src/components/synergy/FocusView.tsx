@@ -4,11 +4,12 @@
  * The graph stays mounted when the centre changes, so cards that stay move and new ones fade in.
  */
 import { KeywordInfo } from "@/components/ui";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { api } from "@/api/client";
 import type { AnalysedCard, FocusGraph } from "@/api/client";
 import { ErrorState, useAsync } from "@/components/ui";
 import { GraphCanvas } from "@/components/graph/GraphCanvas";
+import { reducedMotion } from "@/components/graph/motion";
 import { MirrorList } from "./parts";
 import { keywordOf, rankOf, type SynergyModel } from "./model";
 import { buildFocusFlow, focusRing } from "./focus/focusGraph";
@@ -96,6 +97,22 @@ function FocusGraphView({ deckId, model, centre, search, onSearch, onCard, onKey
     onKeyword(keyword);
   }
 
+  // A clicked card: the camera eases over to it first, then it becomes the centre.
+  const [flight, setFlight] = useState<{ from: string; to: string } | null>(null);
+  const flying = flight && flight.from === centre.oracle_id ? flight : null;
+  useEffect(() => {
+    if (!flying) return;
+    const t = window.setTimeout(() => onCard(flying.to), 450);
+    return () => window.clearTimeout(t);
+    // onCard is remade every render; the flight is what starts the timer.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [flying]);
+  function flyTo(id: string) {
+    if (reducedMotion()) return onCard(id);
+    setFlight({ from: centre.oracle_id, to: id });
+  }
+  const target = flying ? flying.to : picked?.id;
+
   const flow = buildFocusFlow({
     model,
     centre,
@@ -103,7 +120,7 @@ function FocusGraphView({ deckId, model, centre, search, onSearch, onCard, onKey
     selectedKeyword: activeGroup,
     loading,
     rank,
-    onCard,
+    onCard: flyTo,
     onPick: pickGroup,
   });
   const nodes = useLeavingNodes(flow.nodes);
@@ -256,6 +273,7 @@ function FocusGraphView({ deckId, model, centre, search, onSearch, onCard, onKey
             nodeTypes={focusNodeTypes}
             height={820}
             fitKey={fitKey}
+            focusId={target ? `card:${target}` : undefined}
             minimap={false}
           />
           {!loading ? (

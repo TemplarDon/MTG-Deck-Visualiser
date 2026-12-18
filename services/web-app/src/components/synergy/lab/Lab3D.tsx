@@ -9,6 +9,9 @@ import ForceGraph3D, { type ForceGraphMethods } from "react-force-graph-3d";
 import * as THREE from "three";
 import type { LabGraph, LabLink, LabNode } from "./labGraph";
 import { cardPicture, hoverCard } from "@/components/ui/cardRegistry";
+import { reducedMotion } from "@/components/graph/motion";
+import { CARD_BACK, ripplesOf } from "./effects";
+import { rippleScene } from "./effects3d";
 
 type Props = {
   graph: LabGraph;
@@ -36,10 +39,12 @@ type Entry = {
   canvas: HTMLCanvasElement;
   texture: THREE.CanvasTexture;
   img?: HTMLImageElement;
+  /** The Magic card back, shown until the art has loaded. */
+  back?: HTMLImageElement;
   node: GNode;
 };
 
-function draw(e: Entry, selected: boolean) {
+function draw(e: Entry, selected: boolean, glow?: string) {
   const ctx = e.canvas.getContext("2d");
   if (!ctx) return;
   const n = e.node;
@@ -60,14 +65,26 @@ function draw(e: Entry, selected: boolean) {
   const cx = W / 2;
   const cy = LABEL_H + 12 + PIC / 2;
   const r = PIC / 2 - 10;
+  // Partners of the selected node glow.
+  if (glow) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.shadowColor = glow;
+    ctx.shadowBlur = 40;
+    ctx.fillStyle = glow;
+    ctx.fill();
+    ctx.restore();
+  }
   ctx.save();
   ctx.beginPath();
   ctx.arc(cx, cy, r, 0, Math.PI * 2);
   ctx.closePath();
-  if (e.img && e.img.complete && e.img.naturalWidth > 0) {
+  const picture = [e.img, e.back].find((i) => i && i.complete && i.naturalWidth > 0);
+  if (picture) {
     ctx.clip();
-    const s = Math.min(e.img.naturalWidth, e.img.naturalHeight);
-    ctx.drawImage(e.img, (e.img.naturalWidth - s) / 2, (e.img.naturalHeight - s) / 2, s, s, cx - r, cy - r, r * 2, r * 2);
+    const s = Math.min(picture.naturalWidth, picture.naturalHeight);
+    ctx.drawImage(picture, (picture.naturalWidth - s) / 2, (picture.naturalHeight - s) / 2, s, s, cx - r, cy - r, r * 2, r * 2);
   } else {
     ctx.fillStyle = n.color;
     ctx.fill();
@@ -101,14 +118,47 @@ export default function Lab3D({ graph, width, height, showDirection, selectedId,
     return set;
   }, [focus, graph]);
 
+  const still = useMemo(() => reducedMotion(), []);
+  const ripples = useMemo(() => ripplesOf(graph.links, selectedId), [graph, selectedId]);
+  const glows = useRef(new Map<string, string>());
+
+  // Ripple out from the selected node, and light up its partners.
+  useEffect(() => {
+    glows.current = new Map(ripples.map((r) => [r.partner, r.color]));
+    const fg = ref.current;
+    const at = new Map((data.nodes as GNode[]).map((n) => [n.id, n]));
+    const from = selectedId ? at.get(selectedId) : undefined;
+    if (!fg || !from || still) return;
+    return rippleScene(fg.scene(), from, ripples.flatMap((r) => {
+      const node = at.get(r.partner);
+      return node ? [{ ...r, node }] : [];
+    }));
+  }, [ripples, data, selectedId, still]);
+
+  // The camera eases over to a newly selected node, and back out when the selection is dropped.
+  const shownId = useRef(selectedId);
+  useEffect(() => {
+    const fg = ref.current;
+    if (!fg || shownId.current === selectedId) return;
+    shownId.current = selectedId;
+    const ms = still ? 0 : 900;
+    const node = data.nodes.find((n) => n.id === selectedId) as GNode | undefined;
+    if (node?.x == null) return void fg.zoomToFit(ms, 30);
+    const target = new THREE.Vector3(node.x, node.y ?? 0, node.z ?? 0);
+    const eye = fg.camera().position;
+    // Keep looking from the same side, closer to the node.
+    const away = new THREE.Vector3(eye.x, eye.y, eye.z).sub(target).setLength(180).add(target);
+    fg.cameraPosition({ x: away.x, y: away.y, z: away.z }, { x: target.x, y: target.y, z: target.z }, ms);
+  }, [selectedId, data, still]);
+
   // Fade every node that isn't the focus or linked to it; ring the selected one.
   useEffect(() => {
     for (const [id, e] of entries.current) {
       const mat = e.sprite.material as THREE.SpriteMaterial;
       mat.opacity = focus && !neighbours.has(id) ? 0.22 : 1;
-      draw(e, id === selectedId);
+      draw(e, id === selectedId, glows.current.get(id));
     }
-  }, [focus, neighbours, selectedId]);
+  }, [focus, neighbours, selectedId, ripples]);
 
   useEffect(() => {
     const fg = ref.current;
@@ -116,9 +166,9 @@ export default function Lab3D({ graph, width, height, showDirection, selectedId,
     (fg.d3Force("charge") as unknown as { strength: (v: number) => void } | undefined)?.strength(graph.nodes[0]?.kind === "keyword" ? -180 : -120);
     (fg.d3Force("link") as unknown as { distance: (v: number) => void } | undefined)?.distance(graph.nodes[0]?.kind === "keyword" ? 60 : 50);
     fg.d3ReheatSimulation();
-    const t = setTimeout(() => fg.zoomToFit(700, 30), 1800);
+    const t = setTimeout(() => fg.zoomToFit(still ? 0 : 700, 30), still ? 100 : 1800);
     return () => clearTimeout(t);
-  }, [graph]);
+  }, [graph, still]);
 
   // Built once per graph: react-force-graph calls it for every node when the graph changes.
   const nodeObject = useCallback(
@@ -139,9 +189,14 @@ export default function Lab3D({ graph, width, height, showDirection, selectedId,
       if (n.art) {
         const img = new Image();
         img.crossOrigin = "anonymous";
-        img.onload = () => draw(e, n.id === selectedId);
+        img.onload = () => draw(e, n.id === selectedId, glows.current.get(n.id));
         img.src = n.art;
         e.img = img;
+        const back = new Image();
+        back.crossOrigin = "anonymous";
+        back.onload = () => draw(e, n.id === selectedId, glows.current.get(n.id));
+        back.src = CARD_BACK;
+        e.back = back;
       }
       draw(e, n.id === selectedId);
       return sprite;
@@ -170,11 +225,14 @@ export default function Lab3D({ graph, width, height, showDirection, selectedId,
       linkWidth={(l) => (touches(l) ? 1.4 : 0.6) * (0.5 + l.opacity / 2)}
       linkDirectionalArrowLength={(l) => (showDirection && l.directed ? 4 : 0)}
       linkDirectionalArrowRelPos={0.85}
-      linkDirectionalParticles={(l) => (showDirection && l.directed && (!focus || touches(l)) ? 3 : 0)}
+      linkDirectionalParticles={(l) => (showDirection && l.directed && !still && (!focus || touches(l)) ? 3 : 0)}
       linkDirectionalParticleSpeed={0.006}
       linkDirectionalParticleWidth={(l) => (touches(l) ? 2.5 : 1.6)}
       linkDirectionalParticleColor={(l) => l.color}
-      cooldownTicks={200}
+      // A lower decay than the library's lets the graph settle with a gentle spring.
+      d3VelocityDecay={0.28}
+      warmupTicks={still ? 200 : 0}
+      cooldownTicks={still ? 0 : 200}
       onNodeHover={(n) => {
         setHover(n ? n.id : null);
         hoverCard(n?.kind === "card" ? n.id : null, n?.sub);

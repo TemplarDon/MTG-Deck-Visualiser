@@ -24,6 +24,7 @@ import {
   type SimulationLinkDatum,
   type SimulationNodeDatum,
 } from "d3-force";
+import { reducedMotion } from "./motion";
 import { NodeChangeset, type Edge, type Node } from "@xyflow/react";
 
 type SimNode = SimulationNodeDatum & {
@@ -45,10 +46,6 @@ export type PhysicsOptions = {
 };
 
 const FALLBACK = 64;
-
-function reducedMotion(): boolean {
-  return typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-}
 
 function sizeOf(n: Node, known?: { w: number; h: number }) {
   const w = n.measured?.width ?? n.width ?? known?.w ?? FALLBACK;
@@ -98,21 +95,28 @@ export function useForcePhysics(nodes: Node[], edges: Edge[], opts: PhysicsOptio
   useEffect(() => {
     const old = simNodes.current;
     const next = new Map<string, SimNode>();
+    // New nodes start part of the way to the middle, so the spring carries them out and they settle gently.
+    const count = Math.max(1, latest.current.length);
+    const midX = latest.current.reduce((sum, n) => sum + n.position.x, 0) / count;
+    const midY = latest.current.reduce((sum, n) => sum + n.position.y, 0) / count;
     for (const n of latest.current) {
       const { w, h } = sizeOf(n, sizes.current.get(n.id));
       const homeX = n.position.x + w / 2;
       const homeY = n.position.y + h / 2;
       const prev = old.get(n.id);
-      // New nodes start a little away from home so they visibly settle in; known nodes move from where they are.
-      const jitter = () => (Math.random() - 0.5) * 60;
+      // Known nodes move from where they are.
+      const jitter = () => (Math.random() - 0.5) * 30;
+      const still = reducedMotion();
+      const startX = still ? homeX : homeX + (midX - n.position.x) * 0.15 + jitter();
+      const startY = still ? homeY : homeY + (midY - n.position.y) * 0.15 + jitter();
       next.set(n.id, {
         id: n.id,
         homeX,
         homeY,
         w,
         h,
-        x: prev?.x ?? homeX + jitter(),
-        y: prev?.y ?? homeY + jitter(),
+        x: prev?.x ?? startX,
+        y: prev?.y ?? startY,
         vx: prev?.vx ?? 0,
         vy: prev?.vy ?? 0,
         fx: n.data && (n.data as { pinned?: boolean }).pinned ? homeX : undefined,
@@ -132,7 +136,7 @@ export function useForcePhysics(nodes: Node[], edges: Edge[], opts: PhysicsOptio
     sim.current?.stop();
     const s = forceSimulation<SimNode, SimLink>(list)
       .alphaDecay(0.025)
-      .velocityDecay(0.35)
+      .velocityDecay(0.28)
       .force("homeX", forceX<SimNode>((d) => d.homeX).strength(homePull))
       .force("homeY", forceY<SimNode>((d) => d.homeY).strength(homePull))
       .force(

@@ -46,3 +46,12 @@ h1, h2, h3 { font-family: var(--font-display); margin: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+/* A Magic card back behind a card picture until it arrives (drawn colours show if the back is slow too).
+   It sits under the picture, so it never covers a loaded card. */
+img.cardback, span.cardback {
+  background:
+    url("https://backs.scryfall.io/small/0/a/0aeebaf5-8c7d-4636-9e82-8c27447861f7.jpg") center / cover no-repeat,
+    radial-gradient(ellipse at center, #8a6a45 0 40%, #4a2f1c 68%, #1c130c);
+  color: transparent; /* no alt text over the back while loading */
+}

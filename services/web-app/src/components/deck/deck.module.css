@@ -119,7 +119,6 @@
 }
 .seg:hover { background: var(--surface-active); color: var(--text); }
 .segOn { background: var(--surface-raised); color: var(--text); font-weight: 600; }
-.segCount { font: 600 11px var(--font-mono); opacity: .8; }
 
 .stackRow { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 22px 18px; padding-bottom: 12px; }
 .stack { flex: none; width: 256px; display: flex; flex-direction: column; }
@@ -137,8 +136,6 @@
   transition: background-color var(--ease), border-color var(--ease);
 }
 .row:hover { background: var(--surface-hover); }
-.rowDim { opacity: .28; }
-.rowDim:hover, .rowDim:focus-visible { opacity: 1; }
 .rowOn { background: var(--surface-raised); border-color: var(--border-strong); }
 .art {
   flex: none; width: 56px; height: 78px; object-fit: cover; border-radius: 5px;
@@ -249,7 +246,7 @@
 .cardType { margin-top: 4px; color: var(--text-soft); }
 .bigArtBox { width: 100%; max-width: 260px; }
 .bigArtFace { border-radius: 12px; }
-.bigArt { display: block; width: 100%; border-radius: 12px; border: 1px solid var(--border); }
+.bigArt { display: block; width: 100%; aspect-ratio: auto 488 / 680; border-radius: 12px; border: 1px solid var(--border); }
 .reason { margin: 0; font-size: 13px; color: var(--text-soft); line-height: 1.45; }
 .barRow { display: flex; flex-wrap: wrap; gap: 8px; }
 .kwRow { display: flex; align-items: center; gap: 8px; font-size: 13px; }

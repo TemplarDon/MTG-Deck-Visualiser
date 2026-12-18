@@ -4,12 +4,12 @@
  * The selected theme is the keyword in the URL; a card in the URL is selected too.
  */
 import { KeywordInfo } from "@/components/ui";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import type { AnalysedCard } from "@/api/client";
 import { CardRow, KeywordPill, MirrorList } from "./parts";
 import { keywordOf, type SynergyModel } from "./model";
 import { ThemesCanvas } from "./themes/ThemesCanvas";
-import { buildThemeFlow, layoutThemes, themeMemberships } from "./themes/themeGraph";
+import { buildThemeFlow, cardNodeId, layoutThemes, themeMemberships } from "./themes/themeGraph";
 import styles from "./synergy.module.css";
 
 type Props = {
@@ -18,12 +18,23 @@ type Props = {
   kw: string;
   /** The selected card id (already resolved). */
   card: string;
+  /** The URL names the card, so it starts out picked. */
+  picked: boolean;
   onHub: (id: string) => void;
   onCard: (id: string) => void;
   onFocus: () => void;
 };
 
-export function ThemesView({ model, kw, card, onHub, onCard, onFocus }: Props) {
+export function ThemesView({ model, kw, card, picked, onHub: pickHub, onCard: pickCard, onFocus }: Props) {
+  // A picked card shows its own links; choosing a theme or empty canvas goes back to the theme.
+  const [spotlight, setSpotlight] = useState(picked);
+  const [onHub, onCard] = useMemo(
+    () => [
+      (id: string) => { setSpotlight(false); pickHub(id); },
+      (id: string) => { setSpotlight(true); pickCard(id); },
+    ],
+    [pickHub, pickCard],
+  );
   const themes = model.analysis.themes.themes;
   const hubIds = useMemo(() => themes.map((t) => t.keyword), [themes]);
 
@@ -46,10 +57,11 @@ export function ThemesView({ model, kw, card, onHub, onCard, onFocus }: Props) {
         points,
         hubKeyword: hubId,
         card,
+        spotlight,
         onHub,
         onCard,
       }),
-    [model, themes, memberships, points, hubId, card, onHub, onCard],
+    [model, themes, memberships, points, hubId, card, spotlight, onHub, onCard],
   );
 
   const core = theme ? cardsOf(model, theme.core_ids) : [];
@@ -84,8 +96,10 @@ export function ThemesView({ model, kw, card, onHub, onCard, onFocus }: Props) {
           ariaLabel="Theme map"
           nodes={flow.nodes}
           edges={flow.edges}
-          fitIds={flow.themeNodeIds}
+          links={flow.links}
+          focusId={spotlight && memberships.has(card) ? cardNodeId(card) : undefined}
           fitKey={hubId}
+          onPaneClick={() => setSpotlight(false)}
         />
         <MirrorList
           label="Cards and their themes:"

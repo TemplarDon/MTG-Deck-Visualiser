@@ -8,6 +8,7 @@ import { useState } from "react";
 import { BaseEdge, EdgeLabelRenderer, getStraightPath, type EdgeProps } from "@xyflow/react";
 import type { PairEdgeType } from "./types";
 import styles from "./keywordmap.module.css";
+import { RippleOverlay } from "@/components/graph/Ripple";
 
 export function PairEdge({ id, sourceX, sourceY, targetX, targetY, data, selected }: EdgeProps<PairEdgeType>) {
   const [hover, setHover] = useState(false);
@@ -26,6 +27,7 @@ export function PairEdge({ id, sourceX, sourceY, targetX, targetY, data, selecte
         onMouseLeave={() => setHover(false)}
       >
         <BaseEdge id={id} path={path} interactionWidth={18} style={{ stroke, strokeWidth: data.strokeWidth }} />
+        {data.ripple ? <RippleOverlay path={path} width={data.strokeWidth} data={data.ripple} /> : null}
       </g>
       {showLabel ? (
         <EdgeLabelRenderer>

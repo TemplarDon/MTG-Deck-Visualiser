@@ -82,7 +82,7 @@ export function CardNode({ data }: NodeProps<Node>) {
           // Card art from Scryfall: the button's aria-label carries the name, so the image needs no alt text.
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            className={styles.avatar}
+            className={`cardback ${styles.avatar}`}
             src={d.art}
             alt=""
             loading="lazy"

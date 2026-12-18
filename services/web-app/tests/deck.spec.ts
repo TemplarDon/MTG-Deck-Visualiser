@@ -75,7 +75,7 @@ test("the page has no horizontal scroll at 375 px wide", async ({ page }) => {
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
-test("the view switch shows full card images with alt text and keeps the filters and card panel", async ({ page }) => {
+test("the view switch shows full card images with alt text and keeps the stack headings and card panel", async ({ page }) => {
   await page.goto("/decks/1?view=list");
   const stacks = page.getByRole("region", { name: "Cards" });
   await expect(page.getByRole("button", { name: "List", exact: true })).toHaveAttribute("aria-pressed", "true");
@@ -94,10 +94,8 @@ test("the view switch shows full card images with alt text and keeps the filters
   await expect(first).toHaveAttribute("loading", /eager|lazy/);
   await expect(first).toHaveAttribute("width", "488");
 
-  // Same stack headings and the "n of m" counts under a filter.
+  // Same stack headings.
   await expect(stacks.getByRole("heading", { level: 3, name: "Creature", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: /^Bracket-relevant/ }).click();
-  await expect(stacks.getByText(/ of /).first()).toBeVisible();
 
   // Clicking a card opens the side panel.
   const name = await first.getAttribute("alt");

@@ -5,6 +5,8 @@ import { forceCollide } from "d3-force";
 import ForceGraph2D, { type ForceGraphMethods } from "react-force-graph-2d";
 import type { LabGraph, LabLink, LabNode } from "./labGraph";
 import { cardPicture, hoverCard } from "@/components/ui/cardRegistry";
+import { reducedMotion } from "@/components/graph/motion";
+import { CARD_BACK, pulseAt, ripplesOf, WAVE_MS, waveAt, WAVES } from "./effects";
 
 type Props = {
   graph: LabGraph;
@@ -45,6 +47,74 @@ export default function Lab2D({ graph, width, height, showDirection, selectedId,
     return set;
   }, [focus, graph]);
 
+  const still = useMemo(() => reducedMotion(), []);
+  const ripples = useMemo(() => ripplesOf(graph.links, selectedId), [graph, selectedId]);
+  const rippleStart = useRef(0);
+  useEffect(() => {
+    rippleStart.current = performance.now();
+  }, [ripples]);
+
+  // The camera eases over to a newly selected node, and back out when the selection is dropped.
+  const shownId = useRef(selectedId);
+  useEffect(() => {
+    const fg = ref.current;
+    if (!fg || shownId.current === selectedId) return;
+    shownId.current = selectedId;
+    const ms = still ? 0 : 750;
+    const node = data.nodes.find((n) => n.id === selectedId) as GNode | undefined;
+    if (node?.x != null && node.y != null) {
+      fg.centerAt(node.x, node.y, ms);
+      fg.zoom(Math.min(4, Math.max(2, fg.zoom())), ms);
+    } else fg.zoomToFit(ms, 40);
+  }, [selectedId, data, still]);
+
+  /** Under the nodes: the wave running out along the selected node's links, and the pulse of the strong ones. */
+  function drawRipples(ctx: CanvasRenderingContext2D, scale: number) {
+    if (still || !ripples.length) return;
+    const at = new Map((data.nodes as GNode[]).map((n) => [n.id, n]));
+    const from = at.get(selectedId!);
+    if (from?.x == null || from.y == null) return;
+    const elapsed = performance.now() - rippleStart.current;
+    ctx.save();
+    ctx.lineCap = "round";
+    for (const r of ripples) {
+      const to = at.get(r.partner);
+      if (to?.x == null || to.y == null) continue;
+      const dx = to.x - from.x;
+      const dy = to.y - from.y;
+      if (r.strong) {
+        ctx.globalAlpha = 0.12 + 0.4 * pulseAt(elapsed);
+        ctx.strokeStyle = r.color;
+        ctx.lineWidth = 8 / scale;
+        ctx.beginPath();
+        ctx.moveTo(from.x, from.y);
+        ctx.lineTo(to.x, to.y);
+        ctx.stroke();
+      }
+      const t = waveAt(elapsed, r.delay);
+      if (t !== null) {
+        const tail = Math.max(0, t - 0.22);
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = "#f7f5f0";
+        ctx.lineWidth = 3.5 / scale;
+        ctx.beginPath();
+        ctx.moveTo(from.x + dx * tail, from.y + dy * tail);
+        ctx.lineTo(from.x + dx * t, from.y + dy * t);
+        ctx.stroke();
+      }
+    }
+    if (elapsed < WAVE_MS * WAVES) {
+      const t = (elapsed % WAVE_MS) / WAVE_MS;
+      ctx.globalAlpha = 1 - t;
+      ctx.strokeStyle = "#f7f5f0";
+      ctx.lineWidth = 2 / scale;
+      ctx.beginPath();
+      ctx.arc(from.x, from.y, Math.sqrt(from.val) * 4 + 30 * t, 0, 2 * Math.PI);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   // Spread the nodes out: more repulsion, and no two bubbles may overlap.
   useEffect(() => {
     const fg = ref.current;
@@ -54,9 +124,9 @@ export default function Lab2D({ graph, width, height, showDirection, selectedId,
     (fg.d3Force("link") as unknown as { distance: (v: number) => void } | undefined)?.distance(cards ? 70 : 90);
     fg.d3Force("collide", forceCollide<GNode>((n) => Math.sqrt(n.val) * 4 + (cards ? 6 : 14)) as never);
     fg.d3ReheatSimulation();
-    const t = setTimeout(() => fg.zoomToFit(400, 40), 1800);
+    const t = setTimeout(() => fg.zoomToFit(still ? 0 : 600, 40), still ? 100 : 1800);
     return () => clearTimeout(t);
-  }, [graph]);
+  }, [graph, still]);
 
   function image(url: string): HTMLImageElement | undefined {
     let img = images.current.get(url);
@@ -90,11 +160,17 @@ export default function Lab2D({ graph, width, height, showDirection, selectedId,
       linkWidth={(l) => (focus && (idOf(l.source) === focus || idOf(l.target) === focus) ? l.width + 1 : l.width)}
       linkDirectionalArrowLength={(l) => (showDirection && l.directed ? 5 : 0)}
       linkDirectionalArrowRelPos={0.92}
-      linkDirectionalParticles={(l) => (showDirection && l.directed ? 2 : 0)}
+      linkDirectionalParticles={(l) => (showDirection && l.directed && !still ? 2 : 0)}
       linkDirectionalParticleSpeed={0.006}
       linkDirectionalParticleWidth={(l) => (focus && (idOf(l.source) === focus || idOf(l.target) === focus) ? 3 : 2)}
       linkDirectionalParticleColor={(l) => l.color}
-      cooldownTicks={160}
+      // A lower decay than the library's lets the graph settle with a gentle spring.
+      d3VelocityDecay={0.28}
+      warmupTicks={still ? 200 : 0}
+      cooldownTicks={still ? 0 : 160}
+      // Keep drawing while a selection pulses.
+      autoPauseRedraw={still || !selectedId}
+      onRenderFramePre={drawRipples}
       onNodeHover={(n) => {
         setHover(n ? n.id : null);
         hoverCard(n?.kind === "card" ? n.id : null, n?.sub);
@@ -109,7 +185,20 @@ export default function Lab2D({ graph, width, height, showDirection, selectedId,
         const dim = focus && !neighbours.has(n.id);
         ctx.globalAlpha = dim ? 0.18 : 1;
         // Bubble: card art clipped to a circle, or a filled dot.
-        const img = n.art ? image(n.art) : undefined;
+        const img = n.art ? (image(n.art) ?? image(CARD_BACK)) : undefined;
+        // Partners of the selected node glow, brightest as the wave reaches them.
+        const partner = ripples.find((p) => p.partner === n.id);
+        if (partner) {
+          const t = still ? 1 : (performance.now() - rippleStart.current - partner.delay) / WAVE_MS;
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, 2 * Math.PI);
+          ctx.shadowColor = partner.color;
+          ctx.shadowBlur = t < 0.6 ? 0 : t < 1.6 ? 36 : 16;
+          ctx.fillStyle = partner.color;
+          ctx.fill();
+          ctx.restore();
+        }
         ctx.save();
         ctx.beginPath();
         ctx.arc(x, y, r, 0, 2 * Math.PI);

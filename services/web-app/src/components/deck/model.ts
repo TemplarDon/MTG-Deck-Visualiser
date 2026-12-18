@@ -4,15 +4,9 @@
  */
 import type { AnalysedCard, Bracket, BracketRule, KeywordDef, Power, SynergyEdge } from "@/api/client";
 
-export type CardFilter = "all" | "bracket";
 export type GroupMode = "type" | "keyword" | "mv";
 export type Combo = Bracket["combos"][number];
 export type Tone = "ok" | "warn" | "bad";
-
-export const FILTERS: { id: CardFilter; label: string }[] = [
-  { id: "all", label: "All" },
-  { id: "bracket", label: "Bracket-relevant" },
-];
 
 export const GROUP_MODES: { id: GroupMode; label: string }[] = [
   { id: "type", label: "Type" },
@@ -41,16 +35,6 @@ export type StackGroup = { key: string; name: string; cards: AnalysedCard[]; key
 /** Sum of qty over a list of cards. */
 export function qtyOf(cards: AnalysedCard[]): number {
   return cards.reduce((n, c) => n + c.qty, 0);
-}
-
-/** True when a card matches a "Show" filter. */
-export function matchesFilter(card: AnalysedCard, filter: CardFilter): boolean {
-  return filter === "all" || card.badges.length > 0;
-}
-
-/** Cards that match a "Show" filter. */
-export function filterCards(cards: AnalysedCard[], filter: CardFilter): AnalysedCard[] {
-  return filter === "all" ? cards : cards.filter((c) => matchesFilter(c, filter));
 }
 
 /** Stacks by mana value: commander first, then 0-5, 6+ and lands last. Empty stacks are left out. */

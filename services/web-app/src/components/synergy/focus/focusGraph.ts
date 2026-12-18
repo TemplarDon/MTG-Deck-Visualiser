@@ -7,6 +7,8 @@ import type { AnalysedCard, FocusGraph } from "@/api/client";
 import { keywordOf, type SynergyModel } from "../model";
 import { artOf } from "../themes/themeGraph";
 import { partnerStrengths, strengthLabel, strengthStroke } from "../strength";
+import { isStrong, rippleDelay } from "@/components/graph/motion";
+import { partnerNode, type RippleData } from "@/components/graph/Ripple";
 
 /** Layout space in px. The canvas fits the view to the nodes, so this only sets the spacing. */
 export const FOCUS_LAYOUT = { width: 1000, height: 720, cx: 500, cy: 360, ringRadius: 500, labelRadius: 175 };
@@ -232,6 +234,7 @@ export function buildFocusFlow(input: FocusFlowInput): { nodes: Node[]; edges: E
   const edges: Edge[] = [];
   if (loading) return { nodes, edges };
 
+  let ripple = 0;
   for (const g of groups) {
     const on = selectedKeyword === g.keyword;
     const others = g.partnerKeywords.slice(0, 2).join(", ") + (g.partnerKeywords.length > 2 ? ` +${g.partnerKeywords.length - 2}` : "");
@@ -269,7 +272,8 @@ export function buildFocusFlow(input: FocusFlowInput): { nodes: Node[]; edges: E
           (n.strength != null ? ` · ${strengthLabel({ strength: n.strength, combo: n.combo })}` : ""),
         onSelect: () => onCard(n.id),
       };
-      nodes.push({
+      const delay = rippleDelay(ripple++);
+      nodes.push(partnerNode({
         id: `card:${n.id}`,
         type: "card",
         // Put the bubble (not the box) on the ring point, so the line meets the bubble.
@@ -278,12 +282,13 @@ export function buildFocusFlow(input: FocusFlowInput): { nodes: Node[]; edges: E
         height: RING_SIZE.height,
         draggable: false,
         data: data as unknown as Record<string, unknown>,
-      });
+      }, g.color, delay));
       edges.push({
         id: `e:${g.keyword}:${n.id}`,
         source: "centre",
         target: `card:${n.id}`,
-        type: "default",
+        type: "ripple",
+        data: { wave: centre.oracle_id, from: "source", delay, strong: isStrong(n), color: g.color } satisfies RippleData,
         selectable: false,
         // Thicker, more solid lines for stronger pairs; weak pairs stay visible but faint.
         style: { stroke: g.color, strokeWidth: strengthStroke(n.strength).width, opacity: strengthStroke(n.strength).opacity },

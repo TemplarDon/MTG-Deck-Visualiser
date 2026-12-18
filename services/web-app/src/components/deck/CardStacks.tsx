@@ -2,17 +2,13 @@ import { preconnect } from "react-dom";
 import type { AnalysedCard, KeywordDef } from "@/api/client";
 import { Badge } from "@/components/ui";
 import {
-  FILTERS,
   asideCards,
   deckCards,
   GROUP_MODES,
-  filterCards,
   groupByKeyword,
   groupByManaValue,
   groupByType,
-  matchesFilter,
   qtyOf,
-  type CardFilter,
   type GroupMode,
   type StackGroup,
 } from "./model";
@@ -20,49 +16,25 @@ import { CardTile } from "./CardImages";
 import { CARD_SIZES, type CardSize, type DeckView } from "./useDeckView";
 import s from "./deck.module.css";
 
-/** Show and Group-by controls. They sit in the page header (top right), next to Delete deck. */
+/** Group-by and View controls. They sit in the page header (top right), next to Delete deck. */
 export function CardControls({
   cards,
-  filter,
   mode,
-  onFilter,
   onMode,
   view,
   size,
   onView,
   onSize,
 }: {
-  cards: AnalysedCard[];
-  filter: CardFilter;
   mode: GroupMode;
-  onFilter: (filter: CardFilter) => void;
   onMode: (mode: GroupMode) => void;
   view: DeckView;
   size: CardSize;
   onView: (view: DeckView) => void;
   onSize: (size: CardSize) => void;
 }) {
-  const counted = deckCards(cards);
   return (
     <div className={s.controls}>
-      <div className={s.controlGroup}>
-        <span className={s.controlLabel} id="show-label">
-          Show
-        </span>
-        <div role="group" aria-labelledby="show-label" className={s.segGroup}>
-          {FILTERS.map((f) => (
-            <button
-              key={f.id}
-              type="button"
-              className={`${s.seg} ${filter === f.id ? s.segOn : ""}`}
-              aria-pressed={filter === f.id}
-              onClick={() => onFilter(f.id)}
-            >
-              {f.label} <span className={s.segCount}>{qtyOf(filterCards(counted, f.id))}</span>
-            </button>
-          ))}
-        </div>
-      </div>
       <div className={s.controlGroup}>
         <span className={s.controlLabel} id="group-label">
           Group by
@@ -120,13 +92,11 @@ export function CardControls({
 }
 
 /**
- * Stacks of cards that wrap onto new rows (no sideways scrolling). Cards that don't match the Show
- * filter stay in place but fade, and each stack header counts "matching of all".
+ * Stacks of cards that wrap onto new rows (no sideways scrolling).
  */
 export function CardStacks({
   cards,
   keywords,
-  filter,
   mode,
   view,
   size,
@@ -135,7 +105,6 @@ export function CardStacks({
 }: {
   cards: AnalysedCard[];
   keywords: KeywordDef[];
-  filter: CardFilter;
   mode: GroupMode;
   view: DeckView;
   size: CardSize;
@@ -164,7 +133,6 @@ export function CardStacks({
             <Stack
               key={group.key}
               group={group}
-              filter={filter}
               cardsView={cardsView}
               first={gi === 0}
               selectedId={selectedId}
@@ -182,7 +150,6 @@ export function CardStacks({
           >
             <Stack
               group={{ key: "aside", name: "Maybeboard and sideboard", cards: aside }}
-              filter="all"
               cardsView={cardsView}
               first={false}
               selectedId={selectedId}
@@ -197,14 +164,12 @@ export function CardStacks({
 
 function Stack({
   group,
-  filter,
   cardsView,
   first,
   selectedId,
   onSelect,
 }: {
   group: StackGroup;
-  filter: CardFilter;
   cardsView: boolean;
   first: boolean;
   selectedId: string | null;
@@ -214,11 +179,7 @@ function Stack({
     <div className={cardsView ? s.stackWide : s.stack}>
       <div className={s.stackHead}>
         <h3 className={s.stackName}>{group.name}</h3>
-        <span className={s.stackCount}>
-          {filter === "all"
-            ? qtyOf(group.cards)
-            : `${qtyOf(filterCards(group.cards, filter))} of ${qtyOf(group.cards)}`}
-        </span>
+        <span className={s.stackCount}>{qtyOf(group.cards)}</span>
       </div>
       <ul className={cardsView ? s.tileGrid : s.stackList}>
         {group.cards.map((card, i) => (
@@ -227,7 +188,6 @@ function Stack({
               <CardTile
                 card={card}
                 selected={card.oracle_id === selectedId}
-                dim={!matchesFilter(card, filter)}
                 priority={first && i < 6}
                 onSelect={onSelect}
               />
@@ -235,7 +195,6 @@ function Stack({
             <CardRow
               card={card}
               selected={card.oracle_id === selectedId}
-              dim={!matchesFilter(card, filter)}
               onSelect={onSelect}
             />
             )}
@@ -249,19 +208,17 @@ function Stack({
 function CardRow({
   card,
   selected,
-  dim,
   onSelect,
 }: {
   card: AnalysedCard;
   selected: boolean;
-  dim: boolean;
   onSelect: (oracleId: string) => void;
 }) {
   const art = card.image_uris?.art_crop ?? card.image_uris?.small;
   return (
     <button
       type="button"
-      className={`${s.row} ${selected ? s.rowOn : ""} ${dim ? s.rowDim : ""}`}
+      className={`${s.row} ${selected ? s.rowOn : ""}`}
       aria-pressed={selected}
       data-card={card.oracle_id}
       onClick={() => onSelect(card.oracle_id)}
@@ -269,7 +226,7 @@ function CardRow({
       {art ? (
         // Scryfall art; lazy so a long stack does not load every image up front.
         // eslint-disable-next-line @next/next/no-img-element
-        <img className={s.art} src={art} alt={card.name} loading="lazy" width={36} height={50} />
+        <img className={`cardback ${s.art}`} src={art} alt={card.name} loading="lazy" width={36} height={50} />
       ) : (
         <span className={s.art} aria-hidden="true" />
       )}

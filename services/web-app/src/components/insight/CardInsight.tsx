@@ -102,7 +102,7 @@ function Loaded({
           {art ? (
             <TiltCard className={s.artBox} faceClassName={s.artFace}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img className={s.art} src={art} alt={card.name} loading="lazy" />
+              <img className={`cardback ${s.art}`} src={art} alt={card.name} loading="lazy" />
             </TiltCard>
           ) : null}
           {card.mana_cost ? <p className={`${s.mana} mono`}>{card.mana_cost}</p> : null}

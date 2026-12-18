@@ -1,5 +1,6 @@
 /** Data carried by the custom React Flow nodes and edges of the keyword map. */
 import type { Edge, Node } from "@xyflow/react";
+import type { RippleData } from "@/components/graph/Ripple";
 
 export type KeywordNodeData = {
   name: string;
@@ -30,6 +31,8 @@ export type PairEdgeData = {
   touches: boolean;
   /** This pair's panel is open. */
   pairOpen: boolean;
+  /** Set while the line touches the selected keyword: the wave and pulse drawn over it. */
+  ripple?: RippleData;
   onOpen: (pairIndex: number) => void;
   [key: string]: unknown;
 };

@@ -9,6 +9,9 @@ import type { Edge, Node } from "@xyflow/react";
 import type { AnalysedCard } from "@/api/client";
 import { forceLayout, type LayoutLink, type LayoutNode } from "@/components/graph/layout";
 import { keywordOf, type SynergyModel, type Theme } from "../model";
+import { partnerStrengths, strengthStroke } from "../strength";
+import { isStrong, rippleDelay } from "@/components/graph/motion";
+import { partnerNode, type RippleData } from "@/components/graph/Ripple";
 
 /** Layout space in px. The canvas fits the view to the nodes, so this only sets the spacing. */
 export const THEME_LAYOUT = { width: 1400, height: 900 };
@@ -101,6 +104,8 @@ export type ThemeFlowInput = {
   hubKeyword: string;
   /** The selected card's oracle id, or "" when none. */
   card: string;
+  /** The card was picked: show its links and partners instead of the selected theme. */
+  spotlight: boolean;
   onHub: (keyword: string) => void;
   onCard: (oracleId: string) => void;
 };
@@ -108,16 +113,33 @@ export type ThemeFlowInput = {
 export type ThemeFlow = {
   nodes: Node[];
   edges: Edge[];
-  /** Node ids of the selected theme (its hub and its cards), for fitting the view to it. */
-  themeNodeIds: string[];
+  /** Links from the picked card to its partners. Drawn only: they don't pull on the layout. */
+  links: Edge[];
 };
 
 /** Nodes and edges for the current selection. Faded nodes and edges are the ones outside the selected theme. */
 export function buildThemeFlow(input: ThemeFlowInput): ThemeFlow {
-  const { model, themes, memberships, points, hubKeyword, card, onHub, onCard } = input;
+  const { model, themes, memberships, points, hubKeyword, card, spotlight, onHub, onCard } = input;
   const theme = themes.find((t) => t.keyword === hubKeyword);
   const themeCards = new Set(theme ? [...theme.core_ids, ...theme.bridge_ids] : []);
-  const themeNodeIds = theme ? [hubId(theme.keyword), ...[...themeCards].map(cardNodeId)] : [];
+  const spot = spotlight && memberships.has(card) ? card : "";
+
+  // The picked card's partners that are on this map, strongest first.
+  const strengths = spot ? partnerStrengths(spot, model.analysis.edges) : new Map();
+  const partners = new Map<string, { color: string; delay: number; strength?: number; combo?: boolean }>();
+  if (spot) {
+    const found: { id: string; keyword: string }[] = [];
+    for (const e of model.analysis.edges) {
+      if (e.a === spot) found.push({ id: e.b, keyword: e.keyword_a });
+      else if (e.b === spot) found.push({ id: e.a, keyword: e.keyword_b });
+    }
+    found.sort((a, b) => (strengths.get(b.id)?.strength ?? 0) - (strengths.get(a.id)?.strength ?? 0));
+    for (const f of found) {
+      if (f.id === spot || partners.has(f.id) || !memberships.has(f.id)) continue;
+      partners.set(f.id, { color: keywordOf(model, f.keyword).color, delay: rippleDelay(partners.size), ...strengths.get(f.id) });
+    }
+  }
+  const spotHubs = new Set(spot ? memberships.get(spot) : []);
 
   const hubNodes: Node[] = themes.map((t, index) => {
     const def = keywordOf(model, t.keyword);
@@ -142,6 +164,7 @@ export function buildThemeFlow(input: ThemeFlowInput): ThemeFlow {
       zIndex: 10, // hubs sit above card avatars so they stay clickable
       style: { pointerEvents: "all" }, // React Flow turns pointer events off for non-draggable, non-selectable nodes
       data: data as unknown as Record<string, unknown>,
+      className: spot && !spotHubs.has(t.keyword) ? "is-faded" : undefined,
     };
   });
 
@@ -154,7 +177,8 @@ export function buildThemeFlow(input: ThemeFlowInput): ThemeFlow {
     if (!c || !p) continue;
     const inTheme = themeCards.has(id);
     const selected = id === card;
-    const faded = Boolean(theme) && !inTheme && !selected;
+    const partner = partners.get(id);
+    const faded = spot ? !selected && !partner : Boolean(theme) && !inTheme && !selected;
     const data: CardData = {
       id,
       name: c.name,
@@ -167,7 +191,7 @@ export function buildThemeFlow(input: ThemeFlowInput): ThemeFlow {
       onSelect: () => onCard(id),
     };
     index += 1;
-    cardNodes.push({
+    const node: Node = {
       id: cardNodeId(id),
       type: "card",
       position: { x: p.x - CARD_SIZE / 2, y: p.y - CARD_SIZE / 2 },
@@ -177,21 +201,35 @@ export function buildThemeFlow(input: ThemeFlowInput): ThemeFlow {
       style: { pointerEvents: "all" },
       className: faded ? "is-faded" : undefined,
       data: data as unknown as Record<string, unknown>,
-    });
+    };
+    cardNodes.push(partner ? partnerNode(node, partner.color, partner.delay) : node);
     for (const h of hubs) {
-      const onEdge = h === hubKeyword || selected;
+      const onEdge = spot ? selected : h === hubKeyword || selected;
+      const color = keywordOf(model, h).color;
       edges.push({
         id: `${cardNodeId(id)}>${hubId(h)}`,
         source: hubId(h),
         target: cardNodeId(id),
-        type: "default",
-        animated: h === hubKeyword,
+        // The picked card's own theme lines ripple too, from the card towards the hub.
+        ...(spot && selected
+          ? { type: "ripple", data: { wave: spot, from: "target", delay: 0, strong: false, color } satisfies RippleData }
+          : { type: "default", animated: !spot && h === hubKeyword }),
         className: onEdge ? undefined : "is-faded",
         selectable: false,
-        style: { stroke: keywordOf(model, h).color, strokeWidth: selected ? 2 : 1.2, opacity: 0.6 },
+        style: { stroke: color, strokeWidth: selected ? 2 : 1.2, opacity: 0.6 },
       });
     }
   }
 
-  return { nodes: [...hubNodes, ...cardNodes], edges, themeNodeIds };
+  const links: Edge[] = [...partners].map(([id, p]) => ({
+    id: `link:${spot}>${id}`,
+    source: cardNodeId(spot),
+    target: cardNodeId(id),
+    type: "ripple",
+    selectable: false,
+    style: { stroke: p.color, strokeWidth: strengthStroke(p.strength).width, opacity: strengthStroke(p.strength).opacity },
+    data: { wave: spot, from: "source", delay: p.delay, strong: isStrong(p), color: p.color } satisfies RippleData,
+  }));
+
+  return { nodes: [...hubNodes, ...cardNodes], edges, links };
 }

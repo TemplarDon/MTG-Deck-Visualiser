@@ -117,7 +117,7 @@ export function CardPreview() {
     <div className={s.preview} style={{ left: shown.left, top: shown.top, width: WIDTH }} data-testid="card-preview" aria-hidden="true">
       <div className={s.face}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img key={shown.url} className={s.img} src={shown.url} alt={shown.name} width={WIDTH} height={HEIGHT} />
+        <img key={shown.url} className={`cardback ${s.img}`} src={shown.url} alt={shown.name} width={WIDTH} height={HEIGHT} />
       </div>
       {shown.note ? <div className={s.note}>{shown.note}</div> : null}
     </div>

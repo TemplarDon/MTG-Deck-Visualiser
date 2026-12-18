@@ -153,6 +153,7 @@ function Workspace({ deck, deckId }: { deck: DeckDetail; deckId: number }) {
             model={model}
             kw={kw}
             card={card}
+            picked={raw.card === card}
             onHub={(id) => go({ kw: id })}
             onCard={(id) => go({ card: id })}
             onFocus={() => go({ view: "focus" })}

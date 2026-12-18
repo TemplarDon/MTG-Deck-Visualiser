@@ -49,7 +49,7 @@ export function CardPanel({
       {bigArt ? (
         <TiltCard className={s.bigArtBox} faceClassName={s.bigArtFace}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className={s.bigArt} src={bigArt} alt={card.name} loading="lazy" />
+          <img className={`cardback ${s.bigArt}`} src={bigArt} alt={card.name} loading="lazy" />
         </TiltCard>
       ) : null}
 

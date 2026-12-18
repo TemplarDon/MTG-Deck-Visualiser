@@ -6,6 +6,8 @@ import { forceLayout } from "@/components/graph/layout";
 import { keywordOf, type SynergyModel } from "../model";
 import { collisionRadius, countRange, edgeStrokeWidth, keywordSize, type KeywordSize } from "./geometry";
 import type { KeywordNodeType, PairEdgeType } from "./types";
+import { rippleDelay } from "@/components/graph/motion";
+import { partnerNode } from "@/components/graph/Ripple";
 
 /** Frame the force layout works in. React Flow fits the result to the canvas afterwards. */
 const FRAME = { width: 1000, height: 640 };
@@ -81,6 +83,13 @@ export function buildKeywordGraph(
   });
 
   const focusColour = focus ? keywordOf(model, focus).color : "";
+  // The order the wave reaches the partners: heaviest pair first.
+  const order = new Map(
+    model.pairs
+      .filter((p) => focus && p.a !== p.b && (p.a === focus || p.b === focus))
+      .sort((a, b) => b.weight - a.weight)
+      .map((p, i) => [p.a === focus ? p.b : p.a, rippleDelay(i)]),
+  );
   const edges: PairEdgeType[] = [];
   model.pairs.forEach((p, i) => {
     if (!centres.has(p.a) || !centres.has(p.b)) return;
@@ -101,10 +110,23 @@ export function buildKeywordGraph(
         strokeWidth: edgeStrokeWidth(p.weight, model.maxWeight),
         color: focusColour,
         touches,
+        ripple: touches
+          ? {
+              wave: focus!,
+              from: p.a === focus ? "source" : "target",
+              delay: order.get(p.a === focus ? p.b : p.a) ?? 0,
+              strong: p.weight >= model.maxWeight * 0.6,
+              color: focusColour,
+            }
+          : undefined,
         pairOpen: pairIndex === i,
         onOpen: onPair,
       },
     });
   });
-  return { nodes, edges };
+  const lit = nodes.map((n) => {
+    const delay = order.get(n.id);
+    return delay === undefined ? n : (partnerNode(n, focusColour, delay) as KeywordNodeType);
+  });
+  return { nodes: lit, edges };
 }
