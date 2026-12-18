@@ -1,7 +1,7 @@
 "use client";
 /**
- * Graph lab (experimental): the deck's synergy as a force graph, in 2D (canvas) or 3D (WebGL), with cards or
- * keywords as nodes. Links that go from an enabler to a payoff show arrows and flowing particles in that direction.
+ * Graph lab (experimental): the deck's synergy as a force graph, drawn on a canvas, with cards or keywords as
+ * nodes. Links that go from an enabler to a payoff show arrows and flowing particles in that direction.
  * Built with react-force-graph so it can be compared with the React Flow views.
  */
 import dynamic from "next/dynamic";
@@ -11,12 +11,10 @@ import { keywordOf, type SynergyModel } from "../model";
 import { cardGraph, keywordGraph, type LabNode } from "./labGraph";
 import s from "./lab.module.css";
 
-// The libraries touch `window` when they load, so they are only loaded in the browser.
-const Lab2D = dynamic(() => import("./Lab2D"), { ssr: false, loading: () => <div className={s.loading}>Loading 2D graph…</div> });
-const Lab3D = dynamic(() => import("./Lab3D"), { ssr: false, loading: () => <div className={s.loading}>Loading 3D graph…</div> });
+// The library touches `window` when it loads, so it is only loaded in the browser.
+const Lab2D = dynamic(() => import("./Lab2D"), { ssr: false, loading: () => <div className={s.loading}>Loading graph…</div> });
 
 type Mode = "cards" | "keywords";
-type Dim = "2d" | "3d";
 
 function Toggle<T extends string>({ label, value, options, onChange }: {
   label: string;
@@ -47,7 +45,6 @@ export function LabView({ model, kw, card, onCard, onKeyword }: {
   onKeyword: (id: string) => void;
 }) {
   const [mode, setMode] = useState<Mode>("keywords");
-  const [dim, setDim] = useState<Dim>("3d");
   const [direction, setDirection] = useState(true);
   const [onlyKw, setOnlyKw] = useState(false);
   // While true, everything not linked to the selected node is faded. Clicking empty space turns it off.
@@ -85,8 +82,6 @@ export function LabView({ model, kw, card, onCard, onKeyword }: {
         <span className={s.badge}>Experimental</span>
         <Toggle label="Show" value={mode} onChange={setMode}
           options={[{ id: "cards", label: "Cards" }, { id: "keywords", label: "Keywords" }]} />
-        <Toggle label="View" value={dim} onChange={setDim}
-          options={[{ id: "2d", label: "2D" }, { id: "3d", label: "3D" }]} />
         <label className={s.check}>
           <input type="checkbox" checked={direction} onChange={(e) => setDirection(e.target.checked)} />
           Show enabler → payoff direction
@@ -102,11 +97,11 @@ export function LabView({ model, kw, card, onCard, onKeyword }: {
         {graph.nodes.length} {mode === "cards" ? "cards" : "keywords"} · {graph.links.length} links, {directed} with a
         direction. Coloured links with particles flow from the <b>enabler</b> to the <b>payoff</b>; grey links are
         synergies with no clear direction. Hover a node to highlight its partners, click it to select it, drag to move,
-        scroll to zoom{dim === "3d" ? ", drag empty space to rotate" : ""}. Everything not linked to the selected
+        scroll to zoom. Everything not linked to the selected
         {mode === "cards" ? " card" : " keyword"} is faded; click empty space to see it all.
       </p>
       <div ref={box} className={s.canvas} style={{ height: size.height }} aria-label="Synergy force graph" role="figure">
-        {dim === "2d" ? <Lab2D key={`2d-${mode}-${onlyKw}`} {...props} /> : <Lab3D key={`3d-${mode}-${onlyKw}`} {...props} />}
+        <Lab2D key={`${mode}-${onlyKw}`} {...props} />
       </div>
     </div>
   );

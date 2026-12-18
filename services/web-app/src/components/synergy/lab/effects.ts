@@ -1,4 +1,4 @@
-/** Selection effects shared by the 2D and 3D force graphs: which links ripple, and when. */
+/** Selection effects of the Graph lab: which links ripple, and when. */
 import { rippleDelay } from "@/components/graph/motion";
 import type { LabLink } from "./labGraph";
 

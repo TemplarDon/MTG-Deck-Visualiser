@@ -1,5 +1,5 @@
 /**
- * Graph data for the experimental "Graph lab" view (react-force-graph, 2D and 3D).
+ * Graph data for the experimental "Graph lab" view (react-force-graph).
  *
  * Direction: a synergy link points from the ENABLER to the PAYOFF when the tags say so. A card holds each of its
  * keywords as an enabler, a payoff, or both. For a link between card A (keyword a) and card B (keyword b):

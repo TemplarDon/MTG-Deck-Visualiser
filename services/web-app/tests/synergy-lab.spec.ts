@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("the Graph lab draws a 2D force graph and switches to 3D", async ({ page }) => {
+test("the Graph lab draws a force graph of keywords and of cards", async ({ page }) => {
   await page.goto("/decks/1/synergy?view=lab");
   await expect(page.getByText("Experimental", { exact: true })).toBeVisible();
   const figure = page.getByRole("figure", { name: "Synergy force graph" });
@@ -10,7 +10,8 @@ test("the Graph lab draws a 2D force graph and switches to 3D", async ({ page })
   await page.getByRole("button", { name: "Keywords", exact: true }).click();
   await expect(page.getByText(/keywords · \d+ links/)).toBeVisible();
 
-  await page.getByRole("button", { name: "3D", exact: true }).click();
+  await page.getByRole("button", { name: "Cards", exact: true }).click();
+  await expect(page.getByText(/cards · \d+ links/)).toBeVisible();
   await expect(figure.locator("canvas").first()).toBeVisible({ timeout: 15000 });
 });
 

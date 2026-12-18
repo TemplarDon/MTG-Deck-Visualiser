@@ -22,7 +22,7 @@ const TABS: { view: View; label: string; sub: string }[] = [
   { view: "map", label: "Keyword map", sub: "Overall synergy" },
   { view: "themes", label: "Themes", sub: "Cards per theme" },
   { view: "focus", label: "Focus", sub: "One card's partners" },
-  { view: "lab", label: "Graph lab", sub: "Experimental 2D / 3D" },
+  { view: "lab", label: "Graph lab", sub: "Experimental force graph" },
 ];
 
 export function SynergyPage() {
