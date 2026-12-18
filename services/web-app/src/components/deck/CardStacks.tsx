@@ -1,3 +1,4 @@
+import { preconnect } from "react-dom";
 import type { AnalysedCard, KeywordDef } from "@/api/client";
 import { Badge } from "@/components/ui";
 import {
@@ -13,6 +14,8 @@ import {
   type GroupMode,
   type StackGroup,
 } from "./model";
+import { CardTile } from "./CardImages";
+import { CARD_SIZES, type CardSize, type DeckView } from "./useDeckView";
 import s from "./deck.module.css";
 
 /** Show and Group-by controls. They sit in the page header (top right), next to Delete deck. */
@@ -22,12 +25,20 @@ export function CardControls({
   mode,
   onFilter,
   onMode,
+  view,
+  size,
+  onView,
+  onSize,
 }: {
   cards: AnalysedCard[];
   filter: CardFilter;
   mode: GroupMode;
   onFilter: (filter: CardFilter) => void;
   onMode: (mode: GroupMode) => void;
+  view: DeckView;
+  size: CardSize;
+  onView: (view: DeckView) => void;
+  onSize: (size: CardSize) => void;
 }) {
   const hasMaybe = cards.some((c) => c.board === "maybe");
   return (
@@ -68,6 +79,40 @@ export function CardControls({
           ))}
         </div>
       </div>
+      <div className={s.controlGroup}>
+        <span className={s.controlLabel} id="view-label">
+          View
+        </span>
+        <div role="group" aria-labelledby="view-label" className={s.segGroup}>
+          {(["list", "cards"] as const).map((v) => (
+            <button
+              key={v}
+              type="button"
+              className={`${s.seg} ${view === v ? s.segOn : ""}`}
+              aria-pressed={view === v}
+              onClick={() => onView(v)}
+            >
+              {v === "list" ? "List" : "Cards"}
+            </button>
+          ))}
+        </div>
+        {view === "cards" ? (
+          <div role="group" aria-label="Card size" className={s.segGroup}>
+            {CARD_SIZES.map((z) => (
+              <button
+                key={z.id}
+                type="button"
+                className={`${s.seg} ${s.segSmall} ${size === z.id ? s.segOn : ""}`}
+                aria-pressed={size === z.id}
+                aria-label={`Card size ${z.label}, ${z.width} pixels wide`}
+                onClick={() => onSize(z.id)}
+              >
+                {z.label}
+              </button>
+            ))}
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }
@@ -81,6 +126,8 @@ export function CardStacks({
   keywords,
   filter,
   mode,
+  view,
+  size,
   selectedId,
   onSelect,
 }: {
@@ -88,9 +135,15 @@ export function CardStacks({
   keywords: KeywordDef[];
   filter: CardFilter;
   mode: GroupMode;
+  view: DeckView;
+  size: CardSize;
   selectedId: string | null;
   onSelect: (oracleId: string) => void;
 }) {
+  // Card images and art thumbnails all come from this host: open the connection early.
+  preconnect("https://cards.scryfall.io");
+  const cardsView = view === "cards";
+  const width = CARD_SIZES.find((z) => z.id === size)?.width ?? 220;
   const groups =
     mode === "type" ? groupByType(cards) : mode === "mv" ? groupByManaValue(cards) : groupByKeyword(cards, keywords);
 
@@ -99,9 +152,20 @@ export function CardStacks({
       {groups.length === 0 ? (
         <p className={s.empty}>No cards in this view.</p>
       ) : (
-        <div className={s.stackRow}>
-          {groups.map((group) => (
-            <Stack key={group.key} group={group} filter={filter} selectedId={selectedId} onSelect={onSelect} />
+        <div
+          className={cardsView ? s.stackCol : s.stackRow}
+          style={cardsView ? ({ "--card-w": `${width}px` } as React.CSSProperties) : undefined}
+        >
+          {groups.map((group, gi) => (
+            <Stack
+              key={group.key}
+              group={group}
+              filter={filter}
+              cardsView={cardsView}
+              first={gi === 0}
+              selectedId={selectedId}
+              onSelect={onSelect}
+            />
           ))}
         </div>
       )}
@@ -112,16 +176,20 @@ export function CardStacks({
 function Stack({
   group,
   filter,
+  cardsView,
+  first,
   selectedId,
   onSelect,
 }: {
   group: StackGroup;
   filter: CardFilter;
+  cardsView: boolean;
+  first: boolean;
   selectedId: string | null;
   onSelect: (oracleId: string) => void;
 }) {
   return (
-    <div className={s.stack}>
+    <div className={cardsView ? s.stackWide : s.stack}>
       <div className={s.stackHead}>
         <h3 className={s.stackName}>{group.name}</h3>
         <span className={s.stackCount}>
@@ -130,15 +198,25 @@ function Stack({
             : `${qtyOf(filterCards(group.cards, filter))} of ${qtyOf(group.cards)}`}
         </span>
       </div>
-      <ul className={s.stackList}>
-        {group.cards.map((card) => (
+      <ul className={cardsView ? s.tileGrid : s.stackList}>
+        {group.cards.map((card, i) => (
           <li key={card.oracle_id}>
+            {cardsView ? (
+              <CardTile
+                card={card}
+                selected={card.oracle_id === selectedId}
+                dim={!matchesFilter(card, filter)}
+                priority={first && i < 6}
+                onSelect={onSelect}
+              />
+            ) : (
             <CardRow
               card={card}
               selected={card.oracle_id === selectedId}
               dim={!matchesFilter(card, filter)}
               onSelect={onSelect}
             />
+            )}
           </li>
         ))}
       </ul>

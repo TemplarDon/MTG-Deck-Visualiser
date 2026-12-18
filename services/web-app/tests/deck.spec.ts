@@ -74,3 +74,46 @@ test("the page has no horizontal scroll at 375 px wide", async ({ page }) => {
   );
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test("the view switch shows full card images with alt text and keeps the filters and card panel", async ({ page }) => {
+  await page.goto("/decks/1");
+  const stacks = page.getByRole("region", { name: "Cards" });
+  await expect(page.getByRole("button", { name: "List", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(stacks.locator("[data-testid=card-face]")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Cards", exact: true }).click();
+  await expect(page).toHaveURL(/view=cards/);
+  const faces = stacks.locator("[data-testid=card-face]");
+  await expect(faces.first()).toBeVisible();
+  const withImage = stacks.locator("[data-testid=card-face] img");
+  expect(await withImage.count()).toBeGreaterThan(0);
+  for (const alt of await withImage.evaluateAll((els) => els.map((e) => e.getAttribute("alt")))) {
+    expect(alt).toBeTruthy();
+  }
+  const first = withImage.first();
+  await expect(first).toHaveAttribute("loading", /eager|lazy/);
+  await expect(first).toHaveAttribute("width", "488");
+
+  // Same stack headings and the "n of m" counts under a filter.
+  await expect(stacks.getByRole("heading", { level: 3, name: "Creature", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: /^In engine/ }).click();
+  await expect(stacks.getByText(/ of /).first()).toBeVisible();
+
+  // Clicking a card opens the side panel.
+  const name = await first.getAttribute("alt");
+  await stacks.getByRole("button", { name: name!, exact: false }).first().click();
+  await expect(page.getByRole("complementary", { name: "Side panel" }).getByRole("heading", { level: 2 })).toBeVisible();
+
+  // Size choice is remembered; the view survives a reload through the URL.
+  await page.getByRole("button", { name: /Card size L/ }).click();
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Cards", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: /Card size L/ })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("a card image that fails to load is replaced by a name tile", async ({ page }) => {
+  await page.route("https://cards.scryfall.io/**", (route) => route.abort());
+  await page.goto("/decks/1?view=cards");
+  const stacks = page.getByRole("region", { name: "Cards" });
+  await expect(stacks.locator("[data-testid=card-fallback]").first()).toBeVisible();
+});

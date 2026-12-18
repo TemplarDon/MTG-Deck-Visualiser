@@ -9,6 +9,7 @@ import { ErrorState, useAsync } from "@/components/ui";
 import { AIReview } from "@/components/deck/AIReview";
 import { AIStatusBar } from "@/components/deck/AIStatusBar";
 import { CardControls, CardStacks } from "@/components/deck/CardStacks";
+import { useDeckView } from "@/components/deck/useDeckView";
 import { DeckHeader } from "@/components/deck/DeckHeader";
 import { HealthChecks } from "@/components/deck/HealthChecks";
 import type { CardFilter, GroupMode } from "@/components/deck/model";
@@ -31,6 +32,7 @@ export default function DeckPage() {
   const [selected, setSelected] = useState<string | null>(null);
   const [filter, setFilter] = useState<CardFilter>("all");
   const [mode, setMode] = useState<GroupMode>("type");
+  const { view, setView, size, setSize } = useDeckView();
   const [panel, setPanel] = useState<PanelName>("bracket");
   const [targetSaving, setTargetSaving] = useState(false);
   const [targetError, setTargetError] = useState<string | null>(null);
@@ -128,7 +130,7 @@ export default function DeckPage() {
       {deck.stale ? <StaleBanner busy={reanalysing} error={reanalyseError} onReanalyse={reanalyse} /> : null}
       <DeckHeader
         deck={deck}
-        controls={<CardControls cards={analysis.cards} filter={filter} mode={mode} onFilter={setFilter} onMode={setMode} />}
+        controls={<CardControls cards={analysis.cards} filter={filter} mode={mode} onFilter={setFilter} onMode={setMode} view={view} size={size} onView={setView} onSize={setSize} />}
       />
       <SummaryTiles deck={deck} onOpenBracket={openBracket} />
       <HealthChecks health={analysis.health} byId={byId} />
@@ -136,7 +138,7 @@ export default function DeckPage() {
         <div className={ai.row}>
           <AIReview deckId={deck.id} />
         </div>
-        <CardStacks cards={analysis.cards} keywords={analysis.keywords} filter={filter} mode={mode} selectedId={selected} onSelect={selectCard} />
+        <CardStacks cards={analysis.cards} keywords={analysis.keywords} filter={filter} mode={mode} view={view} size={size} selectedId={selected} onSelect={selectCard} />
         <SidePanel
           deck={deck}
           byId={byId}
