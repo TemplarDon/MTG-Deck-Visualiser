@@ -136,7 +136,7 @@ test("maybeboard and sideboard cards are listed apart and left out of the counts
   const counted = cards.filter((c) => c.board !== "maybe").reduce((n, c) => n + c.qty, 0);
   await page.goto("/decks/1?view=list");
 
-  await expect(page.getByRole("button", { name: /^All/ })).toContainText(String(counted));
+  await expect(page.getByTestId("tile-cards")).toContainText(`${counted} / 100`);
   const apart = page.getByTestId("aside-cards");
   await expect(apart.getByRole("heading", { level: 3, name: "Maybeboard and sideboard" })).toBeVisible();
   for (const c of aside) {

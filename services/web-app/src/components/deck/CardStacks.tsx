@@ -18,7 +18,6 @@ import s from "./deck.module.css";
 
 /** Group-by and View controls. They sit in the page header (top right), next to Delete deck. */
 export function CardControls({
-  cards,
   mode,
   onMode,
   view,
