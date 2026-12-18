@@ -27,9 +27,14 @@ function CardTabLabel({ deckId, oracleId }: { deckId: number; oracleId: string }
   return <>{data ? `Card · ${data.card.name}` : "Card"}</>;
 }
 
-/** Small card-shaped swatch that stands in for the deck's art. */
-function DeckSwatch({ large = false }: { large?: boolean }) {
-  return <span aria-hidden="true" className={large ? styles.swatchLarge : styles.swatch} />;
+/** Small card-shaped picture of the deck's commander; a plain swatch when no image is known. */
+function DeckSwatch({ deck, large = false }: { deck?: DeckSummary; large?: boolean }) {
+  const cls = large ? styles.swatchLarge : styles.swatch;
+  const src = deck?.commanders.map((c) => c.image_uris?.small ?? c.image_uris?.normal).find(Boolean);
+  if (!src) return <span aria-hidden="true" className={cls} />;
+  // Plain img on purpose: Scryfall URLs are used as-is.
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img aria-hidden="true" alt="" src={src} className={`${cls} ${styles.swatchImg}`} />;
 }
 
 /**
@@ -85,7 +90,7 @@ function DeckBar({ deckId, pathname, oracleId }: { deckId: number; pathname: str
             onClick={() => setOpen((o) => !o)}
             disabled={!current}
           >
-            <DeckSwatch large />
+            <DeckSwatch deck={current} large />
             <span className={styles.switchText}>
               <span className={styles.switchName}>
                 {name}
@@ -114,7 +119,7 @@ function DeckBar({ deckId, pathname, oracleId }: { deckId: number; pathname: str
                     aria-current={isCurrent ? "true" : undefined}
                     onClick={() => setOpen(false)}
                   >
-                    <DeckSwatch />
+                    <DeckSwatch deck={d} />
                     <span className={styles.optionText}>
                       <span className={styles.optionName}>{d.name}</span>
                       <span className={styles.optionMeta}>{deckMetaText(d)}</span>

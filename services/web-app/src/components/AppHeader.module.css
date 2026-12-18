@@ -105,8 +105,9 @@
   border: 2px solid var(--border-strong);
   background: linear-gradient(var(--surface-active) 0 22%, var(--surface-raised) 22% 68%, var(--text-soft) 68%);
 }
-.swatch { width: 26px; height: 36px; }
-.swatchLarge { width: 34px; height: 46px; }
+.swatch { width: 32px; height: 45px; }
+.swatchLarge { width: 44px; height: 61px; }
+.swatchImg { object-fit: cover; background: var(--surface-raised); }
 
 .popover {
   position: absolute;
