@@ -65,6 +65,30 @@ func (s *Server) queueCardPass(ctx context.Context, versionID int64) {
 	}
 }
 
+// purgeDeckData asks analysis and llm to delete what they stored for a deleted deck's versions. The deck is
+// already gone, so a failure is only logged: the leftovers are unreachable and cost only space.
+func (s *Server) purgeDeckData(ctx context.Context, deckID int64, gone deletedVersions) {
+	if len(gone.versionIDs) == 0 {
+		return
+	}
+	qctx, cancel := context.WithTimeout(ctx, llmQuickTimeout)
+	defer cancel()
+	if resp, err := s.analysis.PurgeAnalysesWithResponse(qctx, analysisapi.PurgeAnalysesJSONRequestBody{DeckVersionIds: gone.versionIDs}); err != nil {
+		slog.WarnContext(ctx, "analyses of a deleted deck not cleared: analysis unavailable", "deck_id", deckID, "err", err)
+	} else if resp.StatusCode() != http.StatusOK {
+		slog.WarnContext(ctx, "analyses of a deleted deck not cleared: analysis refused", "deck_id", deckID, "status", resp.StatusCode())
+	}
+	hashes := gone.unusedHashes
+	if hashes == nil {
+		hashes = []string{}
+	}
+	if resp, err := s.llm.PurgeDeckDataWithResponse(qctx, llmapi.PurgeDeckDataJSONRequestBody{DeckVersionIds: gone.versionIDs, DecklistHashes: hashes}); err != nil {
+		slog.WarnContext(ctx, "AI data of a deleted deck not cleared: llm unavailable", "deck_id", deckID, "err", err)
+	} else if resp.StatusCode() != http.StatusOK {
+		slog.WarnContext(ctx, "AI data of a deleted deck not cleared: llm refused", "deck_id", deckID, "status", resp.StatusCode())
+	}
+}
+
 // sendReview asks llm for a review of one version and returns its answer: queued, ready, failed, or the stored
 // review when one already exists. llm down is a 503 for the user.
 func (s *Server) sendReview(ctx context.Context, deckName string, versionID int64, hash, level string, a commonapi.DeckAnalysis) (commonapi.DeckReview, error) {

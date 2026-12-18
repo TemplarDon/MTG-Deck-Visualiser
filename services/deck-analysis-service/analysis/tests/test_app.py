@@ -98,3 +98,12 @@ def test_sol_ring_tags_include_ramp(client, analysed):
     assert response.status_code == 200
     keywords = [t["keyword"] for t in response.json()["tags"]]
     assert "ramp" in keywords
+
+
+def test_purge_deletes_stored_analyses(client, analysed):
+    assert client.get(f"/analysis/{DECK_ID}").status_code == 200
+
+    response = client.post("/purge", json={"deck_version_ids": [DECK_ID, 999999998]})
+
+    assert response.json() == {"deleted": 1}
+    assert client.get(f"/analysis/{DECK_ID}").status_code == 404

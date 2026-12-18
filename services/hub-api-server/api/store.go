@@ -299,16 +299,63 @@ func (s *Server) renameDeck(ctx context.Context, id int64, name string) error {
 	return nil
 }
 
-// deleteDeck removes a deck and, by cascade, its versions and cards. Returns a 404 when it doesn't exist.
-func (s *Server) deleteDeck(ctx context.Context, id int64) error {
+// deletedVersions is what a deleted deck leaves behind in the other services: its version ids, and the decklist
+// hashes that no remaining deck uses (reviews are stored per hash, so a hash another deck still has must stay).
+type deletedVersions struct {
+	versionIDs   []int64
+	unusedHashes []string
+}
+
+// deleteDeck removes a deck and, by cascade, its versions and cards. Returns a 404 when it doesn't exist, and
+// the versions it had so the caller can clear the data other services keep for them.
+func (s *Server) deleteDeck(ctx context.Context, id int64) (deletedVersions, error) {
+	var out deletedVersions
+	rows, err := s.pool.Query(ctx, `SELECT id, decklist_hash FROM app.deck_versions WHERE deck_id = $1`, id)
+	if err != nil {
+		return out, err
+	}
+	hashes := []string{}
+	for rows.Next() {
+		var vid int64
+		var hash string
+		if err := rows.Scan(&vid, &hash); err != nil {
+			rows.Close()
+			return out, err
+		}
+		out.versionIDs = append(out.versionIDs, vid)
+		hashes = append(hashes, hash)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return out, err
+	}
 	tag, err := s.pool.Exec(ctx, `DELETE FROM app.decks WHERE id = $1`, id)
 	if err != nil {
-		return err
+		return out, err
 	}
 	if tag.RowsAffected() == 0 {
-		return notFound("Deck")
+		return out, notFound("Deck")
 	}
-	return nil
+	if len(hashes) > 0 {
+		hrows, err := s.pool.Query(ctx, `
+			SELECT h FROM unnest($1::text[]) AS h
+			WHERE NOT EXISTS (SELECT 1 FROM app.deck_versions v WHERE v.decklist_hash = h)`, hashes)
+		if err != nil {
+			return out, err
+		}
+		defer hrows.Close()
+		for hrows.Next() {
+			var h string
+			if err := hrows.Scan(&h); err != nil {
+				return out, err
+			}
+			out.unusedHashes = append(out.unusedHashes, h)
+		}
+		if err := hrows.Err(); err != nil {
+			return out, err
+		}
+	}
+	return out, nil
 }
 
 // touchOpened sets opened_at to now.

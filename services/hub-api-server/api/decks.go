@@ -316,11 +316,14 @@ func (s *Server) GetDeck(ctx context.Context, req publicapi.GetDeckRequestObject
 	return publicapi.GetDeck200JSONResponse(s.deckDetail(ctx, row, a, in)), nil
 }
 
-// DeleteDeck removes a deck. Its imports stay, with no deck.
+// DeleteDeck removes a deck. Its imports stay, with no deck. The analyses, AI jobs and AI reviews that the other
+// services keep for its versions are cleared too; per-card AI results are shared by all decks and stay.
 func (s *Server) DeleteDeck(ctx context.Context, req publicapi.DeleteDeckRequestObject) (publicapi.DeleteDeckResponseObject, error) {
-	if err := s.deleteDeck(ctx, req.DeckId); err != nil {
+	gone, err := s.deleteDeck(ctx, req.DeckId)
+	if err != nil {
 		return nil, err
 	}
+	s.purgeDeckData(ctx, req.DeckId, gone)
 	return publicapi.DeleteDeck204Response{}, nil
 }
 

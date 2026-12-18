@@ -41,6 +41,29 @@ paths:
       responses:
         "200": { description: Focus graph, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/FocusGraph' } } } }
         "404": { description: Version not analysed or card not in deck, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/Error' } } } }
+  /purge:
+    post:
+      operationId: purgeAnalyses
+      description: Delete the stored analyses of deck versions that no longer exist.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [deck_version_ids]
+              properties:
+                deck_version_ids: { type: array, items: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: Done.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [deleted]
+                properties:
+                  deleted: { type: integer }
   /cards/{oracle_id}/tags:
     get:
       operationId: getCardTags

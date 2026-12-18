@@ -236,6 +236,7 @@ type analysisStub struct {
 	analysed    map[int64]bool
 	lastAnalyse analysisapi.AnalyseRequest
 	analyses    int
+	purged      [][]int64 // version ids of each purge request
 	dataVersion string
 	estimate    int
 	power       float64
@@ -254,6 +255,14 @@ func (st *analysisStub) reply(versionID int64) map[string]any {
 func newAnalysisStub(t *testing.T) *analysisStub {
 	st := &analysisStub{analysed: map[int64]bool{}, dataVersion: "data-1", estimate: 3, power: 6.5}
 	mux := http.NewServeMux()
+	mux.HandleFunc("POST /purge", func(w http.ResponseWriter, r *http.Request) {
+		var body analysisapi.PurgeAnalysesJSONBody
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		st.mu.Lock()
+		st.purged = append(st.purged, body.DeckVersionIds)
+		st.mu.Unlock()
+		platform.WriteJSON(w, http.StatusOK, map[string]any{"deleted": len(body.DeckVersionIds)})
+	})
 	mux.HandleFunc("POST /analyse", func(w http.ResponseWriter, r *http.Request) {
 		var body analysisapi.AnalyseRequest
 		_ = json.NewDecoder(r.Body).Decode(&body)
@@ -336,6 +345,7 @@ type llmStub struct {
 	mu           sync.Mutex
 	cardPassJobs []llmapi.QueueCardPassJSONBody // queued card passes
 	reviewJobs   []llmapi.QueueReviewJSONBody   // queued reviews (cached answers are not recorded)
+	purges       []llmapi.PurgeDeckDataJSONBody // purge requests received
 	reviews      map[string]map[string]any      // "hash|level" -> DeckReview JSON
 	cardsAI      map[string]map[string]any      // oracle id -> CardAITags JSON; absent means no AI result
 	status       commonapi.AIStatus             // what GET /status answers
@@ -359,6 +369,14 @@ func newLLMStub(t *testing.T) *llmStub {
 		platform.WriteJSON(w, http.StatusAccepted, map[string]any{
 			"state": "queued", "cards_total": len(body.OracleIds), "cards_done": 0,
 		})
+	})
+	mux.HandleFunc("POST /purge", func(w http.ResponseWriter, r *http.Request) {
+		var body llmapi.PurgeDeckDataJSONBody
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		st.mu.Lock()
+		st.purges = append(st.purges, body)
+		st.mu.Unlock()
+		platform.WriteJSON(w, http.StatusOK, map[string]any{"jobs_deleted": 0, "reviews_deleted": 0})
 	})
 	mux.HandleFunc("POST /jobs/review", func(w http.ResponseWriter, r *http.Request) {
 		var body llmapi.QueueReviewJSONBody

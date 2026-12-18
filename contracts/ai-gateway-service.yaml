@@ -91,6 +91,34 @@ paths:
                 required: [cards]
                 properties:
                   cards: { type: array, items: { $ref: './common.yaml#/components/schemas/CardAITags' } }
+  /purge:
+    post:
+      operationId: purgeDeckData
+      description: |
+        Delete the data of deleted deck versions: their jobs, and the stored reviews of the given decklist hashes.
+        The caller only sends a hash that no remaining deck version uses, because reviews are shared by
+        identical lists. Per-card results (llm.card_llm_tags) are shared across decks and are never deleted.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [deck_version_ids, decklist_hashes]
+              properties:
+                deck_version_ids: { type: array, items: { type: integer, format: int64 } }
+                decklist_hashes: { type: array, items: { type: string } }
+      responses:
+        "200":
+          description: How much was removed.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [jobs_deleted, reviews_deleted]
+                properties:
+                  jobs_deleted: { type: integer }
+                  reviews_deleted: { type: integer }
   /usage:
     get:
       operationId: getUsage

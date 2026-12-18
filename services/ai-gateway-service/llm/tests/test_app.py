@@ -278,3 +278,26 @@ def test_card_pass_body_is_validated(enabled):
 
     assert response.status_code == 422
     assert response.json()["error"]["code"] == "validation_failed"
+
+
+# Purge: deleting a deck clears its own data, never the shared per-card results
+
+def test_purge_removes_deck_jobs_and_reviews_but_keeps_card_results(enabled, db, two_cards):
+    oracle_id, text = two_cards[0]
+    repo = DbRepo(db)
+    repo.enqueue("card_pass", 7, {"deck_version_id": 7, "oracle_ids": [oracle_id]})
+    repo.enqueue("card_pass", 8, {"deck_version_id": 8, "oracle_ids": [oracle_id]})
+    repo.save_review(HASH, "summary", "v1", "m", SECTIONS)
+    repo.save_review("e" * 64, "summary", "v1", "m", SECTIONS)
+    repo.save_card_result({"oracle_id": oracle_id, "prompt_version": "v1", "confidence": "high"},
+                          card_hash(text), "m")
+
+    response = enabled.post("/purge", json={"deck_version_ids": [7], "decklist_hashes": [HASH]})
+
+    assert response.status_code == 200
+    assert response.json() == {"jobs_deleted": 1, "reviews_deleted": 1}
+    assert [row[1] for row in jobs(db)] == [8]
+    assert repo.get_review(HASH, "summary", "v1") is None
+    assert repo.get_review("e" * 64, "summary", "v1") is not None
+    with db() as conn:
+        assert conn.execute("SELECT count(*) FROM llm.card_llm_tags").fetchone()[0] == 1

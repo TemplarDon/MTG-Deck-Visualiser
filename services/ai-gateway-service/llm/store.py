@@ -149,6 +149,20 @@ class DbRepo:
                 (decklist_hash, level, prompt_version, model, Jsonb(sections)),
             )
 
+    def purge_deck_data(self, deck_version_ids: list[int], decklist_hashes: list[str]) -> tuple[int, int]:
+        """Delete the jobs of these deck versions and the reviews of these decklist hashes.
+
+        Returns (jobs deleted, reviews deleted). llm.card_llm_tags is shared across decks and is left alone.
+        """
+        with self._conn_factory() as conn:
+            jobs = conn.execute(
+                "DELETE FROM llm.jobs WHERE deck_version_id = ANY(%s)", (list(deck_version_ids),)
+            ).rowcount
+            reviews = conn.execute(
+                "DELETE FROM llm.deck_reviews WHERE decklist_hash = ANY(%s)", (list(decklist_hashes),)
+            ).rowcount
+        return jobs, reviews
+
     # Job queue
 
     def enqueue(self, kind: str, deck_version_id: int, payload: dict[str, Any]) -> int:

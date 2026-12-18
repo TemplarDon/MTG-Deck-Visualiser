@@ -11,6 +11,7 @@ from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from mtg_common import db as mtg_db
@@ -121,6 +122,19 @@ def get_focus(
         return synergy.focus(cards, analysis.edges, oracle_id, depth)
     except KeyError as e:
         raise HTTPException(404, detail=NOT_IN_GRAPH) from e
+
+
+class PurgeRequest(BaseModel):
+    deck_version_ids: list[int]
+
+
+@app.post("/purge")
+def purge_analyses(request: PurgeRequest, conn=Depends(get_conn)) -> dict:
+    deleted = conn.execute(
+        "DELETE FROM analysis.deck_analysis WHERE deck_version_id = ANY(%s)", (request.deck_version_ids,)
+    ).rowcount
+    conn.commit()
+    return {"deleted": deleted}
 
 
 @app.get("/cards/{oracle_id}/tags")

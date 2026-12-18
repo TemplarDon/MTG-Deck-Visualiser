@@ -117,6 +117,12 @@ type QueueReviewJSONBody struct {
 // QueueReviewJSONBodyLevel defines model for QueueReviewJSONBody.Level.
 type QueueReviewJSONBodyLevel string
 
+// PurgeDeckDataJSONBody defines body for PurgeDeckData for application/json ContentType.
+type PurgeDeckDataJSONBody struct {
+	DeckVersionIds []int64  `json:"deck_version_ids"`
+	DecklistHashes []string `json:"decklist_hashes"`
+}
+
 // GetReviewParams defines parameters for GetReview.
 type GetReviewParams struct {
 	Level GetReviewParamsLevel `form:"level" json:"level"`
@@ -133,6 +139,9 @@ type QueueCardPassJSONRequestBody QueueCardPassJSONBody
 
 // QueueReviewJSONRequestBody defines body for QueueReview for application/json ContentType.
 type QueueReviewJSONRequestBody QueueReviewJSONBody
+
+// PurgeDeckDataJSONRequestBody defines body for PurgeDeckData for application/json ContentType.
+type PurgeDeckDataJSONRequestBody PurgeDeckDataJSONBody
 
 // RequestEditorFn is the function signature for the RequestEditor callback function
 type RequestEditorFn func(ctx context.Context, req *http.Request) error
@@ -253,6 +262,22 @@ type ClientInterface interface {
 	// nothing is queued and the stored one is returned with status ready.
 	QueueReview(ctx context.Context, body QueueReviewJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// PurgeDeckDataWithBody performs a POST /purge (the `PurgeDeckData` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Delete the data of deleted deck versions: their jobs, and the stored reviews of the given decklist hashes.
+	// The caller only sends a hash that no remaining deck version uses, because reviews are shared by
+	// identical lists. Per-card results (llm.card_llm_tags) are shared across decks and are never deleted.
+	PurgeDeckDataWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PurgeDeckData performs a POST /purge (the `PurgeDeckData` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Delete the data of deleted deck versions: their jobs, and the stored reviews of the given decklist hashes.
+	// The caller only sends a hash that no remaining deck version uses, because reviews are shared by
+	// identical lists. Per-card results (llm.card_llm_tags) are shared across decks and are never deleted.
+	PurgeDeckData(ctx context.Context, body PurgeDeckDataJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetReview performs a GET /reviews/{decklist_hash} (the `GetReview` operationId) request.
 	GetReview(ctx context.Context, decklistHash string, params *GetReviewParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -368,6 +393,42 @@ func (c *Client) QueueReviewWithBody(ctx context.Context, contentType string, bo
 // nothing is queued and the stored one is returned with status ready.
 func (c *Client) QueueReview(ctx context.Context, body QueueReviewJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewQueueReviewRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PurgeDeckDataWithBody performs a POST /purge (the `PurgeDeckData` operationId) request,
+// with any type of body and a specified content type.
+//
+// Delete the data of deleted deck versions: their jobs, and the stored reviews of the given decklist hashes.
+// The caller only sends a hash that no remaining deck version uses, because reviews are shared by
+// identical lists. Per-card results (llm.card_llm_tags) are shared across decks and are never deleted.
+func (c *Client) PurgeDeckDataWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPurgeDeckDataRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PurgeDeckData performs a POST /purge (the `PurgeDeckData` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Delete the data of deleted deck versions: their jobs, and the stored reviews of the given decklist hashes.
+// The caller only sends a hash that no remaining deck version uses, because reviews are shared by
+// identical lists. Per-card results (llm.card_llm_tags) are shared across decks and are never deleted.
+func (c *Client) PurgeDeckData(ctx context.Context, body PurgeDeckDataJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPurgeDeckDataRequest(c.Server, body)
 	if err != nil {
 		return nil, err
 	}
@@ -545,6 +606,46 @@ func NewQueueReviewRequestWithBody(server string, contentType string, body io.Re
 	}
 
 	operationPath := "/jobs/review"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewPurgeDeckDataRequest calls the generic PurgeDeckData builder with application/json body
+func NewPurgeDeckDataRequest(server string, body PurgeDeckDataJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPurgeDeckDataRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewPurgeDeckDataRequestWithBody constructs an http.Request for the PurgeDeckData method, with any body, and a specified content type
+func NewPurgeDeckDataRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/purge"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -779,6 +880,24 @@ type ClientWithResponsesInterface interface {
 	// nothing is queued and the stored one is returned with status ready.
 	QueueReviewWithResponse(ctx context.Context, body QueueReviewJSONRequestBody, reqEditors ...RequestEditorFn) (*QueueReviewResponse, error)
 
+	// PurgeDeckDataWithBodyWithResponse performs a POST /purge (the `PurgeDeckData` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Delete the data of deleted deck versions: their jobs, and the stored reviews of the given decklist hashes.
+	// The caller only sends a hash that no remaining deck version uses, because reviews are shared by
+	// identical lists. Per-card results (llm.card_llm_tags) are shared across decks and are never deleted.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	PurgeDeckDataWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PurgeDeckDataResponse, error)
+
+	// PurgeDeckDataWithResponse performs a POST /purge (the `PurgeDeckData` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Delete the data of deleted deck versions: their jobs, and the stored reviews of the given decklist hashes.
+	// The caller only sends a hash that no remaining deck version uses, because reviews are shared by
+	// identical lists. Per-card results (llm.card_llm_tags) are shared across decks and are never deleted.
+	PurgeDeckDataWithResponse(ctx context.Context, body PurgeDeckDataJSONRequestBody, reqEditors ...RequestEditorFn) (*PurgeDeckDataResponse, error)
+
 	// GetReviewWithResponse performs a GET /reviews/{decklist_hash} (the `GetReview` operationId) request.
 	//
 	// Returns a wrapper object for the known response body format(s).
@@ -957,6 +1076,53 @@ func (r QueueReviewResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r QueueReviewResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type PurgeDeckDataResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		JobsDeleted    int `json:"jobs_deleted"`
+		ReviewsDeleted int `json:"reviews_deleted"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r PurgeDeckDataResponse) GetJSON200() *struct {
+	JobsDeleted    int `json:"jobs_deleted"`
+	ReviewsDeleted int `json:"reviews_deleted"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r PurgeDeckDataResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r PurgeDeckDataResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PurgeDeckDataResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PurgeDeckDataResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -1188,6 +1354,36 @@ func (c *ClientWithResponses) QueueReviewWithResponse(ctx context.Context, body 
 	return ParseQueueReviewResponse(rsp)
 }
 
+// PurgeDeckDataWithBodyWithResponse performs a POST /purge (the `PurgeDeckData` operationId) request,
+// with any type of body and a specified content type.
+//
+// Delete the data of deleted deck versions: their jobs, and the stored reviews of the given decklist hashes.
+// The caller only sends a hash that no remaining deck version uses, because reviews are shared by
+// identical lists. Per-card results (llm.card_llm_tags) are shared across decks and are never deleted.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) PurgeDeckDataWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PurgeDeckDataResponse, error) {
+	rsp, err := c.PurgeDeckDataWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePurgeDeckDataResponse(rsp)
+}
+
+// PurgeDeckDataWithResponse performs a POST /purge (the `PurgeDeckData` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Delete the data of deleted deck versions: their jobs, and the stored reviews of the given decklist hashes.
+// The caller only sends a hash that no remaining deck version uses, because reviews are shared by
+// identical lists. Per-card results (llm.card_llm_tags) are shared across decks and are never deleted.
+func (c *ClientWithResponses) PurgeDeckDataWithResponse(ctx context.Context, body PurgeDeckDataJSONRequestBody, reqEditors ...RequestEditorFn) (*PurgeDeckDataResponse, error) {
+	rsp, err := c.PurgeDeckData(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePurgeDeckDataResponse(rsp)
+}
+
 // GetReviewWithResponse performs a GET /reviews/{decklist_hash} (the `GetReview` operationId) request.
 //
 // Returns a wrapper object for the known response body format(s).
@@ -1321,6 +1517,35 @@ func ParseQueueReviewResponse(rsp *http.Response) (*QueueReviewResponse, error) 
 			return nil, err
 		}
 		response.JSON202 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePurgeDeckDataResponse parses an HTTP response from a PurgeDeckDataWithResponse call
+func ParsePurgeDeckDataResponse(rsp *http.Response) (*PurgeDeckDataResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PurgeDeckDataResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			JobsDeleted    int `json:"jobs_deleted"`
+			ReviewsDeleted int `json:"reviews_deleted"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
 
 	}
 

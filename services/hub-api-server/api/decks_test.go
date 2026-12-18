@@ -323,3 +323,40 @@ func TestSynergyFocus(t *testing.T) {
 		t.Errorf("focus when the version has no analysis = %d, want 404 passed through", status)
 	}
 }
+
+// TestDeleteClearsDeckData: deleting a deck tells analysis and llm to drop what they keep for its versions, and
+// the decklist hash is sent for review removal only when no other deck still has that exact list.
+func TestDeleteClearsDeckData(t *testing.T) {
+	h := newHarness(t)
+	deckID := importAndSave(t, h)
+	versionID := h.currentVersionID(deckID)
+	hash := h.currentHash(deckID)
+	path := fmt.Sprintf("/api/v1/decks/%d", deckID)
+
+	if status, _ := h.call(http.MethodDelete, path, nil); status != http.StatusNoContent {
+		t.Fatalf("DELETE = %d, want 204", status)
+	}
+	if len(h.analysis.purged) != 1 || len(h.analysis.purged[0]) != 1 || h.analysis.purged[0][0] != versionID {
+		t.Errorf("analysis purges = %v, want one for version %d", h.analysis.purged, versionID)
+	}
+	if len(h.llm.purges) != 1 {
+		t.Fatalf("llm purges = %d, want 1", len(h.llm.purges))
+	}
+	p := h.llm.purges[0]
+	if len(p.DeckVersionIds) != 1 || p.DeckVersionIds[0] != versionID || len(p.DecklistHashes) != 1 || p.DecklistHashes[0] != hash {
+		t.Errorf("llm purge = %+v, want version %d and hash %s", p, versionID, hash)
+	}
+
+	// A second deck with the same list keeps its review: the hash is not sent.
+	deckID = importAndSave(t, h)
+	hash = h.currentHash(deckID)
+	other := h.scalar(`INSERT INTO app.decks (name, source_site, source_url, source_deck_id) VALUES ('Twin', 'archidekt', 'x', 'twin') RETURNING id`)
+	h.scalar(`INSERT INTO app.deck_versions (deck_id, decklist_hash) VALUES ($1, $2) RETURNING id`, other, hash)
+	if status, _ := h.call(http.MethodDelete, fmt.Sprintf("/api/v1/decks/%d", deckID), nil); status != http.StatusNoContent {
+		t.Fatalf("second DELETE = %d, want 204", status)
+	}
+	last := h.llm.purges[len(h.llm.purges)-1]
+	if len(last.DecklistHashes) != 0 {
+		t.Errorf("hash still used by another deck was sent for purge: %v", last.DecklistHashes)
+	}
+}

@@ -62,8 +62,16 @@ type GetFocusParams struct {
 	Depth    *int   `form:"depth,omitempty" json:"depth,omitempty"`
 }
 
+// PurgeAnalysesJSONBody defines body for PurgeAnalyses for application/json ContentType.
+type PurgeAnalysesJSONBody struct {
+	DeckVersionIds []int64 `json:"deck_version_ids"`
+}
+
 // AnalyseDeckJSONRequestBody defines body for AnalyseDeck for application/json ContentType.
 type AnalyseDeckJSONRequestBody = AnalyseRequest
+
+// PurgeAnalysesJSONRequestBody defines body for PurgeAnalyses for application/json ContentType.
+type PurgeAnalysesJSONRequestBody PurgeAnalysesJSONBody
 
 // RequestEditorFn is the function signature for the RequestEditor callback function
 type RequestEditorFn func(ctx context.Context, req *http.Request) error
@@ -165,6 +173,18 @@ type ClientInterface interface {
 	// Health performs a GET /health (the `Health` operationId) request.
 	Health(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// PurgeAnalysesWithBody performs a POST /purge (the `PurgeAnalyses` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Delete the stored analyses of deck versions that no longer exist.
+	PurgeAnalysesWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PurgeAnalyses performs a POST /purge (the `PurgeAnalyses` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Delete the stored analyses of deck versions that no longer exist.
+	PurgeAnalyses(ctx context.Context, body PurgeAnalysesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// RebuildTags performs a POST /tags/rebuild (the `RebuildTags` operationId) request.
 	//
 	// Re-run the rules over every card. Called by ingest after a successful load.
@@ -247,6 +267,38 @@ func (c *Client) GetCardTags(ctx context.Context, oracleId string, reqEditors ..
 // Health performs a GET /health (the `Health` operationId) request.
 func (c *Client) Health(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewHealthRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PurgeAnalysesWithBody performs a POST /purge (the `PurgeAnalyses` operationId) request,
+// with any type of body and a specified content type.
+//
+// Delete the stored analyses of deck versions that no longer exist.
+func (c *Client) PurgeAnalysesWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPurgeAnalysesRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PurgeAnalyses performs a POST /purge (the `PurgeAnalyses` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Delete the stored analyses of deck versions that no longer exist.
+func (c *Client) PurgeAnalyses(ctx context.Context, body PurgeAnalysesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPurgeAnalysesRequest(c.Server, body)
 	if err != nil {
 		return nil, err
 	}
@@ -476,6 +528,46 @@ func NewHealthRequest(server string) (*http.Request, error) {
 	return req, nil
 }
 
+// NewPurgeAnalysesRequest calls the generic PurgeAnalyses builder with application/json body
+func NewPurgeAnalysesRequest(server string, body PurgeAnalysesJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPurgeAnalysesRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewPurgeAnalysesRequestWithBody constructs an http.Request for the PurgeAnalyses method, with any body, and a specified content type
+func NewPurgeAnalysesRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/purge"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewRebuildTagsRequest constructs an http.Request for the RebuildTags method
 func NewRebuildTagsRequest(server string) (*http.Request, error) {
 	var err error
@@ -582,6 +674,20 @@ type ClientWithResponsesInterface interface {
 	//
 	// Returns a wrapper object for the known response body format(s).
 	HealthWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*HealthResponse, error)
+
+	// PurgeAnalysesWithBodyWithResponse performs a POST /purge (the `PurgeAnalyses` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Delete the stored analyses of deck versions that no longer exist.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	PurgeAnalysesWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PurgeAnalysesResponse, error)
+
+	// PurgeAnalysesWithResponse performs a POST /purge (the `PurgeAnalyses` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Delete the stored analyses of deck versions that no longer exist.
+	PurgeAnalysesWithResponse(ctx context.Context, body PurgeAnalysesJSONRequestBody, reqEditors ...RequestEditorFn) (*PurgeAnalysesResponse, error)
 
 	// RebuildTagsWithResponse performs a POST /tags/rebuild (the `RebuildTags` operationId) request.
 	//
@@ -825,6 +931,51 @@ func (r HealthResponse) ContentType() string {
 	return ""
 }
 
+type PurgeAnalysesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Deleted int `json:"deleted"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r PurgeAnalysesResponse) GetJSON200() *struct {
+	Deleted int `json:"deleted"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r PurgeAnalysesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r PurgeAnalysesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PurgeAnalysesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PurgeAnalysesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type RebuildTagsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -946,6 +1097,32 @@ func (c *ClientWithResponses) HealthWithResponse(ctx context.Context, reqEditors
 		return nil, err
 	}
 	return ParseHealthResponse(rsp)
+}
+
+// PurgeAnalysesWithBodyWithResponse performs a POST /purge (the `PurgeAnalyses` operationId) request,
+// with any type of body and a specified content type.
+//
+// Delete the stored analyses of deck versions that no longer exist.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) PurgeAnalysesWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PurgeAnalysesResponse, error) {
+	rsp, err := c.PurgeAnalysesWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePurgeAnalysesResponse(rsp)
+}
+
+// PurgeAnalysesWithResponse performs a POST /purge (the `PurgeAnalyses` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Delete the stored analyses of deck versions that no longer exist.
+func (c *ClientWithResponses) PurgeAnalysesWithResponse(ctx context.Context, body PurgeAnalysesJSONRequestBody, reqEditors ...RequestEditorFn) (*PurgeAnalysesResponse, error) {
+	rsp, err := c.PurgeAnalyses(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePurgeAnalysesResponse(rsp)
 }
 
 // RebuildTagsWithResponse performs a POST /tags/rebuild (the `RebuildTags` operationId) request.
@@ -1106,6 +1283,34 @@ func ParseHealthResponse(rsp *http.Response) (*HealthResponse, error) {
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest Health
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePurgeAnalysesResponse parses an HTTP response from a PurgeAnalysesWithResponse call
+func ParsePurgeAnalysesResponse(rsp *http.Response) (*PurgeAnalysesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PurgeAnalysesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Deleted int `json:"deleted"`
+		}
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}

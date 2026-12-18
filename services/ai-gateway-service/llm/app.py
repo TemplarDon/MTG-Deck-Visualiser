@@ -55,6 +55,11 @@ class CardsRequest(BaseModel):
     oracle_ids: list[str]
 
 
+class PurgeRequest(BaseModel):
+    deck_version_ids: list[int]
+    decklist_hashes: list[str]
+
+
 def error_response(status: int, code: str, message: str) -> JSONResponse:
     return JSONResponse(status_code=status, content={"error": {"code": code, "message": message}})
 
@@ -169,6 +174,11 @@ def create_app(settings: Settings | None = None,
             if stored_hash == card.oracle_text_hash:
                 results.append(CardAITags.model_validate(tags).model_dump(mode="json"))
         return {"cards": results}
+
+    @app.post("/purge")
+    def purge_deck_data(body: PurgeRequest) -> dict:
+        jobs, reviews = repo.purge_deck_data(body.deck_version_ids, body.decklist_hashes)
+        return {"jobs_deleted": jobs, "reviews_deleted": reviews}
 
     @app.get("/usage")
     def get_usage() -> dict:
