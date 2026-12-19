@@ -346,7 +346,7 @@ components:
       properties:
         name: { type: string }
         percent: { type: integer, minimum: 0, maximum: 100 }
-        points: { type: integer }
+        points: { type: number }
         card_count: { type: integer }
 
     Themes:

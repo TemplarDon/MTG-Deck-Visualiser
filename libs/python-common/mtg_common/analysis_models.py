@@ -368,7 +368,7 @@ class Theme(BaseModel):
 class DeckTheme(BaseModel):
     name: str
     percent: int = Field(..., ge=0, le=100)
-    points: int
+    points: float
     card_count: int
 
 

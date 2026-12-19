@@ -24,7 +24,7 @@
 # v2 (2026-12-11): 13 keywords added from Scryfall Tagger families the list lacked: untappers, tap
 # abilities, tap down, tap your team (convoke), opponent discard, clones, bounce your own, creature
 # enters payoff, cast from exile, goad, burn and pings, doublers, energy.
-version_note: "fixed list v2: 70 keywords, 93 synergy pairs, weighted 1-3"
+version_note: "fixed list v2: 70 keywords, 94 synergy pairs, weighted 1-3"
 
 keywords:
   # ---------------- Sacrifice and death ----------------
@@ -830,10 +830,13 @@ keywords:
     group: Opponents
     definition: Takes or casts opponents' cards.
     enabler_description: "Cards that take or cast opponents' cards, such as Threaten or Gonti."
-    payoff_description: "Sac outlets turn stolen creatures into value."
+    payoff_description: "Cards that reward you for casting or controlling what you don't own; sac outlets also turn stolen creatures into value."
     patterns:
       enabler: ['\bgain control of target\b', '\byou may cast (?:spells|it|that card|cards) [^.\n]*?(?:opponents''?|an opponent|they) own', '\bcards exiled with ~\b']
-      payoff: []
+      payoff:
+        - '\b(?:whenever|for each|as long as|if)\b[^.\n]*\byou don''t own\b'
+        - '\byou control but don''t own\b'
+        - '\bspells? you cast but don''t own\b'
     oracle_tags: [theft-creature, theft-cast]
     oracle_tag_role: enabler
     exclude_types: []
@@ -1308,6 +1311,8 @@ relations:
   - { a: wheel,           b: discard,    weight: 2 }
   # Opponents
   - { a: theft,           b: sac_outlet, weight: 3 }
+  # payoff_only: links a card that pays the keyword off to one that enables it, never two enablers.
+  - { a: theft,           b: theft,      weight: 3, payoff_only: true }
   - { a: mill_opponents,  b: self_mill,  weight: 1 }
   - { a: group_hug,       b: draw_payoff, weight: 1 }
   # Tap and untap (added 2026-12-11)

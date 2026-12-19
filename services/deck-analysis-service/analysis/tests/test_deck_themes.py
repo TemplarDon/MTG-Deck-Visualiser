@@ -12,6 +12,7 @@ from analysis.types import ENABLER, PAYOFF, CardTag
 
 CONFIG = {
     "points": {"payoff": 3, "enabler": 2, "type": 1},
+    "self_payoff_share": 0.25,
     "themes": [{"name": "Artifacts", "keywords": ["artifacts", "artifact_payoff"]},
                {"name": "Lifegain", "keywords": ["lifegain"]},
                {"name": "Mill", "keywords": ["mill_opponents"]}],
@@ -22,9 +23,9 @@ def _rows(cards):
     return [(t["name"], t["percent"], t["points"], t["card_count"]) for t in deck_themes(cards, CONFIG)]
 
 
-def test_a_card_counts_once_per_theme_at_its_highest_score():
+def test_a_card_that_pays_itself_off_counts_the_other_role_at_a_quarter():
     both = _card("a", {"artifacts": ENABLER, "artifact_payoff": PAYOFF, "lifegain": ENABLER})
-    assert _rows([both]) == [("Artifacts", 60, 3, 1), ("Lifegain", 40, 2, 1)]
+    assert _rows([both]) == [("Artifacts", 64, 3.5, 1), ("Lifegain", 36, 2, 1)]
 
 
 def test_a_card_type_alone_scores_least():

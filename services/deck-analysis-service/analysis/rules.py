@@ -17,7 +17,7 @@ DEFAULT_RELATION_WEIGHT = 2
 # Bump when tagging.py changes what it writes, so every card is tagged again.
 TAGGING_VERSION = "2"
 # Bump when any other analysis code changes a result, so saved decks are analysed again.
-ANALYSIS_CODE_VERSION = "6"
+ANALYSIS_CODE_VERSION = "7"
 
 # Keyword and signal ids that power, health and the bracket look up by name.
 REQUIRED_KEYWORDS = ("ramp", "draw", "removal", "wipe", "tutor", "recursion")
@@ -128,7 +128,8 @@ def load(path: Path | str | None = None) -> Rules:
                       oracle_tags=list(s.get("oracle_tags") or []))
                for sid, s in (body.get("bracket_signals") or {}).items()]
     return Rules(version=version, keywords=kws, relations=relations, signals=signals, body=body,
-                 relation_weights=relation_weights)
+                 relation_weights=relation_weights,
+                 payoff_links={r["a"] for r in body.get("relations") or [] if r.get("payoff_only") and r["a"] == r["b"]})
 
 
 def _digest(*parts: bytes) -> str:

@@ -2,7 +2,12 @@
 
 from __future__ import annotations
 
+import os
+from pathlib import Path
+
 from analysis import rules, synergy, typal
+from analysis.tagging import tag_card
+from analysis.types import ENABLER, PAYOFF
 from analysis.tests.test_strength import _card
 
 CONFIG = {"relation_weight": 2, "color": "#d4a94f", "ignore": ["choose"]}
@@ -34,3 +39,13 @@ def test_a_type_with_no_member_in_the_deck_adds_nothing():
     before = rules.load()
     after, themes = typal.apply([staff, elf], before, CONFIG)
     assert after is before and themes == [] and staff.tags == []
+
+
+def test_theft_links_a_payoff_to_an_enabler_and_one_card_can_be_both():
+    live = rules.load(Path(os.environ["LIVE_RULES_DIR"]) / "keywords.yaml")
+    text = "Whenever you cast a spell you don't own, create a token."
+    roles = {(t.keyword, t.role) for t in tag_card("Tasha", "Creature", text, {"theft-cast"}, live)}
+    assert {("theft", ENABLER), ("theft", PAYOFF)} <= roles
+    cards = [_card("both", {"theft": "enabler+payoff"}), _card("e1", {"theft": ENABLER}), _card("e2", {"theft": ENABLER})]
+    pairs = {frozenset((e.a, e.b)) for e in synergy.edges(cards, live)}
+    assert pairs == {frozenset(("both", "e1")), frozenset(("both", "e2"))}

@@ -6,6 +6,9 @@ points:
   payoff: 3     # the card pays the theme off
   enabler: 2    # the card feeds it
   type: 1       # only its card type puts it there
+# A card that both supplies and pays off a theme pays itself off. It scores its higher role in full and only
+# this share of the other, so it is worth far less than two cards doing one job each.
+self_payoff_share: 0.25
 themes:
   - { name: Tokens and creatures entering, keywords: [creature_tokens, token_payoff, creaturefall] }
   - { name: "+1/+1 counters", keywords: [p1p1_counters, counters_payoff] }
