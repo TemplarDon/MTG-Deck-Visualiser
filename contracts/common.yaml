@@ -340,6 +340,15 @@ components:
         bridge_ids: { type: array, items: { type: string }, description: Cards with this and at least one other engine keyword. }
         gaps: { type: array, items: { $ref: '#/components/schemas/ThemeGap' } }
 
+    DeckTheme:
+      type: object
+      required: [name, percent, points, card_count]
+      properties:
+        name: { type: string }
+        percent: { type: integer, minimum: 0, maximum: 100 }
+        points: { type: integer }
+        card_count: { type: integer }
+
     Themes:
       type: object
       required: [themes, outside_count]
@@ -423,6 +432,7 @@ components:
         edges: { type: array, items: { $ref: '#/components/schemas/SynergyEdge' } }
         keyword_map: { $ref: '#/components/schemas/KeywordMap' }
         themes: { $ref: '#/components/schemas/Themes' }
+        deck_themes: { type: array, items: { $ref: '#/components/schemas/DeckTheme' }, description: 'Biggest first, percentages add up to 100. From config/rules/themes.yaml.' }
         health: { type: array, items: { $ref: '#/components/schemas/HealthCheck' } }
         bracket: { $ref: '#/components/schemas/Bracket' }
         power: { $ref: '#/components/schemas/Power' }

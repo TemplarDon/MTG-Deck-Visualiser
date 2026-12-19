@@ -365,6 +365,13 @@ class Theme(BaseModel):
     gaps: list[ThemeGap]
 
 
+class DeckTheme(BaseModel):
+    name: str
+    percent: int = Field(..., ge=0, le=100)
+    points: int
+    card_count: int
+
+
 class Themes(BaseModel):
     themes: list[Theme]
     outside_count: int = Field(
@@ -678,6 +685,10 @@ class DeckAnalysis(BaseModel):
     edges: list[SynergyEdge]
     keyword_map: KeywordMap
     themes: Themes
+    deck_themes: list[DeckTheme] | None = Field(
+        None,
+        description="Biggest first, percentages add up to 100. From config/rules/themes.yaml.",
+    )
     health: list[HealthCheck]
     bracket: Bracket
     power: Power

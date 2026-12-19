@@ -58,6 +58,13 @@ deck.analysis.cards = deck.analysis.cards.map((c) => ({
     ? { decided_by: "rules_text", label: "It has an ability that triggers again and again.", match: "Whenever a creature dies, draw a card." }
     : { decided_by: "rules_text", label: "It only does something once." }),
 }));
+deck.analysis.deck_themes = deck.analysis.deck_themes ?? [
+  { name: "Aristocrats", percent: 40, points: 80, card_count: 30 },
+  { name: "Tokens and creatures entering", percent: 25, points: 50, card_count: 20 },
+  { name: "Treasure", percent: 15, points: 30, card_count: 12 },
+  { name: "Lifedrain", percent: 10, points: 20, card_count: 8 },
+  { name: "Graveyard", percent: 10, points: 20, card_count: 8 },
+];
 function deckNotes() {
   const notes = deck.analysis.cards
     .filter((c) => c.board !== "maybe")

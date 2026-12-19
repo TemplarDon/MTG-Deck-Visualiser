@@ -1,0 +1,43 @@
+# Deck themes: which keywords add to which theme, and how much a card's tag counts.
+# A card counts once per theme, at its highest score. A theme's percentage is its share of all theme points.
+# Keywords not listed here (ramp, card draw, removal and so on) belong to no theme.
+# Theme names follow EDHREC's theme tags where one fits.
+points:
+  payoff: 3     # the card pays the theme off
+  enabler: 2    # the card feeds it
+  type: 1       # only its card type puts it there
+themes:
+  - { name: Tokens and creatures entering, keywords: [creature_tokens, token_payoff, creaturefall] }
+  - { name: "+1/+1 counters", keywords: [p1p1_counters, counters_payoff] }
+  - { name: "-1/-1 counters", keywords: [m1m1_counters] }
+  - { name: Proliferate, keywords: [proliferate] }
+  - { name: Aristocrats, keywords: [sac_outlet, sac_trigger, dies_trigger, death_value] }
+  - { name: Reanimator, keywords: [reanimation] }
+  - { name: Graveyard, keywords: [self_mill, graveyard_payoff, recursion] }
+  - { name: Spellslinger, keywords: [spells, spellslinger, spell_copy] }
+  - { name: Artifacts, keywords: [artifacts, artifact_payoff, artifact_tokens] }
+  - { name: Treasure, keywords: [treasure] }
+  - { name: Food, keywords: [food] }
+  - { name: Clues, keywords: [clue] }
+  - { name: Enchantress, keywords: [enchantments, enchantment_payoff] }
+  - { name: Voltron, keywords: [equipment_auras, voltron_payoff] }
+  - { name: Vehicles, keywords: [vehicles] }
+  - { name: Superfriends, keywords: [planeswalkers] }
+  - { name: Legends matter, keywords: [legends] }
+  - { name: Landfall, keywords: [landfall, extra_lands, land_sacrifice] }
+  - { name: Lifegain, keywords: [lifegain, lifegain_payoff] }
+  - { name: Lifedrain, keywords: [drain] }
+  - { name: Burn, keywords: [burn] }
+  - { name: Aggro, keywords: [attack_payoff, extra_combat] }
+  - { name: Blink, keywords: [flicker, etb_value, self_bounce] }
+  - { name: Wheels and draw payoffs, keywords: [wheel, draw_payoff] }
+  - { name: Discard, keywords: [discard, hand_attack] }
+  - { name: Mill, keywords: [mill_opponents] }
+  - { name: Theft, keywords: [theft] }
+  - { name: Cast from exile, keywords: [impulse_draw] }
+  - { name: Group hug, keywords: [group_hug] }
+  - { name: Forced combat, keywords: [goad] }
+  - { name: Infect, keywords: [poison] }
+  - { name: Clones, keywords: [clone] }
+  - { name: Energy, keywords: [energy] }
+  - { name: Tap and untap, keywords: [tap_ability, untap, tap_fuel] }

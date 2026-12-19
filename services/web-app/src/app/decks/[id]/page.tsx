@@ -15,7 +15,7 @@ import { HealthChecks } from "@/components/deck/HealthChecks";
 import { cardsById, type GroupMode } from "@/components/deck/model";
 import { SidePanel, type PanelName } from "@/components/deck/SidePanel";
 import { StaleBanner } from "@/components/deck/StaleBanner";
-import { SummaryTiles } from "@/components/deck/SummaryTiles";
+import { DeckThemes, SummaryTiles } from "@/components/deck/SummaryTiles";
 import ai from "@/components/deck/ai.module.css";
 import s from "@/components/deck/deck.module.css";
 import { registerCards } from "@/components/ui/cardRegistry";
@@ -144,6 +144,7 @@ export default function DeckPage() {
         }
       />
       <SummaryTiles deck={deck} onOpenBracket={openBracket} />
+      <DeckThemes themes={analysis.deck_themes} />
       <HealthChecks health={analysis.health} byId={byId} />
       <div className={s.body}>
         <div className={ai.row}>

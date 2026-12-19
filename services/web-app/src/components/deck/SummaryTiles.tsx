@@ -146,3 +146,40 @@ export function SummaryTiles({
     </section>
   );
 }
+
+/** The deck's themes as shares of 100%: the biggest four on one line, the rest on demand. */
+export function DeckThemes({ themes }: { themes: DeckDetail["analysis"]["deck_themes"] }) {
+  if (!themes?.length) return null;
+  const rest = themes.slice(4);
+  return (
+    <details className={s.themes} data-testid="deck-themes">
+      <summary>
+        <span className={s.themesLabel}>Themes</span>
+        {themes.slice(0, 4).map((t) => (
+          <span key={t.name}>
+            {t.name} <strong>{t.percent}%</strong>
+          </span>
+        ))}
+        {rest.length > 0 && <span className={s.themesMore}>{rest.length} more</span>}
+      </summary>
+      <table className={s.themesTable}>
+        <thead>
+          <tr>
+            <th scope="col">Theme</th>
+            <th scope="col">Share</th>
+            <th scope="col">Cards</th>
+          </tr>
+        </thead>
+        <tbody>
+          {themes.map((t) => (
+            <tr key={t.name}>
+              <td>{t.name}</td>
+              <td>{t.percent}%</td>
+              <td>{t.card_count}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </details>
+  );
+}

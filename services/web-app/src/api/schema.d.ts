@@ -719,6 +719,12 @@ export interface components {
             /** @description Non-land cards with no engine keyword. */
             outside_count: number;
         };
+        DeckTheme: {
+            name: string;
+            percent: number;
+            points: number;
+            card_count: number;
+        };
         HealthCheck: {
             /** @enum {string} */
             id: "card_count" | "land_count" | "color_identity" | "ramp" | "draw" | "removal" | "legality";
@@ -805,6 +811,8 @@ export interface components {
             edges: components["schemas"]["SynergyEdge"][];
             keyword_map: components["schemas"]["KeywordMap"];
             themes: components["schemas"]["Themes"];
+            /** @description Biggest first, percentages add up to 100. From config/rules/themes.yaml. */
+            deck_themes?: components["schemas"]["DeckTheme"][];
             health: components["schemas"]["HealthCheck"][];
             bracket: components["schemas"]["Bracket"];
             power: components["schemas"]["Power"];

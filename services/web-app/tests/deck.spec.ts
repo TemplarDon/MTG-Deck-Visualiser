@@ -26,6 +26,14 @@ test("summary tiles show the card total, the bracket and the power score", async
   await expect(page.getByTestId("tile-power")).toContainText(analysis.power.score.toFixed(1));
 });
 
+test("the deck shows its themes as shares, with the rest on demand", async ({ page }) => {
+  await page.goto("/decks/1");
+  const themes = page.getByTestId("deck-themes");
+  await expect(themes.locator("summary")).toContainText("Aristocrats 40%");
+  await themes.locator("summary").click();
+  await expect(themes.getByRole("row", { name: /Graveyard 10% 8/ })).toBeVisible();
+});
+
 test("changing the target bracket saves it and the bracket tile says it is over", async ({ page }) => {
   await page.goto("/decks/1");
   const target = page.getByRole("button", { name: "Bracket 2, Battlecruiser" });

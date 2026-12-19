@@ -16,6 +16,15 @@
 }
 .bannerError { color: var(--bad-text); font-size: 13px; }
 
+/* Deck themes */
+.themes { margin-bottom: 12px; padding: 8px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); font-size: 13px; }
+.themes summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; cursor: pointer; }
+.themesLabel { color: var(--text-muted); font-size: 12px; }
+.themesMore { color: var(--text-muted); text-decoration: underline; }
+.themesTable { margin-top: 8px; border-collapse: collapse; }
+.themesTable th { color: var(--text-muted); font-weight: 400; text-align: left; }
+.themesTable th, .themesTable td { padding: 2px 24px 2px 0; }
+
 /* Summary tiles */
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(196px, 1fr)); gap: 12px; margin-bottom: 12px; }
 .tile {
