@@ -18,6 +18,7 @@ from mtg_common.analysis_models import (
     Status2,
 )
 
+from analysis.rules import load_thresholds
 from analysis.types import DeckCard
 
 WUBRG = ["W", "U", "B", "R", "G"]
@@ -94,16 +95,22 @@ def stats(cards: list[DeckCard]) -> DeckStats:
     )
 
 
+def ids_by_name(cards: list[DeckCard]) -> list[str]:
+    """The cards' oracle ids, sorted by card name."""
+    return [c.oracle_id for c in sorted(cards, key=lambda c: (c.name, c.oracle_id))]
+
+
 def health(cards: list[DeckCard], deck_stats: DeckStats) -> list[HealthCheck]:
     """The deck health checks, in a fixed order."""
     deck = deck_cards(cards)
+    limits = load_thresholds()["health"]
     return [
         _card_count_check(deck_stats),
-        _land_count_check(deck_stats),
+        _land_count_check(deck_stats, *limits["land_range"]),
         _colour_identity_check(deck),
-        _keyword_count_check(Id.ramp, "Ramp", "ramp", "ramp", deck, 8),
-        _keyword_count_check(Id.draw, "Card draw", "draw", "card draw", deck, 8),
-        _keyword_count_check(Id.removal, "Removal", "removal", "removal", deck, 5),
+        _keyword_count_check(Id.ramp, "Ramp", "ramp", "ramp", deck, limits["ramp_min"]),
+        _keyword_count_check(Id.draw, "Card draw", "draw", "card draw", deck, limits["draw_min"]),
+        _keyword_count_check(Id.removal, "Removal", "removal", "removal", deck, limits["removal_min"]),
         _legality_check(deck),
     ]
 
@@ -118,14 +125,14 @@ def _card_count_check(deck_stats: DeckStats) -> HealthCheck:
     return HealthCheck(id=Id.card_count, label="Cards", status=status, message=message, oracle_ids=[])
 
 
-def _land_count_check(deck_stats: DeckStats) -> HealthCheck:
+def _land_count_check(deck_stats: DeckStats, low: int, high: int) -> HealthCheck:
     lands = deck_stats.lands
-    if lands < 33:
-        status, message = Status2.warn, f"{lands} lands is low; most Commander decks run 33 to 40."
-    elif lands > 40:
-        status, message = Status2.warn, f"{lands} lands is high; most Commander decks run 33 to 40."
+    if lands < low:
+        status, message = Status2.warn, f"{lands} lands is low; most Commander decks run {low} to {high}."
+    elif lands > high:
+        status, message = Status2.warn, f"{lands} lands is high; most Commander decks run {low} to {high}."
     else:
-        status, message = Status2.pass_, f"{lands} lands, within the usual 33 to 40."
+        status, message = Status2.pass_, f"{lands} lands, within the usual {low} to {high}."
     return HealthCheck(id=Id.land_count, label="Lands", status=status, message=message, oracle_ids=[])
 
 

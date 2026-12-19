@@ -28,7 +28,7 @@ test("summary tiles show the card total, the bracket and the power score", async
 
 test("changing the target bracket saves it and the bracket tile says it is over", async ({ page }) => {
   await page.goto("/decks/1");
-  const target = page.getByRole("button", { name: "Bracket 2, Core" });
+  const target = page.getByRole("button", { name: "Bracket 2, Battlecruiser" });
   const [request] = await Promise.all([
     page.waitForRequest((r) => r.method() === "PUT" && r.url().includes("/api/v1/decks/1/intent")),
     target.click(),

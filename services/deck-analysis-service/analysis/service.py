@@ -1,7 +1,8 @@
 """Wires the analysis modules together: load a deck, analyse it, store and serve the result.
 
 The maths lives in the pure modules (deck, synergy, themes, bracket, power). This file only loads data
-from the database, calls those modules in order, and stores or reads the result in analysis.deck_analysis.
+from the database, calls those modules in order, and stores or reads the result in analysis.deck_analysis. A stored result
+is served only while it is current, see get_analysis.
 """
 
 from __future__ import annotations
@@ -25,9 +26,10 @@ from mtg_common.analysis_models import (
     Tag,
 )
 
-from analysis import bracket, deck, power, strength, synergy, tagging
+from analysis import ai_tags, bracket, deck, power, strength, synergy, tagging
 from analysis import themes as themes_module
-from analysis.cards import ai_reasons_for, load_deck_cards
+from analysis import rules as rules_module
+from analysis.cards import load_deck_cards
 from analysis.rules import Rules
 from analysis.types import CardTag, DeckCard, DeckCombo
 
@@ -84,7 +86,7 @@ def analyse(conn, request: AnalyseRequest, rules: Rules, weights: dict) -> DeckA
     cards = load_deck_cards(
         conn, [(c.oracle_id, c.qty, c.board.value) for c in request.cards], rules
     )
-    reasons = ai_reasons_for(cards)
+    reasons = cards.reasons
     deck_ids = [c.oracle_id for c in deck.deck_cards(cards)]
     combos = matched_combos(conn, deck_ids)
 
@@ -106,13 +108,17 @@ def analyse(conn, request: AnalyseRequest, rules: Rules, weights: dict) -> DeckA
         cards=[analysed_card(c, links, scores, badge_map, reasons.get(c.oracle_id, {})) for c in cards],
         stats=stats,
         edges=edge_list,
-        keyword_map=synergy.keyword_map(cards, edge_list, rules),
-        themes=themes_module.themes(cards, edge_list, rules),
+        keyword_map=synergy.keyword_map(cards, rules),
+        themes=themes_module.themes(cards, rules),
         health=deck.health(cards, stats),
         bracket=bracket_result,
         power=power_result,
     )
-    store(conn, analysis)
+    inputs = {
+        "extra_turn_threshold": request.settings.extra_turn_threshold,
+        "ai_pending": cards.ai_pending,
+    }
+    store(conn, analysis, inputs)
     return analysis
 
 
@@ -167,17 +173,19 @@ def tag_model(tag: CardTag, reason: str | None = None) -> Tag:
     )
 
 
-def store(conn, analysis: DeckAnalysis) -> None:
+def store(conn, analysis: DeckAnalysis, inputs: dict) -> None:
     """Upsert the result for its deck version and commit."""
     conn.execute(
         """
-        INSERT INTO analysis.deck_analysis (deck_version_id, rules_version, data_version, result, computed_at)
-        VALUES (%s, %s, %s, %s, %s)
+        INSERT INTO analysis.deck_analysis (deck_version_id, rules_version, data_version, result, computed_at, analysis_version, inputs)
+        VALUES (%s, %s, %s, %s, %s, %s, %s)
         ON CONFLICT (deck_version_id) DO UPDATE SET
           rules_version = EXCLUDED.rules_version,
           data_version = EXCLUDED.data_version,
           result = EXCLUDED.result,
-          computed_at = EXCLUDED.computed_at
+          computed_at = EXCLUDED.computed_at,
+          analysis_version = EXCLUDED.analysis_version,
+          inputs = EXCLUDED.inputs
         """,
         (
             analysis.deck_version_id,
@@ -185,20 +193,45 @@ def store(conn, analysis: DeckAnalysis) -> None:
             analysis.data_version,
             Jsonb(analysis.model_dump(mode="json")),
             analysis.computed_at,
+            rules_module.analysis_version(),
+            Jsonb(inputs),
         ),
     )
     conn.commit()
 
 
-def get_analysis(conn, deck_version_id: int) -> DeckAnalysis | None:
-    """The stored analysis for a deck version, or None when it has not been analysed."""
+def get_analysis(conn, deck_version_id: int, extra_turn_threshold: int | None = None) -> DeckAnalysis | None:
+    """The stored analysis for a deck version, or None when there is none or it is out of date.
+
+    Out of date means: made with another analysis version (rules files, card prompt or code), with
+    another extra turn threshold (checked when the caller gives one), or before the AI had answered
+    for a card that it has answered for now.
+    """
     row = conn.execute(
-        "SELECT result FROM analysis.deck_analysis WHERE deck_version_id = %s",
+        "SELECT result, analysis_version, inputs FROM analysis.deck_analysis WHERE deck_version_id = %s",
         (deck_version_id,),
     ).fetchone()
     if row is None:
         return None
-    return DeckAnalysis.model_validate(row[0])
+    result, version, inputs = row
+    if version != rules_module.analysis_version():
+        return None
+    if extra_turn_threshold is not None and inputs.get("extra_turn_threshold") != extra_turn_threshold:
+        return None
+    if _ai_answered(conn, inputs.get("ai_pending") or []):
+        return None
+    return DeckAnalysis.model_validate(result)
+
+
+def _ai_answered(conn, oracle_ids: list[str]) -> bool:
+    """True when the AI now has a current answer for any of these cards."""
+    if not oracle_ids:
+        return False
+    cards = conn.execute(
+        "SELECT oracle_id, oracle_text FROM card.cards WHERE oracle_id = ANY(%s)", (oracle_ids,)
+    ).fetchall()
+    prompt_version = ai_tags.current_prompt_version(rules_module.rules_dir())
+    return bool(ai_tags.load_ai_results(conn, cards, prompt_version))
 
 
 _tags_lock = threading.Lock()

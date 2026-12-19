@@ -104,7 +104,7 @@ def test_keyword_map_lists_every_relation_as_a_pair():
     rules_obj = _rules()
     cards = korvold_deck(rules_obj)
     found = synergy.edges(cards, rules_obj)
-    keyword_map = synergy.keyword_map(cards, found, rules_obj)
+    keyword_map = synergy.keyword_map(cards, rules_obj)
     pair_keys = {(p.a, p.b) for p in keyword_map.pairs}
     present = {t.keyword for c in cards if not c.is_land and c.in_deck for t in c.tags}
     # Every relation whose two keywords both appear in the deck is listed (the fixture has no lifegain cards).
@@ -119,7 +119,7 @@ def test_keyword_map_lists_every_relation_as_a_pair():
 def test_support_keywords_are_not_in_rule(keyword):
     rules_obj = _rules()
     cards = korvold_deck(rules_obj)
-    keyword_map = synergy.keyword_map(cards, synergy.edges(cards, rules_obj), rules_obj)
+    keyword_map = synergy.keyword_map(cards, rules_obj)
     stat = next(k for k in keyword_map.keywords if k.keyword == keyword)
     assert stat.in_rule is False
 
@@ -129,7 +129,7 @@ def test_keyword_map_counts_and_pair_weight_on_small_deck():
     cards = [_card("s1", "Sac", {"sac_outlet": ENABLER}),
              _card("s2", "Sac Two", {"sac_outlet": ENABLER}),
              _card("d1", "Dies", {"dies_trigger": PAYOFF})]
-    keyword_map = synergy.keyword_map(cards, synergy.edges(cards, rules_obj), rules_obj)
+    keyword_map = synergy.keyword_map(cards, rules_obj)
     sac = next(k for k in keyword_map.keywords if k.keyword == "sac_outlet")
     assert sac.count == 2
     assert sac.enabler_count == 2

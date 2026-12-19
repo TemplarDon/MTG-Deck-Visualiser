@@ -25,6 +25,9 @@ log = logging.getLogger("analysis.app")
 
 RULES = rules_module.load()
 WEIGHTS = rules_module.load_power_weights()
+rules_module.check_required(RULES)
+rules_module.load_thresholds()
+rules_module.analysis_version()  # fix the version to the files read at startup
 
 NOT_ANALYSED = "This deck version hasn't been analysed yet."
 NOT_IN_GRAPH = "That card isn't in this deck's synergy graph."
@@ -98,11 +101,11 @@ def analyse_deck(request: AnalyseRequest, conn=Depends(get_conn)) -> DeckAnalysi
 
 
 @app.get("/analysis/{deck_version_id}", response_model=DeckAnalysis)
-def get_analysis(deck_version_id: int, conn=Depends(get_conn)) -> DeckAnalysis:
-    analysis = service.get_analysis(conn, deck_version_id)
-    # A result made with an older rules file counts as missing, so the api re-analyses the deck
-    # on its next read and an edited config/rules/keywords.yaml shows up without any manual step.
-    if analysis is None or analysis.rules_version != RULES.version:
+def get_analysis(deck_version_id: int, extra_turn_threshold: int | None = None,
+                 conn=Depends(get_conn)) -> DeckAnalysis:
+    # An out-of-date result counts as missing, so the api analyses the deck again on its next read.
+    analysis = service.get_analysis(conn, deck_version_id, extra_turn_threshold)
+    if analysis is None:
         raise HTTPException(404, detail=NOT_ANALYSED)
     return analysis
 
@@ -112,9 +115,10 @@ def get_focus(
     deck_version_id: int,
     oracle_id: str,
     depth: int = Query(1, ge=1, le=2),
+    extra_turn_threshold: int | None = None,
     conn=Depends(get_conn),
 ) -> FocusGraph:
-    analysis = service.get_analysis(conn, deck_version_id)
+    analysis = service.get_analysis(conn, deck_version_id, extra_turn_threshold)
     if analysis is None:
         raise HTTPException(404, detail=NOT_ANALYSED)
     cards = service.deck_cards_from_result(analysis)
@@ -135,16 +139,6 @@ def purge_analyses(request: PurgeRequest, conn=Depends(get_conn)) -> dict:
     ).rowcount
     conn.commit()
     return {"deleted": deleted}
-
-
-@app.get("/cards/{oracle_id}/tags")
-def get_card_tags(oracle_id: str, conn=Depends(get_conn)) -> dict:
-    tags = tagging.tags_for(conn, [oracle_id], RULES)[oracle_id]
-    return {
-        "oracle_id": oracle_id,
-        "rules_version": RULES.version,
-        "tags": [service.tag_model(t).model_dump(mode="json") for t in tags],
-    }
 
 
 @app.post("/tags/rebuild")

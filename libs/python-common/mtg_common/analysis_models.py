@@ -424,6 +424,7 @@ class HealthCheck(BaseModel):
 
 class Id1(StrEnum):
     game_changers = "game_changers"
+    fast_mana = "fast_mana"
     mass_land_denial = "mass_land_denial"
     extra_turns = "extra_turns"
     two_card_combos = "two_card_combos"
@@ -450,10 +451,10 @@ class BracketRule(BaseModel):
 
 class EstimateName(StrEnum):
     Exhibition = "Exhibition"
-    Core = "Core"
-    Upgraded = "Upgraded"
-    Optimized = "Optimized"
-    cEDH = "cEDH"
+    Battlecruiser = "Battlecruiser"
+    Clash = "Clash"
+    High_Power = "High-Power"
+    Unlimited = "Unlimited"
 
 
 class Source2(StrEnum):

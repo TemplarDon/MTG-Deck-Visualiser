@@ -7,6 +7,7 @@ import os
 import pytest
 from fastapi.testclient import TestClient
 
+from analysis import rules as rules_module
 from mtg_common import db as mtg_db
 
 # The app reads DATABASE_URL; point it at the test database unless the caller already did.
@@ -87,17 +88,15 @@ def test_unknown_card_in_analyse_is_422(client):
     assert UNKNOWN_CARD in error["message"]
 
 
-def test_sol_ring_tags_include_ramp(client, analysed):
-    conn = mtg_db.connect(mtg_db.test_database_url(), retries=5)
-    try:
-        row = conn.execute("SELECT oracle_id FROM card.cards WHERE name = 'Sol Ring'").fetchone()
-    finally:
-        conn.close()
-    assert row is not None, "Sol Ring is not in the test database"
-    response = client.get(f"/cards/{row[0]}/tags")
-    assert response.status_code == 200
-    keywords = [t["keyword"] for t in response.json()["tags"]]
-    assert "ramp" in keywords
+def test_another_extra_turn_threshold_makes_the_stored_result_out_of_date(client, analysed):
+    used = korvold_request(deck_version_id=DECK_ID).settings.extra_turn_threshold
+    assert client.get(f"/analysis/{DECK_ID}?extra_turn_threshold={used}").status_code == 200
+    assert client.get(f"/analysis/{DECK_ID}?extra_turn_threshold={used + 1}").status_code == 404
+
+
+def test_another_analysis_version_makes_the_stored_result_out_of_date(client, analysed, monkeypatch):
+    monkeypatch.setattr(rules_module, "analysis_version", lambda: "changed")
+    assert client.get(f"/analysis/{DECK_ID}").status_code == 404
 
 
 def test_purge_deletes_stored_analyses(client, analysed):

@@ -35,6 +35,8 @@ def test_load_cards_keeps_input_order_and_hashes_the_text(db, two_cards):
 def test_load_cards_includes_baseline_tags(db, two_cards):
     oracle_id = two_cards[0][0]
     with db() as conn:
+        # Other suites leave real tags behind in a shared test database.
+        conn.execute("DELETE FROM analysis.card_mechanics WHERE oracle_id = %s", (oracle_id,))
         conn.execute("INSERT INTO analysis.card_mechanics (oracle_id, keyword, role, source, rules_version) "
                      "VALUES (%s, 'landfall', 'enabler', 'regex', 'test-rules')", (oracle_id,))
 

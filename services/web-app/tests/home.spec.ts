@@ -12,7 +12,7 @@ test("My decks lists every deck with its bracket and power, and the pending impo
   const table = page.getByRole("table", { name: "Saved decks" });
 
   const korvold = table.getByRole("row").filter({ hasText: "Korvold Land Sacrifice" });
-  await expect(korvold.getByText("B4 Optimized")).toBeVisible();
+  await expect(korvold.getByText("B4 High-Power")).toBeVisible();
   // Read the expected power from the mock so regenerating mock data doesn't break the test.
   const decks = JSON.parse(readFileSync(join(__dirname, "..", "mock", "data", "decks.json"), "utf8")).decks;
   await expect(korvold.getByText(decks[0].power.toFixed(1), { exact: true })).toBeVisible();
@@ -20,7 +20,7 @@ test("My decks lists every deck with its bracket and power, and the pending impo
   await expect(korvold.getByRole("link", { name: /Korvold Land Sacrifice/ })).toHaveAttribute("href", "/decks/1");
 
   const budget = table.getByRole("row").filter({ hasText: "Korvold Budget Build" });
-  await expect(budget.getByText("B2 Core")).toBeVisible();
+  await expect(budget.getByText("B2 Battlecruiser")).toBeVisible();
   await expect(budget.getByText("matches your aim")).toBeVisible();
   await expect(budget.getByText("4.4", { exact: true })).toBeVisible();
 

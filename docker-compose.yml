@@ -165,6 +165,33 @@ services:
     depends_on:
       - hub-api-server
 
+  # A dump of your own data (decks, intent answers, AI results) in data/backups, once a day while the
+  # stack runs. Card data is left out: it can be downloaded again. Old dumps are kept.
+  backup:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD:-dev_postgres}
+    volumes:
+      - ./data/backups:/backups
+    entrypoint: ["bash", "-c"]
+    command:
+      - |
+        while true; do
+          if [ -z "$$(find /backups -name 'mtg-*.dump' -mmin -1440)" ]; then
+            file="/backups/mtg-$$(date +%Y%m%d-%H%M).dump"
+            if pg_dump -h db -U postgres -d mtg -n app -n llm -Fc -f "$$file.part"; then
+              mv "$$file.part" "$$file" && echo "backed up to $$file"
+            else
+              echo "backup failed" >&2
+            fi
+          fi
+          sleep 600
+        done
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
 volumes:
   pgdata:
   bulk-cache:

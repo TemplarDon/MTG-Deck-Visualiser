@@ -6,6 +6,7 @@ maybe-board cards never count towards the estimate (but do get badges).
 
 from __future__ import annotations
 
+from analysis.rules import load_thresholds
 from analysis.types import EXTRA_TURN, MASS_LAND_DENIAL, DeckCard, DeckCombo
 from mtg_common.analysis_models import (
     AnalysisSettings,
@@ -23,10 +24,10 @@ from mtg_common.analysis_models import (
 
 BRACKET_NAMES = {
     1: EstimateName.Exhibition,
-    2: EstimateName.Core,
-    3: EstimateName.Upgraded,
-    4: EstimateName.Optimized,
-    5: EstimateName.cEDH,
+    2: EstimateName.Battlecruiser,
+    3: EstimateName.Clash,
+    4: EstimateName.High_Power,
+    5: EstimateName.Unlimited,
 }
 
 
@@ -50,17 +51,32 @@ def _rule(rule_id: Id1, name: str, value: str, status: Status3, floor: int | Non
                        detail=detail, oracle_ids=oracle_ids)
 
 
-def _game_changers_rule(deck: list[DeckCard], names: dict[str, str]) -> BracketRule:
-    gcs = [c for c in deck if c.game_changer]
-    ids = _sorted_ids([c.oracle_id for c in gcs], names)
-    n = len(gcs)
+def _game_changers_rule(deck: list[DeckCard], names: dict[str, str], limits: dict) -> BracketRule:
+    ids = _sorted_ids([c.oracle_id for c in deck if c.game_changer], names)
+    n = len(ids)
     if n == 0:
         return _rule(Id1.game_changers, "Game Changers", "none", Status3.clear, None,
                      "No Game Changers.", ids)
-    floor = 3 if n <= 3 else 4
-    detail = f"{_plural(n, 'Game Changer')}. Bracket 3 allows up to 3."
+    at_3, at_4 = limits["game_changers_at_3"], limits["game_changers_at_4"]
+    floor = 3 if n <= at_3 else 4 if n <= at_4 else 5
+    detail = f"{_plural(n, 'Game Changer')}. Bracket 3 allows up to {at_3}, Bracket 4 up to {at_4}."
     return _rule(Id1.game_changers, "Game Changers", _plural(n, "card"), Status3.raises,
                  floor, detail, ids)
+
+
+def _fast_mana_rule(deck: list[DeckCard], names: dict[str, str], limits: dict) -> BracketRule:
+    fast = set(limits["fast_mana_game_changers"])
+    # A double-faced card is listed by its front face.
+    ids = _sorted_ids([c.oracle_id for c in deck
+                       if c.game_changer and c.name.split(" // ")[0] in fast], names)
+    n = len(ids)
+    if n == 0:
+        return _rule(Id1.fast_mana, "Fast mana Game Changers", "none", Status3.clear, None,
+                     "No fast mana Game Changers.", ids)
+    at_4 = limits["fast_mana_at_4"]
+    detail = f"{_plural(n, 'fast mana Game Changer')}. Bracket 3 allows none, Bracket 4 up to {at_4}."
+    return _rule(Id1.fast_mana, "Fast mana Game Changers", _plural(n, "card"), Status3.raises,
+                 4 if n <= at_4 else 5, detail, ids)
 
 
 def _mass_land_denial_rule(deck: list[DeckCard], names: dict[str, str]) -> BracketRule:
@@ -70,9 +86,9 @@ def _mass_land_denial_rule(deck: list[DeckCard], names: dict[str, str]) -> Brack
     if n == 0:
         return _rule(Id1.mass_land_denial, "Mass land denial", "none", Status3.clear, None,
                      "No mass land denial.", ids)
-    detail = f"{_plural(n, 'card')} with mass land denial. Bracket 4 is the lowest that allows it."
+    detail = f"{_plural(n, 'card')} with mass land denial. Only Bracket 5 allows it."
     return _rule(Id1.mass_land_denial, "Mass land denial", _plural(n, "card"), Status3.raises,
-                 4, detail, ids)
+                 5, detail, ids)
 
 
 def _extra_turns_rule(deck: list[DeckCard], names: dict[str, str],
@@ -80,19 +96,17 @@ def _extra_turns_rule(deck: list[DeckCard], names: dict[str, str],
     cards = [c for c in deck if EXTRA_TURN in c.signals]
     ids = _sorted_ids([c.oracle_id for c in cards], names)
     n = len(cards)
-    threshold = settings.extra_turn_threshold
     if n == 0:
         return _rule(Id1.extra_turns, "Extra turns", "none", Status3.clear, None,
                      "No extra turn cards.", ids)
-    if n >= threshold:
-        floor = 4
-        detail = (f"{_plural(n, 'extra turn card')}. Bracket 3 allows up to {threshold - 1}, "
-                  "so this needs Bracket 4.")
-    else:
-        floor = 3
-        detail = f"{_plural(n, 'extra turn card')}. Bracket 3 allows up to {threshold - 1}."
+    if n < settings.extra_turn_threshold:
+        detail = (f"{_plural(n, 'extra turn card')}. Brackets 1 to 3 are fine with this unless you plan "
+                  "to take more than one extra turn.")
+        return _rule(Id1.extra_turns, "Extra turns", _plural(n, "card"), Status3.clear, None, detail, ids)
+    detail = (f"{_plural(n, 'extra turn card')}. Brackets 1 to 3 expect no more than one extra turn, "
+              "so this needs Bracket 4.")
     return _rule(Id1.extra_turns, "Extra turns", _plural(n, "card"), Status3.raises,
-                 floor, detail, ids)
+                 4, detail, ids)
 
 
 def _two_card_combos_rule(combos: list[DeckCombo], names: dict[str, str]) -> BracketRule:
@@ -110,7 +124,7 @@ def _two_card_combos_rule(combos: list[DeckCombo], names: dict[str, str]) -> Bra
     if not two:
         return _rule(Id1.two_card_combos, "Two-card combos", "none", Status3.clear, None,
                      "No two-card combos." + extra, ids)
-    detail = f"{_plural(len(two), 'two-card combo')}. Bracket 3 does not allow them." + extra
+    detail = f"{_plural(len(two), 'two-card combo')}. Brackets 1 to 3 don't allow them." + extra
     return _rule(Id1.two_card_combos, "Two-card combos", _plural(len(two), "combo"),
                  Status3.raises, 4, detail, ids)
 
@@ -128,7 +142,7 @@ def _legality_rule(deck: list[DeckCard], names: dict[str, str]) -> BracketRule:
 
 
 def _estimate_value(rules: list[BracketRule], intent: Intent) -> int:
-    """Highest floor, default 2; intent can only raise it; otherwise capped at 4."""
+    """Highest floor, default 2; intent can only raise it (or give 1 when nothing raises)."""
     floors = [r.floor for r in rules if r.floor is not None]
     estimate = max(floors, default=2)
     raised = any(r.status == Status3.raises for r in rules)
@@ -138,7 +152,7 @@ def _estimate_value(rules: list[BracketRule], intent: Intent) -> int:
         return max(estimate, 5)
     if intent.win_turn == WinTurn.by_4:
         estimate = max(estimate, 4)
-    return min(estimate, 4)
+    return estimate
 
 
 def _unknowns(intent: Intent, combos: list[DeckCombo], estimate: int) -> list[str]:
@@ -165,8 +179,10 @@ def estimate(cards: list[DeckCard], combos: list[DeckCombo], intent: Intent,
     """Estimate the Commander Bracket of the deck and compare it with the owner's target."""
     deck = [c for c in cards if c.in_deck]
     names = _names_by_id(cards)
+    limits = load_thresholds()["bracket"]
     rules = [
-        _game_changers_rule(deck, names),
+        _game_changers_rule(deck, names, limits),
+        _fast_mana_rule(deck, names, limits),
         _mass_land_denial_rule(deck, names),
         _extra_turns_rule(deck, names, settings),
         _two_card_combos_rule(combos, names),

@@ -13,10 +13,9 @@ from psycopg.types.json import Jsonb
 
 from analysis import rules as rules_module
 from analysis.rules import Rules
-from analysis.types import ENABLER, PAYOFF, CardTag
+from analysis.types import ENABLER, ORACLE_TAG, PAYOFF, CardTag
 
 REGEX = "regex"
-ORACLE_TAG = "oracle_tag"
 TYPE = "type"  # matched by a word in the type line (rules `types`)
 
 _CARDS_SQL = """
@@ -58,28 +57,25 @@ def tag_card(name: str, type_line: str | None, oracle_text: str | None,
     front_words = set((type_line or "").split(" // ")[0].split())
     tags: list[CardTag] = []
     for k in rules.keywords:
-        if type_words & set(k.exclude_types):
-            continue
+        # exclude_types only guards the text and type rules: an Oracle Tag is a person's judgement
+        # on the card, so it always counts.
+        excluded = bool(type_words & set(k.exclude_types))
         oracle_hit = any(slug in oracle_tag_slugs for slug in k.oracle_tags)
-        if _any_match(k.enabler_patterns, text):
+        if not excluded and _any_match(k.enabler_patterns, text):
             tags.append(CardTag(k.id, ENABLER, REGEX))
         if oracle_hit and k.oracle_tag_role == ENABLER:
             tags.append(CardTag(k.id, ENABLER, ORACLE_TAG))
-        if _any_match(k.payoff_patterns, text):
+        if not excluded and _any_match(k.payoff_patterns, text):
             tags.append(CardTag(k.id, PAYOFF, REGEX))
         if oracle_hit and k.oracle_tag_role == PAYOFF:
             tags.append(CardTag(k.id, PAYOFF, ORACLE_TAG))
-        if k.types and front_words & set(k.types):
+        if not excluded and k.types and front_words & set(k.types):
             tags.append(CardTag(k.id, k.types_role, TYPE))
     return tags
 
 
-def signals_for(type_line: str | None, oracle_text: str | None, name: str,
-                oracle_tag_slugs: set[str], rules: Rules) -> set[str]:
-    """Ids of the bracket signals (rules.signals) this card matches.
-
-    type_line is accepted for symmetry with tag_card; the signal rules do not look at it.
-    """
+def signals_for(oracle_text: str | None, name: str, oracle_tag_slugs: set[str], rules: Rules) -> set[str]:
+    """Ids of the bracket signals (rules.signals) this card matches."""
     text = prepare_text(oracle_text, name)
     found: set[str] = set()
     for s in rules.signals:
@@ -133,7 +129,8 @@ def current_rules_version(conn) -> str | None:
 def tags_for(conn, oracle_ids: list[str], rules: Rules | None = None) -> dict[str, list[CardTag]]:
     """Stored tags for the given cards, one per (keyword, role).
 
-    When a regex and an oracle_tag row both exist for the same keyword and role, the regex one is kept.
+    When several rows exist for the same keyword and role, the oracle_tag one is kept, because the AI
+    may not remove it.
     Lists are sorted by rules keyword order, enabler before payoff. Every requested id is a key.
     rules is optional; when omitted the default rules file is loaded to get the keyword order.
     """
@@ -152,7 +149,7 @@ def tags_for(conn, oracle_ids: list[str], rules: Rules | None = None) -> dict[st
     chosen: dict[tuple[str, str, str], str] = {}
     for oracle_id, keyword, role, source in rows:
         key = (oracle_id, keyword, role)
-        if key not in chosen or source == REGEX:
+        if key not in chosen or source == ORACLE_TAG:
             chosen[key] = source
 
     for (oracle_id, keyword, role), source in chosen.items():

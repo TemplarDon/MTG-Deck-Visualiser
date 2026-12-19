@@ -22,7 +22,7 @@
     "G"
    ],
    "bracket": 4,
-   "bracket_name": "Optimized",
+   "bracket_name": "High-Power",
    "target_bracket": 3,
    "over_by": 1,
    "power": 8.3,
@@ -54,7 +54,7 @@
     "G"
    ],
    "bracket": 2,
-   "bracket_name": "Core",
+   "bracket_name": "Battlecruiser",
    "target_bracket": 2,
    "over_by": 0,
    "power": 4.4,

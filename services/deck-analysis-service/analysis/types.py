@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 
 ENABLER = "enabler"
 PAYOFF = "payoff"
+ORACLE_TAG = "oracle_tag"  # tag source: a Scryfall Oracle Tag
 
 # Bracket signal ids (see bracket_signals in config/rules/keywords.yaml)
 EXTRA_TURN = "extra_turn"

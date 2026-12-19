@@ -17,17 +17,13 @@ from mtg_common.analysis_models import (
 )
 
 from analysis import strength
-from analysis.deck import deck_cards, synergy_cards
+from analysis.deck import deck_cards, ids_by_name, synergy_cards
 from analysis.rules import Rules
 from analysis.types import ENABLER, PAYOFF, DeckCard
 
 
 def _edge_sort_key(edge: SynergyEdge) -> tuple[str, str, str, str]:
     return (edge.a, edge.b, edge.keyword_a, edge.keyword_b)
-
-
-def _ids_by_name(cards: list[DeckCard]) -> list[str]:
-    return [c.oracle_id for c in sorted(cards, key=lambda c: (c.name, c.oracle_id))]
 
 
 def edges(cards: list[DeckCard], rules: Rules) -> list[SynergyEdge]:
@@ -91,11 +87,8 @@ def _has_role(card: DeckCard, keyword: str, role: str) -> bool:
     return any(t.keyword == keyword and t.role == role for t in card.tags)
 
 
-def keyword_map(cards: list[DeckCard], edge_list: list[SynergyEdge], rules: Rules) -> KeywordMap:
-    """Per-keyword card counts and per-relation pairings, over synergy cards.
-
-    The edge list is not needed for these counts; it is accepted so every synergy function has the same shape.
-    """
+def keyword_map(cards: list[DeckCard], rules: Rules) -> KeywordMap:
+    """Per-keyword card counts and per-relation pairings, over synergy cards."""
     syn = synergy_cards(cards)
     in_relation = {keyword for pair in rules.relations for keyword in pair}
 
@@ -109,7 +102,7 @@ def keyword_map(cards: list[DeckCard], edge_list: list[SynergyEdge], rules: Rule
             count=len(holders),
             enabler_count=sum(1 for c in holders if _has_role(c, kw.id, ENABLER)),
             payoff_count=sum(1 for c in holders if _has_role(c, kw.id, PAYOFF)),
-            oracle_ids=_ids_by_name(holders),
+            oracle_ids=ids_by_name(holders),
             in_rule=kw.id in in_relation,
         ))
 
@@ -124,7 +117,7 @@ def keyword_map(cards: list[DeckCard], edge_list: list[SynergyEdge], rules: Rule
             for x in a_cards for y in b_cards if x.oracle_id != y.oracle_id
         }
         pair_list.append(KeywordPair(
-            a=a, b=b, weight=len(linked_pairs), a_ids=_ids_by_name(a_cards), b_ids=_ids_by_name(b_cards),
+            a=a, b=b, weight=len(linked_pairs), a_ids=ids_by_name(a_cards), b_ids=ids_by_name(b_cards),
         ))
     return KeywordMap(keywords=keyword_stats, pairs=pair_list)
 
@@ -186,7 +179,7 @@ def focus(cards: list[DeckCard], edge_list: list[SynergyEdge], center_id: str, d
             if e.b == center_id and e.keyword_b == kw:
                 linked.add(e.a)
         if linked:
-            groups.append(FocusGroup(keyword=kw, oracle_ids=_ids_by_name([by_id[i] for i in linked])))
+            groups.append(FocusGroup(keyword=kw, oracle_ids=ids_by_name([by_id[i] for i in linked])))
 
     centre_score = score_of.get(center_id, 0)
     rank = 1 + sum(1 for c in syn if score_of.get(c.oracle_id, 0) > centre_score)

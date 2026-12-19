@@ -30,22 +30,17 @@ GROUP BY c.oracle_id
 
 
 class DeckCards(list):
-    """The DeckCard list, plus what the AI changed on each card.
+    """The DeckCard list, plus what the AI added and which cards it has not answered for.
 
     reasons: oracle_id -> {(keyword, role): reason} for the tags the AI added.
-    removed: oracle_id -> [{"keyword", "reason"}] for the baseline tags the AI removed.
+    ai_pending: oracle_ids with no current AI answer yet.
     A list subclass, so every caller that treats it as a list keeps working.
     """
 
-    def __init__(self, items=(), reasons=None, removed=None):
+    def __init__(self, items=(), reasons=None, ai_pending=()):
         super().__init__(items)
         self.reasons: dict[str, dict] = reasons or {}
-        self.removed: dict[str, list[dict]] = removed or {}
-
-
-def ai_reasons_for(deck_cards) -> dict[str, dict]:
-    """oracle_id -> {(keyword, role): reason} for the AI-added tags of these cards ({} for a plain list)."""
-    return dict(getattr(deck_cards, "reasons", None) or {})
+        self.ai_pending: list[str] = list(ai_pending)
 
 
 def load_deck_cards(conn, inputs: list[tuple[str, int, str]], rules: Rules) -> DeckCards:
@@ -72,7 +67,6 @@ def load_deck_cards(conn, inputs: list[tuple[str, int, str]], rules: Rules) -> D
     )
     valid_keywords = rules.keyword_ids()
     reasons: dict[str, dict] = {}
-    removed: dict[str, list[dict]] = {}
     cards: list[DeckCard] = []
     for oracle_id, qty, board in inputs:
         (_, name, type_line, cmc, mana_cost, oracle_text, color_identity,
@@ -80,11 +74,10 @@ def load_deck_cards(conn, inputs: list[tuple[str, int, str]], rules: Rules) -> D
         type_line = type_line or ""
         oracle_text = oracle_text or ""
         slug_set = set(slugs)
-        effective, card_reasons, card_removed = ai_tags.merge(
+        effective, card_reasons = ai_tags.merge(
             tags[oracle_id], ai_results.get(oracle_id), valid_keywords
         )
         reasons[oracle_id] = card_reasons
-        removed[oracle_id] = card_removed
         cards.append(DeckCard(
             oracle_id=oracle_id,
             name=name,
@@ -99,6 +92,7 @@ def load_deck_cards(conn, inputs: list[tuple[str, int, str]], rules: Rules) -> D
             legal_commander=bool(legal_commander),
             image_uris=image_uris,
             tags=effective,
-            signals=signals_for(type_line, oracle_text, name, slug_set, rules),
+            signals=signals_for(oracle_text, name, slug_set, rules),
         ))
-    return DeckCards(cards, reasons=reasons, removed=removed)
+    pending = [oid for oid in dict.fromkeys(oracle_ids) if oid not in ai_results]
+    return DeckCards(cards, reasons=reasons, ai_pending=pending)

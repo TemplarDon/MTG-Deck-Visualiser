@@ -24,15 +24,14 @@ inputs:
     other_combo: 2.0            # per matched combo with 3+ cards
     game_changer: 1.0           # per Game Changer
     payoff_density: 10.0        # times (cards with a payoff role / non-land cards)
-  mana_base:
-    land_range: [34, 38]        # 10 inside the range, minus 2 per land outside it
   resilience:
     recursion_per_card: 1.2
 
+# The mana_base sub-score's land range is in thresholds.yaml.
 # Band per bracket: the final score is clamped into [min, max].
 bands:
   1: { min: 1, max: 3 }
   2: { min: 3, max: 5 }
   3: { min: 5, max: 7 }
   4: { min: 7, max: 9 }
-  5: { min: 9, max: 10 }
+  5: { min: 7, max: 10 }     # bracket 5 is every unrestricted deck, not only cEDH

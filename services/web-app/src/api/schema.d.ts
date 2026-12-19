@@ -674,7 +674,7 @@ export interface components {
         };
         BracketRule: {
             /** @enum {string} */
-            id: "game_changers" | "mass_land_denial" | "extra_turns" | "two_card_combos" | "legality";
+            id: "game_changers" | "fast_mana" | "mass_land_denial" | "extra_turns" | "two_card_combos" | "legality";
             name: string;
             /** @description Short, e.g. "4 cards". */
             value: string;
@@ -697,7 +697,7 @@ export interface components {
         Bracket: {
             estimate: number;
             /** @enum {string} */
-            estimate_name: "Exhibition" | "Core" | "Upgraded" | "Optimized" | "cEDH";
+            estimate_name: "Exhibition" | "Battlecruiser" | "Clash" | "High-Power" | "Unlimited";
             target?: number | null;
             /** @description max(0, estimate - target); 0 when no target. */
             over_by: number;

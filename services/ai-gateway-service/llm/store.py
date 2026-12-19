@@ -20,6 +20,7 @@ from llm.types import CardInput
 JOB_COLUMNS = "id, kind, deck_version_id, status, payload, attempts, error, created_at"
 FINAL_JOB_STATES = ("done", "failed")
 STUCK_AFTER = "15 minutes"
+MAX_ATTEMPTS = 3                     # tries per job before it stays failed
 
 
 @dataclass
@@ -166,20 +167,28 @@ class DbRepo:
     # Job queue
 
     def enqueue(self, kind: str, deck_version_id: int, payload: dict[str, Any]) -> int:
-        """Add a queued job and return its id."""
+        """Add a queued job and return its id. When the same job is already queued or running, that one's id."""
         with self._conn_factory() as conn:
+            # One enqueue at a time, so two requests can't both find nothing and add the same job.
+            conn.execute("SELECT pg_advisory_xact_lock(hashtext('llm.jobs'))")
             row = conn.execute(
-                "INSERT INTO llm.jobs (kind, deck_version_id, payload, status) "
-                "VALUES (%s, %s, %s, 'queued') RETURNING id",
+                "SELECT id FROM llm.jobs WHERE kind = %s AND deck_version_id = %s AND payload = %s "
+                "AND status IN ('queued', 'running') ORDER BY id LIMIT 1",
                 (kind, deck_version_id, Jsonb(payload)),
             ).fetchone()
+            if row is None:
+                row = conn.execute(
+                    "INSERT INTO llm.jobs (kind, deck_version_id, payload, status) "
+                    "VALUES (%s, %s, %s, 'queued') RETURNING id",
+                    (kind, deck_version_id, Jsonb(payload)),
+                ).fetchone()
         return row[0]
 
     def claim_next(self) -> Job | None:
         """Take the oldest queued job and mark it running. Rows locked by another claim are skipped."""
         with self._conn_factory() as conn:
             row = conn.execute(
-                "SELECT id FROM llm.jobs WHERE status = 'queued' ORDER BY created_at, id "
+                "SELECT id FROM llm.jobs WHERE status = 'queued' AND run_after <= now() ORDER BY created_at, id "
                 "LIMIT 1 FOR UPDATE SKIP LOCKED"
             ).fetchone()
             if row is None:
@@ -199,6 +208,15 @@ class DbRepo:
             conn.execute(
                 "UPDATE llm.jobs SET status = %s, error = %s, finished_at = now() WHERE id = %s",
                 (status, error, job_id),
+            )
+
+    def retry(self, job_id: int, delay_seconds: float, error: str) -> None:
+        """Put a failed job back in the queue, to run after the delay."""
+        with self._conn_factory() as conn:
+            conn.execute(
+                "UPDATE llm.jobs SET status = 'queued', started_at = NULL, error = %s, "
+                "run_after = now() + make_interval(secs => %s) WHERE id = %s",
+                (error, delay_seconds, job_id),
             )
 
     def latest_job(self, deck_version_id: int, kind: str, level: str | None = None) -> Job | None:
@@ -222,10 +240,17 @@ class DbRepo:
         return None if row is None else _job(row)
 
     def reset_stuck(self) -> int:
-        """Set running jobs that started more than 15 minutes ago back to queued. Returns how many."""
+        """Deal with jobs still "running" after 15 minutes: queue them again, or fail those out of attempts.
+
+        Returns how many were queued again.
+        """
+        stuck = f"status = 'running' AND started_at < now() - interval '{STUCK_AFTER}'"
         with self._conn_factory() as conn:
-            cur = conn.execute(
-                "UPDATE llm.jobs SET status = 'queued', started_at = NULL "
-                f"WHERE status = 'running' AND started_at < now() - interval '{STUCK_AFTER}'"
+            conn.execute(
+                "UPDATE llm.jobs SET status = 'failed', finished_at = now(), "
+                f"error = 'Gave up: the job never finished.' WHERE {stuck} AND attempts >= %s",
+                (MAX_ATTEMPTS,),
             )
-            return cur.rowcount
+            return conn.execute(
+                f"UPDATE llm.jobs SET status = 'queued', started_at = NULL WHERE {stuck}"
+            ).rowcount

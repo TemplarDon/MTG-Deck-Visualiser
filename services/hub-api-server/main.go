@@ -49,7 +49,7 @@ func main() {
 	check(err)
 
 	server := api.NewServer(pool, importer, carddb, analysis, ingest, llm)
-	if err := platform.Serve(api.NewHandler(server), platform.Env("PORT", "8000")); err != nil {
+	if err := platform.Serve(api.Guard(api.NewHandler(server)), platform.Env("PORT", "8000")); err != nil {
 		slog.Error("server stopped", "err", err)
 		os.Exit(1)
 	}

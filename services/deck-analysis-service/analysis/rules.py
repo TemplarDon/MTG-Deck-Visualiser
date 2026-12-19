@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import os
 import re
+from functools import lru_cache
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -12,6 +13,15 @@ import yaml
 
 
 DEFAULT_RELATION_WEIGHT = 2
+
+# Bump when tagging.py changes what it writes, so every card is tagged again.
+TAGGING_VERSION = "2"
+# Bump when any other analysis code changes a result, so saved decks are analysed again.
+ANALYSIS_CODE_VERSION = "2"
+
+# Keyword and signal ids that power, health and the bracket look up by name.
+REQUIRED_KEYWORDS = ("ramp", "draw", "removal", "wipe", "tutor", "recursion")
+REQUIRED_SIGNALS = ("extra_turn", "mass_land_denial")
 
 
 def rules_dir() -> Path:
@@ -51,7 +61,7 @@ class Signal:
 
 @dataclass
 class Rules:
-    version: str                                  # first 12 hex chars of sha256 of keywords.yaml
+    version: str                                  # hash of keywords.yaml and TAGGING_VERSION
     keywords: list[KeywordRule]
     relations: list[tuple[str, str]]              # undirected keyword pairs
     signals: list[Signal]
@@ -80,7 +90,7 @@ def load(path: Path | str | None = None) -> Rules:
     p = Path(path) if path else rules_dir() / "keywords.yaml"
     raw = p.read_bytes()
     body = yaml.safe_load(raw)
-    version = hashlib.sha256(raw).hexdigest()[:12]
+    version = _digest(raw, TAGGING_VERSION.encode())
     kws: list[KeywordRule] = []
     for k in body["keywords"]:
         pats = k.get("patterns") or {}
@@ -119,9 +129,50 @@ def load(path: Path | str | None = None) -> Rules:
                  relation_weights=relation_weights)
 
 
+def _digest(*parts: bytes) -> str:
+    """First 12 hex chars of sha256 over the parts."""
+    h = hashlib.sha256()
+    for part in parts:
+        h.update(part)
+        h.update(b"\0")
+    return h.hexdigest()[:12]
+
+
+def check_required(rules: Rules) -> None:
+    """Raise ValueError when a keyword or signal that scoring looks up by name is missing."""
+    keywords, signals = set(rules.keyword_ids()), {s.id for s in rules.signals}
+    missing = [k for k in REQUIRED_KEYWORDS if k not in keywords]
+    missing += [s for s in REQUIRED_SIGNALS if s not in signals]
+    if missing:
+        raise ValueError("keywords.yaml lacks ids that scoring needs: " + ", ".join(missing))
+
+
+@lru_cache(maxsize=None)
+def load_thresholds() -> dict:
+    """The parsed thresholds.yaml, read once per process. Callers must not change it."""
+    return yaml.safe_load((rules_dir() / "thresholds.yaml").read_text(encoding="utf-8"))
+
+
+@lru_cache(maxsize=None)
+def analysis_version() -> str:
+    """One version for what a stored analysis depends on, apart from the card data, the request and
+    late AI answers: the rules files, the card prompt version and the code. Read once per process,
+    like the rules themselves."""
+    folder = rules_dir()
+    files = ("keywords.yaml", "power-weights.yaml", "thresholds.yaml")
+    llm = yaml.safe_load((folder / "llm.yaml").read_bytes())
+    return _digest(
+        *((folder / name).read_bytes() for name in files),
+        llm["card_pass"]["prompt_version"].encode(),
+        TAGGING_VERSION.encode(),
+        ANALYSIS_CODE_VERSION.encode(),
+    )
+
+
 def load_power_weights(path: Path | str | None = None) -> dict:
     """The parsed power-weights.yaml as a dict: {weights, inputs, bands}. bands keys are ints 1-5."""
     p = Path(path) if path else rules_dir() / "power-weights.yaml"
     data = yaml.safe_load(p.read_text(encoding="utf-8"))
     data["bands"] = {int(k): v for k, v in data["bands"].items()}
+    data["inputs"]["mana_base"] = {"land_range": load_thresholds()["power"]["land_range"]}
     return data

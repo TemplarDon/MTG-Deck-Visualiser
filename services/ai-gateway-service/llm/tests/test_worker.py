@@ -24,7 +24,8 @@ def fake_module(monkeypatch, name: str, function_name: str, function) -> None:
 
 def build_worker(settings, db, *, ready_handler=None, client=None):
     transport = httpx.MockTransport(ready_handler or (lambda request: httpx.Response(200)))
-    return Worker(settings, DbRepo(db), DbUsageLog(db), client or object(), ready_transport=transport)
+    return Worker(settings, DbRepo(db), DbUsageLog(db), client or object(), ready_transport=transport,
+                  sleep=lambda seconds: None)
 
 
 def job_status(db, job_id: int) -> tuple[str, str | None]:
@@ -72,7 +73,14 @@ def test_ai_ready_failure_is_logged_not_raised(monkeypatch, db, settings):
     assert job_status(db, job_id)[0] == "done"
 
 
-def test_llm_error_marks_the_job_failed_without_retry(monkeypatch, db, settings):
+def run_due(worker, db) -> bool:
+    """Skip the retry delay, then run the next job."""
+    with db() as conn:
+        conn.execute("UPDATE llm.jobs SET run_after = now()")
+    return worker.process_next()
+
+
+def test_a_failed_job_is_retried_after_a_delay_then_left_failed(monkeypatch, db, settings):
     attempts = []
 
     def run_review(payload, **kwargs):
@@ -85,9 +93,37 @@ def test_llm_error_marks_the_job_failed_without_retry(monkeypatch, db, settings)
 
     worker.process_next()
 
+    assert job_status(db, job_id) == ("queued", "The AI answer was not valid JSON.")
+    assert worker.process_next() is False    # not due yet
+
+    assert run_due(worker, db) and run_due(worker, db)
     assert job_status(db, job_id) == ("failed", "The AI answer was not valid JSON.")
-    assert len(attempts) == 1
-    assert worker.process_next() is False
+    assert len(attempts) == 3
+    assert run_due(worker, db) is False
+
+
+def test_the_same_job_is_queued_once(db):
+    repo = DbRepo(db)
+    first = repo.enqueue("review", 3, {"level": "summary", "decklist_hash": "h"})
+
+    assert repo.enqueue("review", 3, {"level": "summary", "decklist_hash": "h"}) == first
+    assert repo.enqueue("review", 3, {"level": "deep", "decklist_hash": "h"}) != first
+    repo.finish(first, "done")
+    assert repo.enqueue("review", 3, {"level": "summary", "decklist_hash": "h"}) != first
+
+
+def test_ai_ready_is_tried_three_times(monkeypatch, db, settings):
+    fake_module(monkeypatch, "card_pass", "run_card_pass", lambda payload, **kwargs: {})
+    calls = []
+
+    def flaky(request):
+        calls.append(1)
+        return httpx.Response(503)
+
+    DbRepo(db).enqueue("card_pass", 7, {"oracle_ids": []})
+    build_worker(settings, db, ready_handler=flaky).process_next()
+
+    assert len(calls) == 3
 
 
 def test_unexpected_error_marks_the_job_failed(monkeypatch, db, settings):
@@ -101,7 +137,7 @@ def test_unexpected_error_marks_the_job_failed(monkeypatch, db, settings):
     worker.process_next()
 
     status, error = job_status(db, job_id)
-    assert status == "failed"
+    assert status == "queued"
     assert "KeyError" in error
 
 

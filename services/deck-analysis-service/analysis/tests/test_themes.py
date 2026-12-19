@@ -27,7 +27,7 @@ def _fixture_themes() -> tuple[Themes, list[DeckCard]]:
     rules_obj = _rules()
     cards = korvold_deck(rules_obj)
     found = synergy.edges(cards, rules_obj)
-    return themes.themes(cards, found, rules_obj), cards
+    return themes.themes(cards, rules_obj), cards
 
 
 def test_fixture_has_sac_outlet_and_dies_trigger_themes():
@@ -84,7 +84,7 @@ def test_theme_needs_three_cards():
     cards = [_card("s1", "One", {"sac_outlet": ENABLER}),
              _card("s2", "Two", {"sac_outlet": ENABLER})]
     found = synergy.edges(cards, rules_obj)
-    result = themes.themes(cards, found, rules_obj)
+    result = themes.themes(cards, rules_obj)
     assert result.themes == []
     assert result.outside_count == 0
 
@@ -95,7 +95,7 @@ def test_core_and_bridge_split_on_small_deck():
              _card("s2", "Also Core", {"sac_outlet": ENABLER}),
              _card("s3", "Bridge", {"sac_outlet": ENABLER, "dies_trigger": PAYOFF})]
     found = synergy.edges(cards, rules_obj)
-    result = themes.themes(cards, found, rules_obj)
+    result = themes.themes(cards, rules_obj)
     sac = next(t for t in result.themes if t.keyword == "sac_outlet")
     assert sac.core_ids == ["s2", "s1"]  # sorted by name: "Also Core" before "Core"
     assert sac.bridge_ids == ["s3"]

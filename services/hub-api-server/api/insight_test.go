@@ -53,7 +53,7 @@ func setInsightAnalysis(h *harness) {
 		{Id: "combo-other", CardCount: 2, OracleIds: []string{"cmdr-1", "main-001"}, Produces: []string{"mana"}},
 	}
 	bracket := commonapi.Bracket{
-		Estimate: 4, EstimateName: "Optimized", OverBy: 0, Source: "rules",
+		Estimate: 4, EstimateName: "High-Power", OverBy: 0, Source: "rules",
 		CardsToCut: []string{}, Rules: []commonapi.BracketRule{}, Unknowns: []string{}, Combos: combos,
 	}
 	h.analysis.mu.Lock()

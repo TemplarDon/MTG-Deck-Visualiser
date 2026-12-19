@@ -337,7 +337,7 @@ components:
       type: object
       required: [id, name, value, status, detail, oracle_ids]
       properties:
-        id: { type: string, enum: [game_changers, mass_land_denial, extra_turns, two_card_combos, legality] }
+        id: { type: string, enum: [game_changers, fast_mana, mass_land_denial, extra_turns, two_card_combos, legality] }
         name: { type: string }
         value: { type: string, description: 'Short, e.g. "4 cards".' }
         status: { type: string, enum: [clear, raises, fail] }
@@ -350,7 +350,7 @@ components:
       required: [estimate, estimate_name, rules, combos, unknowns, cards_to_cut, over_by, source]
       properties:
         estimate: { type: integer, minimum: 1, maximum: 5 }
-        estimate_name: { type: string, enum: [Exhibition, Core, Upgraded, Optimized, cEDH] }
+        estimate_name: { type: string, enum: [Exhibition, Battlecruiser, Clash, High-Power, Unlimited] }
         target: { type: integer, nullable: true, minimum: 1, maximum: 5 }
         over_by: { type: integer, description: 'max(0, estimate - target); 0 when no target.' }
         cards_to_cut: { type: array, items: { type: string }, description: oracle_ids that push the estimate above the target. }

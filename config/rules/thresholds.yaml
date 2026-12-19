@@ -1,0 +1,31 @@
+# Limits the analysis compares a deck against. Editing this file changes the analysis version, so
+# saved decks are re-analysed the next time they are opened (restart deck-analysis-service first).
+health:                        # the deck health checks
+  land_range: [33, 40]
+  ramp_min: 8                  # non-land cards with the keyword
+  draw_min: 8
+  removal_min: 5
+power:
+  land_range: [34, 38]         # mana base sub-score: 10 inside the range, minus 2 per land outside it
+themes:
+  min_cards: 3                 # non-land cards an engine keyword needs to count as a theme
+# Commander Brackets, Wizards update of 14 December 2026:
+# https://magic.wizards.com/en/news/announcements/commander-brackets-beta-update-december-14-2026
+# The extra turn limit is the "extra turn threshold" setting, not here.
+bracket:
+  game_changers_at_3: 3        # most Game Changers bracket 3 allows (brackets 1 and 2 allow none)
+  game_changers_at_4: 6        # more than this means bracket 5
+  fast_mana_at_4: 3            # bracket 3 allows no fast mana Game Changers; more than this means bracket 5
+  fast_mana_game_changers:     # the "Permanent Fast Mana" Game Changers
+    - Ancient Tomb
+    - Chrome Mox
+    - "Gaea's Cradle"
+    - Gemstone Caverns
+    - Grim Monolith
+    - "Lion's Eye Diamond"
+    - Mana Vault
+    - "Mishra's Workshop"
+    - Mox Amber
+    - Mox Diamond
+    - Mox Opal
+    - "Serra's Sanctum"

@@ -44,7 +44,7 @@ export function ManaPips({ colors, counts }: { colors: string[]; counts?: Record
   );
 }
 
-/** "B4 Optimized" chip. Brackets 4 and 5 use the warm style. null → dashed "Not rated". */
+/** "B4 High-Power" chip. Brackets 4 and 5 use the warm style. null → dashed "Not rated". */
 export function BracketChip({ bracket }: { bracket: number | null | undefined }) {
   if (bracket == null) return <span className={`${s.chip} ${s.chipNone}`}>Not rated</span>;
   return (

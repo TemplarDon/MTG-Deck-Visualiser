@@ -16012,7 +16012,7 @@
   ],
   "bracket": {
    "estimate": 4,
-   "estimate_name": "Optimized",
+   "estimate_name": "High-Power",
    "target": 3,
    "over_by": 1,
    "cards_to_cut": [

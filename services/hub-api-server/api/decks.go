@@ -52,9 +52,14 @@ func (s *Server) analyse(ctx context.Context, deckID, versionID int64) (commonap
 	return *resp.JSON200, nil
 }
 
-// getAnalysis returns the stored analysis of a version, or nil when it has none yet.
+// getAnalysis returns the stored analysis of a version, or nil when it has none or it is out of date.
 func (s *Server) getAnalysis(ctx context.Context, versionID int64) (*commonapi.DeckAnalysis, error) {
-	resp, err := s.analysis.GetAnalysisWithResponse(ctx, versionID)
+	threshold, err := getThreshold(ctx, s.pool)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := s.analysis.GetAnalysisWithResponse(ctx, versionID,
+		&analysisapi.GetAnalysisParams{ExtraTurnThreshold: &threshold})
 	if err != nil || resp.StatusCode() >= 500 {
 		return nil, serviceDown("analysis", err)
 	}
@@ -82,17 +87,17 @@ func (s *Server) analysisForDeck(ctx context.Context, row deckRow) (commonapi.De
 	return s.analyse(ctx, row.ID, row.VersionID)
 }
 
-// analysisOrNil is the stored analysis for the list views. A missing or failing analysis is nil, not an error.
-func (s *Server) analysisOrNil(ctx context.Context, versionID int64) *commonapi.DeckAnalysis {
-	if versionID == 0 {
+// analysisOrNil is analysisForDeck for the list views. A failing analysis is nil, not an error.
+func (s *Server) analysisOrNil(ctx context.Context, row deckRow) *commonapi.DeckAnalysis {
+	if row.VersionID == 0 {
 		return nil
 	}
-	a, err := s.getAnalysis(ctx, versionID)
+	a, err := s.analysisForDeck(ctx, row)
 	if err != nil {
-		slog.WarnContext(ctx, "analysis unavailable for deck list", "version_id", versionID, "err", err)
+		slog.WarnContext(ctx, "analysis unavailable for deck list", "version_id", row.VersionID, "err", err)
 		return nil
 	}
-	return a
+	return &a
 }
 
 // isStale reports whether an analysis used older card data than carddb now has. False when carddb is down.
@@ -111,7 +116,7 @@ func (s *Server) isStale(ctx context.Context, dataVersion string) bool {
 
 // summarise builds the list entries. Commander names and art come from one carddb call.
 // If carddb is down, the entries keep the commander oracle ids with empty names and no art.
-// Bracket and power come from each deck's stored analysis and stay empty when it is missing or down.
+// Bracket and power come from each deck's analysis, made again when out of date, and stay empty when it fails.
 func (s *Server) summarise(ctx context.Context, rows []deckRow) ([]publicapi.DeckSummary, error) {
 	var ids []string
 	for _, r := range rows {
@@ -128,7 +133,7 @@ func (s *Server) summarise(ctx context.Context, rows []deckRow) ([]publicapi.Dec
 	}
 	out := make([]publicapi.DeckSummary, 0, len(rows))
 	for _, r := range rows {
-		out = append(out, deckSummary(r, cards, s.analysisOrNil(ctx, r.VersionID)))
+		out = append(out, deckSummary(r, cards, s.analysisOrNil(ctx, r)))
 	}
 	return out, nil
 }
@@ -450,10 +455,19 @@ func (s *Server) GetFocus(ctx context.Context, req publicapi.GetFocusRequestObje
 	if depth < 1 || depth > 2 {
 		return nil, validationFailed("Depth is 1 or 2.")
 	}
-	resp, err := s.analysis.GetFocusWithResponse(ctx, row.VersionID, &analysisapi.GetFocusParams{
-		OracleId: req.Params.OracleId,
-		Depth:    &depth,
-	})
+	threshold, err := getThreshold(ctx, s.pool)
+	if err != nil {
+		return nil, err
+	}
+	params := &analysisapi.GetFocusParams{OracleId: req.Params.OracleId, Depth: &depth, ExtraTurnThreshold: &threshold}
+	resp, err := s.analysis.GetFocusWithResponse(ctx, row.VersionID, params)
+	// A 404 can mean the stored analysis is out of date: make sure there is a current one and ask again.
+	if err == nil && resp.StatusCode() == 404 && row.VersionID != 0 {
+		if _, err := s.analysisForDeck(ctx, row); err != nil {
+			return nil, err
+		}
+		resp, err = s.analysis.GetFocusWithResponse(ctx, row.VersionID, params)
+	}
 	if err != nil || resp.StatusCode() >= 500 {
 		return nil, serviceDown("analysis", err)
 	}

@@ -42,7 +42,7 @@ test("a target below 4 on a list with Game Changers shows the Bracket 4 warning"
   await page.getByRole("button", { name: "Fetch deck" }).click();
   await expect(page.getByText("Found on Archidekt")).toBeVisible();
 
-  await page.getByRole("radio", { name: /Core/ }).click();
+  await page.getByRole("radio", { name: /Battlecruiser/ }).click();
   await expect(page.getByText(/puts it in Bracket 4/)).toBeVisible();
 });
 

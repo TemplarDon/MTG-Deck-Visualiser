@@ -473,7 +473,7 @@ func fakeAnalysis(versionID int64, dataVersion string, estimate int, power float
 		"themes":      map[string]any{"themes": []any{}, "outside_count": 0},
 		"health":      []any{},
 		"bracket": map[string]any{
-			"estimate": estimate, "estimate_name": "Upgraded", "target": nil, "over_by": 0,
+			"estimate": estimate, "estimate_name": "Clash", "target": nil, "over_by": 0,
 			"cards_to_cut": []string{}, "rules": []any{}, "combos": []any{}, "unknowns": []string{}, "source": "rules",
 		},
 		"power": map[string]any{

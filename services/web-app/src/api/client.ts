@@ -58,7 +58,8 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   try {
     res = await fetch(BASE + path, {
       method,
-      headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+      // The API refuses a change that isn't declared as JSON, with or without a body.
+      headers: method === "GET" ? undefined : { "Content-Type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
       cache: "no-store",
     });
@@ -126,8 +127,8 @@ type ReviewShape = {
 /** Bracket number to its official name. */
 export const BRACKET_NAMES: Record<number, string> = {
   1: "Exhibition",
-  2: "Core",
-  3: "Upgraded",
-  4: "Optimized",
-  5: "cEDH",
+  2: "Battlecruiser",
+  3: "Clash",
+  4: "High-Power",
+  5: "Unlimited",
 };

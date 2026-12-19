@@ -56,10 +56,16 @@ type Health struct {
 // HealthStatus defines model for Health.Status.
 type HealthStatus string
 
+// GetAnalysisParams defines parameters for GetAnalysis.
+type GetAnalysisParams struct {
+	ExtraTurnThreshold *int `form:"extra_turn_threshold,omitempty" json:"extra_turn_threshold,omitempty"`
+}
+
 // GetFocusParams defines parameters for GetFocus.
 type GetFocusParams struct {
-	OracleId string `form:"oracle_id" json:"oracle_id"`
-	Depth    *int   `form:"depth,omitempty" json:"depth,omitempty"`
+	OracleId           string `form:"oracle_id" json:"oracle_id"`
+	Depth              *int   `form:"depth,omitempty" json:"depth,omitempty"`
+	ExtraTurnThreshold *int   `form:"extra_turn_threshold,omitempty" json:"extra_turn_threshold,omitempty"`
 }
 
 // PurgeAnalysesJSONBody defines body for PurgeAnalyses for application/json ContentType.
@@ -162,13 +168,12 @@ type ClientInterface interface {
 	AnalyseDeck(ctx context.Context, body AnalyseDeckJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetAnalysis performs a GET /analysis/{deck_version_id} (the `GetAnalysis` operationId) request.
-	GetAnalysis(ctx context.Context, deckVersionId int64, reqEditors ...RequestEditorFn) (*http.Response, error)
+	//
+	// A result made with older rules, an older setting or before an AI answer arrived counts as missing.
+	GetAnalysis(ctx context.Context, deckVersionId int64, params *GetAnalysisParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetFocus performs a GET /analysis/{deck_version_id}/focus (the `GetFocus` operationId) request.
 	GetFocus(ctx context.Context, deckVersionId int64, params *GetFocusParams, reqEditors ...RequestEditorFn) (*http.Response, error)
-
-	// GetCardTags performs a GET /cards/{oracle_id}/tags (the `GetCardTags` operationId) request.
-	GetCardTags(ctx context.Context, oracleId string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// Health performs a GET /health (the `Health` operationId) request.
 	Health(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -226,8 +231,10 @@ func (c *Client) AnalyseDeck(ctx context.Context, body AnalyseDeckJSONRequestBod
 }
 
 // GetAnalysis performs a GET /analysis/{deck_version_id} (the `GetAnalysis` operationId) request.
-func (c *Client) GetAnalysis(ctx context.Context, deckVersionId int64, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetAnalysisRequest(c.Server, deckVersionId)
+//
+// A result made with older rules, an older setting or before an AI answer arrived counts as missing.
+func (c *Client) GetAnalysis(ctx context.Context, deckVersionId int64, params *GetAnalysisParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetAnalysisRequest(c.Server, deckVersionId, params)
 	if err != nil {
 		return nil, err
 	}
@@ -241,19 +248,6 @@ func (c *Client) GetAnalysis(ctx context.Context, deckVersionId int64, reqEditor
 // GetFocus performs a GET /analysis/{deck_version_id}/focus (the `GetFocus` operationId) request.
 func (c *Client) GetFocus(ctx context.Context, deckVersionId int64, params *GetFocusParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetFocusRequest(c.Server, deckVersionId, params)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-// GetCardTags performs a GET /cards/{oracle_id}/tags (the `GetCardTags` operationId) request.
-func (c *Client) GetCardTags(ctx context.Context, oracleId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetCardTagsRequest(c.Server, oracleId)
 	if err != nil {
 		return nil, err
 	}
@@ -365,7 +359,7 @@ func NewAnalyseDeckRequestWithBody(server string, contentType string, body io.Re
 }
 
 // NewGetAnalysisRequest constructs an http.Request for the GetAnalysis method
-func NewGetAnalysisRequest(server string, deckVersionId int64) (*http.Request, error) {
+func NewGetAnalysisRequest(server string, deckVersionId int64, params *GetAnalysisParams) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -388,6 +382,33 @@ func NewGetAnalysisRequest(server string, deckVersionId int64) (*http.Request, e
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
 		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.ExtraTurnThreshold != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "extra_turn_threshold", *params.ExtraTurnThreshold, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
 	}
 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
@@ -453,44 +474,22 @@ func NewGetFocusRequest(server string, deckVersionId int64, params *GetFocusPara
 
 		}
 
+		if params.ExtraTurnThreshold != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "extra_turn_threshold", *params.ExtraTurnThreshold, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if encoded := queryValues.Encode(); encoded != "" {
 			rawQueryFragments = append(rawQueryFragments, encoded)
 		}
 		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
-	}
-
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
-	if err != nil {
-		return nil, err
-	}
-
-	return req, nil
-}
-
-// NewGetCardTagsRequest constructs an http.Request for the GetCardTags method
-func NewGetCardTagsRequest(server string, oracleId string) (*http.Request, error) {
-	var err error
-
-	var pathParam0 string
-
-	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "oracle_id", oracleId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
-	if err != nil {
-		return nil, err
-	}
-
-	serverURL, err := url.Parse(server)
-	if err != nil {
-		return nil, err
-	}
-
-	operationPath := "/cards/" + pathParam0 + "/tags"
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
-
-	queryURL, err := serverURL.Parse(operationPath)
-	if err != nil {
-		return nil, err
 	}
 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
@@ -657,18 +656,15 @@ type ClientWithResponsesInterface interface {
 
 	// GetAnalysisWithResponse performs a GET /analysis/{deck_version_id} (the `GetAnalysis` operationId) request.
 	//
+	// A result made with older rules, an older setting or before an AI answer arrived counts as missing.
+	//
 	// Returns a wrapper object for the known response body format(s).
-	GetAnalysisWithResponse(ctx context.Context, deckVersionId int64, reqEditors ...RequestEditorFn) (*GetAnalysisResponse, error)
+	GetAnalysisWithResponse(ctx context.Context, deckVersionId int64, params *GetAnalysisParams, reqEditors ...RequestEditorFn) (*GetAnalysisResponse, error)
 
 	// GetFocusWithResponse performs a GET /analysis/{deck_version_id}/focus (the `GetFocus` operationId) request.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	GetFocusWithResponse(ctx context.Context, deckVersionId int64, params *GetFocusParams, reqEditors ...RequestEditorFn) (*GetFocusResponse, error)
-
-	// GetCardTagsWithResponse performs a GET /cards/{oracle_id}/tags (the `GetCardTags` operationId) request.
-	//
-	// Returns a wrapper object for the known response body format(s).
-	GetCardTagsWithResponse(ctx context.Context, oracleId string, reqEditors ...RequestEditorFn) (*GetCardTagsResponse, error)
 
 	// HealthWithResponse performs a GET /health (the `Health` operationId) request.
 	//
@@ -835,55 +831,6 @@ func (r GetFocusResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetFocusResponse) ContentType() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Header.Get("Content-Type")
-	}
-	return ""
-}
-
-type GetCardTagsResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
-	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *struct {
-		OracleId     string             `json:"oracle_id"`
-		RulesVersion string             `json:"rules_version"`
-		Tags         []externalRef0.Tag `json:"tags"`
-	}
-}
-
-// GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r GetCardTagsResponse) GetJSON200() *struct {
-	OracleId     string             `json:"oracle_id"`
-	RulesVersion string             `json:"rules_version"`
-	Tags         []externalRef0.Tag `json:"tags"`
-} {
-	return r.JSON200
-}
-
-// GetBody returns the raw response body bytes
-func (r GetCardTagsResponse) GetBody() []byte {
-	return r.Body
-}
-
-// Status returns HTTPResponse.Status
-func (r GetCardTagsResponse) Status() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Status
-	}
-	return http.StatusText(0)
-}
-
-// StatusCode returns HTTPResponse.StatusCode
-func (r GetCardTagsResponse) StatusCode() int {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.StatusCode
-	}
-	return 0
-}
-
-// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
-func (r GetCardTagsResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -1057,9 +1004,11 @@ func (c *ClientWithResponses) AnalyseDeckWithResponse(ctx context.Context, body 
 
 // GetAnalysisWithResponse performs a GET /analysis/{deck_version_id} (the `GetAnalysis` operationId) request.
 //
+// A result made with older rules, an older setting or before an AI answer arrived counts as missing.
+//
 // Returns a wrapper object for the known response body format(s).
-func (c *ClientWithResponses) GetAnalysisWithResponse(ctx context.Context, deckVersionId int64, reqEditors ...RequestEditorFn) (*GetAnalysisResponse, error) {
-	rsp, err := c.GetAnalysis(ctx, deckVersionId, reqEditors...)
+func (c *ClientWithResponses) GetAnalysisWithResponse(ctx context.Context, deckVersionId int64, params *GetAnalysisParams, reqEditors ...RequestEditorFn) (*GetAnalysisResponse, error) {
+	rsp, err := c.GetAnalysis(ctx, deckVersionId, params, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
@@ -1075,17 +1024,6 @@ func (c *ClientWithResponses) GetFocusWithResponse(ctx context.Context, deckVers
 		return nil, err
 	}
 	return ParseGetFocusResponse(rsp)
-}
-
-// GetCardTagsWithResponse performs a GET /cards/{oracle_id}/tags (the `GetCardTags` operationId) request.
-//
-// Returns a wrapper object for the known response body format(s).
-func (c *ClientWithResponses) GetCardTagsWithResponse(ctx context.Context, oracleId string, reqEditors ...RequestEditorFn) (*GetCardTagsResponse, error) {
-	rsp, err := c.GetCardTags(ctx, oracleId, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseGetCardTagsResponse(rsp)
 }
 
 // HealthWithResponse performs a GET /health (the `Health` operationId) request.
@@ -1231,36 +1169,6 @@ func ParseGetFocusResponse(rsp *http.Response) (*GetFocusResponse, error) {
 			return nil, err
 		}
 		response.JSON404 = &dest
-
-	}
-
-	return response, nil
-}
-
-// ParseGetCardTagsResponse parses an HTTP response from a GetCardTagsWithResponse call
-func ParseGetCardTagsResponse(rsp *http.Response) (*GetCardTagsResponse, error) {
-	bodyBytes, err := io.ReadAll(rsp.Body)
-	defer func() { _ = rsp.Body.Close() }()
-	if err != nil {
-		return nil, err
-	}
-
-	response := &GetCardTagsResponse{
-		Body:         bodyBytes,
-		HTTPResponse: rsp,
-	}
-
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest struct {
-			OracleId     string             `json:"oracle_id"`
-			RulesVersion string             `json:"rules_version"`
-			Tags         []externalRef0.Tag `json:"tags"`
-		}
-		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON200 = &dest
 
 	}
 

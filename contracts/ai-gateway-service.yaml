@@ -18,7 +18,8 @@ paths:
       description: |
         Queue the card pass for one deck version. The worker sends only cards without a current result
         (same oracle_id, oracle_text_hash and prompt_version). When it finishes it POSTs
-        {"deck_version_id": n} to {API_URL}/api/v1/internal/ai-ready (errors there are logged, not retried).
+        {"deck_version_id": n} to {API_URL}/api/v1/internal/ai-ready, trying up to three times. A failed job is
+        tried three times in all, after a delay. The same job is not queued twice.
       requestBody:
         required: true
         content:

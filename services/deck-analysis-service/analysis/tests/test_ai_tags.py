@@ -23,32 +23,35 @@ VALID = ["ramp", "draw", "sac_outlet"]   # rules order for the pure tests
 
 def test_no_ai_result_leaves_baseline_unchanged():
     baseline = [CardTag("ramp", ENABLER, "regex")]
-    tags, reasons, removed = ai_tags.merge(baseline, None, VALID)
+    tags, reasons = ai_tags.merge(baseline, None, VALID)
     assert tags == baseline
     assert reasons == {}
-    assert removed == []
 
 
-def test_remove_drops_both_roles_and_reports_it():
-    baseline = [CardTag("ramp", ENABLER, "regex"), CardTag("ramp", PAYOFF, "oracle_tag"),
+def test_remove_drops_both_roles():
+    baseline = [CardTag("ramp", ENABLER, "regex"), CardTag("ramp", PAYOFF, "regex"),
                 CardTag("draw", ENABLER, "regex")]
-    tags, reasons, removed = ai_tags.merge(baseline, {"remove": ["ramp"]}, VALID)
+    tags, reasons = ai_tags.merge(baseline, {"remove": ["ramp"]}, VALID)
     assert tags == [CardTag("draw", ENABLER, "regex")]
-    assert removed == [{"keyword": "ramp", "reason": ai_tags.REMOVED_REASON}]
     assert reasons == {}
+
+
+def test_remove_never_drops_an_oracle_tag():
+    baseline = [CardTag("ramp", ENABLER, "oracle_tag"), CardTag("ramp", PAYOFF, "regex")]
+    tags, _ = ai_tags.merge(baseline, {"remove": ["ramp"]}, VALID)
+    assert tags == [CardTag("ramp", ENABLER, "oracle_tag")]
 
 
 def test_add_appends_ai_tag_with_its_reason():
     baseline = [CardTag("ramp", ENABLER, "regex")]
     ai = {"add": [{"keyword": "draw", "role": ENABLER, "reason": "Draws a card on the ETB"}]}
-    tags, reasons, removed = ai_tags.merge(baseline, ai, VALID)
+    tags, reasons = ai_tags.merge(baseline, ai, VALID)
     assert CardTag("draw", ENABLER, "ai") in tags
     assert reasons == {("draw", ENABLER): "Draws a card on the ETB"}
-    assert removed == []
 
 
 def test_add_for_unknown_keyword_is_ignored():
-    tags, reasons, _ = ai_tags.merge([], {"add": [{"keyword": "not_a_keyword", "role": ENABLER,
+    tags, reasons = ai_tags.merge([], {"add": [{"keyword": "not_a_keyword", "role": ENABLER,
                                                    "reason": "x"}]}, VALID)
     assert tags == []
     assert reasons == {}
@@ -57,7 +60,7 @@ def test_add_for_unknown_keyword_is_ignored():
 def test_add_duplicating_a_baseline_tag_is_ignored():
     baseline = [CardTag("ramp", ENABLER, "regex")]
     ai = {"add": [{"keyword": "ramp", "role": ENABLER, "reason": "again"}]}
-    tags, reasons, _ = ai_tags.merge(baseline, ai, VALID)
+    tags, reasons = ai_tags.merge(baseline, ai, VALID)
     assert tags == baseline
     assert reasons == {}
 
@@ -68,7 +71,7 @@ def test_order_follows_rules_then_enabler_before_payoff():
         {"keyword": "draw", "role": ENABLER, "reason": "a"},
         {"keyword": "ramp", "role": PAYOFF, "reason": "b"},
     ]}
-    tags, _, _ = ai_tags.merge(baseline, ai, VALID)
+    tags, _ = ai_tags.merge(baseline, ai, VALID)
     assert [(t.keyword, t.role) for t in tags] == [("ramp", ENABLER), ("ramp", PAYOFF), ("draw", ENABLER)]
 
 
@@ -163,7 +166,7 @@ def test_load_ai_results_database_error_gives_empty_result(rules):
 
 def test_analyse_uses_ai_tags_for_sol_ring(conn, rules, weights, sol_ring):
     oracle_id, text = sol_ring
-    # The baseline has ramp on Sol Ring, so removing it is a real change.
+    # Sol Ring's ramp tag comes from an Oracle Tag, so the AI's removal of it is ignored.
     assert any(t.keyword == "ramp" for t in tagging.tags_for(conn, [oracle_id], rules)[oracle_id])
     insert_ai_row(conn, oracle_id, "card-v1", text_hash(text), ai_result(
         oracle_id,
@@ -184,4 +187,26 @@ def test_analyse_uses_ai_tags_for_sol_ring(conn, rules, weights, sol_ring):
     assert len(draw) == 1
     assert draw[0].source.value == "ai"
     assert draw[0].reason
-    assert not [t for t in card.tags if t.keyword == "ramp"]
+    assert [t.source.value for t in card.tags if t.keyword == "ramp"] == ["oracle_tag"]
+
+
+def test_a_late_ai_answer_makes_the_stored_result_out_of_date(conn, rules, weights, sol_ring):
+    oracle_id, oracle_text = sol_ring
+    request = AnalyseRequest.model_validate({
+        "deck_version_id": 930, "cards": [{"oracle_id": oracle_id, "qty": 1, "board": "main"}],
+        "intent": {}, "settings": {"extra_turn_threshold": 2},
+    })
+    service.analyse(conn, request, rules, weights)
+    assert service.get_analysis(conn, 930) is not None
+
+    conn.execute(
+        "INSERT INTO llm.card_llm_tags (oracle_id, prompt_version, oracle_text_hash, model, confidence, result) "
+        "VALUES (%s, %s, %s, 'test', 'high', %s)",
+        (oracle_id, ai_tags.current_prompt_version(rules_module.rules_dir()),
+         ai_tags.oracle_text_hash(oracle_text), Jsonb({})),
+    )
+    conn.commit()
+
+    assert service.get_analysis(conn, 930) is None
+    service.analyse(conn, request, rules, weights)
+    assert service.get_analysis(conn, 930) is not None

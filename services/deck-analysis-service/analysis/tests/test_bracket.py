@@ -1,5 +1,7 @@
 """Tests for the Commander Bracket estimate and card badges. Pure functions, no database."""
 
+import pytest
+
 from analysis.bracket import badges, estimate
 from analysis.types import EXTRA_TURN, MASS_LAND_DENIAL, DeckCard, DeckCombo
 from mtg_common.analysis_models import (
@@ -56,13 +58,13 @@ def rule(bracket: Bracket, rule_id: Id1):
     return next(r for r in bracket.rules if r.id == rule_id)
 
 
-def test_empty_deck_is_core_and_every_rule_clear():
+def test_empty_deck_is_bracket_2_and_every_rule_clear():
     result = estimate(make_deck([]), [], Intent(), SETTINGS)
     assert result.estimate == 2
-    assert result.estimate_name == EstimateName.Core
+    assert result.estimate_name == EstimateName.Battlecruiser
     assert all(r.status == Status3.clear for r in result.rules)
     assert [r.id for r in result.rules] == [
-        Id1.game_changers, Id1.mass_land_denial, Id1.extra_turns, Id1.two_card_combos, Id1.legality,
+        Id1.game_changers, Id1.fast_mana, Id1.mass_land_denial, Id1.extra_turns, Id1.two_card_combos, Id1.legality,
     ]
 
 
@@ -80,6 +82,21 @@ def test_four_game_changers_give_bracket_4_with_all_listed():
     gc_rule = rule(result, Id1.game_changers)
     assert gc_rule.status == Status3.raises
     assert sorted(gc_rule.oracle_ids) == sorted(c.oracle_id for c in gcs)
+
+
+@pytest.mark.parametrize("count, expected", [(3, 3), (6, 4), (7, 5)])
+def test_game_changer_count_limits(count, expected):
+    result = estimate(make_deck([gc(i) for i in range(1, count + 1)]), [], Intent(), SETTINGS)
+    assert result.estimate == expected
+
+
+@pytest.mark.parametrize("count, expected", [(1, 4), (3, 4), (4, 5)])
+def test_fast_mana_game_changers(count, expected):
+    names = ["Mana Vault", "Chrome Mox", "Mox Diamond", "Ancient Tomb"][:count]
+    cards = [spell(i, name=name, game_changer=True) for i, name in enumerate(names, 1)]
+    result = estimate(make_deck(cards), [], Intent(), SETTINGS)
+    assert result.estimate == expected
+    assert rule(result, Id1.fast_mana).floor == expected
 
 
 def test_two_card_combo_gives_bracket_4():
@@ -103,12 +120,12 @@ def test_three_card_combo_only_gives_bracket_2_and_is_named_in_detail():
     assert "Triple loop" in two.detail
 
 
-def test_one_extra_turn_card_with_threshold_2_gives_3():
+def test_one_extra_turn_card_with_threshold_2_does_not_raise():
     cards = make_deck([spell(1)])
     cards[0].signals = {EXTRA_TURN}
     result = estimate(cards, [], Intent(), AnalysisSettings(extra_turn_threshold=2))
-    assert result.estimate == 3
-    assert rule(result, Id1.extra_turns).floor == 3
+    assert result.estimate == 2
+    assert rule(result, Id1.extra_turns).status == Status3.clear
 
 
 def test_two_extra_turn_cards_with_threshold_2_give_4():
@@ -119,19 +136,19 @@ def test_two_extra_turn_cards_with_threshold_2_give_4():
     assert result.estimate == 4
 
 
-def test_two_extra_turn_cards_with_threshold_3_give_3():
+def test_two_extra_turn_cards_with_threshold_3_do_not_raise():
     cards = make_deck([spell(1), spell(2)])
     cards[0].signals = {EXTRA_TURN}
     cards[1].signals = {EXTRA_TURN}
     result = estimate(cards, [], Intent(), AnalysisSettings(extra_turn_threshold=3))
-    assert result.estimate == 3
+    assert result.estimate == 2
 
 
-def test_one_mass_land_denial_card_gives_4():
+def test_one_mass_land_denial_card_gives_5():
     cards = make_deck([spell(1)])
     cards[0].signals = {MASS_LAND_DENIAL}
     result = estimate(cards, [], Intent(), SETTINGS)
-    assert result.estimate == 4
+    assert result.estimate == 5
     assert rule(result, Id1.mass_land_denial).status == Status3.raises
 
 
@@ -170,7 +187,7 @@ def test_cedh_intent_lifts_4_to_5():
     gcs = [gc(i) for i in range(1, 5)]
     result = estimate(make_deck(gcs), [], Intent(is_cedh=True), SETTINGS)
     assert result.estimate == 5
-    assert result.estimate_name == EstimateName.cEDH
+    assert result.estimate_name == EstimateName.Unlimited
 
 
 def test_win_turn_by_4_lifts_2_to_4():
@@ -244,5 +261,5 @@ def test_bracket_model_dumps_cleanly_to_json():
                       SETTINGS)
     assert isinstance(result, Bracket)
     dumped = result.model_dump(mode="json")
-    assert dumped["estimate_name"] == "Optimized"
+    assert dumped["estimate_name"] == "High-Power"
     assert dumped["rules"][0]["status"] == "raises"

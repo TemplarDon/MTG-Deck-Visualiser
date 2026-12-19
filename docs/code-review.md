@@ -3,7 +3,7 @@
 Reviewed on 2026-12-13 against `main` after the move to `services/` (commit aec5382). Scope: correctness, security, maintainability and test gaps.
 
 
-> **Status 2026-12-19:** finding 2 is fixed (pair strength with enabler/payoff direction) and deck deletion now purges analysis and AI rows. Findings 1, 3, 4, 5, 6 and 7 are still open in the code; 8 and 9 were not re-checked. See the table in [developer-guide.md](developer-guide.md) section 9.
+> **Status 2026-12-19:** finding 2 is fixed (pair strength with enabler/payoff direction) and deck deletion now purges analysis and AI rows. Findings 1, 3, 4, 6 and 7 were fixed in the MVP3 foundations work. Finding 5 is still open; 8 and 9 were not re-checked. See the table in [developer-guide.md](developer-guide.md) section 9.
 
 ## Summary
 

@@ -78,8 +78,8 @@ func TestListDecks(t *testing.T) {
 	if d.Id != deckID || d.Name != "Test Deck" || d.CardCount != 99 || d.SourceSite != "archidekt" {
 		t.Errorf("deck = %+v, want id %d, 99 cards, archidekt", d, deckID)
 	}
-	if d.Bracket == nil || *d.Bracket != 3 || d.BracketName == nil || *d.BracketName != "Upgraded" {
-		t.Errorf("bracket = %v %v, want 3 Upgraded", d.Bracket, d.BracketName)
+	if d.Bracket == nil || *d.Bracket != 3 || d.BracketName == nil || *d.BracketName != "Clash" {
+		t.Errorf("bracket = %v %v, want 3 Clash", d.Bracket, d.BracketName)
 	}
 	if d.Power == nil || *d.Power != 6.5 {
 		t.Errorf("power = %v, want 6.5", d.Power)
@@ -319,8 +319,8 @@ func TestSynergyFocus(t *testing.T) {
 	h.analysis.mu.Lock()
 	h.analysis.analysed = map[int64]bool{}
 	h.analysis.mu.Unlock()
-	if status, _ := h.call(http.MethodGet, path+"?oracle_id=main-001", nil); status != http.StatusNotFound {
-		t.Errorf("focus when the version has no analysis = %d, want 404 passed through", status)
+	if status, _ := h.call(http.MethodGet, path+"?oracle_id=main-001", nil); status != http.StatusOK {
+		t.Errorf("focus when the version has no current analysis = %d, want 200 after analysing again", status)
 	}
 }
 

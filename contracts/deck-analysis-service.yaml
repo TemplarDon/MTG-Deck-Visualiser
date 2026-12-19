@@ -26,8 +26,10 @@ paths:
   /analysis/{deck_version_id}:
     get:
       operationId: getAnalysis
+      description: A result made with older rules, an older setting or before an AI answer arrived counts as missing.
       parameters:
         - { name: deck_version_id, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: extra_turn_threshold, in: query, schema: { type: integer, minimum: 1 } }
       responses:
         "200": { description: Stored analysis, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/DeckAnalysis' } } } }
         "404": { description: Not analysed yet, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/Error' } } } }
@@ -38,6 +40,7 @@ paths:
         - { name: deck_version_id, in: path, required: true, schema: { type: integer, format: int64 } }
         - { name: oracle_id, in: query, required: true, schema: { type: string } }
         - { name: depth, in: query, schema: { type: integer, default: 1, minimum: 1, maximum: 2 } }
+        - { name: extra_turn_threshold, in: query, schema: { type: integer, minimum: 1 } }
       responses:
         "200": { description: Focus graph, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/FocusGraph' } } } }
         "404": { description: Version not analysed or card not in deck, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/Error' } } } }
@@ -64,23 +67,6 @@ paths:
                 required: [deleted]
                 properties:
                   deleted: { type: integer }
-  /cards/{oracle_id}/tags:
-    get:
-      operationId: getCardTags
-      parameters:
-        - { name: oracle_id, in: path, required: true, schema: { type: string } }
-      responses:
-        "200":
-          description: Baseline tags.
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [oracle_id, rules_version, tags]
-                properties:
-                  oracle_id: { type: string }
-                  rules_version: { type: string }
-                  tags: { type: array, items: { $ref: './common.yaml#/components/schemas/Tag' } }
   /tags/rebuild:
     post:
       operationId: rebuildTags

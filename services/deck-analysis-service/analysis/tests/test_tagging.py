@@ -108,7 +108,7 @@ def test_signals(conn, rules):
             (name,),
         ).fetchone()
         assert row is not None, name
-        return tagging.signals_for(row[0], row[1], name, set(row[2] or []), rules)
+        return tagging.signals_for(row[1], name, set(row[2] or []), rules)
 
     assert "extra_turn" in signals("Time Warp")
     assert "mass_land_denial" in signals("Armageddon")
@@ -140,3 +140,9 @@ def test_rebuild(conn, rules):
     for tags in by_card.values():
         pairs = [(t.keyword, t.role) for t in tags]
         assert len(pairs) == len(set(pairs))
+
+
+def test_oracle_tag_counts_on_an_excluded_card_type(rules):
+    keyword = next(k for k in rules.keywords if k.id == "ramp")
+    tags = tagging.tag_card("Some Land", "Land", "", {keyword.oracle_tags[0]}, rules)
+    assert any(t.keyword == "ramp" and t.source == "oracle_tag" for t in tags)
