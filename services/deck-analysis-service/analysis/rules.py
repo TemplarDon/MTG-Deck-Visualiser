@@ -17,7 +17,7 @@ DEFAULT_RELATION_WEIGHT = 2
 # Bump when tagging.py changes what it writes, so every card is tagged again.
 TAGGING_VERSION = "2"
 # Bump when any other analysis code changes a result, so saved decks are analysed again.
-ANALYSIS_CODE_VERSION = "4"
+ANALYSIS_CODE_VERSION = "5"
 
 # Keyword and signal ids that power, health and the bracket look up by name.
 REQUIRED_KEYWORDS = ("ramp", "draw", "removal", "wipe", "tutor", "recursion")
@@ -67,6 +67,8 @@ class Rules:
     signals: list[Signal]
     body: dict = field(repr=False)                # the parsed YAML, stored in analysis.mechanic_rules
     relation_weights: dict[frozenset[str], int] = field(default_factory=dict)  # 1-3 per relation
+    # Keywords whose self-relation links only a payoff to an enabler (creature types, see typal.py).
+    payoff_links: set[str] = field(default_factory=set)
 
     def relation_weight(self, a: str, b: str) -> int:
         """How tightly keywords a and b feed each other, 1-3 (DEFAULT_RELATION_WEIGHT when unset)."""

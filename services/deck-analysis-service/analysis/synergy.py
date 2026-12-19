@@ -26,6 +26,11 @@ def _edge_sort_key(edge: SynergyEdge) -> tuple[str, str, str, str]:
     return (edge.a, edge.b, edge.keyword_a, edge.keyword_b)
 
 
+def _feeds(x: DeckCard, y: DeckCard, keyword: str) -> bool:
+    """One of the two pays the keyword off and the other supplies it."""
+    return any(_has_role(p, keyword, PAYOFF) and _has_role(e, keyword, ENABLER) for p, e in ((x, y), (y, x)))
+
+
 def edges(cards: list[DeckCard], rules: Rules) -> list[SynergyEdge]:
     """Every synergy edge, sorted by (a, b, keyword_a, keyword_b).
 
@@ -43,6 +48,8 @@ def edges(cards: list[DeckCard], rules: Rules) -> list[SynergyEdge]:
                 if a == b and x.oracle_id > y.oracle_id:
                     continue  # a same-keyword relation links each unordered pair once
                 if a in held[x.oracle_id] and b in held[y.oracle_id]:
+                    if a in rules.payoff_links and not _feeds(x, y, a):
+                        continue
                     found.append(SynergyEdge(a=x.oracle_id, b=y.oracle_id, keyword_a=a, keyword_b=b))
     found.sort(key=_edge_sort_key)
     return found
@@ -114,7 +121,8 @@ def keyword_map(cards: list[DeckCard], rules: Rules) -> KeywordMap:
             continue
         linked_pairs = {
             frozenset((x.oracle_id, y.oracle_id))
-            for x in a_cards for y in b_cards if x.oracle_id != y.oracle_id
+            for x in a_cards for y in b_cards
+            if x.oracle_id != y.oracle_id and (a not in rules.payoff_links or _feeds(x, y, a))
         }
         pair_list.append(KeywordPair(
             a=a, b=b, weight=len(linked_pairs), a_ids=ids_by_name(a_cards), b_ids=ids_by_name(b_cards),

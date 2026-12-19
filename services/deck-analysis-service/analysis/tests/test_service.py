@@ -84,7 +84,7 @@ def test_analyse_korvold_sample(conn, rules, weights, built):
     assert len(commander) == 1
     assert commander[0].group.value == "Commander"
     # One KeywordDef per keyword in the rules file (the placeholder list grows over time).
-    assert len(result.keywords) == len(RULES_FOR_COUNT.keywords)
+    assert len([k for k in result.keywords if not k.id.startswith("typal_")]) == len(RULES_FOR_COUNT.keywords)
     assert elapsed < 1.0, f"analyse took {elapsed:.2f}s"
 
     row = conn.execute(

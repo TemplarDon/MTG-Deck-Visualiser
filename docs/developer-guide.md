@@ -136,7 +136,7 @@ docker compose exec backup pg_restore -h db -U postgres -d mtg_restored //backup
 | `config/rules/power-weights.yaml` | Sub-score weights, per-card inputs, bracket bands. Backend-only by design (no UI). |
 | `config/rules/thresholds.yaml` | Health check minimums, land ranges, theme minimum, Game Changer and fast mana limits. |
 | `config/rules/engine.yaml` | What makes a card an engine or one-shot: card types, Oracle Tags, rules text patterns. |
-| `config/rules/themes.yaml` | Deck themes: which keywords add to which theme, and the points for a payoff, enabler or card type. `analysis/deck_themes.py` turns them into percentages shown on the Deck page. |
+| `config/rules/themes.yaml` | Deck themes: which keywords add to which theme, and the points for a payoff, enabler or card type. `analysis/deck_themes.py` turns them into percentages shown on the Deck page. Its `typal` section sets up creature type synergy: `analysis/typal.py` makes a keyword per creature type a deck pays off (`typal-` Oracle Tags) and supplies, linking only payoff to member. `python -m analysis.relation_check` compares the keyword relations with Spellbook combos ([relation-check.md](relation-check.md)). |
 | `config/rules/llm.yaml` | Card-pass batch size and prompt versions. Bump a prompt version to force cards to be re-checked. |
 | `docker-compose.yml` | Service wiring and env. |
 

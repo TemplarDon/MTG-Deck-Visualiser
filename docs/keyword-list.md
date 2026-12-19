@@ -8,7 +8,7 @@ Built from the Scryfall Oracle Tags most used on Commander-legal cards (checked 
 
 On your Spicy Lobster deck v2 adds Tap abilities (10 cards, fed by Tezzeret, Cruel Captain and Thousand-Year Elixir) and Burn and pings (4) as themes, raises synergy links from 1,647 to 1,719, and Weftstalker Ardent now gets a keyword. Its biggest groups are still Artifacts (29), Artifact payoff (20), Lifegain (15) and Instants and sorceries (12).
 
-Not covered on purpose: creature-type (tribal) themes, which need one keyword per creature type; say if you want them.
+Creature-type (tribal) themes are not in this list: they are made per deck from the `typal-` Oracle Tags (`analysis/typal.py`, settings in `config/rules/themes.yaml`).
 
 
 ## Sacrifice and death

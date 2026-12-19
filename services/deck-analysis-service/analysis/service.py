@@ -28,7 +28,7 @@ from mtg_common.analysis_models import (
     Tag,
 )
 
-from analysis import ai_tags, bracket, deck, deck_themes, power, strength, synergy, tagging
+from analysis import ai_tags, bracket, deck, deck_themes, power, strength, synergy, tagging, typal
 from analysis import themes as themes_module
 from analysis import rules as rules_module
 from analysis.cards import load_deck_cards
@@ -89,6 +89,8 @@ def analyse(conn, request: AnalyseRequest, rules: Rules, weights: dict) -> DeckA
         conn, [(c.oracle_id, c.qty, c.board.value) for c in request.cards], rules
     )
     reasons = cards.reasons
+    theme_rules = rules_module.load_theme_rules()
+    rules, typal_themes = typal.apply(cards, rules, theme_rules["typal"])
     deck_ids = [c.oracle_id for c in deck.deck_cards(cards)]
     combos = matched_combos(conn, deck_ids)
 
@@ -113,7 +115,8 @@ def analyse(conn, request: AnalyseRequest, rules: Rules, weights: dict) -> DeckA
         keyword_map=synergy.keyword_map(cards, rules),
         themes=themes_module.themes(cards, rules),
         health=deck.health(cards, stats),
-        deck_themes=[DeckTheme(**t) for t in deck_themes.deck_themes(cards, rules_module.load_theme_rules())],
+        deck_themes=[DeckTheme(**t) for t in deck_themes.deck_themes(
+            cards, {**theme_rules, "themes": theme_rules["themes"] + typal_themes})],
         bracket=bracket_result,
         power=power_result,
     )

@@ -41,3 +41,12 @@ themes:
   - { name: Clones, keywords: [clone] }
   - { name: Energy, keywords: [energy] }
   - { name: Tap and untap, keywords: [tap_ability, untap, tap_fuel] }
+
+# Creature type synergy. A card with a Scryfall Oracle Tag "typal-<type>" pays that type off; creatures of the
+# type, changelings and cards that make tokens of it are its members. A deck gets a keyword (and a theme) for
+# each type that has both.
+typal:
+  relation_weight: 2
+  color: "#d4a94f"
+  # Slugs after "typal-" that are not creature types. "non-..." ones are always skipped.
+  ignore: [choose, coupling, coupling-distinct, share]
