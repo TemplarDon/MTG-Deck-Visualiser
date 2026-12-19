@@ -37,5 +37,5 @@ def test_each_link_carries_its_figures():
     cards = [_card("o", {"sac_outlet": ENABLER}), _card("d", {"dies_trigger": PAYOFF}, "Draw.", "Sorcery", cmc=5)]
     _, edges = _strengths(cards)
     b = next(e for e in edges if e.a == "o").breakdown
-    assert (b.role_fit, b.engine_a, b.engine_b, b.cost_a, b.cost_b) == (1.0, 1.0, 0.5, 1.0, 0.7)
-    assert b.value == round(b.relation_weight / 3 * 0.5 * 0.85, 3)
+    assert (b.role_fit, b.engine_a, b.engine_b, b.cost_a, b.cost_b) == (1.0, 1.0, 0.35, 1.0, 0.7)
+    assert b.value == round(b.relation_weight / 3 * 0.35 * 0.85, 3)

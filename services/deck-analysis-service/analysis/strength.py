@@ -6,7 +6,7 @@ each card pair:
     link value = relation weight / 3            (config/rules/keywords.yaml, 1-3; tight pairs such as
                                                  sac outlet + death trigger are 3)
                x role fit                       (1.0 when one card enables and the other pays off, else 0.6)
-               x engine factor of both cards    (1.0 for an engine, 0.5 for a one-shot card)
+               x engine factor of both cards    (1.0 for an engine, 0.35 for a one-shot card)
                x cost factor, averaged          (cheap cards score higher; the commander counts as free)
 
     pair total    = v1 + v2/2 + v3/4 + ...                (the pair's link values, strongest first)
@@ -31,7 +31,7 @@ from analysis.types import ENABLER, PAYOFF, DeckCard, DeckCombo
 
 COMBO_STRENGTH = 100
 MAX_NON_COMBO = 90
-ONE_SHOT_FACTOR = 0.5
+ONE_SHOT_FACTOR = 0.35
 LOOSE_FIT = 0.6
 TOP_PARTNERS = 5
 CURVE = 1.6

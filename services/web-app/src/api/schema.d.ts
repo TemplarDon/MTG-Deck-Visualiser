@@ -648,7 +648,7 @@ export interface components {
             relation_weight: number;
             /** @description 1.0 when one card enables and the other pays off, else 0.6. */
             role_fit: number;
-            /** @description 1.0 when card a is an engine, 0.5 when one-shot. */
+            /** @description 1.0 when card a is an engine, 0.35 when one-shot. */
             engine_a: number;
             engine_b: number;
             /** @description 1.0 for the commander and mana value 2 or less, down to 0.6. */

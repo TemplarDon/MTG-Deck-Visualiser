@@ -278,7 +278,7 @@ components:
       properties:
         relation_weight: { type: integer, description: '1 to 3, from the keyword relation.' }
         role_fit: { type: number, description: '1.0 when one card enables and the other pays off, else 0.6.' }
-        engine_a: { type: number, description: '1.0 when card a is an engine, 0.5 when one-shot.' }
+        engine_a: { type: number, description: '1.0 when card a is an engine, 0.35 when one-shot.' }
         engine_b: { type: number }
         cost_a: { type: number, description: '1.0 for the commander and mana value 2 or less, down to 0.6.' }
         cost_b: { type: number }

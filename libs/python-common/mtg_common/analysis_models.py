@@ -296,7 +296,7 @@ class LinkBreakdown(BaseModel):
         ..., description="1.0 when one card enables and the other pays off, else 0.6."
     )
     engine_a: float = Field(
-        ..., description="1.0 when card a is an engine, 0.5 when one-shot."
+        ..., description="1.0 when card a is an engine, 0.35 when one-shot."
     )
     engine_b: float
     cost_a: float = Field(

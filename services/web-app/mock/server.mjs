@@ -50,7 +50,7 @@ let deep = { level: "deep", status: "off", message: "Not requested yet." };
 // Every mock edge gets the figures the analysis would report for it, and every card its engine reason.
 deck.analysis.edges = deck.analysis.edges.map((e) => ({
   ...e,
-  breakdown: e.breakdown ?? { relation_weight: 2, role_fit: 1, engine_a: 1, engine_b: 0.5, cost_a: 1, cost_b: 0.8, value: 0.3 },
+  breakdown: e.breakdown ?? { relation_weight: 2, role_fit: 1, engine_a: 1, engine_b: 0.35, cost_a: 1, cost_b: 0.8, value: 0.3 },
 }));
 deck.analysis.cards = deck.analysis.cards.map((c) => ({
   ...c,
