@@ -49,3 +49,17 @@ def test_theft_links_a_payoff_to_an_enabler_and_one_card_can_be_both():
     cards = [_card("both", {"theft": "enabler+payoff"}), _card("e1", {"theft": ENABLER}), _card("e2", {"theft": ENABLER})]
     pairs = {frozenset((e.a, e.b)) for e in synergy.edges(cards, live)}
     assert pairs == {frozenset(("both", "e1")), frozenset(("both", "e2"))}
+
+
+def test_the_filled_in_roles_are_detected():
+    live = rules.load(Path(os.environ["LIVE_RULES_DIR"]) / "keywords.yaml")
+
+    def roles(keyword, text="", type_line="Creature", tags=frozenset()):
+        return {t.role for t in tag_card("Test Name", type_line, text, set(tags), live) if t.keyword == keyword}
+
+    assert roles("legends", type_line="Legendary Creature — Human") == {ENABLER}
+    assert roles("goad", tags={"synergy-goad"}) == {PAYOFF}
+    assert roles("mill_opponents", "This creature gets +1/+1 for each card in your opponents' graveyards.") == {PAYOFF}
+    assert roles("poison", "Corrupted — As long as an opponent has three or more poison counters, draw.") == {PAYOFF}
+    assert roles("poison", "Whenever this deals damage, that player gets a poison counter.") == {ENABLER}
+    assert {"legends", "goad", "mill_opponents", "poison", "theft"} <= live.payoff_links

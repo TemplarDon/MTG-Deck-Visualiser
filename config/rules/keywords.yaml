@@ -24,7 +24,7 @@
 # v2 (2026-12-11): 13 keywords added from Scryfall Tagger families the list lacked: untappers, tap
 # abilities, tap down, tap your team (convoke), opponent discard, clones, bounce your own, creature
 # enters payoff, cast from exile, goad, burn and pings, doublers, energy.
-version_note: "fixed list v2: 70 keywords, 94 synergy pairs, weighted 1-3"
+version_note: "fixed list v2: 70 keywords, 96 synergy pairs, weighted 1-3"
 
 keywords:
   # ---------------- Sacrifice and death ----------------
@@ -572,6 +572,8 @@ keywords:
     patterns:
       enabler: []
       payoff: ['\bwhenever you cast a (?:legendary|historic) spell\b', '\blegendary creatures? you control\b', '\bfor each legendary\b']
+    types: [Legendary]
+    types_role: enabler
     oracle_tags: [synergy-legendary]
     oracle_tag_role: payoff
     exclude_types: []
@@ -814,10 +816,14 @@ keywords:
     group: Opponents
     definition: Puts opponents' cards from library into graveyard.
     enabler_description: "Cards that mill opponents, such as Bruvac or Phenax."
-    payoff_description: "Self-mill cards that also hit opponents."
+    payoff_description: "Cards that use what is in your opponents' graveyards."
     patterns:
       enabler: ['\b(?:each opponent|target (?:player|opponent)) mills (?:\d+|x|half)\b']
-      payoff: []
+      payoff:
+        - '\bput into (?:an|that) opponent''s graveyard\b'
+        - '\bcards? in (?:your opponents''|an opponent''s|that player''s|each opponent''s) graveyards?\b'
+        - '\bopponent has (?:\w+) or more cards in (?:their|his or her) graveyard\b'
+        - '\b(?:cast|play)\b[^.\n]*?\bfrom (?:an opponent''s|your opponents'') graveyards?\b'
     oracle_tags: [mill-opponent]
     oracle_tag_role: enabler
     exclude_types: []
@@ -865,10 +871,14 @@ keywords:
     group: Opponents
     definition: Wins with poison counters (infect, toxic).
     enabler_description: "Infect and toxic creatures, such as Blightsteel Colossus."
-    payoff_description: "Proliferate adds more poison."
+    payoff_description: "Cards that need opponents to be poisoned, such as corrupted abilities."
     patterns:
-      enabler: ['\binfect\b', '\btoxic \d+\b', '\bpoison counters?\b']
-      payoff: []
+      enabler: ['\binfect\b', '\btoxic \d+\b', '\b(?:gets?|gives?)\b[^.\n]{0,40}?\bpoison counters?\b']
+      payoff:
+        - '\bcorrupted\b'
+        - '\bpoisoned\b'
+        - '\b(?:has|have) (?:\w+) or more poison counters\b'
+        - '\bfor each poison counter\b'
     oracle_tags: [poisonous]
     oracle_tag_role: enabler
     exclude_types: []
@@ -1053,10 +1063,15 @@ keywords:
     patterns:
       enabler:
         - '\bgoads?\b'
-        - '\bgoaded\b'
-      payoff: []
-    oracle_tags: [force-attacker, synergy-goad]
+        - '\b(?:is|are|becomes?) goaded\b'
+      payoff:
+        - '\bwhenever (?:a|one or more) [^.\n]*?goaded[^.\n]*?\b(?:attacks?|deals?|dies)\b'
+        - '\bfor each (?:goaded creature|creature (?:that''s|that is) goaded)\b'
+        - '\bwhenever (?:a|one or more) [^.\n]*?\battacks? (?:one of )?your opponents\b'
+        - '\bwhenever [^.\n]*?\bopponent attacks another\b'
+    oracle_tags: [force-attacker]
     oracle_tag_role: enabler
+    payoff_oracle_tags: [synergy-goad]
     exclude_types: []
 
   - id: burn
@@ -1269,6 +1284,7 @@ relations:
   - { a: proliferate,     b: m1m1_counters, weight: 2 }
   - { a: proliferate,     b: planeswalkers, weight: 2 }
   - { a: proliferate,     b: poison,     weight: 3 }
+  - { a: poison,          b: poison,     weight: 2, payoff_only: true }
   - { a: p1p1_counters,   b: creature_tokens, weight: 1 }
   - { a: m1m1_counters,   b: dies_trigger, weight: 1 }
   # Graveyard
@@ -1288,7 +1304,7 @@ relations:
   - { a: equipment_auras, b: evasion,    weight: 1 }
   - { a: planeswalkers,   b: planeswalkers, weight: 1 }
   - { a: vehicles,        b: creature_tokens, weight: 1 }
-  - { a: legends,         b: legends,    weight: 1 }
+  - { a: legends,         b: legends,    weight: 1, payoff_only: true }
   # Lands
   - { a: landfall,        b: extra_lands, weight: 3 }
   - { a: landfall,        b: land_sacrifice, weight: 3 }
@@ -1314,6 +1330,7 @@ relations:
   # payoff_only: links a card that pays the keyword off to one that enables it, never two enablers.
   - { a: theft,           b: theft,      weight: 3, payoff_only: true }
   - { a: mill_opponents,  b: self_mill,  weight: 1 }
+  - { a: mill_opponents,  b: mill_opponents, weight: 2, payoff_only: true }
   - { a: group_hug,       b: draw_payoff, weight: 1 }
   # Tap and untap (added 2026-12-11)
   - { a: untap,           b: tap_ability, weight: 3 }
@@ -1334,7 +1351,7 @@ relations:
   - { a: creaturefall,    b: reanimation, weight: 2 }
   # Cast from exile, goad, burn
   - { a: impulse_draw,    b: impulse_draw, weight: 1 }
-  - { a: goad,            b: goad,       weight: 1 }
+  - { a: goad,            b: goad,       weight: 2, payoff_only: true }
   - { a: burn,            b: burn,       weight: 1 }
   # Doublers and energy
   - { a: doublers,        b: creature_tokens, weight: 3 }

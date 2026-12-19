@@ -67,7 +67,7 @@ def tag_card(name: str, type_line: str | None, oracle_text: str | None,
             tags.append(CardTag(k.id, ENABLER, ORACLE_TAG))
         if not excluded and _any_match(k.payoff_patterns, text):
             tags.append(CardTag(k.id, PAYOFF, REGEX))
-        if oracle_hit and k.oracle_tag_role == PAYOFF:
+        if (oracle_hit and k.oracle_tag_role == PAYOFF) or any(s in oracle_tag_slugs for s in k.payoff_oracle_tags):
             tags.append(CardTag(k.id, PAYOFF, ORACLE_TAG))
         if not excluded and k.types and front_words & set(k.types):
             tags.append(CardTag(k.id, k.types_role, TYPE))

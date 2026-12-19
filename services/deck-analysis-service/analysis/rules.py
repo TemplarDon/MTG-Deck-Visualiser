@@ -49,6 +49,7 @@ class KeywordRule:
     enabler_description: str | None = None               # shown in the keyword info popup
     payoff_description: str | None = None
     types_role: str = "enabler"
+    payoff_oracle_tags: list[str] = field(default_factory=list)  # Oracle Tags that always mean payoff
     group: str = ""                                      # heading for the UI, e.g. "Tokens"
 
 
@@ -109,6 +110,7 @@ def load(path: Path | str | None = None) -> Rules:
             exclude_types=list(k.get("exclude_types") or []),
             types=list(k.get("types") or []),
             types_role=k.get("types_role", "enabler"),
+            payoff_oracle_tags=list(k.get("payoff_oracle_tags") or []),
             group=k.get("group", ""),
         ))
     ids = {k.id for k in kws}
