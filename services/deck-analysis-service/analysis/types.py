@@ -42,6 +42,7 @@ class DeckCard:
     image_uris: dict | None = None
     tags: list[CardTag] = field(default_factory=list)
     signals: set[str] = field(default_factory=set)   # EXTRA_TURN, MASS_LAND_DENIAL
+    oracle_tags: set[str] = field(default_factory=set)  # Scryfall Oracle Tag slugs
 
     @property
     def is_land(self) -> bool:

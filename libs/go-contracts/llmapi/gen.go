@@ -104,6 +104,15 @@ type QueueCardPassJSONBody struct {
 	OracleIds []string `json:"oracle_ids"`
 }
 
+// QueueDeckNotesJSONBody defines body for QueueDeckNotes for application/json ContentType.
+type QueueDeckNotesJSONBody struct {
+	// Analysis Everything the analysis service computes for one deck version. Stored whole in analysis.deck_analysis.result.
+	Analysis      externalRef0.DeckAnalysis `json:"analysis"`
+	DeckName      string                    `json:"deck_name"`
+	DeckVersionId int64                     `json:"deck_version_id"`
+	DecklistHash  string                    `json:"decklist_hash"`
+}
+
 // QueueReviewJSONBody defines body for QueueReview for application/json ContentType.
 type QueueReviewJSONBody struct {
 	// Analysis Everything the analysis service computes for one deck version. Stored whole in analysis.deck_analysis.result.
@@ -136,6 +145,9 @@ type GetCardsAIJSONRequestBody GetCardsAIJSONBody
 
 // QueueCardPassJSONRequestBody defines body for QueueCardPass for application/json ContentType.
 type QueueCardPassJSONRequestBody QueueCardPassJSONBody
+
+// QueueDeckNotesJSONRequestBody defines body for QueueDeckNotes for application/json ContentType.
+type QueueDeckNotesJSONRequestBody QueueDeckNotesJSONBody
 
 // QueueReviewJSONRequestBody defines body for QueueReview for application/json ContentType.
 type QueueReviewJSONRequestBody QueueReviewJSONBody
@@ -237,7 +249,8 @@ type ClientInterface interface {
 	//
 	// Queue the card pass for one deck version. The worker sends only cards without a current result
 	// (same oracle_id, oracle_text_hash and prompt_version). When it finishes it POSTs
-	// {"deck_version_id": n} to {API_URL}/api/v1/internal/ai-ready (errors there are logged, not retried).
+	// {"deck_version_id": n} to {API_URL}/api/v1/internal/ai-ready, trying up to three times. A failed job is
+	// tried three times in all, after a delay. The same job is not queued twice.
 	QueueCardPassWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// QueueCardPass performs a POST /jobs/card-pass (the `QueueCardPass` operationId) request.
@@ -245,8 +258,25 @@ type ClientInterface interface {
 	//
 	// Queue the card pass for one deck version. The worker sends only cards without a current result
 	// (same oracle_id, oracle_text_hash and prompt_version). When it finishes it POSTs
-	// {"deck_version_id": n} to {API_URL}/api/v1/internal/ai-ready (errors there are logged, not retried).
+	// {"deck_version_id": n} to {API_URL}/api/v1/internal/ai-ready, trying up to three times. A failed job is
+	// tried three times in all, after a delay. The same job is not queued twice.
 	QueueCardPass(ctx context.Context, body QueueCardPassJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// QueueDeckNotesWithBody performs a POST /jobs/deck-notes (the `QueueDeckNotes` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// The deck notes of one decklist: returns the stored notes and queues the missing or outdated ones. A note
+	// is rewritten when the card's general note, keywords or top partners change. After a failed job nothing is
+	// queued again for ten minutes. A finished deck summary also queues the notes.
+	QueueDeckNotesWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// QueueDeckNotes performs a POST /jobs/deck-notes (the `QueueDeckNotes` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// The deck notes of one decklist: returns the stored notes and queues the missing or outdated ones. A note
+	// is rewritten when the card's general note, keywords or top partners change. After a failed job nothing is
+	// queued again for ten minutes. A finished deck summary also queues the notes.
+	QueueDeckNotes(ctx context.Context, body QueueDeckNotesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// QueueReviewWithBody performs a POST /jobs/review (the `QueueReview` operationId) request,
 	// with any type of body and a specified content type.
@@ -338,7 +368,8 @@ func (c *Client) Health(ctx context.Context, reqEditors ...RequestEditorFn) (*ht
 //
 // Queue the card pass for one deck version. The worker sends only cards without a current result
 // (same oracle_id, oracle_text_hash and prompt_version). When it finishes it POSTs
-// {"deck_version_id": n} to {API_URL}/api/v1/internal/ai-ready (errors there are logged, not retried).
+// {"deck_version_id": n} to {API_URL}/api/v1/internal/ai-ready, trying up to three times. A failed job is
+// tried three times in all, after a delay. The same job is not queued twice.
 func (c *Client) QueueCardPassWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewQueueCardPassRequestWithBody(c.Server, contentType, body)
 	if err != nil {
@@ -356,9 +387,46 @@ func (c *Client) QueueCardPassWithBody(ctx context.Context, contentType string, 
 //
 // Queue the card pass for one deck version. The worker sends only cards without a current result
 // (same oracle_id, oracle_text_hash and prompt_version). When it finishes it POSTs
-// {"deck_version_id": n} to {API_URL}/api/v1/internal/ai-ready (errors there are logged, not retried).
+// {"deck_version_id": n} to {API_URL}/api/v1/internal/ai-ready, trying up to three times. A failed job is
+// tried three times in all, after a delay. The same job is not queued twice.
 func (c *Client) QueueCardPass(ctx context.Context, body QueueCardPassJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewQueueCardPassRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// QueueDeckNotesWithBody performs a POST /jobs/deck-notes (the `QueueDeckNotes` operationId) request,
+// with any type of body and a specified content type.
+//
+// The deck notes of one decklist: returns the stored notes and queues the missing or outdated ones. A note
+// is rewritten when the card's general note, keywords or top partners change. After a failed job nothing is
+// queued again for ten minutes. A finished deck summary also queues the notes.
+func (c *Client) QueueDeckNotesWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewQueueDeckNotesRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// QueueDeckNotes performs a POST /jobs/deck-notes (the `QueueDeckNotes` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// The deck notes of one decklist: returns the stored notes and queues the missing or outdated ones. A note
+// is rewritten when the card's general note, keywords or top partners change. After a failed job nothing is
+// queued again for ten minutes. A finished deck summary also queues the notes.
+func (c *Client) QueueDeckNotes(ctx context.Context, body QueueDeckNotesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewQueueDeckNotesRequest(c.Server, body)
 	if err != nil {
 		return nil, err
 	}
@@ -566,6 +634,46 @@ func NewQueueCardPassRequestWithBody(server string, contentType string, body io.
 	}
 
 	operationPath := "/jobs/card-pass"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewQueueDeckNotesRequest calls the generic QueueDeckNotes builder with application/json body
+func NewQueueDeckNotesRequest(server string, body QueueDeckNotesJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewQueueDeckNotesRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewQueueDeckNotesRequestWithBody constructs an http.Request for the QueueDeckNotes method, with any body, and a specified content type
+func NewQueueDeckNotesRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/jobs/deck-notes"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -851,7 +959,8 @@ type ClientWithResponsesInterface interface {
 	//
 	// Queue the card pass for one deck version. The worker sends only cards without a current result
 	// (same oracle_id, oracle_text_hash and prompt_version). When it finishes it POSTs
-	// {"deck_version_id": n} to {API_URL}/api/v1/internal/ai-ready (errors there are logged, not retried).
+	// {"deck_version_id": n} to {API_URL}/api/v1/internal/ai-ready, trying up to three times. A failed job is
+	// tried three times in all, after a delay. The same job is not queued twice.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	QueueCardPassWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*QueueCardPassResponse, error)
@@ -861,8 +970,27 @@ type ClientWithResponsesInterface interface {
 	//
 	// Queue the card pass for one deck version. The worker sends only cards without a current result
 	// (same oracle_id, oracle_text_hash and prompt_version). When it finishes it POSTs
-	// {"deck_version_id": n} to {API_URL}/api/v1/internal/ai-ready (errors there are logged, not retried).
+	// {"deck_version_id": n} to {API_URL}/api/v1/internal/ai-ready, trying up to three times. A failed job is
+	// tried three times in all, after a delay. The same job is not queued twice.
 	QueueCardPassWithResponse(ctx context.Context, body QueueCardPassJSONRequestBody, reqEditors ...RequestEditorFn) (*QueueCardPassResponse, error)
+
+	// QueueDeckNotesWithBodyWithResponse performs a POST /jobs/deck-notes (the `QueueDeckNotes` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// The deck notes of one decklist: returns the stored notes and queues the missing or outdated ones. A note
+	// is rewritten when the card's general note, keywords or top partners change. After a failed job nothing is
+	// queued again for ten minutes. A finished deck summary also queues the notes.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	QueueDeckNotesWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*QueueDeckNotesResponse, error)
+
+	// QueueDeckNotesWithResponse performs a POST /jobs/deck-notes (the `QueueDeckNotes` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// The deck notes of one decklist: returns the stored notes and queues the missing or outdated ones. A note
+	// is rewritten when the card's general note, keywords or top partners change. After a failed job nothing is
+	// queued again for ten minutes. A finished deck summary also queues the notes.
+	QueueDeckNotesWithResponse(ctx context.Context, body QueueDeckNotesJSONRequestBody, reqEditors ...RequestEditorFn) (*QueueDeckNotesResponse, error)
 
 	// QueueReviewWithBodyWithResponse performs a POST /jobs/review (the `QueueReview` operationId) request,
 	// with any type of body and a specified content type.
@@ -1035,6 +1163,47 @@ func (r QueueCardPassResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r QueueCardPassResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type QueueDeckNotesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *externalRef0.DeckNotes
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r QueueDeckNotesResponse) GetJSON202() *externalRef0.DeckNotes {
+	return r.JSON202
+}
+
+// GetBody returns the raw response body bytes
+func (r QueueDeckNotesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r QueueDeckNotesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r QueueDeckNotesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r QueueDeckNotesResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -1301,7 +1470,8 @@ func (c *ClientWithResponses) HealthWithResponse(ctx context.Context, reqEditors
 //
 // Queue the card pass for one deck version. The worker sends only cards without a current result
 // (same oracle_id, oracle_text_hash and prompt_version). When it finishes it POSTs
-// {"deck_version_id": n} to {API_URL}/api/v1/internal/ai-ready (errors there are logged, not retried).
+// {"deck_version_id": n} to {API_URL}/api/v1/internal/ai-ready, trying up to three times. A failed job is
+// tried three times in all, after a delay. The same job is not queued twice.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) QueueCardPassWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*QueueCardPassResponse, error) {
@@ -1317,13 +1487,44 @@ func (c *ClientWithResponses) QueueCardPassWithBodyWithResponse(ctx context.Cont
 //
 // Queue the card pass for one deck version. The worker sends only cards without a current result
 // (same oracle_id, oracle_text_hash and prompt_version). When it finishes it POSTs
-// {"deck_version_id": n} to {API_URL}/api/v1/internal/ai-ready (errors there are logged, not retried).
+// {"deck_version_id": n} to {API_URL}/api/v1/internal/ai-ready, trying up to three times. A failed job is
+// tried three times in all, after a delay. The same job is not queued twice.
 func (c *ClientWithResponses) QueueCardPassWithResponse(ctx context.Context, body QueueCardPassJSONRequestBody, reqEditors ...RequestEditorFn) (*QueueCardPassResponse, error) {
 	rsp, err := c.QueueCardPass(ctx, body, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
 	return ParseQueueCardPassResponse(rsp)
+}
+
+// QueueDeckNotesWithBodyWithResponse performs a POST /jobs/deck-notes (the `QueueDeckNotes` operationId) request,
+// with any type of body and a specified content type.
+//
+// The deck notes of one decklist: returns the stored notes and queues the missing or outdated ones. A note
+// is rewritten when the card's general note, keywords or top partners change. After a failed job nothing is
+// queued again for ten minutes. A finished deck summary also queues the notes.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) QueueDeckNotesWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*QueueDeckNotesResponse, error) {
+	rsp, err := c.QueueDeckNotesWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseQueueDeckNotesResponse(rsp)
+}
+
+// QueueDeckNotesWithResponse performs a POST /jobs/deck-notes (the `QueueDeckNotes` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// The deck notes of one decklist: returns the stored notes and queues the missing or outdated ones. A note
+// is rewritten when the card's general note, keywords or top partners change. After a failed job nothing is
+// queued again for ten minutes. A finished deck summary also queues the notes.
+func (c *ClientWithResponses) QueueDeckNotesWithResponse(ctx context.Context, body QueueDeckNotesJSONRequestBody, reqEditors ...RequestEditorFn) (*QueueDeckNotesResponse, error) {
+	rsp, err := c.QueueDeckNotes(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseQueueDeckNotesResponse(rsp)
 }
 
 // QueueReviewWithBodyWithResponse performs a POST /jobs/review (the `QueueReview` operationId) request,
@@ -1487,6 +1688,32 @@ func ParseQueueCardPassResponse(rsp *http.Response) (*QueueCardPassResponse, err
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
 		var dest externalRef0.AIStatus
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseQueueDeckNotesResponse parses an HTTP response from a QueueDeckNotesWithResponse call
+func ParseQueueDeckNotesResponse(rsp *http.Response) (*QueueDeckNotesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &QueueDeckNotesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest externalRef0.DeckNotes
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}

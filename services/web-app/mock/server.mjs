@@ -47,6 +47,23 @@ const summary = {
   ],
 };
 let deep = { level: "deep", status: "off", message: "Not requested yet." };
+// Every mock edge gets the figures the analysis would report for it, and every card its engine reason.
+deck.analysis.edges = deck.analysis.edges.map((e) => ({
+  ...e,
+  breakdown: e.breakdown ?? { relation_weight: 2, role_fit: 1, engine_a: 1, engine_b: 0.5, cost_a: 1, cost_b: 0.8, value: 0.3 },
+}));
+deck.analysis.cards = deck.analysis.cards.map((c) => ({
+  ...c,
+  engine_reason: c.engine_reason ?? (c.engine
+    ? { decided_by: "rules_text", label: "It has an ability that triggers again and again.", match: "Whenever a creature dies, draw a card." }
+    : { decided_by: "rules_text", label: "It only does something once." }),
+}));
+function deckNotes() {
+  const notes = deck.analysis.cards
+    .filter((c) => c.board !== "maybe")
+    .map((c) => ({ oracle_id: c.oracle_id, note: `${c.name} feeds this deck's main plan.`, model: "gpt-6-luna" }));
+  return { status: "ready", notes };
+}
 function insight(oracleId) {
   const card = deck.analysis.cards.find((c) => c.oracle_id === oracleId);
   if (!card) return null;
@@ -59,7 +76,12 @@ function insight(oracleId) {
     if (!links.has(other)) links.set(other, new Set());
     links.get(other).add(kw);
   }
-  const partners = [...links].map(([id, kws]) => ({ oracle_id: id, name: names.get(id).name, score: names.get(id).score, keywords: [...kws] }))
+  const pairs = (id) => deck.analysis.edges
+    .filter((e) => (e.a === oracleId && e.b === id) || (e.b === oracleId && e.a === id))
+    .map((e) => (e.a === oracleId
+      ? { keyword: e.keyword_a, partner_keyword: e.keyword_b, breakdown: e.breakdown }
+      : { keyword: e.keyword_b, partner_keyword: e.keyword_a, breakdown: e.breakdown }));
+  const partners = [...links].map(([id, kws]) => ({ oracle_id: id, name: names.get(id).name, score: names.get(id).score, keywords: [...kws], links: pairs(id) }))
     .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
   const ai = card.tags.some((t) => t.source === "ai")
     ? { oracle_id: oracleId, model: "gpt-6-luna", prompt_version: "card-v1", confirm: card.tags.filter((t) => t.source !== "ai").map((t) => t.keyword),
@@ -146,6 +168,7 @@ const server = createServer(async (req, res) => {
       const f = focus(url.searchParams.get("oracle_id"));
       return f ? send(res, 200, f) : error(res, 404, "not_found", "That card isn't in this deck's synergy graph.");
     }
+    if (req.method === "GET" && m(/^\/decks\/\d+\/notes$/)) return send(res, 200, deckNotes());
     if (req.method === "GET" && m(/^\/decks\/\d+\/review$/)) {
       return send(res, 200, url.searchParams.get("level") === "deep" ? deep : summary);
     }

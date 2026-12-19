@@ -60,6 +60,27 @@ paths:
                 analysis: { $ref: './common.yaml#/components/schemas/DeckAnalysis' }
       responses:
         "202": { description: Queued, or the cached review, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/DeckReview' } } } }
+  /jobs/deck-notes:
+    post:
+      operationId: queueDeckNotes
+      description: |
+        The deck notes of one decklist: returns the stored notes and queues the missing or outdated ones. A note
+        is rewritten when the card's general note, keywords or top partners change. After a failed job nothing is
+        queued again for ten minutes. A finished deck summary also queues the notes.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [deck_version_id, decklist_hash, deck_name, analysis]
+              properties:
+                deck_version_id: { type: integer, format: int64 }
+                decklist_hash: { type: string }
+                deck_name: { type: string }
+                analysis: { $ref: './common.yaml#/components/schemas/DeckAnalysis' }
+      responses:
+        "202": { description: The notes so far, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/DeckNotes' } } } }
   /reviews/{decklist_hash}:
     get:
       operationId: getReview

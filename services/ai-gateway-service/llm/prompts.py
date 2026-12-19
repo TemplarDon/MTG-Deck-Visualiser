@@ -83,6 +83,27 @@ def card_schema(keyword_ids: list[str]) -> dict[str, Any]:
     return _object({"cards": {"type": "array", "items": card}})
 
 
+# ---- deck notes ------------------------------------------------------------------------------------------------
+
+DECK_NOTE_TASK = (
+    "For each card listed under cards, write what it does in this Commander deck, in one or two plain sentences of "
+    "40 words or fewer. Say how it helps the game plan and which of its partners it works with. Use only the "
+    "decklist, summary and card facts given. Do not invent cards, combos or numbers. If a card is only a utility "
+    "piece here, say so."
+)
+
+
+def deck_note_message(deck_name: str, summary: list, decklist: list[str], cards: list[dict]) -> str:
+    """The deck (the same for every batch, so providers can cache it), then this batch of cards."""
+    payload = {"deck_name": deck_name, "summary": summary, "decklist": decklist, "cards": cards}
+    return json.dumps(payload, separators=(",", ":"), ensure_ascii=False)
+
+
+def deck_note_schema() -> dict[str, Any]:
+    note = _object({"oracle_id": {"type": "string"}, "note": {"type": "string"}})
+    return _object({"notes": {"type": "array", "items": note}})
+
+
 # ---- deck review -----------------------------------------------------------------------------------------------
 
 def review_headings(level: str) -> list[str]:

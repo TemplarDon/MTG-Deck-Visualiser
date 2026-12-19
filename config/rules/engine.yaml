@@ -1,0 +1,28 @@
+# What makes a card an engine (it works again and again) or one-shot. Read in this order; the first
+# rule that applies decides. Editing this file changes the analysis version, so saved decks are
+# re-analysed the next time they are opened (restart deck-analysis-service first).
+
+# 1. Cards of these types are one-shot.
+one_shot_types: [Instant, Sorcery]
+
+# 2. A permanent with one of these Scryfall Oracle Tags is an engine. A tag matches by name or by start.
+engine_tags:
+  prefixes: [repeatable-]
+  slugs: [draw-engine, creature-engine, enchantment-engine, precognition-engine, future-sight-engine]
+
+# 3. Each line of rules text (lower case, reminder text removed) is checked against these in order.
+#    "engine: true" decides the card is an engine; "engine: false" only skips the line.
+#    A line that matches no rule is a static ability, which counts as an engine.
+line_rules:
+  - engine: true
+    label: It has an ability that triggers again and again.
+    pattern: 'whenever|at the beginning of'
+  - engine: true
+    label: It has an ability you can activate.
+    pattern: '^(?!when |if )[^"]*?:\s'
+  - engine: false      # a one-time trigger, such as "when this enters"
+    pattern: '^when '
+  - engine: false      # keyword abilities only, such as "flying, haste" or "ward {2}"
+    pattern: '^[a-z0-9 ,{}/+\-—'']+$'
+static_label: It has a lasting effect while it stays on the battlefield.
+one_shot_label: It only does something once.

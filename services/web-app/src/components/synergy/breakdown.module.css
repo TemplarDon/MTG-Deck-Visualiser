@@ -1,0 +1,10 @@
+/* Why a pair scores what it does. Colours and radii come from tokens.css variables only. */
+.box { display: flex; flex-direction: column; gap: 8px; min-width: 0; margin-top: 8px; }
+.links { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.link { padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius); min-width: 0; }
+.title { display: flex; justify-content: space-between; gap: 10px; margin: 0 0 4px; font-weight: 600; font-size: 13px; }
+.value { color: var(--text-strong); }
+.factors { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); gap: 2px 12px; margin: 0; font-size: 12px; }
+.factors dt { color: var(--text-muted); overflow-wrap: anywhere; }
+.factors dd { margin: 0; color: var(--text-soft); }
+.note { margin: 0; color: var(--text-muted); font-size: 12px; line-height: 1.5; }

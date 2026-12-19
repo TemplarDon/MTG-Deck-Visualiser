@@ -50,6 +50,7 @@ class Settings:
     max_output_tokens: int | None = None   # LLM_MAX_OUTPUT_TOKENS; None -> not sent
     reasoning_effort: str | None = None    # LLM_REASONING_EFFORT; None -> not sent
     missing: list[str] = field(default_factory=list)   # required variables that are not set (or invalid)
+    note_prompt_version: str = "note-v1"
 
     @property
     def enabled(self) -> bool:
@@ -86,4 +87,5 @@ def load(path: Path | str | None = None) -> Settings:
         max_output_tokens=max_tokens,
         reasoning_effort=env["LLM_REASONING_EFFORT"] or None,
         missing=missing,
+        note_prompt_version=y["deck_notes"]["prompt_version"],
     )

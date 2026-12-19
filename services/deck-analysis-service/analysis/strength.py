@@ -22,10 +22,11 @@ from __future__ import annotations
 import math
 import re
 from collections import defaultdict
+from dataclasses import dataclass
 
-from mtg_common.analysis_models import Direction, SynergyEdge
+from mtg_common.analysis_models import Direction, LinkBreakdown, SynergyEdge
 
-from analysis.rules import Rules
+from analysis.rules import Rules, load_engine_rules
 from analysis.types import ENABLER, PAYOFF, DeckCard, DeckCombo
 
 COMBO_STRENGTH = 100
@@ -36,32 +37,46 @@ TOP_PARTNERS = 5
 CURVE = 1.6
 
 _REMINDER = re.compile(r"\([^)]*\)")
-_ACTIVATED = re.compile(r"^[^\"]*?:\s")              # "{T}, sacrifice a creature: ...", "+1: ..."
-_KEYWORD_LINE = re.compile(r"^[a-z0-9 ,{}/+\-—']+$")  # "flying, haste", "ward {2}", "equip {1}"
 
 
-def is_engine(card: DeckCard) -> bool:
-    """True when the card can work again and again: a permanent with a trigger ("whenever", "at the beginning
-    of"), an activated ability or a static ability. Instants, sorceries and permanents whose only text is an
-    enters (or dies) trigger and keyword abilities are one-shot."""
+@dataclass(frozen=True)
+class EngineCheck:
+    """Whether a card is an engine, and the rule that says so (config/rules/engine.yaml)."""
+
+    engine: bool
+    source: str            # "card_type" | "oracle_tag" | "rules_text"
+    label: str             # a short plain sentence
+    match: str | None = None
+
+
+def engine_check(card: DeckCard) -> EngineCheck:
+    """A card is an engine when it can work again and again. Card type decides first, then Oracle Tags,
+    then each line of rules text."""
+    config = load_engine_rules()
     front = card.type_line.split(" // ")[0]
-    if "Instant" in front or "Sorcery" in front:
-        return False
-    text = _REMINDER.sub("", (card.oracle_text or "").lower())
-    for raw in text.split("\n"):
+    for type_word in config["one_shot_types"]:
+        if type_word in front:
+            return EngineCheck(False, "card_type", f"{type_word}s are used once.", type_word)
+    tags = config["engine_tags"]
+    for slug in sorted(card.oracle_tags):
+        if slug in tags["slugs"] or slug.startswith(tuple(tags["prefixes"])):
+            return EngineCheck(True, "oracle_tag", "Scryfall tags it as working repeatedly.", slug)
+    for raw in _REMINDER.sub("", card.oracle_text or "").split("\n"):
         line = raw.strip()
         if not line:
             continue
-        if "whenever" in line or "at the beginning of" in line:
-            return True
-        if _ACTIVATED.match(line) and not line.startswith(("when ", "if ")):
-            return True
-        if line.startswith("when "):
-            continue          # a one-time trigger, such as "when ~ enters"
-        if _KEYWORD_LINE.match(line):
-            continue          # keyword abilities only
-        return True           # a static ability, such as "creatures you control get +1/+1"
-    return False
+        for rule in config["line_rules"]:
+            if re.search(rule["pattern"], line.lower()):
+                if rule["engine"]:
+                    return EngineCheck(True, "rules_text", rule["label"], line)
+                break
+        else:
+            return EngineCheck(True, "rules_text", config["static_label"], line)
+    return EngineCheck(False, "rules_text", config["one_shot_label"])
+
+
+def is_engine(card: DeckCard) -> bool:
+    return engine_check(card).engine
 
 
 def cost_factor(card: DeckCard) -> float:
@@ -111,16 +126,21 @@ def annotate(cards: list[DeckCard], edge_list: list[SynergyEdge], rules: Rules,
 
     values: dict[frozenset[str], list[float]] = defaultdict(list)
     directions: list[Direction] = []
+    breakdowns: list[LinkBreakdown] = []
     for e in edge_list:
         x, y = by_id[e.a], by_id[e.b]
         ra, rb = _roles(x, e.keyword_a), _roles(y, e.keyword_b)
         directions.append(direction(ra, rb))
-        value = (rules.relation_weight(e.keyword_a, e.keyword_b) / 3
-                 * role_fit(ra, rb)
-                 * (1.0 if engine[x.oracle_id] else ONE_SHOT_FACTOR)
-                 * (1.0 if engine[y.oracle_id] else ONE_SHOT_FACTOR)
-                 * (cost_factor(x) + cost_factor(y)) / 2)
+        weight, fit = rules.relation_weight(e.keyword_a, e.keyword_b), role_fit(ra, rb)
+        engine_a = 1.0 if engine[x.oracle_id] else ONE_SHOT_FACTOR
+        engine_b = 1.0 if engine[y.oracle_id] else ONE_SHOT_FACTOR
+        cost_a, cost_b = cost_factor(x), cost_factor(y)
+        value = weight / 3 * fit * engine_a * engine_b * (cost_a + cost_b) / 2
         values[frozenset((e.a, e.b))].append(value)
+        breakdowns.append(LinkBreakdown(
+            relation_weight=weight, role_fit=fit, engine_a=engine_a, engine_b=engine_b,
+            cost_a=round(cost_a, 2), cost_b=round(cost_b, 2), value=round(value, 3),
+        ))
 
     strength: dict[frozenset[str], int] = {}
     for pair, vals in values.items():
@@ -131,9 +151,11 @@ def annotate(cards: list[DeckCard], edge_list: list[SynergyEdge], rules: Rules,
         strength[pair] = scale(total)
 
     out: list[SynergyEdge] = []
-    for e, d in zip(edge_list, directions):
+    for e, d, b in zip(edge_list, directions, breakdowns):
         pair = frozenset((e.a, e.b))
-        out.append(e.model_copy(update={"strength": strength[pair], "direction": d, "combo": pair in in_combo}))
+        out.append(e.model_copy(update={
+            "strength": strength[pair], "direction": d, "combo": pair in in_combo, "breakdown": b,
+        }))
     return out
 
 

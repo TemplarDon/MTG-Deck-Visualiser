@@ -3,6 +3,7 @@ package api
 import (
 	"fmt"
 	"net/http"
+	"strings"
 	"testing"
 
 	"mtgviz/libs/go-contracts/commonapi"
@@ -27,10 +28,10 @@ func insightAnalysedCard(oracle, name string, board commonapi.Board, score int, 
 // The centre card is main-007, a Game Changer with one regex tag and one AI tag.
 func setInsightAnalysis(h *harness) {
 	aiTag := commonapi.Tag{
-		Keyword: "tokens", Role: commonapi.TagRole("payoff"), Source: commonapi.Ai,
+		Keyword: "tokens", Role: commonapi.TagRole("payoff"), Source: commonapi.TagSourceAi,
 		Reason: strPtr("Makes tokens for the sacrifice plan."),
 	}
-	lifegain := commonapi.Tag{Keyword: "lifegain", Role: commonapi.TagRole("enabler"), Source: commonapi.Regex}
+	lifegain := commonapi.Tag{Keyword: "lifegain", Role: commonapi.TagRole("enabler"), Source: commonapi.TagSourceRegex}
 	cards := []commonapi.AnalysedCard{
 		insightAnalysedCard("cmdr-1", "Test Commander", commonapi.BoardCommander, 100, nil, nil),
 		insightAnalysedCard("main-007", "Main 007", commonapi.BoardMain, 60,
@@ -95,7 +96,7 @@ func TestCardInsight(t *testing.T) {
 
 	aiTagged := false
 	for _, tag := range in.Tags {
-		if tag.Source == commonapi.Ai && tag.Reason != nil && *tag.Reason == "Makes tokens for the sacrifice plan." {
+		if tag.Source == commonapi.TagSourceAi && tag.Reason != nil && *tag.Reason == "Makes tokens for the sacrifice plan." {
 			aiTagged = true
 		}
 	}
@@ -199,5 +200,40 @@ func TestPartnersSortByStrengthThenScore(t *testing.T) {
 	}
 	if got[0].Combo == nil || !*got[0].Combo || got[1].Strength == nil || *got[1].Strength != 90 {
 		t.Errorf("partners = %+v, want combo flag and strength carried over", got)
+	}
+}
+
+// TestPartnerLinksSeenFromTheCard: when the card is an edge's "b" side, its figures come first in the breakdown.
+func TestPartnerLinksSeenFromTheCard(t *testing.T) {
+	a := commonapi.DeckAnalysis{
+		Cards: []commonapi.AnalysedCard{{OracleId: "me", Name: "Me"}, {OracleId: "other", Name: "Other"}},
+		Edges: []commonapi.SynergyEdge{{A: "other", B: "me", KeywordA: "x", KeywordB: "y", Breakdown: &commonapi.LinkBreakdown{
+			EngineA: 1, EngineB: 0.5, CostA: 0.6, CostB: 1, Value: 0.4,
+		}}},
+	}
+	got := partnersOf(a, "me")
+	if len(got) != 1 || got[0].Links == nil || len(*got[0].Links) != 1 {
+		t.Fatalf("partners = %+v, want one partner with one link", got)
+	}
+	l := (*got[0].Links)[0]
+	if l.Keyword != "y" || l.PartnerKeyword != "x" || l.Breakdown.EngineA != 0.5 || l.Breakdown.CostA != 1 {
+		t.Errorf("link = %+v %+v, want it seen from me", l, l.Breakdown)
+	}
+}
+
+// TestDeckNotes: the notes come from llm, and while the card check runs llm isn't asked.
+func TestDeckNotes(t *testing.T) {
+	h := newHarness(t)
+	id := importAndSave(t, h)
+	code, raw := h.call(http.MethodGet, fmt.Sprintf("/api/v1/decks/%d/notes", id), nil)
+	if code != http.StatusOK || !strings.Contains(string(raw), "Feeds the plan.") {
+		t.Fatalf("notes = %d %s", code, raw)
+	}
+	h.llm.mu.Lock()
+	h.llm.status.State = commonapi.AIStatusStateRunning
+	h.llm.mu.Unlock()
+	code, raw = h.call(http.MethodGet, fmt.Sprintf("/api/v1/decks/%d/notes", id), nil)
+	if code != http.StatusOK || !strings.Contains(string(raw), `"queued"`) || strings.Contains(string(raw), "Feeds") {
+		t.Fatalf("notes during the card check = %d %s", code, raw)
 	}
 }

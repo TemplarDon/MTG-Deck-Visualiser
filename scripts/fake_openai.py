@@ -3,6 +3,7 @@
 Answers /v1/chat/completions with JSON that fits the requested strict schema:
   - card_tags: confirms each card's baseline keywords; the first card in each batch also gets an added
     tag (the first keyword in the enum that it lacks) with a reason.
+  - deck_notes: one note per card.
   - deck_review_*: one section per required heading, in order.
 Run:  python scripts/fake_openai.py  (port 9000, or FAKE_OPENAI_PORT)
 """
@@ -28,6 +29,11 @@ def card_answer(schema, user):
     return {"cards": out}
 
 
+def notes_answer(user):
+    return {"notes": [{"oracle_id": c["oracle_id"], "note": f"{c['name']} (fake AI deck note)."}
+                      for c in json.loads(user)["cards"]]}
+
+
 def review_answer(schema):
     headings = schema["properties"]["sections"]["items"]["properties"]["heading"]["enum"]
     return {"sections": [{"heading": h, "body": f"Fake AI text for {h.lower()}.\n- one point\n- another point"}
@@ -39,7 +45,12 @@ class Handler(BaseHTTPRequestHandler):
         body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
         fmt = body["response_format"]["json_schema"]
         user = body["messages"][1]["content"]
-        data = card_answer(fmt["schema"], user) if fmt["name"] == "card_tags" else review_answer(fmt["schema"])
+        if fmt["name"] == "card_tags":
+            data = card_answer(fmt["schema"], user)
+        elif fmt["name"] == "deck_notes":
+            data = notes_answer(user)
+        else:
+            data = review_answer(fmt["schema"])
         reply = {"model": body["model"], "choices": [{"message": {"role": "assistant", "content": json.dumps(data)}}],
                  "usage": {"prompt_tokens": 1200, "completion_tokens": 300, "prompt_tokens_details": {"cached_tokens": 0}}}
         raw = json.dumps(reply).encode()

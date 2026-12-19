@@ -8,3 +8,5 @@ card_pass:
   prompt_version: card-v1
 review:
   prompt_version: review-v1
+deck_notes:
+  prompt_version: note-v1

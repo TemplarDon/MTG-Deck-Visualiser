@@ -22,7 +22,7 @@ from mtg_common import db as mtg_db
 from mtg_common.analysis_models import AIStatus, CardAITags, DeckAnalysis, DeckReview
 from mtg_common.llm_models import Usage as UsageModel
 
-from llm import config
+from llm import config, deck_notes
 from llm.usage import DbUsageLog, month_start
 from llm.client import OpenAICompatClient
 from llm.config import Settings
@@ -32,6 +32,8 @@ from llm.worker import Worker
 log = logging.getLogger("llm.app")
 
 FAILED_MESSAGE = "The AI check failed. The rest of the deck works as usual."
+
+NOTES_FAILED_MESSAGE = "The card notes couldn't be written. They are tried again in ten minutes."
 
 # Job state -> AIStatus / DeckReview state. A finished card pass is "ready".
 JOB_STATE = {"queued": "queued", "running": "running", "done": "ready", "failed": "failed"}
@@ -47,6 +49,13 @@ class ReviewRequest(BaseModel):
     deck_version_id: int
     decklist_hash: str
     level: Literal["summary", "deep"]
+    deck_name: str
+    analysis: DeckAnalysis
+
+
+class NotesRequest(BaseModel):
+    deck_version_id: int
+    decklist_hash: str
     deck_name: str
     analysis: DeckAnalysis
 
@@ -146,6 +155,18 @@ def create_app(settings: Settings | None = None,
             return review_from_store(body.level, stored)
         repo.enqueue("review", body.deck_version_id, body.model_dump(mode="json"))
         return review_response(body.level, "queued")
+
+    @app.post("/jobs/deck-notes", status_code=202)
+    def queue_deck_notes(body: NotesRequest) -> dict:
+        payload = body.model_dump(mode="json")
+        if not settings.enabled:
+            _, notes, _ = deck_notes.plan(payload["analysis"], body.decklist_hash, repo, settings)
+            return {"status": "off", "message": settings.off_message, "notes": notes}
+        state, notes = deck_notes.request(payload, settings=settings, repo=repo)
+        out = {"status": state, "notes": notes}
+        if state == "failed":
+            out["message"] = NOTES_FAILED_MESSAGE
+        return out
 
     @app.get("/reviews/{decklist_hash}")
     def get_review(decklist_hash: str, level: Literal["summary", "deep"] = Query(...)) -> dict:

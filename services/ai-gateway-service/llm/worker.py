@@ -78,6 +78,17 @@ class Worker:
         self.repo.finish(job.id, "done")
         if job.kind == "card_pass":
             self._notify_ai_ready(job.deck_version_id)
+        elif job.kind == "review" and job.payload.get("level") == "summary":
+            self._queue_deck_notes(job)
+
+    def _queue_deck_notes(self, job: Job) -> None:
+        """The deck notes are built on the summary, so they follow it. A failure here only delays them: reading
+        the deck asks for them again."""
+        try:
+            module = importlib.import_module("llm.deck_notes")
+            module.request(job.payload, settings=self.settings, repo=self.repo)
+        except Exception:
+            log.exception("could not queue deck notes after job %s", job.id)
 
     def _failed(self, job: Job, error: str) -> None:
         """Try the job again later, or leave it failed after MAX_ATTEMPTS tries."""
@@ -93,6 +104,9 @@ class Worker:
         elif job.kind == "review":
             module = importlib.import_module("llm.review")
             module.run_review(job.payload, **self._kwargs(job))
+        elif job.kind == "deck_notes":
+            module = importlib.import_module("llm.deck_notes")
+            module.run_deck_notes(job.payload, **self._kwargs(job))
         else:
             raise LLMError(f"unknown job kind: {job.kind}")
 

@@ -252,41 +252,6 @@ class Group(StrEnum):
     Other = "Other"
 
 
-class AnalysedCard(BaseModel):
-    oracle_id: str
-    name: str
-    qty: int
-    board: Board
-    type_line: str
-    mana_cost: str | None = None
-    cmc: float
-    color_identity: list[str]
-    image_uris: ImageUris | None = None
-    game_changer: bool
-    group: Group = Field(
-        ..., description="Type group for stacks. First match in this order."
-    )
-    tags: list[Tag]
-    links: int = Field(
-        ..., description="Number of other deck cards this card is linked to."
-    )
-    score: int = Field(
-        ...,
-        description="Synergy score: the sum of the strengths of its 5 strongest partners, relative to the best synergy card in the deck (0-100). Lands score 0.",
-        ge=0,
-        le=100,
-    )
-    engine: bool | None = Field(
-        None,
-        description="True when the card works repeatedly (a permanent with a trigger, activated or static ability); false for one-shot cards such as instants, sorceries and enters-only permanents. Rules-based.",
-    )
-    badges: list[Badge]
-    categories: list[str] | None = Field(
-        None,
-        description="The source site's categories for this card, primary first. Added by the hub API when a deck is read.",
-    )
-
-
 class CurvePoint(BaseModel):
     mv: int = Field(..., description="0..7, where 7 means 7 or more.")
     count: int
@@ -325,24 +290,33 @@ class Direction(StrEnum):
     none = "none"
 
 
-class SynergyEdge(BaseModel):
-    a: str = Field(..., description="oracle_id of the card holding keyword_a.")
-    b: str = Field(..., description="oracle_id of the card holding keyword_b.")
-    keyword_a: str
-    keyword_b: str
-    strength: int | None = Field(
-        None,
-        description="How strongly the two cards work together (the same on every edge of the pair): relation weight, enabler-to-payoff fit, whether each card is an engine, mana value, and stacked links. 100 means a Commander Spellbook combo; other pairs top out at 90.",
-        ge=0,
-        le=100,
+class LinkBreakdown(BaseModel):
+    relation_weight: int = Field(..., description="1 to 3, from the keyword relation.")
+    role_fit: float = Field(
+        ..., description="1.0 when one card enables and the other pays off, else 0.6."
     )
-    direction: Direction | None = Field(
-        None,
-        description="a_to_b when card a enables keyword_a and card b pays off keyword_b (b_to_a the reverse); none when the roles do not say.",
+    engine_a: float = Field(
+        ..., description="1.0 when card a is an engine, 0.5 when one-shot."
     )
-    combo: bool | None = Field(
-        None,
-        description="True when both cards are in a Commander Spellbook combo matched in the deck.",
+    engine_b: float
+    cost_a: float = Field(
+        ..., description="1.0 for the commander and mana value 2 or less, down to 0.6."
+    )
+    cost_b: float
+    value: float = Field(..., description="The product, 0 to 1.")
+
+
+class DecidedBy(StrEnum):
+    card_type = "card_type"
+    oracle_tag = "oracle_tag"
+    rules_text = "rules_text"
+
+
+class EngineReason(BaseModel):
+    decided_by: DecidedBy = Field(..., description="Which kind of rule decided.")
+    label: str = Field(..., description="A short plain sentence.")
+    match: str | None = Field(
+        None, description="The Oracle Tag, type or line of rules text that matched."
     )
 
 
@@ -511,25 +485,6 @@ class Power(BaseModel):
     source: Source2
 
 
-class DeckAnalysis(BaseModel):
-    deck_version_id: int
-    rules_version: str
-    data_version: str
-    computed_at: AwareDatetime
-    keywords: list[KeywordDef]
-    cards: list[AnalysedCard] = Field(
-        ...,
-        description="Commander, main and maybe cards. Only commander + main count in stats and synergy.",
-    )
-    stats: DeckStats
-    edges: list[SynergyEdge]
-    keyword_map: KeywordMap
-    themes: Themes
-    health: list[HealthCheck]
-    bracket: Bracket
-    power: Power
-
-
 class FocusNode(BaseModel):
     oracle_id: str
     name: str
@@ -542,14 +497,6 @@ class FocusGroup(BaseModel):
         ..., description="The centre card's keyword that links it to these cards."
     )
     oracle_ids: list[str]
-
-
-class FocusGraph(BaseModel):
-    center: str = Field(..., description="oracle_id.")
-    rank: int = Field(..., description="1 = most-linked card among non-land cards.")
-    nodes: list[FocusNode]
-    edges: list[SynergyEdge]
-    groups: list[FocusGroup]
 
 
 class State(StrEnum):
@@ -575,6 +522,30 @@ class AIStatus(BaseModel):
     )
 
 
+class Status4(StrEnum):
+    off = "off"
+    queued = "queued"
+    ready = "ready"
+    failed = "failed"
+
+
+class Note(BaseModel):
+    oracle_id: str
+    note: str
+    model: str | None = None
+
+
+class DeckNotes(BaseModel):
+    status: Status4 = Field(
+        ...,
+        description="queued = some notes are still being written; off = the AI is not set up (message says what is missing).",
+    )
+    message: str | None = Field(
+        None, description="A plain sentence for the UI when failed or off."
+    )
+    notes: list[Note]
+
+
 class ReviewSection(BaseModel):
     heading: str
     body: str = Field(
@@ -587,7 +558,7 @@ class Level(StrEnum):
     deep = "deep"
 
 
-class Status4(StrEnum):
+class Status5(StrEnum):
     off = "off"
     queued = "queued"
     running = "running"
@@ -597,7 +568,7 @@ class Status4(StrEnum):
 
 class DeckReview(BaseModel):
     level: Level
-    status: Status4
+    status: Status5
     model: str | None = None
     sections: list[ReviewSection] | None = None
     created_at: AwareDatetime | None = None
@@ -633,6 +604,91 @@ class DeckCardInput(BaseModel):
     oracle_id: str
     qty: int = Field(..., ge=1)
     board: Board
+
+
+class AnalysedCard(BaseModel):
+    oracle_id: str
+    name: str
+    qty: int
+    board: Board
+    type_line: str
+    mana_cost: str | None = None
+    cmc: float
+    color_identity: list[str]
+    image_uris: ImageUris | None = None
+    game_changer: bool
+    group: Group = Field(
+        ..., description="Type group for stacks. First match in this order."
+    )
+    tags: list[Tag]
+    links: int = Field(
+        ..., description="Number of other deck cards this card is linked to."
+    )
+    score: int = Field(
+        ...,
+        description="Synergy score: the sum of the strengths of its 5 strongest partners, relative to the best synergy card in the deck (0-100). Lands score 0.",
+        ge=0,
+        le=100,
+    )
+    engine: bool | None = Field(
+        None,
+        description="True when the card works repeatedly (a permanent with a trigger, activated or static ability); false for one-shot cards such as instants, sorceries and enters-only permanents. Rules-based.",
+    )
+    engine_reason: EngineReason | None = None
+    badges: list[Badge]
+    categories: list[str] | None = Field(
+        None,
+        description="The source site's categories for this card, primary first. Added by the hub API when a deck is read.",
+    )
+
+
+class SynergyEdge(BaseModel):
+    a: str = Field(..., description="oracle_id of the card holding keyword_a.")
+    b: str = Field(..., description="oracle_id of the card holding keyword_b.")
+    keyword_a: str
+    keyword_b: str
+    strength: int | None = Field(
+        None,
+        description="How strongly the two cards work together (the same on every edge of the pair): relation weight, enabler-to-payoff fit, whether each card is an engine, mana value, and stacked links. 100 means a Commander Spellbook combo; other pairs top out at 90.",
+        ge=0,
+        le=100,
+    )
+    direction: Direction | None = Field(
+        None,
+        description="a_to_b when card a enables keyword_a and card b pays off keyword_b (b_to_a the reverse); none when the roles do not say.",
+    )
+    combo: bool | None = Field(
+        None,
+        description="True when both cards are in a Commander Spellbook combo matched in the deck.",
+    )
+    breakdown: LinkBreakdown | None = None
+
+
+class DeckAnalysis(BaseModel):
+    deck_version_id: int
+    rules_version: str
+    data_version: str
+    computed_at: AwareDatetime
+    keywords: list[KeywordDef]
+    cards: list[AnalysedCard] = Field(
+        ...,
+        description="Commander, main and maybe cards. Only commander + main count in stats and synergy.",
+    )
+    stats: DeckStats
+    edges: list[SynergyEdge]
+    keyword_map: KeywordMap
+    themes: Themes
+    health: list[HealthCheck]
+    bracket: Bracket
+    power: Power
+
+
+class FocusGraph(BaseModel):
+    center: str = Field(..., description="oracle_id.")
+    rank: int = Field(..., description="1 = most-linked card among non-land cards.")
+    nodes: list[FocusNode]
+    edges: list[SynergyEdge]
+    groups: list[FocusGroup]
 
 
 class AnalyseRequest(BaseModel):

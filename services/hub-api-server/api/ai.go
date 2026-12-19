@@ -196,6 +196,44 @@ func (s *Server) AiReady(ctx context.Context, req publicapi.AiReadyRequestObject
 	return publicapi.AiReady204Response{}, nil
 }
 
+// GetDeckNotes returns the AI's note on each card of the deck's current version. llm queues the ones that are
+// missing. While the card check is still running there is nothing to write them from, so llm isn't asked.
+func (s *Server) GetDeckNotes(ctx context.Context, req publicapi.GetDeckNotesRequestObject) (publicapi.GetDeckNotesResponseObject, error) {
+	row, err := s.deckByID(ctx, req.DeckId)
+	if err != nil {
+		return nil, err
+	}
+	head, has, err := currentVersion(ctx, s.pool, row.ID)
+	if err != nil {
+		return nil, err
+	}
+	if !has {
+		return nil, notFound("Deck version")
+	}
+	if st := s.aiStatus(ctx, head.ID); st != nil &&
+		(st.State == commonapi.AIStatusStateQueued || st.State == commonapi.AIStatusStateRunning) {
+		msg := "Waiting for the AI card check to finish."
+		return publicapi.GetDeckNotes200JSONResponse{Status: commonapi.DeckNotesStatusQueued, Message: &msg, Notes: emptyNotes()}, nil
+	}
+	a, err := s.analysisForDeck(ctx, row)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := s.llm.QueueDeckNotesWithResponse(ctx, llmapi.QueueDeckNotesJSONRequestBody{
+		Analysis:      a,
+		DeckName:      row.Name,
+		DeckVersionId: head.ID,
+		DecklistHash:  head.Hash,
+	})
+	if err != nil || resp.StatusCode() >= 500 {
+		return nil, serviceDown(llmService, err)
+	}
+	if resp.JSON202 == nil {
+		return nil, unexpectedReply(llmService, resp.StatusCode())
+	}
+	return publicapi.GetDeckNotes200JSONResponse(*resp.JSON202), nil
+}
+
 // GetReview returns the AI review of the deck's current version. A summary that llm has never seen is queued now.
 // A deep review that was never requested is off.
 func (s *Server) GetReview(ctx context.Context, req publicapi.GetReviewRequestObject) (publicapi.GetReviewResponseObject, error) {
@@ -274,4 +312,17 @@ func (s *Server) RequestReview(ctx context.Context, req publicapi.RequestReviewR
 		return nil, err
 	}
 	return publicapi.RequestReview202JSONResponse(review), nil
+}
+
+// emptyNotes is a notes list with nothing in it, so the JSON shows [] and not null.
+func emptyNotes() []struct {
+	Model    *string `json:"model,omitempty"`
+	Note     string  `json:"note"`
+	OracleId string  `json:"oracle_id"`
+} {
+	return []struct {
+		Model    *string `json:"model,omitempty"`
+		Note     string  `json:"note"`
+		OracleId string  `json:"oracle_id"`
+	}{}
 }

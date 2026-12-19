@@ -16,6 +16,8 @@ import { buildFocusFlow, focusRing } from "./focus/focusGraph";
 import { focusNodeTypes } from "./focus/FocusNodes";
 import { useLeavingNodes } from "./focus/useLeavingNodes";
 import { FocusInsight } from "./focus/FocusInsight";
+import { LinkBreakdown } from "./LinkBreakdown";
+import { pairLinks } from "./pairLinks";
 import { FLOW_ARROW } from "./focus/focusGraph";
 import { strengthStroke, strengthWord } from "./strength";
 import styles from "./synergy.module.css";
@@ -193,6 +195,15 @@ function FocusGraphView({ deckId, model, centre, search, onSearch, onCard, onKey
                   {strengthWord(picked)}, with <span data-card={picked.id}>{picked.name}</span>
                 </span>
               </div>
+            ) : null}
+            {picked && data ? (
+              <LinkBreakdown
+                links={pairLinks(data.edges, centre.oracle_id, picked.id)}
+                combo={picked.combo}
+                keywords={model.keywordById}
+                self={centre.name}
+                partner={picked.name}
+              />
             ) : null}
             <div className={styles.pillList}>
               {partners.slice(0, 12).map((p) => {

@@ -82,3 +82,6 @@
 .strengthBar { width: 64px; height: 6px; border-radius: 3px; background: var(--surface-active); overflow: hidden; }
 .strengthFill { display: block; height: 100%; background: var(--accent); }
 .strengthNum { font: 600 12px var(--font-mono); color: var(--text-soft); }
+
+.why { min-height: 32px; padding: 0 4px; background: none; border: 0; color: var(--text-muted); font: inherit; font-size: 12px; text-decoration: underline; cursor: pointer; }
+.why:hover { color: var(--text-strong); }

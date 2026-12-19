@@ -18,7 +18,7 @@ if not _FIXTURE.exists():  # outside the container
 
 _pinned = Path(tempfile.mkdtemp(prefix="rules-pinned-"))
 shutil.copy(_FIXTURE, _pinned / "keywords.yaml")
-for name in ("power-weights.yaml", "thresholds.yaml", "llm.yaml"):
+for name in ("power-weights.yaml", "thresholds.yaml", "engine.yaml", "llm.yaml"):
     shutil.copy(_LIVE / name, _pinned / name)
 
 os.environ["LIVE_RULES_DIR"] = str(_LIVE)

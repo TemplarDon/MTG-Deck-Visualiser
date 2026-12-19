@@ -12,7 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
-PURPOSES = ("card", "escalation", "summary", "deep")
+PURPOSES = ("card", "escalation", "summary", "deep", "notes")
 
 
 @dataclass

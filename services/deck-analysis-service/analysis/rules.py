@@ -17,7 +17,7 @@ DEFAULT_RELATION_WEIGHT = 2
 # Bump when tagging.py changes what it writes, so every card is tagged again.
 TAGGING_VERSION = "2"
 # Bump when any other analysis code changes a result, so saved decks are analysed again.
-ANALYSIS_CODE_VERSION = "2"
+ANALYSIS_CODE_VERSION = "3"
 
 # Keyword and signal ids that power, health and the bracket look up by name.
 REQUIRED_KEYWORDS = ("ramp", "draw", "removal", "wipe", "tutor", "recursion")
@@ -154,12 +154,18 @@ def load_thresholds() -> dict:
 
 
 @lru_cache(maxsize=None)
+def load_engine_rules() -> dict:
+    """The parsed engine.yaml, read once per process. Callers must not change it."""
+    return yaml.safe_load((rules_dir() / "engine.yaml").read_text(encoding="utf-8"))
+
+
+@lru_cache(maxsize=None)
 def analysis_version() -> str:
     """One version for what a stored analysis depends on, apart from the card data, the request and
     late AI answers: the rules files, the card prompt version and the code. Read once per process,
     like the rules themselves."""
     folder = rules_dir()
-    files = ("keywords.yaml", "power-weights.yaml", "thresholds.yaml")
+    files = ("keywords.yaml", "power-weights.yaml", "thresholds.yaml", "engine.yaml")
     llm = yaml.safe_load((folder / "llm.yaml").read_bytes())
     return _digest(
         *((folder / name).read_bytes() for name in files),

@@ -18,6 +18,7 @@ from mtg_common.analysis_models import (
     AnalysedCard,
     AnalyseRequest,
     DeckAnalysis,
+    EngineReason,
     Group,
     ImageUris,
     KeywordDef,
@@ -143,6 +144,7 @@ def analysed_card(card: DeckCard, links: dict[str, int], scores: dict[str, int],
     reasons: {(keyword, role): reason} for the card's AI-added tags.
     A maybe-board card has no links or score, even when the same card is also in the deck.
     """
+    check = strength.engine_check(card)
     return AnalysedCard(
         oracle_id=card.oracle_id,
         name=card.name,
@@ -158,7 +160,8 @@ def analysed_card(card: DeckCard, links: dict[str, int], scores: dict[str, int],
         tags=[tag_model(t, (reasons or {}).get((t.keyword, t.role))) for t in card.tags],
         links=links.get(card.oracle_id, 0) if card.in_deck else 0,
         score=scores.get(card.oracle_id, 0) if card.in_deck else 0,
-        engine=strength.is_engine(card),
+        engine=check.engine,
+        engine_reason=EngineReason(decided_by=check.source, label=check.label, match=check.match),
         badges=badge_map.get(card.oracle_id, []),
     )
 

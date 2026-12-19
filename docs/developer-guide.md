@@ -46,8 +46,10 @@ Shared code: `libs/go-platform` (logger, pool, server, env helpers), `libs/go-co
 
 1. **Import.** Web posts a link to `POST /imports`. The hub (`api/imports.go`) asks the import service to fetch and normalise the deck, then asks cards-database to resolve each name to an oracle id. If anything is ambiguous (name clash, no commander, unknown card) the import stays `needs_input` and the web shows the choices panel; answers go to `POST /imports/{id}/answers`. Unfinished imports are listed on My decks and can be deleted.
 2. **Save.** The hub writes `app.decks` and an `app.deck_versions` row (cards + `decklist_hash`). A reimport only creates a new version when the hash changed.
-3. **Analyse.** `hub.analyse()` (`api/decks.go`) sends the version's cards, the user's intent answers and settings to `POST /analyse` on analysis. The result is stored and returned. On every later read the hub calls `GET /analysis/{version}`; analysis answers 404 when it has none or when it is out of date, and the hub then re-runs it (the deck list and Focus do the same). It is out of date when the analysis version changed (a hash of `keywords.yaml`, `power-weights.yaml`, `thresholds.yaml`, the card prompt version and `TAGGING_VERSION` / `ANALYSIS_CODE_VERSION` in `rules.py`), when the extra turn threshold changed, or when the AI has since answered for a card that was waiting on it. **Bump the constant in `rules.py` when you change analysis or tagging code.**
+3. **Analyse.** `hub.analyse()` (`api/decks.go`) sends the version's cards, the user's intent answers and settings to `POST /analyse` on analysis. The result is stored and returned. On every later read the hub calls `GET /analysis/{version}`; analysis answers 404 when it has none or when it is out of date, and the hub then re-runs it (the deck list and Focus do the same). It is out of date when the analysis version changed (a hash of `keywords.yaml`, `power-weights.yaml`, `thresholds.yaml`, `engine.yaml`, the card prompt version and `TAGGING_VERSION` / `ANALYSIS_CODE_VERSION` in `rules.py`), when the extra turn threshold changed, or when the AI has since answered for a card that was waiting on it. **Bump the constant in `rules.py` when you change analysis or tagging code.**
 4. **AI card check** (optional). After saving, the hub calls `queueCardPass` → ai-gateway `/jobs/card-pass`. The worker checks each card's tags against the 70 keywords using the cheap model, escalates doubtful ones, stores results in `llm.card_results`. When done it POSTs `/api/v1/internal/ai-ready` to the hub, which re-analyses (analysis now merges the AI tags) and queues the summary review.
+**Deck notes.** After the summary review, ai-gateway queues a `deck_notes` job (`llm/deck_notes.py`): the cheap card model writes one note per card in this decklist from the card pass's general note, the decklist, the summary and the card's top partners. `GET /decks/{id}/notes` returns them and queues any that are missing or out of date. Stored in `llm.deck_notes` by decklist hash.
+
 5. **Show.** `GET /decks/{id}` returns `DeckDetail` (deck + full analysis + AI status). The web app derives everything on screen from that one payload. Focus graphs come from `GET /decks/{id}/synergy/focus`; card insight from `GET /decks/{id}/cards/{oracle_id}`.
 
 ## 4. Where the key logic lives
@@ -57,12 +59,12 @@ All of this is in `services/deck-analysis-service/analysis/` and is **pure Pytho
 | Topic | File | Notes |
 | --- | --- | --- |
 | Pipeline | `service.py` `analyse()` | load cards → combos → edges → strength → link counts/scores → bracket → power → stats/themes/health → store. Read this first. |
-| Rules loading | `rules.py` | Parses the three rules files. `Rules.version` (tagging) hashes `keywords.yaml` and `TAGGING_VERSION`; `analysis_version()` covers everything a stored result depends on. `check_required()` stops startup if a keyword id the code needs is missing. Files are read once per process. |
+| Rules loading | `rules.py` | Parses the rules files. `Rules.version` (tagging) hashes `keywords.yaml` and `TAGGING_VERSION`; `analysis_version()` covers everything a stored result depends on. `check_required()` stops startup if a keyword id the code needs is missing. Files are read once per process. |
 | Baseline tagging | `tagging.py` `tag_card()` | Per keyword: regex on Oracle text (card name replaced by `~`), Scryfall Oracle Tag slugs, and type-line words. Each match is a tag with role `enabler`/`payoff` and source `regex`/`oracle_tag`/`type`. `rebuild()` writes `analysis.card_mechanics` for all cards; `ensure_tags()` rebuilds when the rules version changes. |
 | AI tags | `ai_tags.py`, `cards.py` | Effective tags = baseline − AI removals + AI additions (read from `llm.card_results`). Oracle Tag tags are never removed. AI tags carry a `reason`. |
 | Synergy edges | `synergy.py` `edges()` | Two non-land deck cards link when one has keyword *a* and the other *b* for a relation in `keywords.yaml`. One edge per keyword pair. |
 | Pair strength | `strength.py` `annotate()` | Link value = relation weight/3 × role fit (1.0 enabler↔payoff, else 0.6) × engine factor of both cards (1.0 / 0.5) × average cost factor. A pair's links stack (v1 + v2/2 + v3/4…) and map to 1–90 via `90·(1−e^(−1.6x))`. Pairs inside a matched Spellbook combo are 100. Also sets edge `direction` (enabler→payoff) and `combo`. |
-| Engine check | `strength.py` `is_engine()` | Text rules: a permanent with "whenever"/"at the beginning of", an activated ability, or a static ability counts as an engine; instants, sorceries and enters-only permanents are one-shot. Donovan wants this clearer later; see section 8. |
+| Engine check | `strength.py` `engine_check()` | Follows `engine.yaml`: card type, then Oracle Tags, then rules text lines. Returns the reason and what matched; Card insight shows it. Each edge also carries a `breakdown` of its strength. |
 | Card score | `synergy.py` `scores()` | Sum of a card's 5 strongest partner strengths, normalised to 0–100 against the best card. Falls back to link counts for old stored results with no strengths. |
 | Keyword map, focus | `synergy.py` `keyword_map()`, `focus()` | The map counts holders per keyword and linked pairs per relation. Focus is the 1- or 2-ring neighbourhood of one card, computed from the *stored* edges. |
 | Themes | `themes.py` | An `engine: true` keyword with ≥3 holders is a theme; core = only that engine keyword, bridge = several; gaps = partner keywords with <3 cards. |
@@ -133,6 +135,7 @@ docker compose exec backup pg_restore -h db -U postgres -d mtg_restored //backup
 | `config/rules/keywords.yaml` | The fixed keyword list: 70 keywords, 93 weighted relations (1–3), bracket signals. Per keyword: regex patterns per role, Oracle Tag slugs, type words, `engine` flag, info-popup texts. Header comment documents the matching order. Human-readable list: `docs/keyword-list.md`. |
 | `config/rules/power-weights.yaml` | Sub-score weights, per-card inputs, bracket bands. Backend-only by design (no UI). |
 | `config/rules/thresholds.yaml` | Health check minimums, land ranges, theme minimum, Game Changer and fast mana limits. |
+| `config/rules/engine.yaml` | What makes a card an engine or one-shot: card types, Oracle Tags, rules text patterns. |
 | `config/rules/llm.yaml` | Card-pass batch size and prompt versions. Bump a prompt version to force cards to be re-checked. |
 | `docker-compose.yml` | Service wiring and env. |
 
@@ -140,7 +143,7 @@ docker compose exec backup pg_restore -h db -U postgres -d mtg_restored //backup
 
 - **Add or tune a keyword / relation:** edit `keywords.yaml` (pattern, oracle tag, relation weight), restart analysis, check the deck. Patterns match lower-cased text with the card's own name replaced by `~`. The unit test `test_live_rules.py` guards the real file. Update `docs/keyword-list.md` and the AI's list follows automatically (`llm/keywords.py` reads the same file).
 - **Change how strong a pair is:** `strength.py` constants (`LOOSE_FIT`, `ONE_SHOT_FACTOR`, `CURVE`, `cost_factor`) and `relations[].weight`. Run `test_strength.py`.
-- **Improve engine detection:** `strength.is_engine()`. It only reads Oracle text; consider moving it to rules data or per-keyword. Open item.
+- **Improve engine detection:** edit `config/rules/engine.yaml` and restart analysis; the cases are in `test_engine.py` and `test_strength.py`.
 - **Change bracket or power:** `bracket.py`, `bracket_signals` in `keywords.yaml`, `thresholds.yaml`, `power-weights.yaml`, `power.py`.
 - **Add an API field:** edit `contracts/*.yaml` → `scripts/gen.sh` → Python/Go implementation → mock server → UI.
 - **Add an import site:** new adapter in `deck-import-service/importer/` next to `archidekt.go`, register in `urls.go`; the hub lists sources via `api/system.go` `ListImportSources`. Paste/file import is not built.
@@ -169,6 +172,6 @@ Other things to know:
 - Python services bind-mount their code, Go and web services do not. Forgetting `--build` on Go or web is the usual "my change isn't showing" cause.
 - `schema.d.ts`, `libs/go-contracts/*` and `mtg_common/*_models.py` are generated. Edit contracts instead.
 - Some code comments still say "owned by step 0 / agents" from the build process; ignore them.
-- Left out because no backend exists yet: paste/file import, per-card AI notes, per-pair score breakdown, Suggestions and Chat. The Graph lab tab is experimental (its 3D mode was removed).
+- Left out because no backend exists yet: paste/file import, Suggestions and Chat. The Graph lab tab is experimental (its 3D mode was removed).
 - Cloud sessions cannot reach Scryfall; ingest runs on your machine.
 - Other docs: `docs/archive/mvp1-build-plan.md` (historical), `docs/archive/backend-plan.md` (original plan; the Go worker, live updates and cost cap in it were not built), `docs/archive/` (agent briefs, old ingest script, old mockups and screenshots).

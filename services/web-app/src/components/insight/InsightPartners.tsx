@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import type { CardInsight, KeywordDef } from "@/api/client";
 import { Button, KeywordBadge } from "@/components/ui";
+import { LinkBreakdown } from "@/components/synergy/LinkBreakdown";
 import s from "./insight.module.css";
 
 type Partner = CardInsight["partners"][number];
@@ -13,14 +14,17 @@ const FIRST_COUNT = 12;
 /** Linked cards, strongest pair first (the API's order). The first 12 show; the rest sit behind "Show all". */
 export function InsightPartners({
   deckId,
+  cardName,
   partners,
   keywords,
 }: {
   deckId: number;
+  cardName: string;
   partners: Partner[];
   keywords: Map<string, KeywordDef>;
 }) {
   const [showAll, setShowAll] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(null);
   const shown: Partner[] = showAll ? partners : partners.slice(0, FIRST_COUNT);
 
   return (
@@ -46,6 +50,22 @@ export function InsightPartners({
                 })}
               </span>
             </Link>
+            {p.links?.length ? (
+              <>
+                <button
+                  type="button"
+                  className={s.why}
+                  aria-expanded={openId === p.oracle_id}
+                  aria-label={`Why this score with ${p.name}`}
+                  onClick={() => setOpenId(openId === p.oracle_id ? null : p.oracle_id)}
+                >
+                  {openId === p.oracle_id ? "Hide the reasons" : "Why this score?"}
+                </button>
+                {openId === p.oracle_id ? (
+                  <LinkBreakdown links={p.links} combo={p.combo} keywords={keywords} self={cardName} partner={p.name} />
+                ) : null}
+              </>
+            ) : null}
           </li>
         ))}
       </ul>

@@ -49,7 +49,7 @@ def conn_factory():
 def db(conn_factory):
     """The test database with empty llm tables. Returns the connection factory."""
     with conn_factory() as conn:
-        conn.execute("TRUNCATE llm.jobs, llm.usage, llm.card_llm_tags, llm.deck_reviews RESTART IDENTITY")
+        conn.execute("TRUNCATE llm.jobs, llm.usage, llm.card_llm_tags, llm.deck_reviews, llm.deck_notes RESTART IDENTITY")
     return conn_factory
 
 

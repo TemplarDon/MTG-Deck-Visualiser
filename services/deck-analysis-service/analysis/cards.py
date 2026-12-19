@@ -93,6 +93,7 @@ def load_deck_cards(conn, inputs: list[tuple[str, int, str]], rules: Rules) -> D
             image_uris=image_uris,
             tags=effective,
             signals=signals_for(oracle_text, name, slug_set, rules),
+            oracle_tags=slug_set,
         ))
     pending = [oid for oid in dict.fromkeys(oracle_ids) if oid not in ai_results]
     return DeckCards(cards, reasons=reasons, ai_pending=pending)

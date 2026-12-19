@@ -218,6 +218,7 @@ components:
         links: { type: integer, description: Number of other deck cards this card is linked to. }
         score: { type: integer, minimum: 0, maximum: 100, description: 'Synergy score: the sum of the strengths of its 5 strongest partners, relative to the best synergy card in the deck (0-100). Lands score 0.' }
         engine: { type: boolean, description: 'True when the card works repeatedly (a permanent with a trigger, activated or static ability); false for one-shot cards such as instants, sorceries and enters-only permanents. Rules-based.' }
+        engine_reason: { $ref: '#/components/schemas/EngineReason' }
         badges: { type: array, items: { $ref: '#/components/schemas/Badge' } }
         categories: { type: array, items: { type: string }, description: "The source site's categories for this card, primary first. Added by the hub API when a deck is read." }
 
@@ -268,6 +269,29 @@ components:
           enum: [a_to_b, b_to_a, none]
           description: 'a_to_b when card a enables keyword_a and card b pays off keyword_b (b_to_a the reverse); none when the roles do not say.'
         combo: { type: boolean, description: True when both cards are in a Commander Spellbook combo matched in the deck. }
+        breakdown: { $ref: '#/components/schemas/LinkBreakdown' }
+
+    LinkBreakdown:
+      type: object
+      description: 'What one link is worth and why: value = relation_weight/3 x role_fit x engine_a x engine_b x (cost_a + cost_b)/2. A pair adds its links strongest first, each counting half as much as the one before.'
+      required: [relation_weight, role_fit, engine_a, engine_b, cost_a, cost_b, value]
+      properties:
+        relation_weight: { type: integer, description: '1 to 3, from the keyword relation.' }
+        role_fit: { type: number, description: '1.0 when one card enables and the other pays off, else 0.6.' }
+        engine_a: { type: number, description: '1.0 when card a is an engine, 0.5 when one-shot.' }
+        engine_b: { type: number }
+        cost_a: { type: number, description: '1.0 for the commander and mana value 2 or less, down to 0.6.' }
+        cost_b: { type: number }
+        value: { type: number, description: 'The product, 0 to 1.' }
+
+    EngineReason:
+      type: object
+      description: Why the rules call a card an engine or one-shot.
+      required: [decided_by, label]
+      properties:
+        decided_by: { type: string, enum: [card_type, oracle_tag, rules_text], description: Which kind of rule decided. }
+        label: { type: string, description: A short plain sentence. }
+        match: { type: string, description: 'The Oracle Tag, type or line of rules text that matched.' }
 
     KeywordStat:
       type: object
@@ -443,6 +467,26 @@ components:
         cards_total: { type: integer, description: Distinct commander + main cards in the version. }
         cards_done: { type: integer, description: 'Of those, cards that have a current AI result.' }
         message: { type: string, nullable: true, description: 'Plain sentence for the UI when failed or off.' }
+
+    DeckNotes:
+      type: object
+      description: 'What each card does in this deck, written by the AI from its general card note, the decklist, the deck summary and its top partners.'
+      required: [status, notes]
+      properties:
+        status:
+          type: string
+          enum: [off, queued, ready, failed]
+          description: 'queued = some notes are still being written; off = the AI is not set up (message says what is missing).'
+        message: { type: string, description: A plain sentence for the UI when failed or off. }
+        notes:
+          type: array
+          items:
+            type: object
+            required: [oracle_id, note]
+            properties:
+              oracle_id: { type: string }
+              note: { type: string }
+              model: { type: string }
 
     ReviewSection:
       type: object

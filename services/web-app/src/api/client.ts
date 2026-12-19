@@ -36,6 +36,7 @@ export type SystemStatus = S["SystemStatus"];
 export type AIStatus = NonNullable<DeckDetail["ai"]>;
 export type DeckReview = ReviewShape;
 export type CardInsight = S["CardInsight"];
+export type DeckNotes = S["DeckNotes"];
 export type CardPartner = S["CardPartner"];
 
 /** Error thrown for any non-2xx answer. `code` is the API's error.code, e.g. "unsupported_site". */
@@ -79,6 +80,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 export const api = {
   listDecks: () => request<{ decks: DeckSummary[]; pending_imports: PendingImport[] }>("GET", "/decks"),
   getDeck: (id: number) => request<DeckDetail>("GET", `/decks/${id}`),
+  getDeckNotes: (id: number) => request<DeckNotes>("GET", `/decks/${id}/notes`),
   updateDeck: (id: number, body: { name?: string }) => request<DeckSummary>("PATCH", `/decks/${id}`, body),
   deleteDeck: (id: number) => request<void>("DELETE", `/decks/${id}`),
   deleteImport: (id: number) => request<void>("DELETE", `/imports/${id}`),

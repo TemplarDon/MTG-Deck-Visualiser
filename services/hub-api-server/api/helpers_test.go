@@ -393,6 +393,11 @@ func newLLMStub(t *testing.T) *llmStub {
 		st.reviews[key] = queued
 		platform.WriteJSON(w, http.StatusAccepted, queued)
 	})
+	mux.HandleFunc("POST /jobs/deck-notes", func(w http.ResponseWriter, _ *http.Request) {
+		platform.WriteJSON(w, http.StatusAccepted, map[string]any{
+			"status": "ready", "notes": []map[string]any{{"oracle_id": "main-001", "note": "Feeds the plan."}},
+		})
+	})
 	mux.HandleFunc("GET /reviews/{hash}", func(w http.ResponseWriter, r *http.Request) {
 		key := r.PathValue("hash") + "|" + r.URL.Query().Get("level")
 		st.mu.Lock()

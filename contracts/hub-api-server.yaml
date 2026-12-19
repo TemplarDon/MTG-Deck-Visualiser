@@ -108,6 +108,16 @@ paths:
         "404": { $ref: '#/components/responses/NotFound' }
         "503": { $ref: '#/components/responses/Unavailable' }
 
+  /decks/{deck_id}/notes:
+    parameters:
+      - { name: deck_id, in: path, required: true, schema: { type: integer, format: int64 } }
+    get:
+      operationId: getDeckNotes
+      description: 'The AI note on what each card does in this deck. Missing notes are queued by this call; poll while status is queued.'
+      responses:
+        "200": { description: The notes so far, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/DeckNotes' } } } }
+        "404": { $ref: '#/components/responses/NotFound' }
+        "503": { $ref: '#/components/responses/Unavailable' }
   /decks/{deck_id}/review:
     parameters:
       - { name: deck_id, in: path, required: true, schema: { type: integer, format: int64 } }
@@ -479,6 +489,16 @@ components:
         keywords: { type: array, items: { type: string }, description: 'Keyword ids on this card that link it to the partner, each once.' }
         strength: { type: integer, minimum: 0, maximum: 100, description: 'How strongly this card and the partner work together (SynergyEdge.strength). Partners are listed strongest first.' }
         combo: { type: boolean, description: True when the two cards are in a Commander Spellbook combo matched in the deck. }
+        links:
+          type: array
+          description: Each keyword link of the pair with what it is worth, strongest first.
+          items:
+            type: object
+            required: [keyword, partner_keyword]
+            properties:
+              keyword: { type: string, description: Keyword id on this card. }
+              partner_keyword: { type: string, description: Keyword id on the partner. }
+              breakdown: { $ref: './common.yaml#/components/schemas/LinkBreakdown' }
 
     CardInsight:
       type: object

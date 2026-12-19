@@ -4,6 +4,8 @@ import { Badge, KeywordBadge } from "@/components/ui";
 import { strengthLabel } from "@/components/synergy/strength";
 import { bracketReasons, linkCounts, strongestPartners } from "./model";
 import ai from "./ai.module.css";
+import { DeckNote } from "@/components/ai/DeckNote";
+import type { DeckNotes } from "@/api/client";
 import s from "./deck.module.css";
 import { TiltCard } from "@/components/ui/TiltCard";
 
@@ -22,12 +24,14 @@ export function CardPanel({
   analysis,
   byId,
   onSelect,
+  notes,
 }: {
   deckId: number;
   card: AnalysedCard | undefined;
   analysis: DeckAnalysis;
   byId: Map<string, AnalysedCard>;
   onSelect: (oracleId: string) => void;
+  notes?: DeckNotes;
 }) {
   if (!card) {
     return <p className={s.text}>Select a card in the stacks to see its synergy, tags and strongest partners.</p>;
@@ -65,6 +69,13 @@ export function CardPanel({
               {r}
             </p>
           ))}
+        </div>
+      ) : null}
+
+      {card.board !== "maybe" && notes && notes.status !== "off" ? (
+        <div className={s.section}>
+          <div className={s.sectionTitle}>In this deck · AI note</div>
+          <DeckNote notes={notes} oracleId={card.oracle_id} className={s.text} mutedClassName={ai.muted} />
         </div>
       ) : null}
 

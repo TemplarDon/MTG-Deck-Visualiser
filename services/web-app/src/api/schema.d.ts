@@ -114,6 +114,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/decks/{deck_id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deck_id: number;
+            };
+            cookie?: never;
+        };
+        /** @description The AI note on what each card does in this deck. Missing notes are queued by this call; poll while status is queued. */
+        get: operations["getDeckNotes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/decks/{deck_id}/review": {
         parameters: {
             query?: never;
@@ -482,6 +501,14 @@ export interface components {
             strength?: number;
             /** @description True when the two cards are in a Commander Spellbook combo matched in the deck. */
             combo?: boolean;
+            /** @description Each keyword link of the pair with what it is worth, strongest first. */
+            links?: {
+                /** @description Keyword id on this card. */
+                keyword: string;
+                /** @description Keyword id on the partner. */
+                partner_keyword: string;
+                breakdown?: components["schemas"]["LinkBreakdown"];
+            }[];
         };
         CardInsight: {
             /** Format: int64 */
@@ -545,6 +572,18 @@ export interface components {
             /** @description Short reason, only for source ai (15 words or fewer). */
             reason?: string | null;
         };
+        /** @description Why the rules call a card an engine or one-shot. */
+        EngineReason: {
+            /**
+             * @description Which kind of rule decided.
+             * @enum {string}
+             */
+            decided_by: "card_type" | "oracle_tag" | "rules_text";
+            /** @description A short plain sentence. */
+            label: string;
+            /** @description The Oracle Tag, type or line of rules text that matched. */
+            match?: string;
+        };
         /**
          * @description GC = Game Changer, COMBO = part of a matched two-card combo, MLD = mass land denial, XT = extra turn.
          * @enum {string}
@@ -573,6 +612,7 @@ export interface components {
             score: number;
             /** @description True when the card works repeatedly (a permanent with a trigger, activated or static ability); false for one-shot cards such as instants, sorceries and enters-only permanents. Rules-based. */
             engine?: boolean;
+            engine_reason?: components["schemas"]["EngineReason"];
             badges: components["schemas"]["Badge"][];
             /** @description The source site's categories for this card, primary first. Added by the hub API when a deck is read. */
             categories?: string[];
@@ -602,6 +642,21 @@ export interface components {
             /** @description Commander colour identity, WUBRG order. */
             color_identity: string[];
         };
+        /** @description What one link is worth and why: value = relation_weight/3 x role_fit x engine_a x engine_b x (cost_a + cost_b)/2. A pair adds its links strongest first, each counting half as much as the one before. */
+        LinkBreakdown: {
+            /** @description 1 to 3, from the keyword relation. */
+            relation_weight: number;
+            /** @description 1.0 when one card enables and the other pays off, else 0.6. */
+            role_fit: number;
+            /** @description 1.0 when card a is an engine, 0.5 when one-shot. */
+            engine_a: number;
+            engine_b: number;
+            /** @description 1.0 for the commander and mana value 2 or less, down to 0.6. */
+            cost_a: number;
+            cost_b: number;
+            /** @description The product, 0 to 1. */
+            value: number;
+        };
         SynergyEdge: {
             /** @description oracle_id of the card holding keyword_a. */
             a: string;
@@ -618,6 +673,7 @@ export interface components {
             direction?: "a_to_b" | "b_to_a" | "none";
             /** @description True when both cards are in a Commander Spellbook combo matched in the deck. */
             combo?: boolean;
+            breakdown?: components["schemas"]["LinkBreakdown"];
         };
         KeywordStat: {
             keyword: string;
@@ -802,6 +858,21 @@ export interface components {
             nodes: components["schemas"]["FocusNode"][];
             edges: components["schemas"]["SynergyEdge"][];
             groups: components["schemas"]["FocusGroup"][];
+        };
+        /** @description What each card does in this deck, written by the AI from its general card note, the decklist, the deck summary and its top partners. */
+        DeckNotes: {
+            /**
+             * @description queued = some notes are still being written; off = the AI is not set up (message says what is missing).
+             * @enum {string}
+             */
+            status: "off" | "queued" | "ready" | "failed";
+            /** @description A plain sentence for the UI when failed or off. */
+            message?: string;
+            notes: {
+                oracle_id: string;
+                note: string;
+                model?: string;
+            }[];
         };
         ReviewSection: {
             heading: string;
@@ -1116,6 +1187,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FocusGraph"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    getDeckNotes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deck_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The notes so far */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeckNotes"];
                 };
             };
             404: components["responses"]["NotFound"];

@@ -9,7 +9,7 @@ import psycopg
 
 from llm.types import Usage
 
-PURPOSES = ("card", "escalation", "summary", "deep")
+PURPOSES = ("card", "escalation", "summary", "deep", "notes")
 
 
 def month_start(now: datetime | None = None) -> datetime:

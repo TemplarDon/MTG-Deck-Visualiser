@@ -162,7 +162,55 @@ class DbRepo:
             reviews = conn.execute(
                 "DELETE FROM llm.deck_reviews WHERE decklist_hash = ANY(%s)", (list(decklist_hashes),)
             ).rowcount
+            conn.execute("DELETE FROM llm.deck_notes WHERE decklist_hash = ANY(%s)", (list(decklist_hashes),))
         return jobs, reviews
+
+    # Deck notes
+
+    def deck_notes(self, decklist_hash: str, prompt_version: str) -> dict[str, dict[str, str]]:
+        """oracle_id -> {note, model, basis} for one decklist."""
+        with self._conn_factory() as conn:
+            rows = conn.execute(
+                "SELECT oracle_id, note, model, basis FROM llm.deck_notes "
+                "WHERE decklist_hash = %s AND prompt_version = %s",
+                (decklist_hash, prompt_version),
+            ).fetchall()
+        return {row[0]: {"note": row[1], "model": row[2], "basis": row[3]} for row in rows}
+
+    def save_deck_note(self, decklist_hash: str, oracle_id: str, prompt_version: str, basis: str,
+                       model: str, note: str) -> None:
+        with self._conn_factory() as conn:
+            conn.execute(
+                "INSERT INTO llm.deck_notes (decklist_hash, oracle_id, prompt_version, basis, model, note) "
+                "VALUES (%s, %s, %s, %s, %s, %s) "
+                "ON CONFLICT (decklist_hash, oracle_id, prompt_version) DO UPDATE SET "
+                "basis = EXCLUDED.basis, model = EXCLUDED.model, note = EXCLUDED.note, created_at = now()",
+                (decklist_hash, oracle_id, prompt_version, basis, model, note),
+            )
+
+    def notes_job(self, decklist_hash: str) -> tuple[str, dict[str, str], bool] | None:
+        """The newest deck notes job of a decklist: (status, wanted oracle_id -> basis, finished in the last
+        ten minutes)."""
+        with self._conn_factory() as conn:
+            row = conn.execute(
+                "SELECT status, payload->'wanted', "
+                "COALESCE(finished_at > now() - interval '10 minutes', false) FROM llm.jobs "
+                "WHERE kind = 'deck_notes' AND payload->>'decklist_hash' = %s ORDER BY id DESC LIMIT 1",
+                (decklist_hash,),
+            ).fetchone()
+        return None if row is None else (row[0], row[1] or {}, row[2])
+
+    def enqueue_notes(self, deck_version_id: int, payload: dict[str, Any]) -> None:
+        """Queue a deck notes job unless one is already queued or running for the same decklist."""
+        with self._conn_factory() as conn:
+            conn.execute("SELECT pg_advisory_xact_lock(hashtext('llm.jobs'))")
+            conn.execute(
+                "INSERT INTO llm.jobs (kind, deck_version_id, payload, status) "
+                "SELECT 'deck_notes', %s, %s, 'queued' WHERE NOT EXISTS ("
+                "SELECT 1 FROM llm.jobs WHERE kind = 'deck_notes' AND payload->>'decklist_hash' = %s "
+                "AND status IN ('queued', 'running'))",
+                (deck_version_id, Jsonb(payload), payload["decklist_hash"]),
+            )
 
     # Job queue
 

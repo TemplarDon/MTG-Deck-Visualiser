@@ -159,6 +159,11 @@ func partnersOf(a commonapi.DeckAnalysis, oracleID string) []publicapi.CardPartn
 			order = append(order, other)
 		}
 		p.Keywords = appendOnce(p.Keywords, mine)
+		theirs, breakdown := e.KeywordB, e.Breakdown
+		if oracleID == e.B {
+			theirs, breakdown = e.KeywordA, mirrored(e.Breakdown)
+		}
+		addLink(p, mine, theirs, breakdown)
 		if e.Strength != nil && (p.Strength == nil || *e.Strength > *p.Strength) {
 			v := *e.Strength
 			p.Strength = &v
@@ -182,6 +187,42 @@ func partnersOf(a commonapi.DeckAnalysis, oracleID string) []publicapi.CardPartn
 		return out[i].Name < out[j].Name
 	})
 	return out
+}
+
+// partnerLink is the element type of CardPartner.links (an anonymous struct in the generated code).
+type partnerLink = struct {
+	Breakdown      *commonapi.LinkBreakdown `json:"breakdown,omitempty"`
+	Keyword        string                   `json:"keyword"`
+	PartnerKeyword string                   `json:"partner_keyword"`
+}
+
+// addLink adds one keyword link to a partner, keeping the list strongest first.
+func addLink(p *publicapi.CardPartner, mine, theirs string, b *commonapi.LinkBreakdown) {
+	var links []partnerLink
+	if p.Links != nil {
+		links = *p.Links
+	}
+	links = append(links, partnerLink{Keyword: mine, PartnerKeyword: theirs, Breakdown: b})
+	sort.SliceStable(links, func(i, j int) bool { return linkValue(links[i]) > linkValue(links[j]) })
+	p.Links = &links
+}
+
+// mirrored is the breakdown seen from the other card: its "a" figures are always the card the insight is about.
+func mirrored(b *commonapi.LinkBreakdown) *commonapi.LinkBreakdown {
+	if b == nil {
+		return nil
+	}
+	m := *b
+	m.EngineA, m.EngineB, m.CostA, m.CostB = b.EngineB, b.EngineA, b.CostB, b.CostA
+	return &m
+}
+
+// linkValue is what a link is worth, or 0 when the analysis doesn't say.
+func linkValue(l partnerLink) float32 {
+	if l.Breakdown == nil {
+		return 0
+	}
+	return l.Breakdown.Value
 }
 
 // strengthOf is the partner's pair strength, or -1 when the analysis has none.

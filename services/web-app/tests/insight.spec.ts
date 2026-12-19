@@ -64,3 +64,14 @@ test("the page does not scroll sideways at 375 px wide", async ({ page }) => {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test("the page says why the card is an engine, what it does here and why a pair scores", async ({ page }) => {
+  await page.goto(`/decks/1/cards/${korvold.oracle_id}`);
+  await expect(page.getByRole("region", { name: /Engine piece|One-shot/ })).toBeVisible();
+  await expect(page.getByRole("region", { name: "In this deck" })).toContainText("feeds this deck's main plan");
+
+  const works = page.getByRole("region", { name: "Works with" });
+  await works.getByRole("button", { name: `Why this score with ${partners[0].name}` }).click();
+  await expect(works).toContainText("Keyword relation");
+  await expect(works).toContainText("weight 2 of 3");
+});

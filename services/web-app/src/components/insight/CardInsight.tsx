@@ -9,6 +9,8 @@ import { boardLabel } from "./labels";
 import { InsightPartners } from "./InsightPartners";
 import { InsightTags } from "./InsightTags";
 import s from "./insight.module.css";
+import { DeckNote } from "@/components/ai/DeckNote";
+import { useDeckNotes } from "@/components/ai/useDeckNotes";
 import { registerCards } from "@/components/ui/cardRegistry";
 import { CardText } from "@/components/ui/CardText";
 import { TiltCard } from "@/components/ui/TiltCard";
@@ -78,6 +80,8 @@ function Loaded({
   deck: DeckDetail;
 }) {
   const { card, in_deck: inDeck, ai } = insight;
+  const notes = useDeckNotes(deckId);
+  const engine = inDeck.engine_reason;
   const keywords = new Map(deck.analysis.keywords.map((k) => [k.id, k] as const));
   const byId = cardsById(deck.analysis.cards);
   registerCards(deck.analysis.cards);
@@ -168,6 +172,31 @@ function Loaded({
             </section>
           ) : null}
 
+          {inDeck.board !== "maybe" && notes && notes.status !== "off" ? (
+            <section className={s.section} aria-labelledby="insight-here">
+              <h2 id="insight-here" className={s.heading}>
+                In this deck
+              </h2>
+              <p className={s.noteLabel}>AI note</p>
+              <DeckNote notes={notes} oracleId={oracleId} className={s.note} mutedClassName={s.muted} />
+            </section>
+          ) : null}
+
+          {engine ? (
+            <section className={s.section} aria-labelledby="insight-engine">
+              <h2 id="insight-engine" className={s.heading}>
+                {inDeck.engine ? "Engine piece" : "One-shot"}
+              </h2>
+              <p className={s.note}>{engine.label}</p>
+              {engine.match ? (
+                <p className={s.noteLabel}>
+                  {engine.decided_by === "oracle_tag" ? "Scryfall tag" : engine.decided_by === "card_type" ? "Card type" : "Rules text"}
+                  : {engine.match}
+                </p>
+              ) : null}
+            </section>
+          ) : null}
+
           <section className={s.section} aria-labelledby="insight-tags">
             <h2 id="insight-tags" className={s.heading}>
               Keyword tags
@@ -184,7 +213,7 @@ function Loaded({
                 {insight.partners.length} cards work with {card.name}, strongest pair first. The number is the pair
                 strength (0-100, 100 for a known combo), calculated by fixed rules, not by AI.
               </p>
-              <InsightPartners deckId={deckId} partners={insight.partners} keywords={keywords} />
+              <InsightPartners deckId={deckId} cardName={card.name} partners={insight.partners} keywords={keywords} />
             </section>
           ) : null}
 
