@@ -2,6 +2,9 @@
 
 Reviewed on 2026-12-13 against `main` after the move to `services/` (commit aec5382). Scope: correctness, security, maintainability and test gaps.
 
+
+> **Status 2026-12-19:** finding 2 is fixed (pair strength with enabler/payoff direction) and deck deletion now purges analysis and AI rows. Findings 1, 3, 4, 5, 6 and 7 are still open in the code; 8 and 9 were not re-checked. See the table in [developer-guide.md](developer-guide.md) section 9.
+
 ## Summary
 
 The codebase is in good shape for its size. Contracts drive the code, each service has its own database role, card data is staged and validated before it replaces live data, and AI answers are checked against a strict schema. The main problems are about **results going stale without anyone noticing**, which matters now because MVP3 is mostly tuning those results.
