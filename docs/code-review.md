@@ -94,7 +94,7 @@ Your decks, intent answers and AI results live only in the `pgdata` Docker volum
 - The card pass discards a card's whole answer if `remove` names one unexpected keyword (`llm/card_pass.py`).
 - If a card id disappears from Scryfall data, analysis rejects the deck and the hub returns a 500, leaving the deck page unreachable. Plausible but unlikely; not reproduced.
 - Deleting a deck leaves its rows in `analysis.deck_analysis` and `llm.jobs`.
-- `docs/reference/backend-plan.md` describes a Go worker, live updates and a cost cap that were not built, and the README still says MVP1 is being built.
+- `docs/archive/backend-plan.md` describes a Go worker, live updates and a cost cap that were not built, and the README still says MVP1 is being built.
 
 ## Test gaps
 

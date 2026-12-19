@@ -159,4 +159,4 @@ Other things to know:
 - Some code comments still say "owned by step 0 / agents" from the build process; ignore them.
 - Left out because no backend exists yet: paste/file import, per-card AI notes, per-pair score breakdown, Suggestions and Chat. The Graph lab tab is experimental (its 3D mode was removed).
 - Cloud sessions cannot reach Scryfall; ingest runs on your machine.
-- Other docs: `docs/mvp1-build-plan.md` (historical), `docs/reference/backend-plan.md` (original plan; the Go worker, live updates and cost cap in it were not built), `docs/archive/` (agent briefs, old ingest script).
+- Other docs: `docs/archive/mvp1-build-plan.md` (historical), `docs/archive/backend-plan.md` (original plan; the Go worker, live updates and cost cap in it were not built), `docs/archive/` (agent briefs, old ingest script, old mockups and screenshots).
