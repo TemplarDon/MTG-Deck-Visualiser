@@ -15,6 +15,9 @@ import (
 // DefaultBaseURL is the live Archidekt site. Tests point BaseURL at an httptest server.
 const DefaultBaseURL = "https://archidekt.com"
 
+// maxResponseBytes caps how much of an Archidekt response is read. A bigger reply is a fetch_failed.
+const maxResponseBytes = 10 << 20 // 10 MB
+
 // Fetcher reads one deck from the Archidekt API. Every attempt is written to Cache when it is set.
 type Fetcher struct {
 	BaseURL string
@@ -64,9 +67,14 @@ func (f *Fetcher) get(ctx context.Context, apiURL string) ([]byte, int, error) {
 		return nil, 0, networkError(err)
 	}
 	defer resp.Body.Close()
-	body, err := io.ReadAll(resp.Body)
+	// Read one byte past the cap so an oversized reply can be told apart from one that fits exactly.
+	body, err := io.ReadAll(io.LimitReader(resp.Body, maxResponseBytes+1))
 	if err != nil {
 		return nil, 0, networkError(err)
+	}
+	if len(body) > maxResponseBytes {
+		return nil, resp.StatusCode, &ImportError{Code: CodeFetchFailed,
+			Message: "The deck data from Archidekt is too large to import."}
 	}
 	return body, resp.StatusCode, nil
 }

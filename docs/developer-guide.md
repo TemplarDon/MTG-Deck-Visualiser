@@ -34,7 +34,7 @@ Rules of the house:
 | --- | --- | --- | --- | --- |
 | `services/hub-api-server` | Go | 8000 | The public REST API. Owns the `app` schema (decks, versions, imports, intent, settings). Orchestrates every other service. | `api/decks.go`, `api/imports.go`, `api/ai.go`, `api/store.go` |
 | `services/cards-database` | Go | 8002 | Read-only card lookup, name resolution (name + set/number → oracle id), combo matching, data version. | `carddb/resolve.go`, `carddb/store.go` |
-| `services/deck-import-service` | Go | 8003 | Turns a deck link into a normalised deck. Archidekt only today. | `importer/urls.go` (site detection), `importer/archidekt.go` |
+| `services/deck-import-service` | Go | 8003 | Turns a deck link or a pasted list into a normalised deck. Links are Archidekt only. | `importer/urls.go` (site detection), `importer/archidekt.go`, `importer/text.go` (pasted lists and CSV) |
 | `services/card-data-ingest-service` | Python | 8001 | Downloads Scryfall bulk files, Oracle Tags and Commander Spellbook variants, loads them into `card.*`, then asks analysis to rebuild tags. Weekly schedule (Mon 04:00, `TZ`) plus catch-up at start. | `ingest/runner.py`, `ingest/loader.py`, `ingest/scheduler.py` |
 | `services/deck-analysis-service` | Python | 8004 | All the rule-based maths: tags, synergy, strength, themes, health, bracket, power. Stores results in `analysis.deck_analysis`. | `analysis/service.py` (the pipeline) |
 | `services/ai-gateway-service` | Python | 8005 | Job queue + worker for the LLM: card checks, summary and deep reviews. Stores results in `llm.*`. | `llm/app.py`, `llm/worker.py`, `llm/card_pass.py`, `llm/prompts.py` |
@@ -44,8 +44,8 @@ Shared code: `libs/go-platform` (logger, pool, server, env helpers), `libs/go-co
 
 ## 3. Data flow: link to screen
 
-1. **Import.** Web posts a link to `POST /imports`. The hub (`api/imports.go`) asks the import service to fetch and normalise the deck, then asks cards-database to resolve each name to an oracle id. If anything is ambiguous (name clash, no commander, unknown card) the import stays `needs_input` and the web shows the choices panel; answers go to `POST /imports/{id}/answers`. Unfinished imports are listed on My decks and can be deleted.
-2. **Save.** The hub writes `app.decks` and an `app.deck_versions` row (cards + `decklist_hash`). A reimport only creates a new version when the hash changed.
+1. **Import.** Web posts a link, or a pasted or chosen decklist, to `POST /imports`. The hub (`api/imports.go`) asks the import service to fetch and normalise the deck, then asks cards-database to resolve each name to an oracle id. If anything is ambiguous (name clash, no commander, unknown card) the import stays `needs_input` and the web shows the choices panel; answers go to `POST /imports/{id}/answers`. Unfinished imports are listed on My decks and can be deleted.
+2. **Save.** The hub writes `app.decks` and an `app.deck_versions` row (cards + `decklist_hash`). A reimport only creates a new version when the hash changed, and keeps your earlier picks and commander; if choices are still missing it stores an unfinished import. A pasted list has no link, so it cannot be reimported.
 3. **Analyse.** `hub.analyse()` (`api/decks.go`) sends the version's cards, the user's intent answers and settings to `POST /analyse` on analysis. The result is stored and returned. On every later read the hub calls `GET /analysis/{version}`; analysis answers 404 when it has none or when it is out of date, and the hub then re-runs it (the deck list and Focus do the same). It is out of date when the analysis version changed (a hash of `keywords.yaml`, `power-weights.yaml`, `thresholds.yaml`, `engine.yaml`, `themes.yaml`, the card prompt version and `TAGGING_VERSION` / `ANALYSIS_CODE_VERSION` in `rules.py`), when the extra turn threshold changed, or when the AI has since answered for a card that was waiting on it. **Bump the constant in `rules.py` when you change analysis or tagging code.**
 4. **AI card check** (optional). After saving, the hub calls `queueCardPass` → ai-gateway `/jobs/card-pass`. The worker checks each card's tags against the 70 keywords using the cheap model, escalates doubtful ones, stores results in `llm.card_results`. When done it POSTs `/api/v1/internal/ai-ready` to the hub, which re-analyses (analysis now merges the AI tags) and queues the summary review.
 **Deck notes.** After the summary review, ai-gateway queues a `deck_notes` job (`llm/deck_notes.py`): the cheap card model writes one note per card in this decklist from the card pass's general note, the decklist, the summary and the card's top partners. `GET /decks/{id}/notes` returns them and queues any that are missing or out of date. Stored in `llm.deck_notes` by decklist hash.
@@ -147,7 +147,7 @@ docker compose exec backup pg_restore -h db -U postgres -d mtg_restored //backup
 - **Improve engine detection:** edit `config/rules/engine.yaml` and restart analysis; the cases are in `test_engine.py` and `test_strength.py`.
 - **Change bracket or power:** `bracket.py`, `bracket_signals` in `keywords.yaml`, `thresholds.yaml`, `power-weights.yaml`, `power.py`.
 - **Add an API field:** edit `contracts/*.yaml` → `scripts/gen.sh` → Python/Go implementation → mock server → UI.
-- **Add an import site:** new adapter in `deck-import-service/importer/` next to `archidekt.go`, register in `urls.go`; the hub lists sources via `api/system.go` `ListImportSources`. Paste/file import is not built.
+- **Add an import site:** new adapter in `deck-import-service/importer/` next to `archidekt.go`, register in `urls.go`; the hub lists sources via `api/system.go` `ListImportSources`.
 - **Change an AI prompt or model:** `llm/prompts.py`, `llm.yaml` version, env models. Fake provider for testing: `scripts/fake_openai.py`.
 - **Add a Deck/Synergy UI piece:** components under `components/deck` or `components/synergy`; keep numbers in `model.ts`; add a Playwright spec in `tests/`.
 - **New table:** new migration, plus grants for the owning role in a new grants migration.
@@ -162,7 +162,7 @@ Status of the 2026-12-13 review items against current code:
 | 2 | Links ignore enabler/payoff and count equally | **Fixed** in `4529fb3`/`3fdd41f`: edges carry strength, direction, combo. |
 | 3 | No Origin/Host checks on the local API; `/internal/ai-ready` reachable through the web proxy | **Fixed** (`guard.go`, `proxy.ts`). There is still no login, and database passwords are the defaults unless set in `.env` before first start. |
 | 4 | AI jobs never retried | **Fixed.** Up to 3 attempts; `ai-ready` is retried too. |
-| 5 | Import duplicates / reimport needing input | **Open**, except unfinished imports can now be deleted. |
+| 5 | Import duplicates / reimport needing input | **Fixed.** |
 | 6 | Hard-coded keyword ids in `power.py`/`deck.py` | **Fixed** by a startup check. |
 | 7 | No backups of the `pgdata` volume | **Fixed** (section 6). `docker compose down -v` still deletes the live database. |
 | 8, 9 | Deck-list speed, tracing | Not re-checked. |

@@ -96,9 +96,14 @@ function Preview({ imp }: { imp: Import }) {
 
 /** Shows what the owner's link is, or the state the page is in. */
 export function PreviewPanel({ fetching, imp }: Props) {
-  // Archidekt is the only site that imports in MVP1; the name comes from the import's source.
-  const siteName = imp?.source && imp.source !== "archidekt" ? imp.source : "Archidekt";
-  const title = fetching ? "Fetching" : imp?.preview ? `Found on ${siteName}` : "No deck yet";
+  // A pasted list has source "text" and no link. Otherwise the deck came from Archidekt, the only site in MVP1.
+  const title = fetching
+    ? "Fetching"
+    : imp?.preview
+      ? imp.source === "text"
+        ? "Found in your list"
+        : "Found on Archidekt"
+      : "No deck yet";
   return (
     <section aria-live="polite" className={s.panel} aria-label="Deck preview">
       <div className={s.panelTitle}>{title}</div>
@@ -107,7 +112,10 @@ export function PreviewPanel({ fetching, imp }: Props) {
       ) : imp?.preview ? (
         <Preview imp={imp} />
       ) : (
-        <p className={s.muted}>Paste an Archidekt deck link and press Fetch deck to see the preview here.</p>
+        <p className={s.muted}>
+          Paste an Archidekt deck link and press Fetch deck, or paste a list and press Read list, to see the preview
+          here.
+        </p>
       )}
     </section>
   );

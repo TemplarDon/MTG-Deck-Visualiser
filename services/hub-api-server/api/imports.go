@@ -62,6 +62,21 @@ func (s *Server) fetchDeck(ctx context.Context, link string) (commonapi.Normalis
 	return commonapi.NormalisedDeck{}, unexpectedReply("importer", resp.StatusCode())
 }
 
+// parseDeck asks the importer to read a pasted decklist. name is the deck name the user gave, if any.
+func (s *Server) parseDeck(ctx context.Context, text string, name *string) (commonapi.NormalisedDeck, error) {
+	resp, err := s.importer.ParseDeckWithResponse(ctx, importerapi.ParseDeckJSONRequestBody{Text: text, Name: name})
+	if err != nil || resp.StatusCode() >= 500 {
+		return commonapi.NormalisedDeck{}, serviceDown("importer", err)
+	}
+	switch {
+	case resp.JSON200 != nil:
+		return *resp.JSON200, nil
+	case resp.JSON422 != nil:
+		return commonapi.NormalisedDeck{}, passThrough(http.StatusUnprocessableEntity, *resp.JSON422)
+	}
+	return commonapi.NormalisedDeck{}, unexpectedReply("importer", resp.StatusCode())
+}
+
 // resolveRefs asks carddb to match each card line. The result is in the same order as refs.
 func (s *Server) resolveRefs(ctx context.Context, refs []commonapi.CardRef) ([]commonapi.ResolvedRef, error) {
 	if refs == nil {
@@ -431,6 +446,11 @@ func (s *Server) saveImportedDeck(ctx context.Context, row importRow, deck commo
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
+	// Lock the import first: a double submit waits here, then sees the import done and stops.
+	if err := lockImport(ctx, tx, row.ID); err != nil {
+		return 0, 0, err
+	}
+
 	cards := deckCardRows(deck, st)
 	commanders, identity := commanderInfo(deck, st)
 	deckID, found := int64(0), false
@@ -441,10 +461,26 @@ func (s *Server) saveImportedDeck(ctx context.Context, row importRow, deck commo
 		}
 	}
 	if !found {
-		link := deck.SourceUrl
-		deckID, err = insertDeck(ctx, tx, d.Preview.DeckName, string(deck.Source), &link, deck.SourceDeckId)
+		// A pasted decklist has no link, so its deck stores NULL rather than an empty string.
+		var link *string
+		if deck.SourceUrl != "" {
+			u := deck.SourceUrl
+			link = &u
+		}
+		var inserted bool
+		deckID, inserted, err = insertDeck(ctx, tx, d.Preview.DeckName, string(deck.Source), link, deck.SourceDeckId)
 		if err != nil {
 			return 0, 0, err
+		}
+		if !inserted {
+			// A racing import of the same source deck saved it first. Use that deck, as a later import would.
+			deckID, found, err = findDeckBySource(ctx, tx, string(deck.Source), *deck.SourceDeckId)
+			if err != nil {
+				return 0, 0, err
+			}
+			if !found {
+				return 0, 0, fmt.Errorf("source deck %s vanished during import", *deck.SourceDeckId)
+			}
 		}
 	}
 
@@ -508,13 +544,29 @@ func importView(r importRow) publicapi.Import {
 
 // ---------- operations ----------
 
-// CreateImport fetches a link, matches its cards and stores the import for the user to confirm.
+// CreateImport reads a deck from a link or a pasted decklist, matches its cards and stores the import for the
+// user to confirm. Exactly one of the two must be given.
 func (s *Server) CreateImport(ctx context.Context, req publicapi.CreateImportRequestObject) (publicapi.CreateImportResponseObject, error) {
-	if req.Body == nil || strings.TrimSpace(req.Body.Url) == "" {
-		return nil, validationFailed("Paste a deck link.")
+	link, text, name := importInput(req.Body)
+	switch {
+	case link != "" && text != "":
+		return nil, validationFailed("Give either a deck link or a decklist, not both.")
+	case link == "" && text == "":
+		return nil, validationFailed("Paste a deck link or a decklist.")
 	}
-	link := strings.TrimSpace(req.Body.Url)
-	deck, err := s.fetchDeck(ctx, link)
+	var (
+		deck commonapi.NormalisedDeck
+		err  error
+	)
+	if link != "" {
+		deck, err = s.fetchDeck(ctx, link)
+	} else {
+		var namePtr *string
+		if name != "" {
+			namePtr = &name
+		}
+		deck, err = s.parseDeck(ctx, text, namePtr)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -535,6 +587,23 @@ func (s *Server) CreateImport(ctx context.Context, req publicapi.CreateImportReq
 		return nil, err
 	}
 	return publicapi.CreateImport201JSONResponse(importView(row)), nil
+}
+
+// importInput reads the trimmed link, decklist and deck name from a create request. Missing fields come back empty.
+func importInput(body *publicapi.CreateImportJSONRequestBody) (link, text, name string) {
+	if body == nil {
+		return "", "", ""
+	}
+	if body.Url != nil {
+		link = strings.TrimSpace(*body.Url)
+	}
+	if body.Text != nil {
+		text = strings.TrimSpace(*body.Text)
+	}
+	if body.Name != nil {
+		name = strings.TrimSpace(*body.Name)
+	}
+	return link, text, name
 }
 
 // applyResolution copies each resolved oracle id onto its card. Cards that didn't resolve stay without one.
@@ -600,7 +669,7 @@ func (s *Server) AnswerImport(ctx context.Context, req publicapi.AnswerImportReq
 	if d.Status == statusNeedsInput {
 		row.Normalised, row.State, row.Preview, row.Pending = deck, st, &d.Preview, &d.Pending
 		row.Status = statusNeedsInput
-		if err := s.saveImport(ctx, s.pool, row, statusNeedsInput, nil); err != nil {
+		if err := s.saveOpenImport(ctx, row); err != nil {
 			return nil, err
 		}
 		return publicapi.AnswerImport200JSONResponse(importView(row)), nil
@@ -618,6 +687,23 @@ func (s *Server) AnswerImport(ctx context.Context, req publicapi.AnswerImportReq
 	row.Status = statusDone
 	row.DeckID = &deckID
 	return publicapi.AnswerImport200JSONResponse(importView(row)), nil
+}
+
+// saveOpenImport stores an import that still needs input. It locks the row first, so this save can't overwrite
+// an import that a racing answer has just saved.
+func (s *Server) saveOpenImport(ctx context.Context, row importRow) error {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if err := lockImport(ctx, tx, row.ID); err != nil {
+		return err
+	}
+	if err := s.saveImport(ctx, tx, row, statusNeedsInput, nil); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
 }
 
 // applyAnswers writes the user's picks, commander choice, intent and name into the working deck and state.
@@ -677,18 +763,27 @@ func answerOracleIDs(a publicapi.ImportAnswers) []string {
 	return ids
 }
 
-// setCommanders moves the named cards to the commander board. Each must be a card of this deck, and the deck
-// can have at most two commanders.
+// setCommanders makes the named cards the commanders. Each must be a card of this deck, and the deck can have at
+// most two commanders. A commander that isn't named goes back to the main board.
 func setCommanders(deck *commonapi.NormalisedDeck, ids []string) error {
 	if len(ids) > 2 {
 		return validationFailed("Pick at most two commanders.")
 	}
+	picked := map[string]bool{}
 	for _, id := range ids {
-		i := findCard(deck, id)
-		if i < 0 {
+		if findCard(deck, id) < 0 {
 			return validationFailed("A commander you picked isn't a card in this deck.")
 		}
-		deck.Cards[i].Board = commonapi.BoardCommander
+		picked[id] = true
+	}
+	for i := range deck.Cards {
+		c := &deck.Cards[i]
+		if c.Board == commonapi.BoardCommander && (c.OracleId == nil || !picked[*c.OracleId]) {
+			c.Board = commonapi.BoardMain
+		}
+	}
+	for _, id := range ids {
+		deck.Cards[findCard(deck, id)].Board = commonapi.BoardCommander
 	}
 	count := 0
 	for _, c := range deck.Cards {
@@ -706,6 +801,99 @@ func setCommanders(deck *commonapi.NormalisedDeck, ids []string) error {
 func findCard(deck *commonapi.NormalisedDeck, oracleID string) int {
 	for i, c := range deck.Cards {
 		if c.OracleId != nil && *c.OracleId == oracleID &&
+			(c.Board == commonapi.BoardCommander || c.Board == commonapi.BoardMain) {
+			return i
+		}
+	}
+	return -1
+}
+
+// carryOver applies the choices the user made in an earlier import of this deck to a freshly fetched copy of it.
+// Picks and left-out cards carry over by card name. Commanders carry over when the fetched deck has none and the
+// deck's current commanders are still in it. The fresh copy is matched by name, since the line positions move
+// when the site changes the list.
+func (s *Server) carryOver(ctx context.Context, deck *commonapi.NormalisedDeck, st *resolvedState, prior importRow, commanderIDs []string) error {
+	priorDropped := droppedSet(prior.State.Dropped)
+	picks := map[string]string{} // card name -> oracle id the user picked
+	left := map[string]bool{}    // card names the user left out
+	kept := map[string]bool{}    // card names of prior lines the user kept
+	for j, ref := range prior.Normalised.Cards {
+		if ref.Board == commonapi.BoardMaybe {
+			continue
+		}
+		if priorDropped[j] {
+			left[ref.Name] = true
+			continue
+		}
+		kept[ref.Name] = true
+		// A pick is an oracle id that carddb did not give for this line itself.
+		if ref.OracleId != nil && j < len(prior.State.Results) && !sameResolution(prior.State.Results[j], *ref.OracleId) {
+			picks[ref.Name] = *ref.OracleId
+		}
+	}
+
+	var ids []string
+	for _, id := range picks {
+		ids = append(ids, id)
+	}
+	if err := s.ensureCards(ctx, st, ids); err != nil {
+		return err
+	}
+
+	dropped := droppedSet(st.Dropped)
+	for i := range deck.Cards {
+		ref := &deck.Cards[i]
+		if ref.Board == commonapi.BoardMaybe {
+			continue
+		}
+		if left[ref.Name] && !kept[ref.Name] {
+			dropped[i] = true
+			ref.OracleId = nil
+			continue
+		}
+		if id, ok := picks[ref.Name]; ok {
+			picked := id
+			ref.OracleId = &picked
+		}
+	}
+	st.Dropped = droppedList(dropped)
+
+	// The fetched deck names no commander: fall back to the deck's current commanders that are still in it.
+	if !hasCommander(*deck, dropped) {
+		var keep []string
+		for _, id := range commanderIDs {
+			if findMainCard(deck, id, dropped) >= 0 {
+				keep = append(keep, id)
+			}
+		}
+		if len(keep) > 0 {
+			if err := setCommanders(deck, keep); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// sameResolution reports whether carddb gave this oracle id for the line.
+func sameResolution(res commonapi.ResolvedRef, oracleID string) bool {
+	return res.Status == commonapi.Resolved && res.OracleId != nil && *res.OracleId == oracleID
+}
+
+// hasCommander reports whether the deck has a commander card that is resolved and not left out.
+func hasCommander(deck commonapi.NormalisedDeck, dropped map[int]bool) bool {
+	for i, ref := range deck.Cards {
+		if !dropped[i] && ref.Board == commonapi.BoardCommander && ref.OracleId != nil {
+			return true
+		}
+	}
+	return false
+}
+
+// findMainCard returns the index of a resolved commander or main line with this oracle id that is not left out, or -1.
+func findMainCard(deck *commonapi.NormalisedDeck, oracleID string, dropped map[int]bool) int {
+	for i, c := range deck.Cards {
+		if !dropped[i] && c.OracleId != nil && *c.OracleId == oracleID &&
 			(c.Board == commonapi.BoardCommander || c.Board == commonapi.BoardMain) {
 			return i
 		}

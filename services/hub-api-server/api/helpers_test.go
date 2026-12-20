@@ -94,9 +94,10 @@ func writeStubError(w http.ResponseWriter, status int, code, message string) {
 
 // importerStub stands in for the importer. Every link gets the same deck, unless failWith is set.
 type importerStub struct {
-	srv      *httptest.Server
-	deck     commonapi.NormalisedDeck
-	failWith *commonapi.Error // when set, /fetch answers 422 with this body
+	srv           *httptest.Server
+	deck          commonapi.NormalisedDeck
+	failWith      *commonapi.Error // when set, /fetch answers 422 with this body
+	parseFailWith *commonapi.Error // when set, /parse answers 422 with this body
 }
 
 func newImporterStub(t *testing.T) *importerStub {
@@ -108,6 +109,18 @@ func newImporterStub(t *testing.T) *importerStub {
 			return
 		}
 		platform.WriteJSON(w, http.StatusOK, st.deck)
+	})
+	mux.HandleFunc("POST /parse", func(w http.ResponseWriter, r *http.Request) {
+		if st.parseFailWith != nil {
+			platform.WriteJSON(w, http.StatusUnprocessableEntity, st.parseFailWith)
+			return
+		}
+		// A pasted list has no link and no site id; the same cards come back, with source "text".
+		deck := st.deck
+		deck.Source = "text"
+		deck.SourceUrl = ""
+		deck.SourceDeckId = nil
+		platform.WriteJSON(w, http.StatusOK, deck)
 	})
 	mux.HandleFunc("GET /sources", func(w http.ResponseWriter, r *http.Request) {
 		platform.WriteJSON(w, http.StatusOK, map[string]any{"sources": []importerapi.Source{

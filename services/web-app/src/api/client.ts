@@ -94,6 +94,8 @@ export const api = {
     ),
   listImportSources: () => request<{ sources: SiteInfo[] }>("GET", "/import/sources"),
   createImport: (url: string) => request<Import>("POST", "/imports", { url }),
+  /** A pasted decklist or CSV. `name` is the optional deck name. */
+  createTextImport: (text: string, name?: string) => request<Import>("POST", "/imports", { text, name }),
   getImport: (id: number) => request<Import>("GET", `/imports/${id}`),
   answerImport: (id: number, answers: ImportAnswers) => request<Import>("POST", `/imports/${id}/answers`, answers),
   getReview: (id: number, level: "summary" | "deep" = "summary") =>

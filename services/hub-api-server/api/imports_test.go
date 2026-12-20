@@ -1,9 +1,13 @@
 package api
 
 import (
+	"bytes"
+	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"strings"
+	"sync"
 	"testing"
 
 	"mtgviz/libs/go-contracts/commonapi"
@@ -234,6 +238,104 @@ func TestImportImporterDown(t *testing.T) {
 	}
 }
 
+// importText posts a pasted decklist (and optional extra fields) and returns the status and the import.
+func importText(h *harness, fields map[string]any) (int, publicapi.Import) {
+	h.t.Helper()
+	status, body := h.call(http.MethodPost, "/api/v1/imports", fields)
+	var imp publicapi.Import
+	if status == http.StatusCreated {
+		decode(h.t, body, &imp)
+	}
+	return status, imp
+}
+
+// TestImportTextReachesSavedDeck: a pasted decklist imports ready, confirms into a new deck with no link, and
+// the import reports source "text" with an empty url.
+func TestImportTextReachesSavedDeck(t *testing.T) {
+	h := newHarness(t)
+	status, imp := importText(h, map[string]any{"text": "1 Test Commander\n98 Main"})
+	if status != http.StatusCreated {
+		t.Fatalf("POST /imports with text = %d, want 201", status)
+	}
+	if imp.Status != publicapi.ImportStatusReady {
+		t.Fatalf("status = %s, want ready", imp.Status)
+	}
+	if imp.Source == nil || *imp.Source != publicapi.Text {
+		t.Errorf("source = %v, want text", imp.Source)
+	}
+	if imp.Url != "" {
+		t.Errorf("url = %q, want empty for a pasted list", imp.Url)
+	}
+	if imp.Preview == nil || imp.Preview.CardCount != 99 {
+		t.Fatalf("preview = %+v, want 99 cards", imp.Preview)
+	}
+
+	status, done := h.answer(imp.Id, map[string]any{})
+	if status != http.StatusOK {
+		t.Fatalf("answers = %d, want 200", status)
+	}
+	if done.Status != publicapi.ImportStatusDone || done.DeckId == nil {
+		t.Fatalf("import = status %s deck %v, want done with a deck", done.Status, done.DeckId)
+	}
+	if done.Source == nil || *done.Source != publicapi.Text {
+		t.Errorf("done source = %v, want text", done.Source)
+	}
+	if n := h.scalar(`SELECT count(*) FROM app.decks WHERE id = $1 AND source_site = 'text' AND source_url IS NULL`, *done.DeckId); n != 1 {
+		t.Errorf("deck has source_site text and NULL source_url: %d rows, want 1", n)
+	}
+	if n := h.scalar(`SELECT count(*) FROM app.deck_cards WHERE version_id = (SELECT current_version_id FROM app.decks WHERE id = $1)`, *done.DeckId); n == 0 {
+		t.Error("saved deck has no cards")
+	}
+
+	// The deck list shows the pasted deck with no link.
+	if status, _ := h.call(http.MethodGet, fmt.Sprintf("/api/v1/decks/%d", *done.DeckId), nil); status != http.StatusOK {
+		t.Errorf("GET saved text deck = %d, want 200", status)
+	}
+}
+
+// TestImportLinkAndTextTogether: giving both a link and a decklist is refused.
+func TestImportLinkAndTextTogether(t *testing.T) {
+	h := newHarness(t)
+	status, _ := importText(h, map[string]any{"url": archidektURL, "text": "1 Test Commander"})
+	if status != http.StatusUnprocessableEntity {
+		t.Errorf("url and text = %d, want 422", status)
+	}
+}
+
+// TestImportNeitherLinkNorText: an import with neither a link nor a decklist is refused.
+func TestImportNeitherLinkNorText(t *testing.T) {
+	h := newHarness(t)
+	if status, _ := importText(h, map[string]any{}); status != http.StatusUnprocessableEntity {
+		t.Errorf("empty body = %d, want 422", status)
+	}
+	if status, _ := importText(h, map[string]any{"text": "   "}); status != http.StatusUnprocessableEntity {
+		t.Errorf("blank text = %d, want 422", status)
+	}
+}
+
+// TestImportTextRejectedByImporter: the importer's 422 for a pasted list comes back as 422 with its code.
+func TestImportTextRejectedByImporter(t *testing.T) {
+	h := newHarness(t)
+	var failure commonapi.Error
+	failure.Error.Code = "unreadable_list"
+	failure.Error.Message = "That doesn't look like a decklist."
+	h.importer.parseFailWith = &failure
+
+	status, body := h.call(http.MethodPost, "/api/v1/imports", map[string]any{"text": "hello there"})
+	if status != http.StatusUnprocessableEntity {
+		t.Fatalf("POST /imports with bad text = %d, want 422", status)
+	}
+	var reply struct {
+		Error struct {
+			Code string `json:"code"`
+		} `json:"error"`
+	}
+	decode(t, body, &reply)
+	if reply.Error.Code != "unreadable_list" {
+		t.Errorf("error code = %q, want unreadable_list", reply.Error.Code)
+	}
+}
+
 // TestImportBadInput: a missing link, a bad body, an unknown import and a second answer all get their codes.
 func TestImportBadInput(t *testing.T) {
 	h := newHarness(t)
@@ -291,5 +393,178 @@ func TestDeleteImport(t *testing.T) {
 	done := h.scalar(`SELECT max(id) FROM app.imports WHERE status = 'done'`)
 	if status, _ := h.call(http.MethodDelete, fmt.Sprintf("/api/v1/imports/%d", done), nil); status != http.StatusConflict {
 		t.Errorf("DELETE finished import = %d, want 409", status)
+	}
+}
+
+// answerStatus posts answers for an import from any goroutine and returns the status (-1 on a transport error).
+// It skips the contract check, so it is only used where the test reads the status itself.
+func answerStatus(h *harness, id int64, answers any) int {
+	raw, err := json.Marshal(answers)
+	if err != nil {
+		return -1
+	}
+	resp, err := http.Post(fmt.Sprintf("%s/api/v1/imports/%d/answers", h.api.URL, id), "application/json", bytes.NewReader(raw))
+	if err != nil {
+		return -1
+	}
+	defer resp.Body.Close()
+	return resp.StatusCode
+}
+
+// raceAnswers sends the same answers to each import at once and returns the statuses in order.
+func raceAnswers(h *harness, ids []int64, answers any) []int {
+	statuses := make([]int, len(ids))
+	var wg sync.WaitGroup
+	start := make(chan struct{})
+	for i, id := range ids {
+		wg.Add(1)
+		go func(i int, id int64) {
+			defer wg.Done()
+			<-start
+			statuses[i] = answerStatus(h, id, answers)
+		}(i, id)
+	}
+	close(start)
+	wg.Wait()
+	return statuses
+}
+
+// TestDoubleAnswerSavesOnce: two answers for the same pasted list arrive at once. One saves the deck; the other
+// gets 409 already_done, and no second deck is written.
+func TestDoubleAnswerSavesOnce(t *testing.T) {
+	h := newHarness(t)
+	status, imp := importText(h, map[string]any{"text": "1 Test Commander\n98 Main"})
+	if status != http.StatusCreated {
+		t.Fatalf("POST /imports with text = %d, want 201", status)
+	}
+
+	const n = 4
+	ids := make([]int64, n)
+	for i := range ids {
+		ids[i] = imp.Id
+	}
+	statuses := raceAnswers(h, ids, map[string]any{})
+	ok, conflict := 0, 0
+	for _, s := range statuses {
+		switch s {
+		case http.StatusOK:
+			ok++
+		case http.StatusConflict:
+			conflict++
+		default:
+			t.Errorf("racing answer = %d, want 200 or 409", s)
+		}
+	}
+	if ok != 1 || conflict != n-1 {
+		t.Errorf("statuses = %v, want one 200 and %d 409s", statuses, n-1)
+	}
+	if got := h.scalar(`SELECT count(*) FROM app.decks WHERE source_site = 'text'`); got != 1 {
+		t.Errorf("text decks saved = %d, want 1", got)
+	}
+	if got := h.scalar(`SELECT count(*) FROM app.imports WHERE id = $1 AND status = 'done' AND deck_id IS NOT NULL`, imp.Id); got != 1 {
+		t.Errorf("import is not saved as done with a deck")
+	}
+}
+
+// TestSameArchidektDeckImportedTwice: two imports of the same Archidekt deck are confirmed at once. Both finish
+// with the same deck, and the source deck is stored once, with no 500 from the unique index.
+func TestSameArchidektDeckImportedTwice(t *testing.T) {
+	h := newHarness(t)
+	var ids []int64
+	for i := 0; i < 2; i++ {
+		status, imp := h.importLink()
+		if status != http.StatusCreated {
+			t.Fatalf("POST /imports = %d, want 201", status)
+		}
+		ids = append(ids, imp.Id)
+	}
+
+	statuses := raceAnswers(h, ids, map[string]any{})
+	for _, s := range statuses {
+		if s != http.StatusOK {
+			t.Fatalf("racing answers = %v, want both 200", statuses)
+		}
+	}
+	decks := map[int64]bool{}
+	for _, id := range ids {
+		decks[h.scalar(`SELECT deck_id FROM app.imports WHERE id = $1 AND status = 'done'`, id)] = true
+	}
+	if len(decks) != 1 {
+		t.Errorf("imports saved %d decks, want 1 shared deck", len(decks))
+	}
+	if got := h.scalar(`SELECT count(*) FROM app.decks WHERE source_site = 'archidekt' AND source_deck_id = '123456'`); got != 1 {
+		t.Errorf("decks for the source deck = %d, want 1", got)
+	}
+}
+
+// TestSourceDeckStoredOnce: the database refuses a second deck for the same site and source deck id, and
+// insertDeck reports the existing deck instead of making another.
+func TestSourceDeckStoredOnce(t *testing.T) {
+	h := newHarness(t)
+	ctx := context.Background()
+	src := "123456"
+	first, inserted, err := insertDeck(ctx, h.pool, "First", "archidekt", nil, &src)
+	if err != nil || !inserted {
+		t.Fatalf("first insertDeck = (%d, %v, %v), want inserted", first, inserted, err)
+	}
+	if _, err := h.pool.Exec(ctx, `INSERT INTO app.decks (name, source_site, source_deck_id) VALUES ('Second', 'archidekt', '123456')`); err == nil {
+		t.Error("a second deck with the same source deck id was accepted, want the unique index to refuse it")
+	}
+	again, inserted, err := insertDeck(ctx, h.pool, "Third", "archidekt", nil, &src)
+	if err != nil || inserted || again != 0 {
+		t.Errorf("insertDeck on an existing source = (%d, %v, %v), want (0, false, nil)", again, inserted, err)
+	}
+	found, ok, err := findDeckBySource(ctx, h.pool, "archidekt", src)
+	if err != nil || !ok || found != first {
+		t.Errorf("findDeckBySource = (%d, %v, %v), want deck %d", found, ok, err, first)
+	}
+	// Pasted lists have no source deck id, so any number of them can be stored.
+	for i := 0; i < 2; i++ {
+		if _, inserted, err := insertDeck(ctx, h.pool, "Pasted", "text", nil, nil); err != nil || !inserted {
+			t.Errorf("pasted deck %d = inserted %v, err %v, want inserted", i, inserted, err)
+		}
+	}
+}
+
+// TestSetCommandersMovesOldCommanders: picking new commanders moves the old ones back to the main board, and
+// a commander that is picked again stays put.
+func TestSetCommandersMovesOldCommanders(t *testing.T) {
+	a, b, c := "cmdr-a", "cmdr-b", "cmdr-c"
+	card := func(id string, board commonapi.Board) commonapi.CardRef {
+		return commonapi.CardRef{OracleId: &id, Qty: 1, Name: id, Board: board}
+	}
+	deck := commonapi.NormalisedDeck{Cards: []commonapi.CardRef{
+		card(a, commonapi.BoardCommander),
+		card(b, commonapi.BoardCommander),
+		card(c, commonapi.BoardMain),
+	}}
+
+	if err := setCommanders(&deck, []string{b, c}); err != nil {
+		t.Fatalf("setCommanders = %v, want nil", err)
+	}
+	want := map[string]commonapi.Board{a: commonapi.BoardMain, b: commonapi.BoardCommander, c: commonapi.BoardCommander}
+	for _, card := range deck.Cards {
+		if got := want[*card.OracleId]; card.Board != got {
+			t.Errorf("%s board = %s, want %s", *card.OracleId, card.Board, got)
+		}
+	}
+
+	// Picking none moves every commander back.
+	if err := setCommanders(&deck, []string{}); err != nil {
+		t.Fatalf("setCommanders(none) = %v, want nil", err)
+	}
+	for _, card := range deck.Cards {
+		if card.Board == commonapi.BoardCommander {
+			t.Errorf("%s is still a commander after picking none", *card.OracleId)
+		}
+	}
+
+	// A pick that isn't in the deck is refused before anything moves.
+	deck.Cards[0].Board = commonapi.BoardCommander
+	if err := setCommanders(&deck, []string{"not-here"}); err == nil {
+		t.Error("setCommanders with a card outside the deck = nil, want an error")
+	}
+	if deck.Cards[0].Board != commonapi.BoardCommander {
+		t.Error("a refused pick still moved a commander")
 	}
 }

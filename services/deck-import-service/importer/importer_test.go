@@ -279,6 +279,19 @@ func TestFetchServerErrorIsFetchFailed(t *testing.T) {
 	}
 }
 
+func TestFetchOversizedResponseIsFetchFailed(t *testing.T) {
+	oversized := bytes.Repeat([]byte(" "), maxResponseBytes+1)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write(oversized)
+	}))
+	defer srv.Close()
+	f := NewFetcher(srv.URL, nil)
+	_, err := f.Fetch(context.Background(), publicDeckID)
+	if ie := asImportError(t, err); ie.Code != CodeFetchFailed {
+		t.Errorf("code %q, want fetch_failed", ie.Code)
+	}
+}
+
 func TestFetchTimeout(t *testing.T) {
 	srv := fakeArchidekt(t, standardAnswers(t))
 	f := NewFetcher(srv.URL, nil)

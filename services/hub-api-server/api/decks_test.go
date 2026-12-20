@@ -261,12 +261,89 @@ func TestReimport(t *testing.T) {
 		t.Errorf("analysis ran on version %d, want the new version %d", h.analysis.lastAnalyse.DeckVersionId, res.VersionId)
 	}
 
-	h.importer.deck = fixtureDeck("Test Deck", false)
-	if status, _ := h.call(http.MethodPost, path, nil); status != http.StatusUnprocessableEntity {
-		t.Errorf("reimport with no commander = %d, want 422", status)
-	}
 	if status, _ := h.call(http.MethodPost, "/api/v1/decks/9999/reimport", nil); status != http.StatusNotFound {
 		t.Errorf("reimport unknown deck = %d, want 404", status)
+	}
+}
+
+// TestReimportCarriesChoices: picks and left-out cards from the last saved import carry over by name, so a reimport
+// of the same list that was still open before answers itself and changes nothing.
+func TestReimportCarriesChoices(t *testing.T) {
+	h := newHarness(t)
+	h.importer.deck = swapCard(swapCard(fixtureDeck("Test Deck", true), mainName(50), "Mystery Card"), mainName(51), "Ghost Card")
+	status, imp := h.importLink()
+	if status != http.StatusCreated || imp.Status != "needs_input" {
+		t.Fatalf("POST /imports = %d status %q, want 201 needs_input", status, imp.Status)
+	}
+	mystery := indexOfCard(t, h.importer.deck, "Mystery Card")
+	ghost := indexOfCard(t, h.importer.deck, "Ghost Card")
+	status, done := h.answer(imp.Id, map[string]any{"picks": []map[string]any{
+		{"index": mystery, "oracle_id": "alt-010"},
+		{"index": ghost, "oracle_id": nil},
+	}})
+	if status != http.StatusOK || done.DeckId == nil || done.Status != "done" {
+		t.Fatalf("answers = %d status %q, want 200 done", status, done.Status)
+	}
+	deckID := *done.DeckId
+	current := h.scalar(`SELECT current_version_id FROM app.decks WHERE id = $1`, deckID)
+
+	status, body := h.call(http.MethodPost, fmt.Sprintf("/api/v1/decks/%d/reimport", deckID), nil)
+	var res publicapi.ReimportDeck200JSONResponse
+	decode(t, body, &res)
+	if status != http.StatusOK || res.Changed || res.ImportId != nil || res.VersionId != current {
+		t.Errorf("reimport = %d %+v, want 200 with changed false, no import, version %d", status, res, current)
+	}
+	if n := h.scalar(`SELECT count(*) FROM app.imports WHERE status = 'needs_input'`); n != 0 {
+		t.Errorf("open imports after a complete reimport = %d, want 0", n)
+	}
+}
+
+// TestReimportKeepsCommander: a fetched list that lists the commander on the main board keeps the deck's commander.
+func TestReimportKeepsCommander(t *testing.T) {
+	h := newHarness(t)
+	deckID := importAndSave(t, h)
+	current := h.scalar(`SELECT current_version_id FROM app.decks WHERE id = $1`, deckID)
+
+	moved := fixtureDeck("Test Deck", true)
+	moved.Cards[0].Board = commonapi.BoardMain
+	h.importer.deck = moved
+	status, body := h.call(http.MethodPost, fmt.Sprintf("/api/v1/decks/%d/reimport", deckID), nil)
+	var res publicapi.ReimportDeck200JSONResponse
+	decode(t, body, &res)
+	if status != http.StatusOK || res.ImportId != nil || res.Changed || res.VersionId != current {
+		t.Errorf("reimport = %d %+v, want 200 with no open import and version %d", status, res, current)
+	}
+}
+
+// TestReimportIncompleteStoresImport: an unanswered card keeps the deck as it is and stores one needs_input import
+// for the link. A second reimport reuses that import, and answering it saves into the same deck.
+func TestReimportIncompleteStoresImport(t *testing.T) {
+	h := newHarness(t)
+	deckID := importAndSave(t, h)
+	path := fmt.Sprintf("/api/v1/decks/%d/reimport", deckID)
+	current := h.scalar(`SELECT current_version_id FROM app.decks WHERE id = $1`, deckID)
+
+	h.importer.deck = swapCard(fixtureDeck("Test Deck", true), mainName(50), "Brand New Card")
+	status, body := h.call(http.MethodPost, path, nil)
+	var first publicapi.ReimportDeck200JSONResponse
+	decode(t, body, &first)
+	if status != http.StatusOK || first.Changed || first.ImportId == nil || first.VersionId != current {
+		t.Fatalf("reimport = %d %+v, want 200 with changed false, an import id and version %d", status, first, current)
+	}
+	status, body = h.call(http.MethodPost, path, nil)
+	var second publicapi.ReimportDeck200JSONResponse
+	decode(t, body, &second)
+	if status != http.StatusOK || second.ImportId == nil || *second.ImportId != *first.ImportId {
+		t.Errorf("second reimport = %d %+v, want the same import %d", status, second, *first.ImportId)
+	}
+	if n := h.scalar(`SELECT count(*) FROM app.imports WHERE status = 'needs_input' AND deck_id IS NULL`); n != 1 {
+		t.Errorf("open imports = %d, want 1", n)
+	}
+
+	idx := indexOfCard(t, h.importer.deck, "Brand New Card")
+	status, done := h.answer(*first.ImportId, map[string]any{"picks": []map[string]any{{"index": idx, "oracle_id": "alt-010"}}})
+	if status != http.StatusOK || done.Status != "done" || done.DeckId == nil || *done.DeckId != deckID {
+		t.Errorf("answers = %d status %q deck %v, want 200 done in deck %d", status, done.Status, done.DeckId, deckID)
 	}
 }
 

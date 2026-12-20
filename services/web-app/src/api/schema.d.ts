@@ -430,7 +430,7 @@ export interface components {
             id: number;
             url: string;
             /** @enum {string} */
-            source?: "archidekt";
+            source?: "archidekt" | "text";
             /** @enum {string} */
             status: "needs_input" | "ready" | "done" | "failed";
             preview?: components["schemas"]["ImportPreview"];
@@ -1166,6 +1166,11 @@ export interface operations {
                         /** Format: int64 */
                         version_id: number;
                         changed: boolean;
+                        /**
+                         * Format: int64
+                         * @description Set when the deck could not be re-read in full. The import holds the open choices; answer it at /import?resume=<id>.
+                         */
+                        import_id?: number;
                     };
                 };
             };
@@ -1366,7 +1371,11 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    url: string;
+                    url?: string;
+                    /** @description A decklist as text or qty,Name CSV. */
+                    text?: string;
+                    /** @description Deck name for a text list. */
+                    name?: string;
                 };
             };
         };

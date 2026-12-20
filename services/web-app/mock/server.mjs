@@ -6,6 +6,7 @@
 //   GET  /decks/:id                 -> includes ai {state: ready}; three cards carry an AI-added tag (source "ai", with reason)
 //   GET  /decks/:id/review          -> a ready summary; ?level=deep -> "off" until POST {level: deep}, then queued, ready ~2 s later
 //   GET  /decks/:id/cards/:oracle   -> CardInsight built from deck-1.json (404 for a card not in the deck)
+//   POST /imports  {text, name?}                  -> 201 ready, source text, url "" (422 invalid_list if no "1x Name" / "1,Name" lines)
 //   POST /imports  url containing "moxfield"      -> 422 unsupported_site (site moxfield)
 //                  url containing "edhrec"        -> 422 unsupported_site (site edhrec)
 //                  url containing "private"       -> 422 deck_not_public
@@ -200,7 +201,15 @@ const server = createServer(async (req, res) => {
     }
     if (req.method === "GET" && p === "/import/sources") return send(res, 200, load("sources.json"));
     if (req.method === "POST" && p === "/imports") {
-      const { url: link = "" } = await readBody(req);
+      const body = await readBody(req);
+      if (typeof body.text === "string") {
+        // A pasted list or file: lines like "1x Sol Ring" or "1,\"Sol Ring\"" count as cards. No card lines is a 422.
+        const cardLines = body.text.split(/\r?\n/).filter((l) => /^\s*\d+x?[ ,]/.test(l));
+        if (cardLines.length === 0) return error(res, 422, "invalid_list", "No cards found in this list. Each card needs a line like 1x Sol Ring, or a CSV line like 1,\"Sol Ring\".");
+        const preview = { ...load("import-ready.json").preview, deck_name: body.name || load("import-ready.json").preview.deck_name };
+        return send(res, 201, { ...load("import-ready.json"), url: "", source: "text", preview });
+      }
+      const { url: link = "" } = body;
       if (link.includes("moxfield")) return error(res, 422, "unsupported_site", "Moxfield links aren't supported yet. Only Archidekt links work in this version.", { site: "moxfield" });
       if (link.includes("edhrec")) return error(res, 422, "unsupported_site", "EDHREC links can't be imported. Open the deck on Archidekt and paste that link.", { site: "edhrec" });
       if (link.includes("private")) return error(res, 422, "deck_not_public", "This deck is private or doesn't exist. Make it public or unlisted on Archidekt and try again.");

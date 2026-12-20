@@ -93,6 +93,7 @@ paths:
                   deck_id: { type: integer, format: int64 }
                   version_id: { type: integer, format: int64 }
                   changed: { type: boolean }
+                  import_id: { type: integer, format: int64, description: Set when the deck could not be re-read in full. The import holds the open choices; answer it at /import?resume=<id>. }
         "404": { $ref: '#/components/responses/NotFound' }
         "422": { $ref: '#/components/responses/Invalid' }
         "503": { $ref: '#/components/responses/Unavailable' }
@@ -203,9 +204,11 @@ paths:
           application/json:
             schema:
               type: object
-              required: [url]
+              description: Send either url or text.
               properties:
                 url: { type: string }
+                text: { type: string, description: 'A decklist as text or qty,Name CSV.' }
+                name: { type: string, description: Deck name for a text list. }
       responses:
         "201": { description: Import created, content: { application/json: { schema: { $ref: '#/components/schemas/Import' } } } }
         "422": { $ref: '#/components/responses/Invalid' }
@@ -402,7 +405,7 @@ components:
       properties:
         id: { type: integer, format: int64 }
         url: { type: string }
-        source: { type: string, enum: [archidekt] }
+        source: { type: string, enum: [archidekt, text] }
         status: { type: string, enum: [needs_input, ready, done, failed] }
         preview: { $ref: '#/components/schemas/ImportPreview' }
         pending_choices: { $ref: '#/components/schemas/PendingChoices' }

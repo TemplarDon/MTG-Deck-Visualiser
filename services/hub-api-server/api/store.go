@@ -376,13 +376,35 @@ func findDeckBySource(ctx context.Context, db dbtx, site string, sourceDeckID st
 	return id, err == nil, err
 }
 
-// insertDeck creates a deck without a version. setCurrentVersion fills in the rest.
-func insertDeck(ctx context.Context, db dbtx, name, site string, sourceURL, sourceDeckID *string) (int64, error) {
-	var id int64
-	err := db.QueryRow(ctx, `
+// insertDeck creates a deck without a version. setCurrentVersion fills in the rest. inserted is false when a deck
+// with the same source already exists (a racing import saved it first); the caller then looks that deck up.
+func insertDeck(ctx context.Context, db dbtx, name, site string, sourceURL, sourceDeckID *string) (id int64, inserted bool, err error) {
+	err = db.QueryRow(ctx, `
 		INSERT INTO app.decks (name, source_site, source_url, source_deck_id)
-		VALUES ($1, $2, $3, $4) RETURNING id`, name, site, sourceURL, sourceDeckID).Scan(&id)
-	return id, err
+		VALUES ($1, $2, $3, $4)
+		ON CONFLICT (source_site, source_deck_id) WHERE source_deck_id IS NOT NULL DO NOTHING
+		RETURNING id`, name, site, sourceURL, sourceDeckID).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return 0, false, nil
+	}
+	return id, err == nil, err
+}
+
+// lockImport locks the import's row until the transaction ends. A second save of the same import waits here, and
+// once the first has committed it gets the 409 already_done error.
+func lockImport(ctx context.Context, db dbtx, id int64) error {
+	var status string
+	err := db.QueryRow(ctx, `SELECT status FROM app.imports WHERE id = $1 FOR UPDATE`, id).Scan(&status)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return notFound("Import")
+	}
+	if err != nil {
+		return err
+	}
+	if status == statusDone {
+		return &apiError{Status: 409, Code: "already_done", Message: "This import is already saved."}
+	}
+	return nil
 }
 
 // versionHead is a deck's current version id and decklist hash.
@@ -565,4 +587,39 @@ func putThreshold(ctx context.Context, db dbtx, v int) error {
 		INSERT INTO app.settings (key, value) VALUES ('extra_turn_threshold', $1)
 		ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, raw)
 	return err
+}
+
+// latestDoneImport returns the newest saved import of this deck. A reimport carries its choices over. found is
+// false when the deck has no saved import.
+func (s *Server) latestDoneImport(ctx context.Context, deckID int64) (importRow, bool, error) {
+	var id int64
+	err := s.pool.QueryRow(ctx, `
+		SELECT id FROM app.imports WHERE deck_id = $1 AND status = $2
+		ORDER BY id DESC LIMIT 1`, deckID, statusDone).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return importRow{}, false, nil
+	}
+	if err != nil {
+		return importRow{}, false, err
+	}
+	r, err := s.loadImport(ctx, s.pool, id)
+	return r, err == nil, err
+}
+
+// lockDeckLink serialises reimports of one deck until the transaction ends, so two reimports can't both store an import.
+func lockDeckLink(ctx context.Context, db dbtx, deckID int64) error {
+	_, err := db.Exec(ctx, `SELECT pg_advisory_xact_lock($1)`, deckID)
+	return err
+}
+
+// openImportForLink returns the newest unfinished import for this link, if there is one.
+func openImportForLink(ctx context.Context, db dbtx, link string) (int64, bool, error) {
+	var id int64
+	err := db.QueryRow(ctx, `
+		SELECT id FROM app.imports WHERE url = $1 AND status = $2 AND deck_id IS NULL
+		ORDER BY id DESC LIMIT 1`, link, statusNeedsInput).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return 0, false, nil
+	}
+	return id, err == nil, err
 }

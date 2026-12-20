@@ -23,10 +23,12 @@ export function openedText(deck: DeckSummary, now: Date = new Date()): string {
 
 /** Source label for a deck's site. */
 export function sourceLabel(site: string): string {
+  if (site === "text") return "Text list";
   return site === "archidekt" ? "Archidekt link" : site;
 }
 
-/** Source label for a pending import, from its link. */
+/** Source label for a pending import, from its link. A text list has no link, so its url is empty. */
 export function sourceFromUrl(url: string): string {
+  if (!url) return "Text list";
   return url.includes("archidekt.com") ? "Archidekt link" : "Link";
 }

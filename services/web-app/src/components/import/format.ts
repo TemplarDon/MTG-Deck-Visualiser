@@ -8,7 +8,18 @@ export const SERVER_DOWN = "The app's server isn't responding. Check that Docker
 /** Shown when the server reports an import as failed without a message. */
 export const FAILED_TEXT = "This deck couldn't be read.";
 
-/** A problem to show under the link box. `retry` adds a Try again button. */
+/** Largest list (file or pasted text) the page will read, in bytes. */
+export const MAX_LIST_BYTES = 100 * 1024;
+
+/** Shown when a chosen file or pasted list is over MAX_LIST_BYTES. */
+export const LIST_TOO_BIG = "That list is over 100 KB. Split it into smaller lists and try again.";
+
+/** Whether a list is within the size limit. */
+export function listFits(text: string): boolean {
+  return new TextEncoder().encode(text).length <= MAX_LIST_BYTES;
+}
+
+/** A problem to show under the input tabs. `retry` adds a Try again button. */
 export type ImportIssue = { title?: string; message: string; retry?: boolean };
 
 /** The optional intent questions. Each answer is null until the owner picks one. */

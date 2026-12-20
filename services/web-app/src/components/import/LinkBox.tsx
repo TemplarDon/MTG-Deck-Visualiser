@@ -1,8 +1,7 @@
 "use client";
-/** The deck link form, the supported-sites list and the problem box under it. */
+/** The "Link" tab: the deck link form and the supported-sites list. The problem box is shared (see InputCard). */
 import { api } from "@/api/client";
 import { Button, useAsync } from "@/components/ui";
-import type { ImportIssue } from "./format";
 import s from "./import.module.css";
 
 type Props = {
@@ -10,14 +9,14 @@ type Props = {
   onUrlChange: (value: string) => void;
   onFetch: () => void;
   fetching: boolean;
-  issue: ImportIssue | null;
+  hasIssue: boolean;
 };
 
-export function LinkBox({ url, onUrlChange, onFetch, fetching, issue }: Props) {
+export function LinkBox({ url, onUrlChange, onFetch, fetching, hasIssue }: Props) {
   const sources = useAsync(() => api.listImportSources(), "import-sources");
 
   return (
-    <section className={s.card} aria-label="Deck link">
+    <div className={s.form}>
       <form
         noValidate
         onSubmit={(e) => {
@@ -26,7 +25,7 @@ export function LinkBox({ url, onUrlChange, onFetch, fetching, issue }: Props) {
         }}
         className={s.form}
       >
-        <label htmlFor="decklink" className={s.cardTitle}>
+        <label htmlFor="decklink" className="visually-hidden">
           Deck link
         </label>
         <div className={s.linkRow}>
@@ -36,9 +35,9 @@ export function LinkBox({ url, onUrlChange, onFetch, fetching, issue }: Props) {
             value={url}
             onChange={(e) => onUrlChange(e.target.value)}
             placeholder="https://archidekt.com/decks/…"
-            className={issue ? `${s.input} ${s.inputWarn}` : s.input}
-            aria-invalid={issue ? true : undefined}
-            aria-describedby={issue ? "decklink-issue" : undefined}
+            className={hasIssue ? `${s.input} ${s.inputWarn}` : s.input}
+            aria-invalid={hasIssue ? true : undefined}
+            aria-describedby={hasIssue ? "import-issue" : undefined}
           />
           <Button variant="primary" size="large" type="submit" disabled={fetching}>
             {fetching ? "Fetching…" : "Fetch deck"}
@@ -62,14 +61,6 @@ export function LinkBox({ url, onUrlChange, onFetch, fetching, issue }: Props) {
           )}
         </ul>
       ) : null}
-
-      {issue ? (
-        <div id="decklink-issue" role="alert" className={s.issue}>
-          {issue.title ? <span className={s.issueTitle}>{issue.title}</span> : null}
-          <span>{issue.message}</span>
-          {issue.retry ? <Button onClick={onFetch}>Try again</Button> : null}
-        </div>
-      ) : null}
-    </section>
+    </div>
   );
 }

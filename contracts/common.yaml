@@ -58,8 +58,8 @@ components:
       type: object
       required: [source, source_url, name, cards]
       properties:
-        source: { type: string, enum: [archidekt] }
-        source_url: { type: string, description: The link the user pasted. }
+        source: { type: string, enum: [archidekt, text] }
+        source_url: { type: string, description: 'The link the user pasted. Empty for a text list.' }
         source_deck_id: { type: string }
         name: { type: string }
         edh_bracket: { type: integer, nullable: true, minimum: 1, maximum: 5, description: 'The owner''s bracket on the site, if set.' }

@@ -3,6 +3,7 @@ package importer
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"net/http"
 
 	"mtgviz/libs/go-contracts/commonapi"
@@ -28,7 +29,8 @@ func (s *Server) Handler() http.Handler {
 			platform.WriteJSON(w, http.StatusUnprocessableEntity, errorBody(&ImportError{
 				Code: CodeInvalidURL, Message: archidektExample}))
 		},
-		ResponseErrorHandlerFunc: func(w http.ResponseWriter, _ *http.Request, _ error) {
+		ResponseErrorHandlerFunc: func(w http.ResponseWriter, r *http.Request, err error) {
+			slog.Error("import request failed", "path", r.URL.Path, "err", err)
 			platform.WriteError(w, http.StatusInternalServerError, "internal", "Something went wrong. Try again.")
 		},
 	}
@@ -68,6 +70,26 @@ func (s *Server) FetchDeck(ctx context.Context, req importerapi.FetchDeckRequest
 		return nil, err
 	}
 	return importerapi.FetchDeck200JSONResponse(deck), nil
+}
+
+// ParseDeck reads a pasted or uploaded decklist. A list it can't read is a 422.
+func (s *Server) ParseDeck(_ context.Context, req importerapi.ParseDeckRequestObject) (importerapi.ParseDeckResponseObject, error) {
+	var text, name string
+	if req.Body != nil {
+		text = req.Body.Text
+		if req.Body.Name != nil {
+			name = *req.Body.Name
+		}
+	}
+	deck, err := ParseText(text, name)
+	if err != nil {
+		var importErr *ImportError
+		if errors.As(err, &importErr) {
+			return importerapi.ParseDeck422JSONResponse(errorBody(importErr)), nil
+		}
+		return nil, err
+	}
+	return importerapi.ParseDeck200JSONResponse(deck), nil
 }
 
 // importDeck runs the whole import: parse the link, fetch the deck, map it.

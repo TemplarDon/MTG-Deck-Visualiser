@@ -69,7 +69,7 @@ function PendingRow({ pending, onRemoved }: { pending: PendingImport; onRemoved:
     <tr>
       <th scope="row" className={s.rowHead}>
         <Link href={`/import?resume=${pending.id}`} className={s.nameLink}>
-          <span className={s.deckName}>{pending.deck_name || pending.url}</span>
+          <span className={s.deckName}>{pending.deck_name || pending.url || "Text list"}</span>
           <span className={s.deckMeta}>{meta}</span>
         </Link>
       </th>
@@ -88,7 +88,7 @@ function PendingRow({ pending, onRemoved }: { pending: PendingImport; onRemoved:
       <td className={s.actionsCell}>
         <DeleteDeckButton
           deckId={pending.id}
-          deckName={pending.deck_name || pending.url}
+          deckName={pending.deck_name || pending.url || "Text list"}
           onDeleted={() => onRemoved(pending.id)}
           kind="import"
           compact

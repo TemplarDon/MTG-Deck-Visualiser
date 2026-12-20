@@ -29,6 +29,24 @@ paths:
             invalid_url (not a URL), unsupported_site (error.site names it: moxfield, edhrec, tappedout, deckstats, mtggoldfish, other),
             deck_not_public (404 or private), fetch_failed (other HTTP status or network error), fetch_timeout (no answer in 10 s).
           content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/Error' } } }
+  /parse:
+    post:
+      operationId: parseDeck
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text: { type: string, description: 'Sectioned text export or qty,Name CSV.' }
+                name: { type: string }
+      responses:
+        "200": { description: The deck, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/NormalisedDeck' } } } }
+        "422":
+          description: 'The text can''t be read. error.code is invalid_text; the message names the line.'
+          content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/Error' } } }
   /sources:
     get:
       operationId: listSources

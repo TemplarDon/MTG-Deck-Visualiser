@@ -12,7 +12,8 @@ import { ChoicesPanel } from "./ChoicesPanel";
 import type { Picks } from "./ChoicesPanel";
 import { FAILED_TEXT, NO_ANSWERS, importIssue, initialTarget } from "./format";
 import type { Answers, ImportIssue } from "./format";
-import { LinkBox } from "./LinkBox";
+import { InputCard } from "./InputCard";
+import type { InputTab } from "./InputCard";
 import { PreviewPanel } from "./PreviewPanel";
 import { TargetSection } from "./TargetSection";
 import s from "./import.module.css";
@@ -31,7 +32,10 @@ function choicesDone(imp: Import, commander: string | null, picks: Picks): boole
 
 export function ImportFlow({ initialImport, initialIssue }: Props) {
   const router = useRouter();
+  const [tab, setTab] = useState<InputTab>("link");
   const [url, setUrl] = useState(initialImport?.url ?? "");
+  const [listName, setListName] = useState("");
+  const [listText, setListText] = useState("");
   const [fetching, setFetching] = useState(false);
   const [issue, setIssue] = useState<ImportIssue | null>(initialIssue);
   const [imp, setImp] = useState<Import | null>(initialImport);
@@ -56,7 +60,8 @@ export function ImportFlow({ initialImport, initialIssue }: Props) {
     setAim(initialTarget(next.preview));
   }
 
-  async function fetchDeck(link: string) {
+  /** Runs one import (a link or a pasted list) and then shows its result, or its problem, in the shared issue box. */
+  async function runImport(start: () => Promise<Import>) {
     setFetching(true);
     setIssue(null);
     setImp(null);
@@ -65,12 +70,28 @@ export function ImportFlow({ initialImport, initialIssue }: Props) {
     setCommander(null);
     setPicks({});
     try {
-      acceptImport(await api.createImport(link));
+      acceptImport(await start());
     } catch (e) {
       setIssue(importIssue(e));
     } finally {
       setFetching(false);
     }
+  }
+
+  function fetchDeck(link: string) {
+    return runImport(() => api.createImport(link));
+  }
+
+  /** Sends the pasted or chosen list. The deck name is optional. */
+  function readList() {
+    return runImport(() => api.createTextImport(listText, listName.trim() || undefined));
+  }
+
+  /** Switches tab. The problem box is for the tab that made it, so it is cleared. */
+  function chooseTab(next: InputTab) {
+    if (next === tab) return;
+    setTab(next);
+    setIssue(null);
   }
 
   function chooseTarget(value: string) {
@@ -141,17 +162,27 @@ export function ImportFlow({ initialImport, initialIssue }: Props) {
     <div className={s.page}>
       <h1 className={s.h1}>Bring in a Commander deck</h1>
       <p className={s.intro}>
-        Paste a link to a public or unlisted deck. Cards are matched against your local card database.
+        Paste a link to a public or unlisted Archidekt deck, or paste a decklist or choose a .txt or .csv file. Cards
+        are matched against your local card database.
       </p>
 
       <div className={s.columns}>
         <div className={s.left}>
-          <LinkBox
-            url={url}
-            onUrlChange={setUrl}
-            onFetch={() => fetchDeck(url.trim())}
-            fetching={fetching}
+          <InputCard
+            tab={tab}
+            onTab={chooseTab}
+            link={{ url, onUrlChange: setUrl, onFetch: () => fetchDeck(url.trim()), fetching }}
+            paste={{
+              name: listName,
+              onNameChange: setListName,
+              text: listText,
+              onTextChange: setListText,
+              onRead: readList,
+              onIssue: setIssue,
+              fetching,
+            }}
             issue={issue}
+            onRetry={() => (tab === "link" ? fetchDeck(url.trim()) : readList())}
           />
 
           {imp?.status === "needs_input" && imp.pending_choices ? (

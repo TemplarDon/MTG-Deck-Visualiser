@@ -66,11 +66,14 @@ class CardRef(BaseModel):
 
 class Source(StrEnum):
     archidekt = "archidekt"
+    text = "text"
 
 
 class NormalisedDeck(BaseModel):
     source: Source
-    source_url: str = Field(..., description="The link the user pasted.")
+    source_url: str = Field(
+        ..., description="The link the user pasted. Empty for a text list."
+    )
     source_deck_id: str | None = None
     name: str
     edh_bracket: int | None = Field(

@@ -281,23 +281,6 @@ func validateIntent(in commonapi.Intent) error {
 	return nil
 }
 
-// completeDeck reports whether every commander and main card resolved and there is a commander.
-func completeDeck(deck commonapi.NormalisedDeck) bool {
-	commanders := 0
-	for _, c := range deck.Cards {
-		if c.Board == commonapi.BoardMaybe {
-			continue
-		}
-		if c.OracleId == nil {
-			return false
-		}
-		if c.Board == commonapi.BoardCommander {
-			commanders++
-		}
-	}
-	return commanders > 0
-}
-
 // ---------- operations ----------
 
 // ListDecks returns every saved deck and the unfinished imports.
@@ -394,7 +377,9 @@ func (s *Server) PutIntent(ctx context.Context, req publicapi.PutIntentRequestOb
 	return publicapi.PutIntent200JSONResponse(s.deckDetail(ctx, row, a, in)), nil
 }
 
-// ReimportDeck fetches the deck's link again. A new version is written only when the decklist changed.
+// ReimportDeck fetches the deck's link again and carries the user's earlier choices over to the fresh copy. A new
+// version is written only when the decklist changed. When something is still open, the reimport is stored as a
+// needs_input import for the same link, the deck keeps its version, and the reply names that import.
 func (s *Server) ReimportDeck(ctx context.Context, req publicapi.ReimportDeckRequestObject) (publicapi.ReimportDeckResponseObject, error) {
 	row, err := s.deckByID(ctx, req.DeckId)
 	if err != nil {
@@ -412,10 +397,28 @@ func (s *Server) ReimportDeck(ctx context.Context, req publicapi.ReimportDeckReq
 		return nil, err
 	}
 	applyResolution(&deck, results)
-	if !completeDeck(deck) {
-		return nil, validationFailed("This deck changed in a way that needs your input. Import the link again.")
-	}
 	st := resolvedState{Results: results, Cards: cards, Dropped: []int{}}
+
+	prior, found, err := s.latestDoneImport(ctx, row.ID)
+	if err != nil {
+		return nil, err
+	}
+	if found {
+		if err := s.carryOver(ctx, &deck, &st, prior, row.CommanderIDs); err != nil {
+			return nil, err
+		}
+	}
+	d, err := s.derive(ctx, deck, st)
+	if err != nil {
+		return nil, err
+	}
+	if d.Status == statusNeedsInput {
+		importID, err := s.storeReimportInput(ctx, row.ID, *row.SourceURL, deck, st, d)
+		if err != nil {
+			return nil, err
+		}
+		return publicapi.ReimportDeck200JSONResponse{Changed: false, DeckId: row.ID, VersionId: row.VersionID, ImportId: &importID}, nil
+	}
 	commanders, identity := commanderInfo(deck, st)
 
 	tx, err := s.pool.Begin(ctx)
@@ -437,6 +440,34 @@ func (s *Server) ReimportDeck(ctx context.Context, req publicapi.ReimportDeckReq
 		s.queueCardPass(ctx, versionID)
 	}
 	return publicapi.ReimportDeck200JSONResponse{Changed: changed, DeckId: row.ID, VersionId: versionID}, nil
+}
+
+// storeReimportInput keeps an incomplete reimport as a needs_input import, shaped like one CreateImport stores, so
+// the import screen answers it into this deck. A link that already has an unfinished import keeps that one, with
+// the answers the user has given so far, and returns its id.
+func (s *Server) storeReimportInput(ctx context.Context, deckID int64, link string, deck commonapi.NormalisedDeck, st resolvedState, d derivedImport) (int64, error) {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return 0, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	// Two reimports of one deck wait here, so the second sees the import the first stored.
+	if err := lockDeckLink(ctx, tx, deckID); err != nil {
+		return 0, err
+	}
+	if id, found, err := openImportForLink(ctx, tx, link); err != nil || found {
+		return id, err
+	}
+	row, err := s.insertImport(ctx, tx, importRow{
+		URL: link, Status: statusNeedsInput, Normalised: deck, State: st, Preview: &d.Preview, Pending: &d.Pending,
+	})
+	if err != nil {
+		return 0, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return 0, err
+	}
+	return row.ID, nil
 }
 
 // GetFocus returns the synergy focus graph for one card. The analysis decides 404s.

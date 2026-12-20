@@ -78,8 +78,19 @@ type FetchDeckJSONBody struct {
 	Url string `json:"url"`
 }
 
+// ParseDeckJSONBody defines body for ParseDeck for application/json ContentType.
+type ParseDeckJSONBody struct {
+	Name *string `json:"name,omitempty"`
+
+	// Text Sectioned text export or qty,Name CSV.
+	Text string `json:"text"`
+}
+
 // FetchDeckJSONRequestBody defines body for FetchDeck for application/json ContentType.
 type FetchDeckJSONRequestBody FetchDeckJSONBody
+
+// ParseDeckJSONRequestBody defines body for ParseDeck for application/json ContentType.
+type ParseDeckJSONRequestBody ParseDeckJSONBody
 
 // RequestEditorFn is the function signature for the RequestEditor callback function
 type RequestEditorFn func(ctx context.Context, req *http.Request) error
@@ -166,6 +177,14 @@ type ClientInterface interface {
 	// Health performs a GET /health (the `Health` operationId) request.
 	Health(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ParseDeckWithBody performs a POST /parse (the `ParseDeck` operationId) request,
+	// with any type of body and a specified content type.
+	ParseDeckWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ParseDeck performs a POST /parse (the `ParseDeck` operationId) request.
+	// Takes a body of the `application/json` content type.
+	ParseDeck(ctx context.Context, body ParseDeckJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListSources performs a GET /sources (the `ListSources` operationId) request.
 	ListSources(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 }
@@ -201,6 +220,34 @@ func (c *Client) FetchDeck(ctx context.Context, body FetchDeckJSONRequestBody, r
 // Health performs a GET /health (the `Health` operationId) request.
 func (c *Client) Health(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewHealthRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ParseDeckWithBody performs a POST /parse (the `ParseDeck` operationId) request,
+// with any type of body and a specified content type.
+func (c *Client) ParseDeckWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewParseDeckRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ParseDeck performs a POST /parse (the `ParseDeck` operationId) request.
+// Takes a body of the `application/json` content type.
+func (c *Client) ParseDeck(ctx context.Context, body ParseDeckJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewParseDeckRequest(c.Server, body)
 	if err != nil {
 		return nil, err
 	}
@@ -291,6 +338,46 @@ func NewHealthRequest(server string) (*http.Request, error) {
 	return req, nil
 }
 
+// NewParseDeckRequest calls the generic ParseDeck builder with application/json body
+func NewParseDeckRequest(server string, body ParseDeckJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewParseDeckRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewParseDeckRequestWithBody constructs an http.Request for the ParseDeck method, with any body, and a specified content type
+func NewParseDeckRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/parse"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewListSourcesRequest constructs an http.Request for the ListSources method
 func NewListSourcesRequest(server string) (*http.Request, error) {
 	var err error
@@ -376,6 +463,16 @@ type ClientWithResponsesInterface interface {
 	//
 	// Returns a wrapper object for the known response body format(s).
 	HealthWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*HealthResponse, error)
+
+	// ParseDeckWithBodyWithResponse performs a POST /parse (the `ParseDeck` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ParseDeckWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ParseDeckResponse, error)
+
+	// ParseDeckWithResponse performs a POST /parse (the `ParseDeck` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	ParseDeckWithResponse(ctx context.Context, body ParseDeckJSONRequestBody, reqEditors ...RequestEditorFn) (*ParseDeckResponse, error)
 
 	// ListSourcesWithResponse performs a GET /sources (the `ListSources` operationId) request.
 	//
@@ -472,6 +569,54 @@ func (r HealthResponse) ContentType() string {
 	return ""
 }
 
+type ParseDeckResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *externalRef0.NormalisedDeck
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *externalRef0.Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ParseDeckResponse) GetJSON200() *externalRef0.NormalisedDeck {
+	return r.JSON200
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r ParseDeckResponse) GetJSON422() *externalRef0.Error {
+	return r.JSON422
+}
+
+// GetBody returns the raw response body bytes
+func (r ParseDeckResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ParseDeckResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ParseDeckResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ParseDeckResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ListSourcesResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -550,6 +695,28 @@ func (c *ClientWithResponses) HealthWithResponse(ctx context.Context, reqEditors
 	return ParseHealthResponse(rsp)
 }
 
+// ParseDeckWithBodyWithResponse performs a POST /parse (the `ParseDeck` operationId) request,
+// with any type of body and a specified content type.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ParseDeckWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ParseDeckResponse, error) {
+	rsp, err := c.ParseDeckWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseParseDeckResponse(rsp)
+}
+
+// ParseDeckWithResponse performs a POST /parse (the `ParseDeck` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ParseDeckWithResponse(ctx context.Context, body ParseDeckJSONRequestBody, reqEditors ...RequestEditorFn) (*ParseDeckResponse, error) {
+	rsp, err := c.ParseDeck(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseParseDeckResponse(rsp)
+}
+
 // ListSourcesWithResponse performs a GET /sources (the `ListSources` operationId) request.
 //
 // Returns a wrapper object for the known response body format(s).
@@ -620,6 +787,39 @@ func ParseHealthResponse(rsp *http.Response) (*HealthResponse, error) {
 	return response, nil
 }
 
+// ParseParseDeckResponse parses an HTTP response from a ParseDeckWithResponse call
+func ParseParseDeckResponse(rsp *http.Response) (*ParseDeckResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ParseDeckResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest externalRef0.NormalisedDeck
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest externalRef0.Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseListSourcesResponse parses an HTTP response from a ListSourcesWithResponse call
 func ParseListSourcesResponse(rsp *http.Response) (*ListSourcesResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -657,6 +857,9 @@ type ServerInterface interface {
 	// (GET /health)
 	Health(w http.ResponseWriter, r *http.Request)
 
+	// (POST /parse)
+	ParseDeck(w http.ResponseWriter, r *http.Request)
+
 	// (GET /sources)
 	ListSources(w http.ResponseWriter, r *http.Request)
 }
@@ -689,6 +892,20 @@ func (siw *ServerInterfaceWrapper) Health(w http.ResponseWriter, r *http.Request
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.Health(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ParseDeck operation middleware
+func (siw *ServerInterfaceWrapper) ParseDeck(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ParseDeck(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -834,6 +1051,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/health", wrapper.Health)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fetch", wrapper.FetchDeck)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/parse", wrapper.ParseDeck)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sources", wrapper.ListSources)
 
 	return m
@@ -896,6 +1114,42 @@ func (response Health200JSONResponse) VisitHealthResponse(w http.ResponseWriter)
 	return err
 }
 
+type ParseDeckRequestObject struct {
+	Body *ParseDeckJSONRequestBody
+}
+
+type ParseDeckResponseObject interface {
+	VisitParseDeckResponse(w http.ResponseWriter) error
+}
+
+type ParseDeck200JSONResponse externalRef0.NormalisedDeck
+
+func (response ParseDeck200JSONResponse) VisitParseDeckResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ParseDeck422JSONResponse externalRef0.Error
+
+func (response ParseDeck422JSONResponse) VisitParseDeckResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListSourcesRequestObject struct {
 }
 
@@ -927,6 +1181,9 @@ type StrictServerInterface interface {
 
 	// (GET /health)
 	Health(ctx context.Context, request HealthRequestObject) (HealthResponseObject, error)
+
+	// (POST /parse)
+	ParseDeck(ctx context.Context, request ParseDeckRequestObject) (ParseDeckResponseObject, error)
 
 	// (GET /sources)
 	ListSources(ctx context.Context, request ListSourcesRequestObject) (ListSourcesResponseObject, error)
@@ -1022,6 +1279,37 @@ func (sh *strictHandler) Health(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(HealthResponseObject); ok {
 		if err := validResponse.VisitHealthResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ParseDeck operation middleware
+func (sh *strictHandler) ParseDeck(w http.ResponseWriter, r *http.Request) {
+	var request ParseDeckRequestObject
+
+	var body ParseDeckJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ParseDeck(ctx, request.(ParseDeckRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ParseDeck")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ParseDeckResponseObject); ok {
+		if err := validResponse.VisitParseDeckResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

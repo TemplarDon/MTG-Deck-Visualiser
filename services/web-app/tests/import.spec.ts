@@ -71,3 +71,48 @@ test("the import page has no horizontal page scroll at 375 px", async ({ page })
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test("pasting a decklist shows the preview under the deck name the owner typed", async ({ page }) => {
+  await page.goto("/import");
+  await page.getByRole("tab", { name: "Paste or file" }).click();
+  await page.getByLabel("Deck name (optional)").fill("My list");
+  await page.getByLabel("Decklist").fill("Commander\n1x Korvold, Fae-Cursed King\n\nMainboard\n1x Sol Ring");
+  await page.getByRole("button", { name: "Read list" }).click();
+
+  await expect(page.getByText("Found in your list")).toBeVisible();
+  await expect(page.getByText("My list", { exact: true })).toBeVisible();
+  await expect(page.getByText("100 / 100")).toBeVisible();
+});
+
+test("choosing a CSV file fills the box and reads it", async ({ page }) => {
+  await page.goto("/import");
+  await page.getByRole("tab", { name: "Paste or file" }).click();
+  await page.getByLabel("Choose file").setInputFiles({
+    name: "deck.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from('1,"Korvold, Fae-Cursed King"\n1,"Sol Ring"\n'),
+  });
+  await expect(page.getByLabel("Decklist")).toHaveValue(/Sol Ring/);
+  await page.getByRole("button", { name: "Read list" }).click();
+  await expect(page.getByText("Found in your list")).toBeVisible();
+});
+
+test("a file over 100 KB is refused with a message and not read", async ({ page }) => {
+  await page.goto("/import");
+  await page.getByRole("tab", { name: "Paste or file" }).click();
+  await page.getByLabel("Choose file").setInputFiles({
+    name: "big.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.alloc(101 * 1024, "a"),
+  });
+  await expect(page.getByRole("alert").filter({ hasText: "over 100 KB" })).toBeVisible();
+  await expect(page.getByLabel("Decklist")).toHaveValue("");
+});
+
+test("a list with no card lines says so in the problem box", async ({ page }) => {
+  await page.goto("/import");
+  await page.getByRole("tab", { name: "Paste or file" }).click();
+  await page.getByLabel("Decklist").fill("hello there");
+  await page.getByRole("button", { name: "Read list" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "No cards found in this list" })).toBeVisible();
+});
