@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import type { DeckDetail } from "@/api/client";
-import { ManaPips } from "@/components/ui";
+import { AiKeywordTag, ManaPips, aiThemeNames } from "@/components/ui";
 import {
   aimLine,
   averageSynergy,
@@ -148,8 +148,15 @@ export function SummaryTiles({
 }
 
 /** The deck's themes as shares of 100%: the biggest four on one line, the rest on demand. */
-export function DeckThemes({ themes }: { themes: DeckDetail["analysis"]["deck_themes"] }) {
+export function DeckThemes({
+  themes,
+  keywords,
+}: {
+  themes: DeckDetail["analysis"]["deck_themes"];
+  keywords: DeckDetail["analysis"]["keywords"];
+}) {
   if (!themes?.length) return null;
+  const ai = aiThemeNames(themes, keywords);
   const rest = themes.slice(4);
   return (
     <details className={s.themes} data-testid="deck-themes">
@@ -157,7 +164,8 @@ export function DeckThemes({ themes }: { themes: DeckDetail["analysis"]["deck_th
         <span className={s.themesLabel}>Themes</span>
         {themes.slice(0, 4).map((t) => (
           <span key={t.name}>
-            {t.name} <strong>{t.percent}%</strong>
+            {t.name}
+            {ai.has(t.name) ? <AiKeywordTag /> : null} <strong>{t.percent}%</strong>
           </span>
         ))}
         {rest.length > 0 && <span className={s.themesMore}>{rest.length} more</span>}
@@ -173,7 +181,10 @@ export function DeckThemes({ themes }: { themes: DeckDetail["analysis"]["deck_th
         <tbody>
           {themes.map((t) => (
             <tr key={t.name}>
-              <td>{t.name}</td>
+              <td>
+                {t.name}
+                {ai.has(t.name) ? <AiKeywordTag /> : null}
+              </td>
               <td>{t.percent}%</td>
               <td>{t.card_count}</td>
             </tr>

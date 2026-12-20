@@ -30,7 +30,8 @@ test("Korvold's page shows the card, its AI note, an AI tag with its reason, and
   await expect(page.getByRole("region", { name: "What it does" })).toContainText("supports the deck's main themes");
 
   const tags = page.getByRole("region", { name: "Keyword tags" });
-  await expect(tags.getByText("AI", { exact: true })).toBeVisible();
+  // The AI-proposed keyword tag also reads "AI" here, so take the first match (the AI source pill).
+  await expect(tags.getByText("AI", { exact: true }).first()).toBeVisible();
   await expect(tags.locator("q", { hasText: AI_REASON })).toBeVisible();
 
   const works = page.getByRole("region", { name: "Works with" });

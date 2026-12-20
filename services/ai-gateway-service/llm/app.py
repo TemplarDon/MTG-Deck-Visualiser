@@ -22,7 +22,7 @@ from mtg_common import db as mtg_db
 from mtg_common.analysis_models import AIStatus, CardAITags, DeckAnalysis, DeckReview
 from mtg_common.llm_models import Usage as UsageModel
 
-from llm import config, deck_notes
+from llm import config, deck_notes, keyword_proposals
 from llm.usage import DbUsageLog, month_start
 from llm.client import OpenAICompatClient
 from llm.config import Settings
@@ -162,6 +162,10 @@ def create_app(settings: Settings | None = None,
         if not settings.enabled:
             _, notes, _ = deck_notes.plan(payload["analysis"], body.decklist_hash, repo, settings)
             return {"status": "off", "message": settings.off_message, "notes": notes}
+        try:
+            keyword_proposals.request(payload, settings=settings, repo=repo)
+        except Exception:  # queueing proposals must never break the notes
+            log.exception("could not queue keyword proposals for decklist %s", body.decklist_hash)
         state, notes = deck_notes.request(payload, settings=settings, repo=repo)
         out = {"status": state, "notes": notes}
         if state == "failed":

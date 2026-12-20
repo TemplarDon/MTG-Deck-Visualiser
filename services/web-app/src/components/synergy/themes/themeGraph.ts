@@ -12,6 +12,7 @@ import { keywordOf, type SynergyModel, type Theme } from "../model";
 import { partnerStrengths, strengthStroke } from "../strength";
 import { isStrong, rippleDelay } from "@/components/graph/motion";
 import { partnerNode, type RippleData } from "@/components/graph/Ripple";
+import { isAiKeyword } from "@/components/ui/AiKeyword";
 
 /** Layout space in px. The canvas fits the view to the nodes, so this only sets the spacing. */
 export const THEME_LAYOUT = { width: 1400, height: 900 };
@@ -23,6 +24,8 @@ export type HubData = {
   name: string;
   abbr: string;
   color: string;
+  /** True for a keyword the AI proposed: shows the AI tag. */
+  ai: boolean;
   count: number;
   active: boolean;
   index: number;
@@ -149,6 +152,7 @@ export function buildThemeFlow(input: ThemeFlowInput): ThemeFlow {
       name: def.name,
       abbr: def.abbr,
       color: def.color,
+      ai: isAiKeyword(def),
       count: t.card_count,
       active: t.keyword === hubKeyword,
       index,

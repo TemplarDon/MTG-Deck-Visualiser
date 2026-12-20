@@ -7,6 +7,8 @@ export type KeywordNodeData = {
   abbr: string;
   color: string;
   engine: boolean;
+  /** True for a keyword the AI proposed: shows the AI tag. */
+  ai: boolean;
   count: number;
   width: number;
   scale: number;

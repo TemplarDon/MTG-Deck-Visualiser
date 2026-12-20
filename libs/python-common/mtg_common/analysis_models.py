@@ -233,6 +233,9 @@ class KeywordDef(BaseModel):
         None,
         description="What a payoff of this keyword is (null when not written yet).",
     )
+    ai_generated: bool | None = Field(
+        None, description="True for a keyword the AI proposed."
+    )
 
 
 class Badge(StrEnum):

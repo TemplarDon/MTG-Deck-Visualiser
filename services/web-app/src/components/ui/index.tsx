@@ -7,6 +7,7 @@ import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from "react";
 import { ApiError, BRACKET_NAMES } from "@/api/client";
 import type { KeywordDef } from "@/api/client";
 import { KeywordInfo } from "./KeywordInfo";
+import { AiKeywordTag, isAiKeyword } from "./AiKeyword";
 import s from "./ui.module.css";
 
 const MANA: Record<string, { bg: string; fg: string; name: string }> = {
@@ -87,6 +88,7 @@ export function KeywordBadge({
         {keyword.abbr}
       </span>
       {showName ? <span>{keyword.name}</span> : <span className="visually-hidden">{keyword.name}</span>}
+      {isAiKeyword(keyword) ? <AiKeywordTag /> : null}
       {info ? <KeywordInfo keyword={keyword} /> : null}
     </span>
   );
@@ -141,3 +143,4 @@ export function useAsync<T>(fn: () => Promise<T>, key: string) {
 }
 
 export { KeywordInfo } from "./KeywordInfo";
+export { AiKeywordTag, aiThemeNames, isAiKeyword } from "./AiKeyword";

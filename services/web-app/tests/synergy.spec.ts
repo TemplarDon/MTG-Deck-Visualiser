@@ -18,8 +18,9 @@ test("the keyword map has a node for each in-rule keyword", async ({ page }) => 
   for (const k of inRule) {
     const def = analysis.keywords.find((d: { id: string }) => d.id === k.keyword);
     const kind = def.engine ? "engine keyword" : "support keyword";
+    const ai = def.ai_generated ? ", AI-generated keyword" : "";
     await expect(
-      page.getByRole("button", { name: `${def.name}, ${k.count} cards, ${kind}`, exact: true }),
+      page.getByRole("button", { name: `${def.name}, ${k.count} cards, ${kind}${ai}`, exact: true }),
     ).toBeVisible();
   }
 });

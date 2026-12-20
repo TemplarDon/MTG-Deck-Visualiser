@@ -147,3 +147,26 @@ def test_maybe_board_copy_of_a_deck_card_has_no_links_or_score():
                         mana_cost="{R}", color_identity=["R"], game_changer=False, tags=[])
         result = service.analysed_card(card, {"x": 3}, {"x": 80}, {})
         assert (result.links, result.score) == expected
+
+
+def test_enabling_or_switching_off_an_ai_keyword_makes_the_stored_result_out_of_date(conn, rules, weights, built):
+    request = korvold_request(deck_version_id=950)
+    service.analyse(conn, request, rules, weights)
+    assert service.get_analysis(conn, 950) is not None
+    try:
+        conn.execute(
+            "INSERT INTO llm.ai_keywords (id, name, definition, enabler_description, payoff_description, model, "
+            "source_decklist) VALUES ('ai_test_stale', 'Stale', 'd', 'e', 'p', 'test-model', 'test')"
+        )
+        conn.commit()
+        assert service.get_analysis(conn, 950) is None
+
+        service.analyse(conn, request, rules, weights)
+        assert service.get_analysis(conn, 950) is not None
+
+        conn.execute("UPDATE llm.ai_keywords SET enabled = false WHERE id = 'ai_test_stale'")
+        conn.commit()
+        assert service.get_analysis(conn, 950) is None
+    finally:
+        conn.execute("DELETE FROM llm.ai_keywords WHERE id = 'ai_test_stale'")
+        conn.commit()

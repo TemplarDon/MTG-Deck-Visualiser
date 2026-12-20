@@ -41,6 +41,7 @@
     "abbr": "DT",
     "color": "#B78CF0",
     "engine": true,
+    "ai_generated": true,
     "definition": "Triggers when other creatures die (Aristocrats payoffs such as Blood Artist)."
    },
    {

@@ -3,7 +3,7 @@
  * Themes: one hub per theme, cards around their hubs (bridge cards between hubs), drawn with React Flow.
  * The selected theme is the keyword in the URL; a card in the URL is selected too.
  */
-import { KeywordInfo } from "@/components/ui";
+import { AiKeywordTag, KeywordInfo, isAiKeyword } from "@/components/ui";
 import { useMemo, useState } from "react";
 import type { AnalysedCard } from "@/api/client";
 import { CardRow, KeywordPill, MirrorList } from "./parts";
@@ -87,6 +87,7 @@ export function ThemesView({ model, kw, card, picked, onHub: pickHub, onCard: pi
                   {def.abbr}
                 </span>
                 {def.name}
+                {isAiKeyword(def) ? <AiKeywordTag /> : null}
                 <span className={styles.themeChipCount}>{t.card_count}</span>
               </button>
             );

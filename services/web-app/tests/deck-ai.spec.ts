@@ -40,7 +40,8 @@ test("the card panel shows the AI tag with its reason and a Card insight link", 
 
   const side = page.getByRole("complementary", { name: "Side panel" });
   await expect(side.getByRole("heading", { level: 2, name: korvold.name })).toBeVisible();
-  await expect(side.getByText("AI", { exact: true })).toBeVisible();
+  // The AI-proposed keyword tag also reads "AI" in this panel, so take the first match (the AI source pill).
+  await expect(side.getByText("AI", { exact: true }).first()).toBeVisible();
   await expect(side.getByText(aiTag.reason, { exact: true })).toBeVisible();
   await expect(side.getByRole("link", { name: "Card insight →" })).toHaveAttribute(
     "href",

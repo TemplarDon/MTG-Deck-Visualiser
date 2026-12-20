@@ -559,6 +559,8 @@ export interface components {
             enabler_description?: string | null;
             /** @description What a payoff of this keyword is (null when not written yet). */
             payoff_description?: string | null;
+            /** @description True for a keyword the AI proposed. */
+            ai_generated?: boolean;
         };
         /** @enum {string} */
         Board: "commander" | "main" | "maybe";

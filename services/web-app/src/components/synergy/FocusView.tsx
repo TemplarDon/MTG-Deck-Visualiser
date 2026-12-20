@@ -3,7 +3,7 @@
  * Focus: one card in the centre, with the cards it links to round it, grouped by the keyword that links them.
  * The graph stays mounted when the centre changes, so cards that stay move and new ones fade in.
  */
-import { KeywordInfo } from "@/components/ui";
+import { AiKeywordTag, KeywordInfo, isAiKeyword } from "@/components/ui";
 import { useEffect, useMemo, useState } from "react";
 import { api } from "@/api/client";
 import type { AnalysedCard, FocusGraph } from "@/api/client";
@@ -168,6 +168,7 @@ function FocusGraphView({ deckId, model, centre, search, onSearch, onCard, onKey
                         <KeywordAbbr abbr={def.abbr} colour={def.color} />
                         <span style={{ flex: 1, textAlign: "left" }}>
                           {def.name}
+                          {isAiKeyword(def) ? <AiKeywordTag /> : null}
                           {g.partnerKeywords.length > 0 ? (
                             <span className={styles.pillRelation}>
                               {FLOW_ARROW[g.flow]} {g.partnerKeywords.join(", ")}

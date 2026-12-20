@@ -11,6 +11,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { KeywordDef } from "@/api/client";
 import s from "./KeywordInfo.module.css";
+import { AiKeywordTag, isAiKeyword } from "./AiKeyword";
 
 type Def = KeywordDef & { enabler_description?: string | null; payoff_description?: string | null };
 
@@ -121,6 +122,7 @@ export function KeywordInfo({ keyword }: { keyword: KeywordDef }) {
               {k.abbr}
             </span>
             <span className={s.name}>{name}</span>
+            {isAiKeyword(k) ? <AiKeywordTag /> : null}
             <span className={s.kind}>{k.engine ? "Theme keyword" : "Support keyword"}</span>
           </div>
           <p className={s.meaning}>{meaning}</p>

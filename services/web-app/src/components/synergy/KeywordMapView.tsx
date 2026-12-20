@@ -3,7 +3,7 @@
  * Keyword map: keywords as pills linked by card-pair counts, drawn on the React Flow canvas, with a side panel
  * for the selected keyword or pair. Full keyword names are shown everywhere.
  */
-import { KeywordInfo } from "@/components/ui";
+import { AiKeywordTag, KeywordInfo, isAiKeyword } from "@/components/ui";
 import { useState } from "react";
 import type { AnalysedCard } from "@/api/client";
 import { MirrorList, CardRow, KeywordPill } from "./parts";
@@ -75,7 +75,7 @@ export function KeywordMapView({ model, kw, card, onKeyword, onCard }: Props) {
                   aria-pressed={on}
                   onClick={() => selectKeyword(k.keyword)}
                 >
-                  {def.name} · {k.count}
+                  {def.name}{isAiKeyword(def) ? <AiKeywordTag /> : null} · {k.count}
                 </button>
               );
             })}

@@ -8,6 +8,7 @@ import { collisionRadius, countRange, edgeStrokeWidth, keywordSize, type Keyword
 import type { KeywordNodeType, PairEdgeType } from "./types";
 import { rippleDelay } from "@/components/graph/motion";
 import { partnerNode } from "@/components/graph/Ripple";
+import { isAiKeyword } from "@/components/ui/AiKeyword";
 
 /** Frame the force layout works in. React Flow fits the result to the canvas afterwards. */
 const FRAME = { width: 1000, height: 640 };
@@ -64,13 +65,14 @@ export function buildKeywordGraph(
       type: "keyword",
       position: { x: c.x - size.width / 2, y: c.y - size.height / 2 },
       ariaRole: "button",
-      ariaLabel: `${def.name}, ${k.count} cards, ${def.engine ? "engine keyword" : "support keyword"}`,
+      ariaLabel: `${def.name}, ${k.count} cards, ${def.engine ? "engine keyword" : "support keyword"}${isAiKeyword(def) ? ", AI-generated keyword" : ""}`,
       className: faded ? "is-faded" : undefined,
       data: {
         name: def.name,
         abbr: def.abbr,
         color: def.color,
         engine: def.engine,
+        ai: isAiKeyword(def),
         count: k.count,
         width: size.width,
         scale: size.scale,

@@ -11,6 +11,7 @@ import { Handle, Position, useReactFlow, type NodeProps } from "@xyflow/react";
 import { motion, useReducedMotion } from "motion/react";
 import type { KeywordNodeType } from "./types";
 import styles from "./keywordmap.module.css";
+import { AiKeywordTag } from "@/components/ui/AiKeyword";
 
 /**
  * Invisible handles at the centre of the pill. React Flow only draws an edge between handles, so the pair lines
@@ -55,6 +56,7 @@ function KeywordNodeView({ data }: NodeProps<KeywordNodeType>) {
       <span className={styles.label} aria-hidden="true">
         {data.name}
       </span>
+      {data.ai ? <AiKeywordTag /> : null}
       <span className={styles.meta} aria-hidden="true">
         <span className={styles.code}>{data.abbr}</span>
         <span className={styles.count}>{data.count}</span>

@@ -8,7 +8,7 @@ import type { KeyboardEvent } from "react";
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import { api } from "@/api/client";
 import type { DeckDetail } from "@/api/client";
-import { ErrorState, useAsync } from "@/components/ui";
+import { AiKeywordTag, ErrorState, isAiKeyword, useAsync } from "@/components/ui";
 import { FocusView } from "./FocusView";
 import { KeywordMapView } from "./KeywordMapView";
 import { ThemesView } from "./ThemesView";
@@ -131,6 +131,7 @@ function Workspace({ deck, deckId }: { deck: DeckDetail; deckId: number }) {
           onClick={() => go({ view: "map" })}
         >
           Keyword: {kwDef.name}
+          {isAiKeyword(kwDef) ? <AiKeywordTag /> : null}
         </button>
         <button type="button" className={`${styles.chip} ${styles.cardChip}`} onClick={() => go({ view: "focus" })}>
           Card: {cardRow?.name ?? ""} <span className={styles.score}>{cardRow?.score ?? 0}</span>

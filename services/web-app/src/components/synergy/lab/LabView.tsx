@@ -6,7 +6,7 @@
  */
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { KeywordInfo } from "@/components/ui";
+import { AiKeywordTag, KeywordInfo, isAiKeyword } from "@/components/ui";
 import { keywordOf, type SynergyModel } from "../model";
 import { cardGraph, keywordGraph, type LabNode } from "./labGraph";
 import s from "./lab.module.css";
@@ -89,7 +89,7 @@ export function LabView({ model, kw, card, onCard, onKeyword }: {
         {mode === "cards" ? (
           <label className={s.check}>
             <input type="checkbox" checked={onlyKw} onChange={(e) => setOnlyKw(e.target.checked)} />
-            Only links through {kwDef.name} <KeywordInfo keyword={kwDef} />
+            Only links through {kwDef.name}{isAiKeyword(kwDef) ? <AiKeywordTag /> : null} <KeywordInfo keyword={kwDef} />
           </label>
         ) : null}
       </div>

@@ -104,6 +104,48 @@ def deck_note_schema() -> dict[str, Any]:
     return _object({"notes": {"type": "array", "items": note}})
 
 
+# ---- keyword proposals -----------------------------------------------------------------------------------------
+
+KEYWORD_TASK = (
+    "You suggest new synergy keywords for one Magic: The Gathering Commander deck. A keyword is a mechanic that "
+    "links cards: enablers make it happen, payoffs benefit from it. Propose at most 3 keywords, only for "
+    "interactions the existing keywords miss, including card pairs in the deck that should link but do not. "
+    "Use only the deck cards and existing keywords given. For each proposal give: a short name; a one-sentence "
+    "definition; what counts as an enabler and as a payoff; enabler_patterns and payoff_patterns, which are Python "
+    "regular expressions matched against the lower-cased oracle text of each card (keep them specific); cards, "
+    "the deck cards that fit, each with role enabler or payoff; relations, existing keyword ids it feeds, with "
+    "weight 1-3; and a reason of 25 words or fewer. An empty proposals list is a good answer when the existing "
+    "keywords already cover the deck."
+)
+
+
+def keyword_message(deck_name: str, cards: list[dict[str, Any]], existing: list[dict[str, str]]) -> str:
+    """The deck cards with their current keywords, then the existing keywords (id, name, definition)."""
+    payload = {"deck_name": deck_name, "deck_cards": cards, "existing_keywords": existing}
+    return json.dumps(payload, separators=(",", ":"), ensure_ascii=False)
+
+
+def keyword_schema() -> dict[str, Any]:
+    """Strict JSON Schema: a list of at most 3 keyword proposals (the code enforces the limit)."""
+    card = _object({
+        "oracle_id": {"type": "string"},
+        "role": {"type": "string", "enum": ["enabler", "payoff"]},
+    })
+    relation = _object({"keyword": {"type": "string"}, "weight": {"type": "integer"}})
+    proposal = _object({
+        "name": {"type": "string"},
+        "definition": {"type": "string"},
+        "enabler_description": {"type": "string"},
+        "payoff_description": {"type": "string"},
+        "enabler_patterns": {"type": "array", "items": {"type": "string"}},
+        "payoff_patterns": {"type": "array", "items": {"type": "string"}},
+        "cards": {"type": "array", "items": card},
+        "relations": {"type": "array", "items": relation},
+        "reason": {"type": "string"},
+    })
+    return _object({"proposals": {"type": "array", "items": proposal}})
+
+
 # ---- deck review -----------------------------------------------------------------------------------------------
 
 def review_headings(level: str) -> list[str]:

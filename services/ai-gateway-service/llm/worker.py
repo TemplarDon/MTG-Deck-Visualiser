@@ -80,6 +80,7 @@ class Worker:
             self._notify_ai_ready(job.deck_version_id)
         elif job.kind == "review" and job.payload.get("level") == "summary":
             self._queue_deck_notes(job)
+            self._queue_keyword_proposals(job)
 
     def _queue_deck_notes(self, job: Job) -> None:
         """The deck notes are built on the summary, so they follow it. A failure here only delays them: reading
@@ -89,6 +90,14 @@ class Worker:
             module.request(job.payload, settings=self.settings, repo=self.repo)
         except Exception:
             log.exception("could not queue deck notes after job %s", job.id)
+
+    def _queue_keyword_proposals(self, job: Job) -> None:
+        """Keyword proposals also follow the summary. A failure here never affects the review or the notes."""
+        try:
+            module = importlib.import_module("llm.keyword_proposals")
+            module.request(job.payload, settings=self.settings, repo=self.repo)
+        except Exception:
+            log.exception("could not queue keyword proposals after job %s", job.id)
 
     def _failed(self, job: Job, error: str) -> None:
         """Try the job again later, or leave it failed after MAX_ATTEMPTS tries."""
@@ -107,6 +116,9 @@ class Worker:
         elif job.kind == "deck_notes":
             module = importlib.import_module("llm.deck_notes")
             module.run_deck_notes(job.payload, **self._kwargs(job))
+        elif job.kind == "keywords":
+            module = importlib.import_module("llm.keyword_proposals")
+            module.run_keyword_proposals(job.payload, **self._kwargs(job))
         else:
             raise LLMError(f"unknown job kind: {job.kind}")
 

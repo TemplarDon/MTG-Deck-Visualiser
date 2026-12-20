@@ -6,6 +6,7 @@ import { memo } from "react";
 import { sameData } from "@/components/graph/sameData";
 import type { CardData, HubData } from "./themeGraph";
 import { CARD_SIZE } from "./themeGraph";
+import { AiKeywordTag } from "@/components/ui/AiKeyword";
 import styles from "./themes.module.css";
 
 /** Edges attach at the node centre; the handles themselves are invisible. */
@@ -46,6 +47,7 @@ function HubNodeView({ data }: NodeProps<Node>) {
           {d.abbr}
         </span>
         <span className={styles.hubName}>{d.name}</span>
+        {d.ai ? <AiKeywordTag /> : null}
         <span className={styles.hubCount} aria-hidden="true">
           {d.count}
         </span>

@@ -144,7 +144,7 @@ export default function DeckPage() {
         }
       />
       <SummaryTiles deck={deck} onOpenBracket={openBracket} />
-      <DeckThemes themes={analysis.deck_themes} />
+      <DeckThemes themes={analysis.deck_themes} keywords={analysis.keywords} />
       <HealthChecks health={analysis.health} byId={byId} />
       <div className={s.body}>
         <div className={ai.row}>

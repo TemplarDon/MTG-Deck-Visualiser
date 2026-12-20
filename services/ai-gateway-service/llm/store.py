@@ -212,6 +212,82 @@ class DbRepo:
                 (deck_version_id, Jsonb(payload), payload["decklist_hash"]),
             )
 
+    # Keyword proposals
+
+    def commander_oracle_texts(self) -> list[tuple[str, str]]:
+        """(oracle_id, lower-cased oracle text) of every commander-legal card."""
+        with self._conn_factory() as conn:
+            rows = conn.execute(
+                "SELECT oracle_id, coalesce(oracle_text, '') FROM card.cards WHERE legal_commander"
+            ).fetchall()
+        return [(oracle_id, text.lower()) for oracle_id, text in rows]
+
+    def enabled_ai_keywords(self) -> list[dict[str, Any]]:
+        """The AI keywords that are switched on, as stored (cards and relations as JSON lists)."""
+        with self._conn_factory() as conn:
+            rows = conn.execute(
+                "SELECT id, name, definition, enabler_description, payoff_description, enabler_patterns, "
+                "payoff_patterns, cards, relations FROM llm.ai_keywords WHERE enabled ORDER BY id"
+            ).fetchall()
+        return [
+            {"id": r[0], "name": r[1], "definition": r[2], "enabler_description": r[3],
+             "payoff_description": r[4], "enabler_patterns": list(r[5]), "payoff_patterns": list(r[6]),
+             "cards": r[7] or [], "relations": r[8] or []}
+            for r in rows
+        ]
+
+    def save_keyword_proposal(self, decklist_hash: str, prompt_version: str, model: str, name: str,
+                              proposal: dict[str, Any], outcome: str,
+                              keyword: dict[str, Any] | None) -> str:
+        """Store one proposal and its outcome. An accepted keyword is inserted into llm.ai_keywords (ON CONFLICT
+        DO NOTHING); when its id is already there the outcome becomes 'merged:<id>'. Returns the final outcome."""
+        with self._conn_factory() as conn:
+            if keyword is not None:
+                inserted = conn.execute(
+                    "INSERT INTO llm.ai_keywords (id, name, definition, enabler_description, payoff_description, "
+                    "enabler_patterns, payoff_patterns, cards, relations, model, source_decklist) "
+                    "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) ON CONFLICT (id) DO NOTHING",
+                    (keyword["id"], keyword["name"], keyword["definition"], keyword["enabler_description"],
+                     keyword["payoff_description"], keyword["enabler_patterns"], keyword["payoff_patterns"],
+                     Jsonb(keyword["cards"]), Jsonb(keyword["relations"]), model, decklist_hash),
+                ).rowcount
+                if inserted == 0:
+                    outcome = f"merged:{keyword['id']}"
+            conn.execute(
+                "INSERT INTO llm.tag_proposals (decklist_hash, prompt_version, model, name, proposal, outcome) "
+                "VALUES (%s, %s, %s, %s, %s, %s)",
+                (decklist_hash, prompt_version, model, name, Jsonb(proposal), outcome),
+            )
+        return outcome
+
+    def enqueue_keyword_proposals(self, deck_version_id: int, payload: dict[str, Any]) -> bool:
+        """Queue a keywords job for this decklist and prompt version, unless one is queued, running or done, or
+        one failed in the last ten minutes. Returns True when a job was queued."""
+        key = (payload["decklist_hash"], payload["prompt_version"])
+        with self._conn_factory() as conn:
+            conn.execute("SELECT pg_advisory_xact_lock(hashtext('llm.jobs'))")
+            active = conn.execute(
+                "SELECT EXISTS(SELECT 1 FROM llm.jobs WHERE kind = 'keywords' "
+                "AND payload->>'decklist_hash' = %s AND payload->>'prompt_version' = %s "
+                "AND status IN ('queued', 'running', 'done'))",
+                key,
+            ).fetchone()[0]
+            if active:
+                return False
+            recent_failure = conn.execute(
+                "SELECT COALESCE(max(finished_at) > now() - interval '10 minutes', false) FROM llm.jobs "
+                "WHERE kind = 'keywords' AND payload->>'decklist_hash' = %s "
+                "AND payload->>'prompt_version' = %s AND status = 'failed'",
+                key,
+            ).fetchone()[0]
+            if recent_failure:
+                return False
+            conn.execute(
+                "INSERT INTO llm.jobs (kind, deck_version_id, payload, status) VALUES ('keywords', %s, %s, 'queued')",
+                (deck_version_id, Jsonb(payload)),
+            )
+        return True
+
     # Job queue
 
     def enqueue(self, kind: str, deck_version_id: int, payload: dict[str, Any]) -> int:

@@ -2,7 +2,7 @@
 /** Small pieces shared by the three Synergy views. */
 import type { KeyboardEvent, ReactNode } from "react";
 import type { AnalysedCard, KeywordDef } from "@/api/client";
-import { KeywordBadge } from "@/components/ui";
+import { AiKeywordTag, KeywordBadge, isAiKeyword } from "@/components/ui";
 import styles from "./synergy.module.css";
 
 /** A row that selects a card. Shows the card's other engine keywords as badges. */
@@ -54,6 +54,7 @@ export function KeywordPill({ keyword }: { keyword: KeywordDef }) {
   return (
     <span className={styles.kwBadgeChip} style={{ background: keyword.color }}>
       {keyword.name}
+      {isAiKeyword(keyword) ? <AiKeywordTag /> : null}
     </span>
   );
 }

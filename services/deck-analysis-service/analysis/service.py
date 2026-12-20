@@ -28,7 +28,7 @@ from mtg_common.analysis_models import (
     Tag,
 )
 
-from analysis import ai_tags, bracket, deck, deck_themes, power, strength, synergy, tagging, typal
+from analysis import ai_keywords, ai_tags, bracket, deck, deck_themes, power, strength, synergy, tagging, typal
 from analysis import themes as themes_module
 from analysis import rules as rules_module
 from analysis.cards import load_deck_cards
@@ -91,6 +91,8 @@ def analyse(conn, request: AnalyseRequest, rules: Rules, weights: dict) -> DeckA
     reasons = cards.reasons
     theme_rules = rules_module.load_theme_rules()
     rules, typal_themes = typal.apply(cards, rules, theme_rules["typal"])
+    ai_rows = ai_keywords.load(conn)
+    rules, ai_themes = ai_keywords.apply(cards, rules, ai_rows)
     deck_ids = [c.oracle_id for c in deck.deck_cards(cards)]
     combos = matched_combos(conn, deck_ids)
 
@@ -116,13 +118,14 @@ def analyse(conn, request: AnalyseRequest, rules: Rules, weights: dict) -> DeckA
         themes=themes_module.themes(cards, rules),
         health=deck.health(cards, stats),
         deck_themes=[DeckTheme(**t) for t in deck_themes.deck_themes(
-            cards, {**theme_rules, "themes": theme_rules["themes"] + typal_themes})],
+            cards, {**theme_rules, "themes": theme_rules["themes"] + typal_themes + ai_themes})],
         bracket=bracket_result,
         power=power_result,
     )
     inputs = {
         "extra_turn_threshold": request.settings.extra_turn_threshold,
         "ai_pending": cards.ai_pending,
+        "ai_keywords": ai_keywords.digest(ai_rows),
     }
     store(conn, analysis, inputs)
     return analysis
@@ -139,6 +142,7 @@ def keyword_def(keyword) -> KeywordDef:
         definition=keyword.definition,
         enabler_description=getattr(keyword, "enabler_description", None),
         payoff_description=getattr(keyword, "payoff_description", None),
+        ai_generated=keyword.ai_generated,
     )
 
 
@@ -212,8 +216,8 @@ def get_analysis(conn, deck_version_id: int, extra_turn_threshold: int | None = 
     """The stored analysis for a deck version, or None when there is none or it is out of date.
 
     Out of date means: made with another analysis version (rules files, card prompt or code), with
-    another extra turn threshold (checked when the caller gives one), or before the AI had answered
-    for a card that it has answered for now.
+    another extra turn threshold (checked when the caller gives one), before the AI had answered
+    for a card that it has answered for now, or with other enabled AI keywords than it was made with.
     """
     row = conn.execute(
         "SELECT result, analysis_version, inputs FROM analysis.deck_analysis WHERE deck_version_id = %s",
@@ -227,6 +231,8 @@ def get_analysis(conn, deck_version_id: int, extra_turn_threshold: int | None = 
     if extra_turn_threshold is not None and inputs.get("extra_turn_threshold") != extra_turn_threshold:
         return None
     if _ai_answered(conn, inputs.get("ai_pending") or []):
+        return None
+    if inputs.get("ai_keywords", ai_keywords.digest([])) != ai_keywords.digest(ai_keywords.load(conn)):
         return None
     return DeckAnalysis.model_validate(result)
 
