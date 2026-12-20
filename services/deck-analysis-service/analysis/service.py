@@ -85,6 +85,13 @@ def matched_combos(conn, oracle_ids: list[str]) -> list[DeckCombo]:
 
 def analyse(conn, request: AnalyseRequest, rules: Rules, weights: dict) -> DeckAnalysis:
     """Analyse one deck version, store the result (replacing any earlier one) and return it."""
+    analysis, inputs = compute(conn, request, rules, weights)
+    store(conn, analysis, inputs)
+    return analysis
+
+
+def compute(conn, request: AnalyseRequest, rules: Rules, weights: dict) -> tuple[DeckAnalysis, dict]:
+    """The analysis of one deck version, without storing it. Reads only. Returns (analysis, inputs to store)."""
     cards = load_deck_cards(
         conn, [(c.oracle_id, c.qty, c.board.value) for c in request.cards], rules
     )
@@ -127,8 +134,7 @@ def analyse(conn, request: AnalyseRequest, rules: Rules, weights: dict) -> DeckA
         "ai_pending": cards.ai_pending,
         "ai_keywords": ai_keywords.digest(ai_rows),
     }
-    store(conn, analysis, inputs)
-    return analysis
+    return analysis, inputs
 
 
 def keyword_def(keyword) -> KeywordDef:

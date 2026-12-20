@@ -180,3 +180,11 @@ Other things to know:
 ## AI-made keywords
 
 On a deck visit the AI gateway queues one `keywords` job per decklist (`llm/keyword_proposals.py`, summary model). It proposes at most three keywords the curated list misses. Code checks them (name not already used, patterns compile and are not too broad, at least one enabler and one payoff in the deck, not a near copy of an existing keyword) and stores every proposal in `llm.tag_proposals`. Accepted ones go to `llm.ai_keywords` with no approval step, apply to all decks (`analysis/ai_keywords.py`) and are labelled AI in the app. Switch one off with `UPDATE llm.ai_keywords SET enabled = false WHERE id = '...';`.
+
+## Tuning the power weights (dry run)
+
+Try new power weights on the saved decks without changing anything stored:
+
+1. Copy `config/rules/power-weights.yaml` to a scratch file, for example `my-weights.yaml`, and edit the weights or inputs.
+2. Run `bash scripts/tune-power my-weights.yaml out.csv`. It prints each deck's total before and after, the unclamped score, and each sub-score as `before->after`. The CSV is written to `out.csv`. Without a weights file it shows the current scores only. Nothing is stored: the run uses a read-only connection.
+3. When the numbers look right, copy the file over `config/rules/power-weights.yaml` to keep it. Saved decks refresh on their next read, because the weights are part of the analysis version.

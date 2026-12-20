@@ -16,3 +16,6 @@ bin/
 
 # Claude Code worktrees
 .claude/
+
+# written by scripts/tune-power
+power-tune.csv
