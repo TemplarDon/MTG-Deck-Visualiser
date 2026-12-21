@@ -150,3 +150,43 @@ Creature-type (tribal) themes are not in this list: they are made per deck from 
 | Counterspells | CS | Support | Counters spells. | Counterspells. | None; it protects your plan. | — |
 | Protection | PR | Support | Protects your creatures or commander (indestructible, hexproof, shroud). | Cards that give hexproof, indestructible or shroud. | None; it protects your key pieces. | — |
 | Tutor | TU | Support | Searches the library for a specific non-land card. | Cards that search for a specific card. | None; it finds your best piece. | — |
+
+## Payoff coverage (checked 2026-12-21)
+
+35 keywords have no payoff pattern and no payoff Oracle Tag. The engine can still find a payoff for most of them through a related keyword's payoff side. Names are the ids in `keywords.yaml`.
+
+**Real gaps (2).** No related keyword has a payoff side either.
+
+| Keyword | Related keywords | Example payoff card |
+| --- | --- | --- |
+| `recursion` | `sac_outlet`, `self_mill`, `spells` | Lurrus of the Dream-Den |
+| `spell_copy` | `spells` | Thousand-Year Storm |
+
+**Covered by a related keyword's payoff (22).**
+
+| Keyword | Payoff side comes from |
+| --- | --- |
+| `artifact_tokens` | `token_payoff`, `artifact_payoff`, `tap_fuel` |
+| `artifacts` | `artifact_payoff` |
+| `clone` | `etb_value`, `creaturefall` |
+| `creature_tokens` | `sac_trigger`, `dies_trigger`, `token_payoff`, `vehicles`, `attack_payoff`, `tap_fuel`, `creaturefall`, `doublers` |
+| `death_value` | `dies_trigger` |
+| `enchantments` | `enchantment_payoff` |
+| `equipment_auras` | `voltron_payoff` |
+| `extra_combat` | `attack_payoff` |
+| `extra_lands` | `landfall` |
+| `flicker` | `etb_value`, `creaturefall` |
+| `group_hug` | `draw_payoff` |
+| `land_sacrifice` | `landfall`, `sac_trigger` |
+| `lifegain` | `drain`, `food`, `lifegain_payoff` |
+| `p1p1_counters` | `counters_payoff`, `doublers` |
+| `proliferate` | `m1m1_counters`, `planeswalkers`, `poison` |
+| `reanimation` | `discard`, `etb_value`, `creaturefall` |
+| `sac_outlet` | `dies_trigger`, `treasure`, `food`, `clue`, `sac_trigger`, `theft` |
+| `self_bounce` | `etb_value`, `creaturefall` |
+| `self_mill` | `graveyard_payoff`, `mill_opponents` |
+| `spells` | `spellslinger` |
+| `untap` | `tap_ability`, `tap_fuel` |
+| `wheel` | `draw_payoff`, `discard`, `hand_attack` |
+
+**No payoff needed (11).** Support keywords, or ones that are only ever enablers: `cost_reduction`, `counterspell`, `draw`, `evasion`, `haste`, `protection`, `ramp`, `removal`, `tapper`, `tutor`, `wipe`.

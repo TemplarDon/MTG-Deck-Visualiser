@@ -132,6 +132,8 @@ def compute(conn, request: AnalyseRequest, rules: Rules, weights: dict) -> tuple
     inputs = {
         "extra_turn_threshold": request.settings.extra_turn_threshold,
         "ai_pending": cards.ai_pending,
+        "ai_answered_at": ai_tags.latest_answer_stamp(
+            conn, [c.oracle_id for c in cards], _prompt_version()),
         "ai_keywords": ai_keywords.digest(ai_rows),
     }
     return analysis, inputs
@@ -223,7 +225,8 @@ def get_analysis(conn, deck_version_id: int, extra_turn_threshold: int | None = 
 
     Out of date means: made with another analysis version (rules files, card prompt or code), with
     another extra turn threshold (checked when the caller gives one), before the AI had answered
-    for a card that it has answered for now, or with other enabled AI keywords than it was made with.
+    for a card that it has answered for now, before the newest card pass answer for the deck's cards
+    (a forced re-check saves a new one), or with other enabled AI keywords than it was made with.
     """
     row = conn.execute(
         "SELECT result, analysis_version, inputs FROM analysis.deck_analysis WHERE deck_version_id = %s",
@@ -238,6 +241,9 @@ def get_analysis(conn, deck_version_id: int, extra_turn_threshold: int | None = 
         return None
     if _ai_answered(conn, inputs.get("ai_pending") or []):
         return None
+    oracle_ids = [card["oracle_id"] for card in result.get("cards") or []]
+    if inputs.get("ai_answered_at") != ai_tags.latest_answer_stamp(conn, oracle_ids, _prompt_version()):
+        return None
     if inputs.get("ai_keywords", ai_keywords.digest([])) != ai_keywords.digest(ai_keywords.load(conn)):
         return None
     return DeckAnalysis.model_validate(result)
@@ -250,8 +256,11 @@ def _ai_answered(conn, oracle_ids: list[str]) -> bool:
     cards = conn.execute(
         "SELECT oracle_id, oracle_text FROM card.cards WHERE oracle_id = ANY(%s)", (oracle_ids,)
     ).fetchall()
-    prompt_version = ai_tags.current_prompt_version(rules_module.rules_dir())
-    return bool(ai_tags.load_ai_results(conn, cards, prompt_version))
+    return bool(ai_tags.load_ai_results(conn, cards, _prompt_version()))
+
+
+def _prompt_version() -> str:
+    return ai_tags.current_prompt_version(rules_module.rules_dir())
 
 
 _tags_lock = threading.Lock()

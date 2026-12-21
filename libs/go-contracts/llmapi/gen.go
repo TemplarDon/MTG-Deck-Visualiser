@@ -100,6 +100,9 @@ type GetCardsAIJSONBody struct {
 type QueueCardPassJSONBody struct {
 	DeckVersionId int64 `json:"deck_version_id"`
 
+	// Force Re-ask these cards even when a current answer is stored. The new answer replaces the stored one. A forced job is never merged with a normal one.
+	Force *bool `json:"force,omitempty"`
+
 	// OracleIds Commander + main cards of the version.
 	OracleIds []string `json:"oracle_ids"`
 }
@@ -248,7 +251,7 @@ type ClientInterface interface {
 	// with any type of body and a specified content type.
 	//
 	// Queue the card pass for one deck version. The worker sends only cards without a current result
-	// (same oracle_id, oracle_text_hash and prompt_version). When it finishes it POSTs
+	// (same oracle_id, oracle_text_hash and prompt_version), unless force is true, which sends them all. When it finishes it POSTs
 	// {"deck_version_id": n} to {API_URL}/api/v1/internal/ai-ready, trying up to three times. A failed job is
 	// tried three times in all, after a delay. The same job is not queued twice.
 	QueueCardPassWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -257,7 +260,7 @@ type ClientInterface interface {
 	// Takes a body of the `application/json` content type.
 	//
 	// Queue the card pass for one deck version. The worker sends only cards without a current result
-	// (same oracle_id, oracle_text_hash and prompt_version). When it finishes it POSTs
+	// (same oracle_id, oracle_text_hash and prompt_version), unless force is true, which sends them all. When it finishes it POSTs
 	// {"deck_version_id": n} to {API_URL}/api/v1/internal/ai-ready, trying up to three times. A failed job is
 	// tried three times in all, after a delay. The same job is not queued twice.
 	QueueCardPass(ctx context.Context, body QueueCardPassJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -367,7 +370,7 @@ func (c *Client) Health(ctx context.Context, reqEditors ...RequestEditorFn) (*ht
 // with any type of body and a specified content type.
 //
 // Queue the card pass for one deck version. The worker sends only cards without a current result
-// (same oracle_id, oracle_text_hash and prompt_version). When it finishes it POSTs
+// (same oracle_id, oracle_text_hash and prompt_version), unless force is true, which sends them all. When it finishes it POSTs
 // {"deck_version_id": n} to {API_URL}/api/v1/internal/ai-ready, trying up to three times. A failed job is
 // tried three times in all, after a delay. The same job is not queued twice.
 func (c *Client) QueueCardPassWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -386,7 +389,7 @@ func (c *Client) QueueCardPassWithBody(ctx context.Context, contentType string, 
 // Takes a body of the `application/json` content type.
 //
 // Queue the card pass for one deck version. The worker sends only cards without a current result
-// (same oracle_id, oracle_text_hash and prompt_version). When it finishes it POSTs
+// (same oracle_id, oracle_text_hash and prompt_version), unless force is true, which sends them all. When it finishes it POSTs
 // {"deck_version_id": n} to {API_URL}/api/v1/internal/ai-ready, trying up to three times. A failed job is
 // tried three times in all, after a delay. The same job is not queued twice.
 func (c *Client) QueueCardPass(ctx context.Context, body QueueCardPassJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -958,7 +961,7 @@ type ClientWithResponsesInterface interface {
 	// with any type of body and a specified content type.
 	//
 	// Queue the card pass for one deck version. The worker sends only cards without a current result
-	// (same oracle_id, oracle_text_hash and prompt_version). When it finishes it POSTs
+	// (same oracle_id, oracle_text_hash and prompt_version), unless force is true, which sends them all. When it finishes it POSTs
 	// {"deck_version_id": n} to {API_URL}/api/v1/internal/ai-ready, trying up to three times. A failed job is
 	// tried three times in all, after a delay. The same job is not queued twice.
 	//
@@ -969,7 +972,7 @@ type ClientWithResponsesInterface interface {
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
 	// Queue the card pass for one deck version. The worker sends only cards without a current result
-	// (same oracle_id, oracle_text_hash and prompt_version). When it finishes it POSTs
+	// (same oracle_id, oracle_text_hash and prompt_version), unless force is true, which sends them all. When it finishes it POSTs
 	// {"deck_version_id": n} to {API_URL}/api/v1/internal/ai-ready, trying up to three times. A failed job is
 	// tried three times in all, after a delay. The same job is not queued twice.
 	QueueCardPassWithResponse(ctx context.Context, body QueueCardPassJSONRequestBody, reqEditors ...RequestEditorFn) (*QueueCardPassResponse, error)
@@ -1469,7 +1472,7 @@ func (c *ClientWithResponses) HealthWithResponse(ctx context.Context, reqEditors
 // with any type of body and a specified content type.
 //
 // Queue the card pass for one deck version. The worker sends only cards without a current result
-// (same oracle_id, oracle_text_hash and prompt_version). When it finishes it POSTs
+// (same oracle_id, oracle_text_hash and prompt_version), unless force is true, which sends them all. When it finishes it POSTs
 // {"deck_version_id": n} to {API_URL}/api/v1/internal/ai-ready, trying up to three times. A failed job is
 // tried three times in all, after a delay. The same job is not queued twice.
 //
@@ -1486,7 +1489,7 @@ func (c *ClientWithResponses) QueueCardPassWithBodyWithResponse(ctx context.Cont
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
 // Queue the card pass for one deck version. The worker sends only cards without a current result
-// (same oracle_id, oracle_text_hash and prompt_version). When it finishes it POSTs
+// (same oracle_id, oracle_text_hash and prompt_version), unless force is true, which sends them all. When it finishes it POSTs
 // {"deck_version_id": n} to {API_URL}/api/v1/internal/ai-ready, trying up to three times. A failed job is
 // tried three times in all, after a delay. The same job is not queued twice.
 func (c *ClientWithResponses) QueueCardPassWithResponse(ctx context.Context, body QueueCardPassJSONRequestBody, reqEditors ...RequestEditorFn) (*QueueCardPassResponse, error) {

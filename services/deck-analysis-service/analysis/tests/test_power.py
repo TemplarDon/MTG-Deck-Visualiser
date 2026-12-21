@@ -119,3 +119,15 @@ def test_outputs_dump_cleanly_to_json():
     dumped = power.model_dump(mode="json")
     assert dumped["source"] == "rules"
     assert dumped["band"] == {"min": 5.0, "max": 7.0}
+
+
+def test_mana_base_uses_the_deck_land_range():
+    from analysis.deck import land_range
+
+    # Average mana value 3.0 gives target 36 and range 34 to 38, and the sub-score follows that range.
+    weights = load_power_weights()
+    deck36 = make_deck([], lands=36)
+    lr = land_range(deck36)
+    assert (lr.low, lr.high) == (34, 38)
+    assert sub(score(deck36, [], 3, weights), Id2.mana_base).value == 10
+    assert sub(score(make_deck([], lands=33), [], 3, weights), Id2.mana_base).value == 8

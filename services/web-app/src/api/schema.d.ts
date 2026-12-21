@@ -173,6 +173,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/decks/{deck_id}/cards/{oracle_id}/ai-recheck": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deck_id: number;
+                oracle_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Ask the AI to check this one card again in the deck's current version, even when it has a stored answer. The new answer replaces the old one. Returns the card pass status. */
+        post: operations["recheckCardAI"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/decks/{deck_id}/ai-recheck": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deck_id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Ask the AI to check every commander and main card of the deck's current version again, even when they have stored answers. Returns the card pass status. */
+        post: operations["recheckDeckAI"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/internal/ai-ready": {
         parameters: {
             query?: never;
@@ -1308,6 +1347,55 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CardInsight"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    recheckCardAI: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deck_id: number;
+                oracle_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Queued */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AIStatus"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    recheckDeckAI: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deck_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Queued */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AIStatus"];
                 };
             };
             404: components["responses"]["NotFound"];

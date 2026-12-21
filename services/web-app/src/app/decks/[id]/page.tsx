@@ -131,6 +131,7 @@ export default function DeckPage() {
       {deck.stale ? <StaleBanner busy={reanalysing} error={reanalyseError} onReanalyse={reanalyse} /> : null}
       <DeckHeader
         deck={deck}
+        onAIStarted={reload}
         controls={
           <CardControls
             mode={mode}

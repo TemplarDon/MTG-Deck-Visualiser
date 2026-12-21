@@ -10,6 +10,7 @@ import { InsightPartners } from "./InsightPartners";
 import { InsightTags } from "./InsightTags";
 import s from "./insight.module.css";
 import { DeckNote } from "@/components/ai/DeckNote";
+import { RecheckCardAI } from "@/components/ai/RecheckCardAI";
 import { useDeckNotes } from "@/components/ai/useDeckNotes";
 import { registerCards } from "@/components/ui/cardRegistry";
 import { CardText } from "@/components/ui/CardText";
@@ -64,7 +65,18 @@ export function CardInsight({ deckId, oracleId }: { deckId: number; oracleId: st
     );
   }
 
-  return <Loaded deckId={deckId} oracleId={oracleId} insight={insight.data} deck={deck.data} />;
+  return (
+    <Loaded
+      deckId={deckId}
+      oracleId={oracleId}
+      insight={insight.data}
+      deck={deck.data}
+      onRecheckDone={() => {
+        insight.reload();
+        deck.reload();
+      }}
+    />
+  );
 }
 
 /** The page body once both requests have answered. */
@@ -73,11 +85,13 @@ function Loaded({
   oracleId,
   insight,
   deck,
+  onRecheckDone,
 }: {
   deckId: number;
   oracleId: string;
   insight: Insight;
   deck: DeckDetail;
+  onRecheckDone: () => void;
 }) {
   const { card, in_deck: inDeck, ai } = insight;
   const notes = useDeckNotes(deckId);
@@ -153,6 +167,8 @@ function Loaded({
               ))}
             </div>
           ) : null}
+
+          <RecheckCardAI deckId={deckId} oracleId={oracleId} onDone={onRecheckDone} className={s.recheck} />
 
           {showNote ? (
             <section className={s.section} aria-labelledby="insight-what">

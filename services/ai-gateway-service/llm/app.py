@@ -43,6 +43,7 @@ STATUS_CODES = {404: "not_found", 422: "validation_failed", 503: "service_unavai
 class CardPassRequest(BaseModel):
     deck_version_id: int
     oracle_ids: list[str]
+    force: bool = False   # re-ask these cards even when a current answer is stored; the new answer replaces it
 
 
 class ReviewRequest(BaseModel):
@@ -130,9 +131,14 @@ def create_app(settings: Settings | None = None,
         cards = repo.load_cards(ids)
         current = repo.current_card_results([c.oracle_id for c in cards], settings.card_prompt_version)
         done = sum(1 for c in cards if current.get(c.oracle_id) == c.oracle_text_hash)
-        if done == len(cards):
+        if done == len(cards) and not body.force:
             return ai_status("ready", len(ids), done)
-        repo.enqueue("card_pass", body.deck_version_id, {"deck_version_id": body.deck_version_id, "oracle_ids": ids})
+        # A forced job has its own payload ("force": true), so a queued normal job for the same cards never
+        # stands in for it.
+        payload = {"deck_version_id": body.deck_version_id, "oracle_ids": ids}
+        if body.force:
+            payload["force"] = True
+        repo.enqueue("card_pass", body.deck_version_id, payload)
         return ai_status("queued", len(ids), done)
 
     @app.get("/status/{deck_version_id}")

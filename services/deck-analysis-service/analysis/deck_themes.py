@@ -36,6 +36,8 @@ def deck_themes(cards: list[DeckCard], config: dict) -> list[dict]:
             # counts only a small share.
             top, *rest = sorted(best.values(), reverse=True)
             value = top + config["self_payoff_share"] * sum(rest)
+            if card.board == "commander":
+                value *= config["commander_multiplier"]
             totals[name] = totals.get(name, 0) + value * card.qty
             counts[name] = counts.get(name, 0) + card.qty
 

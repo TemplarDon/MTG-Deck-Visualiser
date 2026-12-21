@@ -17,7 +17,7 @@ paths:
       operationId: queueCardPass
       description: |
         Queue the card pass for one deck version. The worker sends only cards without a current result
-        (same oracle_id, oracle_text_hash and prompt_version). When it finishes it POSTs
+        (same oracle_id, oracle_text_hash and prompt_version), unless force is true, which sends them all. When it finishes it POSTs
         {"deck_version_id": n} to {API_URL}/api/v1/internal/ai-ready, trying up to three times. A failed job is
         tried three times in all, after a delay. The same job is not queued twice.
       requestBody:
@@ -30,6 +30,7 @@ paths:
               properties:
                 deck_version_id: { type: integer, format: int64 }
                 oracle_ids: { type: array, items: { type: string }, description: Commander + main cards of the version. }
+                force: { type: boolean, default: false, description: "Re-ask these cards even when a current answer is stored. The new answer replaces the stored one. A forced job is never merged with a normal one." }
       responses:
         "202": { description: Queued (or off), content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/AIStatus' } } } }
   /status/{deck_version_id}:

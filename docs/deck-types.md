@@ -1,20 +1,23 @@
 > Exported from Claude artifact: https://claude.ai/artifact/4LqPhNzCu6cwtdsVmi6Bb2
 > Exported 2026-12-21. The artifact is kept; this copy is the version of record for Claude Code.
 
-# Deck types: draft list for your approval
+# Deck types and theme scoring
 
-Dec 19, 2026
+Drafted Dec 19, 2026; approved and built Dec 20, 2026 (`config/rules/themes.yaml`, `analysis/deck_themes.py`, the theme strip on the Deck page).
 
-Each card adds points to the themes its keywords belong to, and a deck shows each theme as a percentage of all its theme points. There is no minimum card count. Edit the mapping table directly. Nothing is built until you approve it.
+Each card adds points to the themes its keywords belong to, and a deck shows each theme as a percentage of all its theme points. There is no minimum card count. To change the mapping, edit `config/rules/themes.yaml`; saved decks refresh because the file is part of the analysis version.
 
 ## How the score works
 
 - A nonland card scores 3 for a theme it pays off, 2 for one it enables, and 1 if only its card type puts it there.
 - A card counts once per theme, at its highest score, and can count for several themes.
+- A card that both enables and pays off a theme pays itself off: it scores its higher role plus a quarter of the other (`self_payoff_share` 0.25).
+- The commander’s points count double (`commander_multiplier` 2).
+- A creature type is a theme only when at least half the deck’s creatures share it.
 - A theme’s percentage is its points divided by the points of all themes, so the themes add up to 100%.
 - Ramp, card draw, removal, counterspells, protection, tutors, cost reduction, haste, evasion and doublers belong to no theme.
 
-Your saved decks today, top four themes:
+Your saved decks on Dec 19, before self-payoff discounting and the payoff fixes, top four themes:
 
 | Deck | Themes |
 | --- | --- |
@@ -63,12 +66,14 @@ Theme names follow [EDHREC’s theme tags](https://edhrec.com/tags/themes) where
 | Clones | Clones |
 | Energy | Energy |
 | Tap and untap | Tap abilities, Untappers, Tap your team |
-| Typal (one per creature type) | Comes with creature type synergy (F8) |
+| Typal (one per creature type) | Made per deck by creature type synergy (F8) |
+| AI-made (one per keyword) | Each accepted AI-made keyword adds its own theme (F7) |
 
-## Left out, and questions for you
+## Left out, and open questions
 
 I left out Big mana, Control, Stax, Pillowfort, Toolbox, Chaos, X spells, Commander matters and cEDH. The current keywords cannot detect them reliably.
 
-- [ ] Are the scores of 3, 2 and 1 right?
-- [ ] Should the commander’s themes score double?
+- [x] Are the scores of 3, 2 and 1 right? Approved.
+- [x] Should the commander’s themes score double? Yes, decided 2026-12-21.
+- [x] Does Tap and untap score too high? Left as it is: no special cases for single themes.
 - [ ] Should any left-out type be added, even if that means new keywords?

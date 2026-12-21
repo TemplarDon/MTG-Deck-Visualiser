@@ -103,6 +103,11 @@ export const api = {
   requestReview: (id: number, level: "summary" | "deep") => request<ReviewShape>("POST", `/decks/${id}/review`, { level }),
   getCardInsight: (id: number, oracleId: string) =>
     request<CardInsight>("GET", `/decks/${id}/cards/${encodeURIComponent(oracleId)}`),
+  /** Asks the AI to check one card of the deck again, even when it has a stored answer. */
+  recheckCardAI: (id: number, oracleId: string) =>
+    request<AIStatus>("POST", `/decks/${id}/cards/${encodeURIComponent(oracleId)}/ai-recheck`),
+  /** Asks the AI to check every commander and main card of the deck again. */
+  recheckDeckAI: (id: number) => request<AIStatus>("POST", `/decks/${id}/ai-recheck`),
   getSystemStatus: () => request<SystemStatus>("GET", "/system/status"),
   startIngest: () => request<unknown>("POST", "/system/ingest"),
   getSettings: () => request<Settings>("GET", "/settings"),

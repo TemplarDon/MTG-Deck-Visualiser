@@ -158,6 +158,27 @@ paths:
         "200": { description: Card insight, content: { application/json: { schema: { $ref: '#/components/schemas/CardInsight' } } } }
         "404": { $ref: '#/components/responses/NotFound' }
         "503": { $ref: '#/components/responses/Unavailable' }
+  /decks/{deck_id}/cards/{oracle_id}/ai-recheck:
+    parameters:
+      - { name: deck_id, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: oracle_id, in: path, required: true, schema: { type: string } }
+    post:
+      operationId: recheckCardAI
+      description: Ask the AI to check this one card again in the deck's current version, even when it has a stored answer. The new answer replaces the old one. Returns the card pass status.
+      responses:
+        "202": { description: Queued, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/AIStatus' } } } }
+        "404": { $ref: '#/components/responses/NotFound' }
+        "503": { $ref: '#/components/responses/Unavailable' }
+  /decks/{deck_id}/ai-recheck:
+    parameters:
+      - { name: deck_id, in: path, required: true, schema: { type: integer, format: int64 } }
+    post:
+      operationId: recheckDeckAI
+      description: Ask the AI to check every commander and main card of the deck's current version again, even when they have stored answers. Returns the card pass status.
+      responses:
+        "202": { description: Queued, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/AIStatus' } } } }
+        "404": { $ref: '#/components/responses/NotFound' }
+        "503": { $ref: '#/components/responses/Unavailable' }
   /internal/ai-ready:
     post:
       operationId: aiReady

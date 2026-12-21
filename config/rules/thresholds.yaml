@@ -1,12 +1,23 @@
 # Limits the analysis compares a deck against. Editing this file changes the analysis version, so
 # saved decks are re-analysed the next time they are opened (restart deck-analysis-service first).
+# One land range for the whole analysis (health check and power mana base), from the deck's curve.
+# Target = round(base + per_mana_value * average mana value), +1 if the share of non-land cards at
+# mana value 5 or more is at least high_curve_share, then clamped to [min, max].
+# Range = [target - spread, target + spread].
+# Worked example: average mana value 3.0 and no high curve gives 30 + 2 * 3.0 = 36, so 36 lands
+# and a range of 34 to 38. Average 4.0 with 30% of non-land cards at 5+ gives 38 + 1 = 39, so
+# 37 to 41.
+lands:
+  base: 30                     # target lands at average mana value 0
+  per_mana_value: 2            # extra lands per point of average mana value of non-land cards
+  high_curve_share: 0.25       # share of non-land cards at mana value 5+ that adds one land
+  spread: 2                    # healthy range is target +/- spread
+  min: 32                      # the target never goes below this
+  max: 40                      # the target never goes above this
 health:                        # the deck health checks
-  land_range: [33, 40]
   ramp_min: 8                  # non-land cards with the keyword
   draw_min: 8
   removal_min: 5
-power:
-  land_range: [34, 38]         # mana base sub-score: 10 inside the range, minus 2 per land outside it
 themes:
   min_cards: 3                 # non-land cards an engine keyword needs to count as a theme
 # Commander Brackets, Wizards update of 14 December 2026:

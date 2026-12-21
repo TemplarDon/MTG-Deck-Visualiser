@@ -33,10 +33,16 @@ def _member(card: DeckCard, creature: str) -> str | None:
     return None
 
 
+def _is_creature(card: DeckCard) -> bool:
+    return any("Creature" in face.split() for face in card.type_line.split(" // "))
+
+
 def apply(cards: list[DeckCard], rules: Rules, config: dict) -> tuple[Rules, list[dict]]:
     """Add the deck's creature type tags to `cards`. Returns the rules with their keywords and relations,
-    and a deck theme for each. A type counts when a deck card pays it off and another supplies it."""
+    and a deck theme for each type that is at least `min_creature_share` of the deck's creatures. A type
+    counts when a deck card pays it off and another supplies it. Types under the share keep their links."""
     ignore = set(config["ignore"])
+    creatures = [c for c in cards if c.in_deck and not c.is_land and _is_creature(c)]
     slugs = {s.removeprefix(PREFIX) for c in cards if c.in_deck for s in c.oracle_tags if s.startswith(PREFIX)}
     keywords, themes, added = [], [], []
     for slug in sorted(slugs):
@@ -56,6 +62,8 @@ def apply(cards: list[DeckCard], rules: Rules, config: dict) -> tuple[Rules, lis
                 card.tags.append(CardTag(keyword, ENABLER, source))
         added.append(keyword)
         name = f"{creature} typal"
+        # Changelings count as members, but token makers do not: only creatures of the type count.
+        share = sum(1 for c in creatures if _member(c, creature) == "type") / len(creatures) if creatures else 0
         keywords.append(KeywordRule(
             id=keyword, name=name, abbr=creature[:2], color=config["color"], engine=True,
             definition=f"Cards that care about {creature} creatures, and the {creature}s they care about.",
@@ -64,7 +72,9 @@ def apply(cards: list[DeckCard], rules: Rules, config: dict) -> tuple[Rules, lis
             enabler_patterns=[], payoff_patterns=[], oracle_tags=[PREFIX + slug], oracle_tag_role=PAYOFF,
             exclude_types=[], group="Creature types",
         ))
-        themes.append({"name": name, "keywords": [keyword]})
+        # Under the share the keyword, its tags and links stay, but the type is no deck theme.
+        if share >= config["min_creature_share"]:
+            themes.append({"name": name, "keywords": [keyword]})
     if not added:
         return rules, []
     weights = {frozenset((k,)): config["relation_weight"] for k in added}

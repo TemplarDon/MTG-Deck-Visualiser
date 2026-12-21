@@ -5,7 +5,7 @@
 
 card_pass:
   batch_size: 25
-  prompt_version: card-v1
+  prompt_version: card-v2
 review:
   prompt_version: review-v1
 deck_notes:

@@ -10,7 +10,10 @@ from __future__ import annotations
 import logging
 import re
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
+
+import yaml
 
 from llm.config import rules_dir
 from llm.keywords import load_keywords
@@ -19,8 +22,10 @@ from llm.types import CardInput, LLMClient, LLMError, UsageLog
 
 log = logging.getLogger("llm.keyword_proposals")
 
-PROMPT_VERSION = "k1"
+PROMPT_VERSION = "k2"
 MAX_PROPOSALS = 3
+MAX_CANDIDATE_TAGS = 60       # Oracle Tag slugs the prompt may offer
+MIN_TAG_CARDS = 2             # a candidate tag must be held by at least this many deck cards
 MAX_NAME = 40
 MAX_PATTERN = 200
 MAX_MATCHED = 1500            # commander-legal cards the patterns together may match
@@ -46,6 +51,10 @@ class _Context:
     ai_cards: dict[str, set[str]]           # AI keyword id -> oracle_ids it names
     legal: list[tuple[str, str]]            # (oracle_id, lower-cased text) of commander-legal cards
     definitions: list[dict[str, str]] = field(default_factory=list)
+    tags_by_card: dict[str, set[str]] = field(default_factory=dict)  # deck oracle_id -> Oracle Tag slugs
+    known_tags: set[str] = field(default_factory=set)       # every slug in card.card_oracle_tags
+    curated_tags: dict[str, str] = field(default_factory=dict)  # slug used by a curated keyword -> its id
+    candidate_tags: list[str] = field(default_factory=list)     # slugs offered to the model
 
 
 def request(payload: dict[str, Any], *, settings, repo) -> bool:
@@ -67,12 +76,13 @@ def run_keyword_proposals(payload: dict[str, Any], *, settings, repo, client: LL
     """Ask the model for proposals, check each one and store its outcome. Returns counts."""
     analysis, decklist_hash = payload["analysis"], payload["decklist_hash"]
     ctx = _context(analysis, repo)
-    cards = [_card_message(ctx.deck[c["oracle_id"]], c) for c in _deck_cards(analysis) if c["oracle_id"] in ctx.deck]
+    cards = [_card_message(ctx.deck[c["oracle_id"]], c, ctx)
+             for c in _deck_cards(analysis) if c["oracle_id"] in ctx.deck]
     model = settings.models["summary"]
     result = client.chat_json(
         model=model,
         system=KEYWORD_TASK,
-        user=keyword_message(payload["deck_name"], cards, ctx.definitions),
+        user=keyword_message(payload["deck_name"], cards, ctx.definitions, ctx.candidate_tags),
         schema_name="keyword_proposals",
         schema=keyword_schema(),
     )
@@ -89,7 +99,9 @@ def run_keyword_proposals(payload: dict[str, Any], *, settings, repo, client: LL
             outcome, keyword = f"rejected: more than {MAX_PROPOSALS} proposals", None
         else:
             outcome, keyword = _check(proposal, ctx)
-        final = repo.save_keyword_proposal(decklist_hash, PROMPT_VERSION, result.model, name, proposal,
+        dropped = _unknown_slugs(proposal, ctx)
+        record = {**proposal, "dropped_oracle_tags": dropped} if dropped else proposal
+        final = repo.save_keyword_proposal(decklist_hash, PROMPT_VERSION, result.model, name, record,
                                            outcome, keyword)
         if final == "accepted":
             accepted += 1
@@ -116,6 +128,8 @@ def _context(analysis: dict[str, Any], repo) -> _Context:
             if isinstance(tag, dict) and isinstance(tag.get("keyword"), str):
                 tagged.setdefault(tag["keyword"], set()).add(card["oracle_id"])
     curated = load_keywords(rules_dir())
+    curated_tags = _curated_oracle_tags(rules_dir())
+    tags_by_card = repo.oracle_tags_for(list(inputs))
     ai = repo.enabled_ai_keywords()
     ai_cards = {row["id"]: {c["oracle_id"] for c in row["cards"]
                             if isinstance(c, dict) and isinstance(c.get("oracle_id"), str)} for row in ai}
@@ -130,7 +144,39 @@ def _context(analysis: dict[str, Any], repo) -> _Context:
         ai_cards=ai_cards,
         legal=repo.commander_oracle_texts(),
         definitions=definitions,
+        tags_by_card={oid: tags_by_card.get(oid, set()) for oid in inputs},
+        known_tags=repo.known_oracle_tag_slugs(),
+        curated_tags=curated_tags,
+        candidate_tags=_candidate_tags(tags_by_card, inputs, curated_tags),
     )
+
+
+def _curated_oracle_tags(rules: Path) -> dict[str, str]:
+    """Oracle Tag slug -> id of the curated keyword that uses it (oracle_tags or payoff_oracle_tags)."""
+    data = yaml.safe_load((Path(rules) / "keywords.yaml").read_text(encoding="utf-8")) or {}
+    out: dict[str, str] = {}
+    for entry in data.get("keywords") or []:
+        for slug in list(entry.get("oracle_tags") or []) + list(entry.get("payoff_oracle_tags") or []):
+            out.setdefault(slug, entry["id"])
+    return out
+
+
+def _candidate_tags(tags_by_card: dict[str, set[str]], deck: dict[str, CardInput],
+                    curated_tags: dict[str, str]) -> list[str]:
+    """Oracle Tag slugs held by at least MIN_TAG_CARDS deck cards and used by no curated keyword, most common
+    first (then by slug), at most MAX_CANDIDATE_TAGS."""
+    counts: dict[str, int] = {}
+    for oracle_id in deck:
+        for slug in tags_by_card.get(oracle_id, set()):
+            counts[slug] = counts.get(slug, 0) + 1
+    shared = [(n, slug) for slug, n in counts.items() if n >= MIN_TAG_CARDS and slug not in curated_tags]
+    return [slug for _, slug in sorted(shared, key=lambda x: (-x[0], x[1]))[:MAX_CANDIDATE_TAGS]]
+
+
+def _unknown_slugs(proposal: dict[str, Any], ctx: _Context) -> list[str]:
+    """Oracle Tag slugs in the proposal that are not in card.card_oracle_tags. They are dropped, not the proposal."""
+    slugs = _text_list(proposal.get("enabler_oracle_tags")) + _text_list(proposal.get("payoff_oracle_tags"))
+    return sorted({s for s in slugs if s not in ctx.known_tags})
 
 
 def _check(proposal: dict[str, Any], ctx: _Context) -> tuple[str, dict[str, Any] | None]:
@@ -156,6 +202,12 @@ def _check_proposal(p: dict[str, Any], ctx: _Context) -> tuple[str, dict[str, An
     definition = _text(p.get("definition"))
     if not definition:
         raise _Reject("no definition")
+    # Unknown slugs are dropped by _unknown_slugs; a slug a curated keyword uses means the idea is covered.
+    enabler_tags = [s for s in _text_list(p.get("enabler_oracle_tags")) if s in ctx.known_tags]
+    payoff_tags = [s for s in _text_list(p.get("payoff_oracle_tags")) if s in ctx.known_tags]
+    for slug in enabler_tags + payoff_tags:
+        if slug in ctx.curated_tags:
+            raise _Reject(f"duplicate of curated keyword {ctx.curated_tags[slug]}")
     enabler_patterns = _patterns(p.get("enabler_patterns"))
     payoff_patterns = _patterns(p.get("payoff_patterns"))
     enabler_rx = [re.compile(x) for x in enabler_patterns]
@@ -170,9 +222,10 @@ def _check_proposal(p: dict[str, Any], ctx: _Context) -> tuple[str, dict[str, An
     matched: dict[str, set[str]] = {}
     for oracle_id, card in ctx.deck.items():
         text = card.oracle_text.lower()
-        if any(rx.search(text) for rx in enabler_rx):
+        held = ctx.tags_by_card.get(oracle_id, set())
+        if any(rx.search(text) for rx in enabler_rx) or held & set(enabler_tags):
             matched.setdefault(oracle_id, set()).add("enabler")
-        if any(rx.search(text) for rx in payoff_rx):
+        if any(rx.search(text) for rx in payoff_rx) or held & set(payoff_tags):
             matched.setdefault(oracle_id, set()).add("payoff")
 
     # Deck cards the model named (unknown ids and bad roles are ignored).
@@ -203,6 +256,8 @@ def _check_proposal(p: dict[str, Any], ctx: _Context) -> tuple[str, dict[str, An
         "payoff_description": _text(p.get("payoff_description")),
         "enabler_patterns": enabler_patterns,
         "payoff_patterns": payoff_patterns,
+        "enabler_oracle_tags": enabler_tags,
+        "payoff_oracle_tags": payoff_tags,
         "cards": [{"oracle_id": oid, "role": role} for oid, role in named],
         "relations": _relations(p.get("relations"), ctx.curated_ids),
     }
@@ -210,7 +265,9 @@ def _check_proposal(p: dict[str, Any], ctx: _Context) -> tuple[str, dict[str, An
 
 
 def _patterns(value: Any) -> list[str]:
-    """The patterns as text, each compiled, short and without a nested repeat. Otherwise _Reject."""
+    """The patterns as text, each compiled, short and without a nested repeat. Otherwise _Reject. Missing is none."""
+    if value is None:
+        return []
     if not isinstance(value, list):
         raise _Reject("patterns are not a list")
     out = []
@@ -248,15 +305,29 @@ def _relations(value: Any, curated_ids: set[str]) -> list[dict[str, Any]]:
     return out
 
 
-def _card_message(card: CardInput, analysis_card: dict[str, Any]) -> dict[str, Any]:
+def _card_message(card: CardInput, analysis_card: dict[str, Any], ctx: _Context) -> dict[str, Any]:
     keywords = sorted({f"{t['keyword']} ({t['role']})" for t in analysis_card.get("tags") or []
                        if isinstance(t, dict) and "keyword" in t and "role" in t})
+    offered = set(ctx.candidate_tags)
+    slugs = sorted(ctx.tags_by_card.get(card.oracle_id, set()) & offered)
     return {"oracle_id": card.oracle_id, "name": card.name, "type_line": card.type_line,
-            "oracle_text": card.oracle_text, "keywords": keywords}
+            "oracle_text": card.oracle_text, "keywords": keywords, "oracle_tags": slugs}
 
 
 def _text(value: Any) -> str:
     return value.strip() if isinstance(value, str) else ""
+
+
+def _text_list(value: Any) -> list[str]:
+    """The text items of a list, stripped, without repeats and in order. Anything else gives []."""
+    if not isinstance(value, list):
+        return []
+    out: list[str] = []
+    for item in value:
+        s = _text(item)
+        if s and s not in out:
+            out.append(s)
+    return out
 
 
 def _key(text: str) -> str:

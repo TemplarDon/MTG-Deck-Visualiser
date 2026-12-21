@@ -9,6 +9,8 @@ points:
 # A card that both supplies and pays off a theme pays itself off. It scores its higher role in full and only
 # this share of the other, so it is worth far less than two cards doing one job each.
 self_payoff_share: 0.25
+# The commander's points for each theme are multiplied by this, since it is usually the card the deck is built around.
+commander_multiplier: 2
 themes:
   - { name: Tokens and creatures entering, keywords: [creature_tokens, token_payoff, creaturefall] }
   - { name: "+1/+1 counters", keywords: [p1p1_counters, counters_payoff] }
@@ -53,3 +55,6 @@ typal:
   color: "#d4a94f"
   # Slugs after "typal-" that are not creature types. "non-..." ones are always skipped.
   ignore: [choose, coupling, coupling-distinct, share]
+  # A type only becomes a deck theme when this share of the deck's creature cards (not lands, not counted by qty)
+  # are its members. Under it the type keeps its synergy links but shows no theme.
+  min_creature_share: 0.5

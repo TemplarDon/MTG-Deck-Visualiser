@@ -64,6 +64,11 @@ class Repo(Protocol):
         """oracle_id -> oracle_text_hash of the stored result for this prompt version."""
         ...
 
+    def enabled_ai_keywords(self) -> list[dict[str, Any]]:
+        """The switched-on AI keywords (llm.ai_keywords), as dicts with id, name, definition, descriptions,
+        patterns, oracle tag slugs and cards."""
+        ...
+
     def save_card_result(self, result: dict[str, Any], oracle_text_hash: str, model: str) -> None:
         """Upsert one CardAITags dict (contracts/common.yaml) into llm.card_llm_tags."""
         ...

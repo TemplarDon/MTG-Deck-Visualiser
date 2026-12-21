@@ -6,8 +6,10 @@ Synergy cards are deck cards that are not lands.
 
 from __future__ import annotations
 
+import math
 import re
 from collections import Counter
+from dataclasses import dataclass
 
 from mtg_common.analysis_models import (
     CurvePoint,
@@ -95,6 +97,43 @@ def stats(cards: list[DeckCard]) -> DeckStats:
     )
 
 
+@dataclass(frozen=True)
+class LandRange:
+    """The healthy land range for one deck, and the curve numbers it came from."""
+
+    target: int
+    low: int
+    high: int
+    avg_mana_value: float
+    high_curve_share: float
+
+
+def land_range(cards: list[DeckCard], deck_stats: DeckStats | None = None) -> LandRange:
+    """The land range for a deck, from its average mana value and share of expensive spells.
+
+    Target = round(base + per_mana_value * avg), +1 if the share of non-land cards at mana value
+    5 or more is at least high_curve_share, clamped to [min, max]. Range = target +/- spread.
+    Both the health check and the power mana base sub-score use this.
+    """
+    cfg = load_thresholds()["lands"]
+    stats_ = deck_stats or stats(cards)
+    spells = synergy_cards(cards)
+    spell_qty = sum(c.qty for c in spells)
+    high_qty = sum(c.qty for c in spells if c.cmc >= 5)
+    high_share = high_qty / spell_qty if spell_qty else 0.0
+    avg = stats_.avg_mana_value
+
+    target = math.floor(cfg["base"] + cfg["per_mana_value"] * avg + 0.5)  # half up, not banker's rounding
+    if high_share >= cfg["high_curve_share"]:
+        target += 1
+    target = max(cfg["min"], min(cfg["max"], target))
+    spread = cfg["spread"]
+    return LandRange(
+        target=target, low=target - spread, high=target + spread,
+        avg_mana_value=avg, high_curve_share=round(high_share, 2),
+    )
+
+
 def ids_by_name(cards: list[DeckCard]) -> list[str]:
     """The cards' oracle ids, sorted by card name."""
     return [c.oracle_id for c in sorted(cards, key=lambda c: (c.name, c.oracle_id))]
@@ -106,7 +145,7 @@ def health(cards: list[DeckCard], deck_stats: DeckStats) -> list[HealthCheck]:
     limits = load_thresholds()["health"]
     return [
         _card_count_check(deck_stats),
-        _land_count_check(deck_stats, *limits["land_range"]),
+        _land_count_check(deck_stats, land_range(cards, deck_stats)),
         _colour_identity_check(deck),
         _keyword_count_check(Id.ramp, "Ramp", "ramp", "ramp", deck, limits["ramp_min"]),
         _keyword_count_check(Id.draw, "Card draw", "draw", "card draw", deck, limits["draw_min"]),
@@ -125,14 +164,15 @@ def _card_count_check(deck_stats: DeckStats) -> HealthCheck:
     return HealthCheck(id=Id.card_count, label="Cards", status=status, message=message, oracle_ids=[])
 
 
-def _land_count_check(deck_stats: DeckStats, low: int, high: int) -> HealthCheck:
+def _land_count_check(deck_stats: DeckStats, lr: LandRange) -> HealthCheck:
     lands = deck_stats.lands
-    if lands < low:
-        status, message = Status2.warn, f"{lands} lands is low; most Commander decks run {low} to {high}."
-    elif lands > high:
-        status, message = Status2.warn, f"{lands} lands is high; most Commander decks run {low} to {high}."
+    avg = f"an average mana value of {lr.avg_mana_value:.1f}"
+    if lands < lr.low:
+        status, message = Status2.warn, f"{lands} lands is low; {avg} suggests {lr.low} to {lr.high}."
+    elif lands > lr.high:
+        status, message = Status2.warn, f"{lands} lands is high; {avg} suggests {lr.low} to {lr.high}."
     else:
-        status, message = Status2.pass_, f"{lands} lands, within the usual {low} to {high}."
+        status, message = Status2.pass_, f"{lands} lands, within {lr.low} to {lr.high} for {avg}."
     return HealthCheck(id=Id.land_count, label="Lands", status=status, message=message, oracle_ids=[])
 
 

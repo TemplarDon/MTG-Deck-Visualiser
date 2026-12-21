@@ -10,7 +10,7 @@ from analysis.tagging import tag_card
 from analysis.types import ENABLER, PAYOFF
 from analysis.tests.test_strength import _card
 
-CONFIG = {"relation_weight": 2, "color": "#d4a94f", "ignore": ["choose"]}
+CONFIG = {"relation_weight": 2, "color": "#d4a94f", "ignore": ["choose"], "min_creature_share": 0.5}
 
 
 def _deck():
@@ -32,6 +32,31 @@ def test_a_type_payoff_links_to_members_only():
     # Every member links to the staff; two Wizards don't link to each other, and the Elf links to nothing.
     assert pairs == {frozenset(("staff", m)) for m in ("mage", "mage2", "maker", "shifter")}
     assert extended.relation_weight("typal_wizard", "typal_wizard") == 2
+
+
+def _wizard_deck(wizards: int, others: int):
+    """A Staff that pays off Wizards, plus creatures: `wizards` Wizards and `others` Elves."""
+    staff = _card("staff", {}, "Equip Wizard {1}", "Artifact — Equipment")
+    staff.oracle_tags = {"typal-wizard"}
+    cards = [staff]
+    cards += [_card(f"w{i}", {}, "", "Creature — Human Wizard") for i in range(wizards)]
+    cards += [_card(f"e{i}", {}, "", "Creature — Elf Druid") for i in range(others)]
+    return cards
+
+
+def test_a_type_under_half_the_creatures_keeps_its_links_but_no_theme():
+    cards = _wizard_deck(wizards=2, others=3)  # 2 of 5 creatures is 40%
+    extended, themes = typal.apply(cards, rules.load(), CONFIG)
+    assert themes == []
+    assert "typal_wizard" in extended.keyword_ids()
+    pairs = {frozenset((e.a, e.b)) for e in synergy.edges(cards, extended) if e.keyword_a == "typal_wizard"}
+    assert pairs == {frozenset(("staff", "w0")), frozenset(("staff", "w1"))}
+
+
+def test_a_type_at_half_the_creatures_gets_a_theme():
+    cards = _wizard_deck(wizards=2, others=2)  # 2 of 4 creatures is 50%
+    _, themes = typal.apply(cards, rules.load(), CONFIG)
+    assert [t["name"] for t in themes] == ["Wizard typal"]
 
 
 def test_a_type_with_no_member_in_the_deck_adds_nothing():

@@ -10,8 +10,8 @@ Project docs for MTG Deck Visualiser. Documents that began life as Claude artifa
 | [tech-design.md](tech-design.md) | Architecture and technical design |
 | [code-review.md](code-review.md) | Code and architecture review (2026-12-18) |
 | [keyword-list.md](keyword-list.md) | The approved keyword list and relations |
-| [analysis-engine.md](analysis-engine.md) | How the analysis engine works: tags, synergy, themes, health, bracket, power (as of 2026-12-19; later F6-F8 changes are in the post-mortem) |
-| [deck-types.md](deck-types.md) | Approved curated deck types and the keyword-to-theme scoring (payoff 3, enabler 2, type only 1) |
+| [analysis-engine.md](analysis-engine.md) | How the analysis engine works: tags, synergy, themes, creature types, AI-made keywords, health, bracket, power (as of 2026-12-21, after MVP3) |
+| [deck-types.md](deck-types.md) | Built deck types and the keyword-to-theme scoring (payoff 3, enabler 2, type only 1, self-payoff 0.25) |
 | [pair-strength-plan.md](pair-strength-plan.md) | Design of the 0-100 pair synergy strength score (built in MVP3 F1) |
 | [mvp3-post-mortem.md](mvp3-post-mortem.md) | What MVP3 built, what went well and badly, open loose ends, lessons for MVP4 |
 | [mvp3-mvp4-plan.md](mvp3-mvp4-plan.md) | MVP3 and MVP4 plan. MVP3 is done; the MVP4 section (card suggestions, theory-crafting chat) is still the plan |

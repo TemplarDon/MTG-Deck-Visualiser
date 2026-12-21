@@ -15,6 +15,8 @@
 //                  anything else                  -> 422 invalid_url
 //   POST /imports/:id/answers                     -> 200 done, deck_id 1
 //   PUT  /decks/:id/intent                        -> deck with that intent; bracket target/over_by updated
+//   POST /decks/:id/ai-recheck                    -> 202 queued; deck ai is ready again about 2 s later
+//   POST /decks/:id/cards/:oracle/ai-recheck      -> same, for one card (404 for a card not in the deck)
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -114,6 +116,15 @@ function send(res, status, body) {
 }
 const error = (res, status, code, message, extra = {}) => send(res, status, { error: { code, message, ...extra } });
 
+// A forced card pass: the deck's ai status is queued at once and ready about 2 s later.
+function recheckPass(res) {
+  deck = { ...deck, ai: { state: "queued", cards_total: 92, cards_done: 0, message: null } };
+  setTimeout(() => {
+    deck = { ...deck, ai: aiReady };
+  }, 2000);
+  return send(res, 202, deck.ai);
+}
+
 function readBody(req) {
   return new Promise((resolve) => {
     let s = "";
@@ -175,6 +186,12 @@ const server = createServer(async (req, res) => {
     if (req.method === "GET" && m(/^\/decks\/\d+\/synergy\/focus$/)) {
       const f = focus(url.searchParams.get("oracle_id"));
       return f ? send(res, 200, f) : error(res, 404, "not_found", "That card isn't in this deck's synergy graph.");
+    }
+    // Re-check: the card pass goes queued, then ready about 2 s later (the deck's ai status shows both).
+    if (req.method === "POST" && m(/^\/decks\/\d+\/ai-recheck$/)) return recheckPass(res);
+    if (req.method === "POST" && m(/^\/decks\/\d+\/cards\/[^/]+\/ai-recheck$/)) {
+      const id = decodeURIComponent(p.split("/")[4]);
+      return insight(id) ? recheckPass(res) : error(res, 404, "not_found", "That card isn't in this deck.");
     }
     if (req.method === "GET" && m(/^\/decks\/\d+\/notes$/)) return send(res, 200, deckNotes());
     if (req.method === "GET" && m(/^\/decks\/\d+\/review$/)) {

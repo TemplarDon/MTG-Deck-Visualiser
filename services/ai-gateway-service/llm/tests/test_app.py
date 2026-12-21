@@ -128,6 +128,34 @@ def test_enabled_card_pass_queues_then_reports_queued(enabled, db, two_cards):
     assert status.state == "queued"
 
 
+def test_forced_card_pass_queues_even_when_every_card_is_current(enabled, db, settings, two_cards):
+    repo = DbRepo(db)
+    ids = [c[0] for c in two_cards]
+    for oracle_id, text in two_cards:
+        repo.save_card_result(
+            {"oracle_id": oracle_id, "model": "m", "prompt_version": settings.card_prompt_version,
+             "confirm": [], "remove": [], "add": [], "note": None, "confidence": "high"},
+            card_hash(text), "m")
+
+    response = enabled.post("/jobs/card-pass", json={"deck_version_id": 5, "oracle_ids": ids, "force": True})
+
+    status = AIStatus.model_validate(response.json())
+    assert (status.state, status.cards_total) == ("queued", 2)
+    assert jobs(db) == [("card_pass", 5, "queued")]
+    with db() as conn:
+        payload = conn.execute("SELECT payload FROM llm.jobs").fetchone()[0]
+    assert payload == {"deck_version_id": 5, "oracle_ids": ids, "force": True}
+
+
+def test_a_forced_card_pass_is_not_merged_with_a_queued_normal_one(enabled, db, two_cards):
+    ids = [two_cards[0][0]]
+    enabled.post("/jobs/card-pass", json={"deck_version_id": 6, "oracle_ids": ids})
+
+    enabled.post("/jobs/card-pass", json={"deck_version_id": 6, "oracle_ids": ids, "force": True})
+
+    assert jobs(db) == [("card_pass", 6, "queued"), ("card_pass", 6, "queued")]
+
+
 def test_card_pass_is_ready_without_queuing_when_every_card_is_current(enabled, db, settings, two_cards):
     repo = DbRepo(db)
     for oracle_id, text in two_cards:

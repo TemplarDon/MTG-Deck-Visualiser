@@ -222,17 +222,41 @@ class DbRepo:
             ).fetchall()
         return [(oracle_id, text.lower()) for oracle_id, text in rows]
 
+    def oracle_tags_for(self, oracle_ids: list[str]) -> dict[str, set[str]]:
+        """oracle_id -> Scryfall Oracle Tag slugs the card carries (cards with none are left out)."""
+        with self._conn_factory() as conn:
+            rows = conn.execute(
+                "SELECT co.oracle_id, t.slug FROM card.card_oracle_tags co "
+                "JOIN card.oracle_tags t ON t.id = co.tag_id WHERE co.oracle_id = ANY(%s) AND t.slug IS NOT NULL",
+                (list(oracle_ids),),
+            ).fetchall()
+        out: dict[str, set[str]] = {}
+        for oracle_id, slug in rows:
+            out.setdefault(oracle_id, set()).add(slug)
+        return out
+
+    def known_oracle_tag_slugs(self) -> set[str]:
+        """Every Oracle Tag slug held by at least one card in card.card_oracle_tags."""
+        with self._conn_factory() as conn:
+            rows = conn.execute(
+                "SELECT DISTINCT t.slug FROM card.card_oracle_tags co "
+                "JOIN card.oracle_tags t ON t.id = co.tag_id WHERE t.slug IS NOT NULL"
+            ).fetchall()
+        return {r[0] for r in rows}
+
     def enabled_ai_keywords(self) -> list[dict[str, Any]]:
         """The AI keywords that are switched on, as stored (cards and relations as JSON lists)."""
         with self._conn_factory() as conn:
             rows = conn.execute(
                 "SELECT id, name, definition, enabler_description, payoff_description, enabler_patterns, "
-                "payoff_patterns, cards, relations FROM llm.ai_keywords WHERE enabled ORDER BY id"
+                "payoff_patterns, cards, relations, enabler_oracle_tags, payoff_oracle_tags "
+                "FROM llm.ai_keywords WHERE enabled ORDER BY id"
             ).fetchall()
         return [
             {"id": r[0], "name": r[1], "definition": r[2], "enabler_description": r[3],
              "payoff_description": r[4], "enabler_patterns": list(r[5]), "payoff_patterns": list(r[6]),
-             "cards": r[7] or [], "relations": r[8] or []}
+             "cards": r[7] or [], "relations": r[8] or [],
+             "enabler_oracle_tags": list(r[9] or []), "payoff_oracle_tags": list(r[10] or [])}
             for r in rows
         ]
 
@@ -245,10 +269,12 @@ class DbRepo:
             if keyword is not None:
                 inserted = conn.execute(
                     "INSERT INTO llm.ai_keywords (id, name, definition, enabler_description, payoff_description, "
-                    "enabler_patterns, payoff_patterns, cards, relations, model, source_decklist) "
-                    "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) ON CONFLICT (id) DO NOTHING",
+                    "enabler_patterns, payoff_patterns, enabler_oracle_tags, payoff_oracle_tags, cards, relations, "
+                    "model, source_decklist) "
+                    "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) ON CONFLICT (id) DO NOTHING",
                     (keyword["id"], keyword["name"], keyword["definition"], keyword["enabler_description"],
                      keyword["payoff_description"], keyword["enabler_patterns"], keyword["payoff_patterns"],
+                     keyword.get("enabler_oracle_tags", []), keyword.get("payoff_oracle_tags", []),
                      Jsonb(keyword["cards"]), Jsonb(keyword["relations"]), model, decklist_hash),
                 ).rowcount
                 if inserted == 0:

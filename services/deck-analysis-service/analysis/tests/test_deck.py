@@ -131,3 +131,68 @@ def test_low_land_count_warns():
     check = _check(deck.health(cards, s), "land_count")
     assert check.status == Status2.warn
     assert "low" in check.message
+
+
+def _spells(cmc: float, count: int, start: int = 0) -> list[DeckCard]:
+    return [_card(oracle_id=f"s{start + i}", name=f"Spell {start + i}", cmc=cmc) for i in range(count)]
+
+
+def _lands(count: int) -> list[DeckCard]:
+    return [_card(oracle_id="land", name="Forest", type_line="Basic Land — Forest", cmc=0, qty=count)]
+
+
+def test_land_range_for_average_three_is_36_within_34_to_38():
+    lr = deck.land_range(_spells(3.0, 64) + _lands(36))
+    assert lr.avg_mana_value == 3.0
+    assert (lr.target, lr.low, lr.high) == (36, 34, 38)
+
+
+def test_low_curve_gives_a_lower_range_than_high_curve():
+    low = deck.land_range(_spells(2.0, 64) + _lands(36))
+    high = deck.land_range(_spells(4.0, 64) + _lands(36))
+    assert (low.target, high.target) == (34, 38)  # 2 lands per point of average mana value
+    assert (low.low, low.high) == (32, 36)
+    assert (high.low, high.high) == (36, 40)
+
+
+def test_high_curve_share_adds_one_land():
+    # 75 spells at 3 and 25 at 5: average 3.5 gives 37, and 25% at mana value 5+ adds one.
+    cards = _spells(3.0, 75) + _spells(5.0, 25, start=100) + _lands(36)
+    lr = deck.land_range(cards)
+    assert lr.avg_mana_value == 3.5
+    assert lr.high_curve_share == 0.25
+    assert lr.target == 38
+
+
+def test_high_curve_share_just_under_threshold_adds_nothing():
+    cards = _spells(3.0, 76) + _spells(5.0, 24, start=100) + _lands(36)
+    lr = deck.land_range(cards)
+    assert lr.high_curve_share == 0.24
+    assert lr.avg_mana_value == 3.48
+    assert lr.target == 37  # 30 + 2 * 3.48 = 36.96 rounds to 37, no bump
+
+
+def test_target_is_clamped_to_min_and_max():
+    empty = deck.land_range(_lands(36))  # no spells: average 0 gives 30, clamped up to 32
+    assert (empty.target, empty.low, empty.high) == (32, 30, 34)
+    heavy = deck.land_range(_spells(9.0, 64) + _lands(36))  # 48 and the bump clamp down to 40
+    assert (heavy.target, heavy.low, heavy.high) == (40, 38, 42)
+
+
+def test_health_and_power_use_the_same_land_range():
+    from analysis.power import score
+    from analysis.rules import load_power_weights
+    from mtg_common.analysis_models import Id2
+
+    cards = korvold_deck(_rules())  # average mana value 3.0, 34 lands
+    lr = deck.land_range(cards)
+    check = _check(deck.health(cards, deck.stats(cards)), "land_count")
+    assert f"within {lr.low} to {lr.high}" in check.message
+    assert "average mana value of 3.0" in check.message
+
+    weights = load_power_weights()
+    for lands, expected in [(lr.low, 10.0), (lr.high, 10.0), (lr.low - 1, 8.0), (lr.high + 1, 8.0)]:
+        swapped = [dataclasses.replace(c, qty=lands) if c.name == "Swamp" else c for c in cards]
+        power = score(swapped, [], 3, weights)
+        sub = next(s for s in power.subscores if s.id == Id2.mana_base)
+        assert sub.value == expected, lands

@@ -1,7 +1,9 @@
 """AI-made keywords: keywords the AI proposed for a deck's theme, read from llm.ai_keywords (enabled rows only).
 
 Like typal.py, each keyword is made per deck on top of the curated rules. A card gets the keyword's tag when
-its Oracle ID is listed for that role, or its lower-cased oracle text matches one of that role's patterns.
+its Oracle ID is listed for that role, its lower-cased oracle text matches one of that role's patterns, or it
+carries one of that role's Scryfall Oracle Tags (the card's tags come from load_deck_cards, as for curated rules).
+A card also holds the role when the card pass answer added this keyword id with that role (card.ai_adds).
 A keyword counts only when one deck card pays it off and a different deck card enables it (in-deck cards only).
 Nothing here calls the AI: this module only reads the table, which the llm service writes.
 """
@@ -29,7 +31,8 @@ ROLES = (ENABLER, PAYOFF)
 
 _SQL = """
 SELECT id, name, definition, enabler_description, payoff_description,
-       enabler_patterns, payoff_patterns, cards, relations
+       enabler_patterns, payoff_patterns, cards, relations,
+       enabler_oracle_tags, payoff_oracle_tags
 FROM llm.ai_keywords
 WHERE enabled
 ORDER BY id
@@ -47,6 +50,8 @@ class AIKeyword:
     payoff_patterns: list[str] = field(default_factory=list)
     cards: list[dict] = field(default_factory=list)       # [{oracle_id, role}]
     relations: list[dict] = field(default_factory=list)   # [{keyword, weight}]
+    enabler_oracle_tags: list[str] = field(default_factory=list)  # Scryfall Oracle Tag slugs
+    payoff_oracle_tags: list[str] = field(default_factory=list)
 
 
 def load(conn) -> list[AIKeyword]:
@@ -80,12 +85,14 @@ def _compile(patterns: list[str]) -> list[re.Pattern]:
 
 
 def _roles(card: DeckCard, row: AIKeyword, listed: dict[str, dict[str, bool]],
-           patterns: dict[str, list[re.Pattern]]) -> set[str]:
-    """The roles this card holds for the keyword: listed by Oracle ID, or matched by a pattern."""
+           patterns: dict[str, list[re.Pattern]], slugs: dict[str, set[str]]) -> set[str]:
+    """The roles this card holds for the keyword: listed by Oracle ID, matched by a pattern, carrying one of
+    the role's Oracle Tags, or given by the card pass answer (card.ai_adds)."""
     text = (card.oracle_text or "").lower()
     found = set()
     for role in ROLES:
-        if listed[role].get(card.oracle_id) or any(p.search(text) for p in patterns[role]):
+        if (listed[role].get(card.oracle_id) or any(p.search(text) for p in patterns[role])
+                or card.oracle_tags & slugs[role] or (row.id, role) in card.ai_adds):
             found.add(role)
     return found
 
@@ -104,7 +111,8 @@ def apply(cards: list[DeckCard], rules: Rules, rows: list[AIKeyword]) -> tuple[R
             if item.get("role") in ROLES:
                 listed[item["role"]][item.get("oracle_id")] = True
         patterns = {ENABLER: _compile(row.enabler_patterns), PAYOFF: _compile(row.payoff_patterns)}
-        found = {c.oracle_id: _roles(c, row, listed, patterns) for c in cards}
+        slugs = {ENABLER: set(row.enabler_oracle_tags), PAYOFF: set(row.payoff_oracle_tags)}
+        found = {c.oracle_id: _roles(c, row, listed, patterns, slugs) for c in cards}
         in_deck = [c for c in cards if c.in_deck]
         payoffs = {c.oracle_id for c in in_deck if PAYOFF in found[c.oracle_id]}
         enablers = {c.oracle_id for c in in_deck if ENABLER in found[c.oracle_id]}

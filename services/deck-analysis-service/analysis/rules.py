@@ -17,7 +17,7 @@ DEFAULT_RELATION_WEIGHT = 2
 # Bump when tagging.py changes what it writes, so every card is tagged again.
 TAGGING_VERSION = "2"
 # Bump when any other analysis code changes a result, so saved decks are analysed again.
-ANALYSIS_CODE_VERSION = "8"
+ANALYSIS_CODE_VERSION = "9"
 
 # Keyword and signal ids that power, health and the bracket look up by name.
 REQUIRED_KEYWORDS = ("ramp", "draw", "removal", "wipe", "tutor", "recursion")
@@ -192,5 +192,4 @@ def load_power_weights(path: Path | str | None = None) -> dict:
     p = Path(path) if path else rules_dir() / "power-weights.yaml"
     data = yaml.safe_load(p.read_text(encoding="utf-8"))
     data["bands"] = {int(k): v for k, v in data["bands"].items()}
-    data["inputs"]["mana_base"] = {"land_range": load_thresholds()["power"]["land_range"]}
     return data

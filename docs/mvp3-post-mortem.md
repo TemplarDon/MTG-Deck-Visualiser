@@ -45,7 +45,7 @@ Newest first. Two commits rename or remove work committed under 15 minutes earli
 
 - **F4 was built before its premise was checked.** The relation check shipped at 00:24 and was removed at 00:38. A five-minute count of how many Spellbook combos are infinite loops would have shown it could not judge normal synergy.
 - **Themes needed a second design.** The first draft used card-count thresholds; you wanted a keyword-to-theme mapping with points summed into a percentage. The rule was not asked about before drafting.
-- **Gaps found only by looking.** Theft had no payoff side, and Legends, Goad, Mill and Poison had missing sides. 38 other keywords still have no payoff detection. Nothing in the tests flags a keyword with only one side.
+- **Gaps found only by looking.** Theft had no payoff side, and Legends, Goad, Mill and Poison had missing sides. 35 keywords still have no payoff pattern or payoff Oracle Tag. Nothing in the tests flags a keyword with only one side.
 - **Quiet deviations from the plan.**
   - F3: the plan had a separate generic note per card, cached globally. The build reuses the card pass note as the general note.
   - F7: the plan said the card pass re-checks cards for new AI keywords. It does not; only the proposal’s regex patterns match cards.
@@ -56,16 +56,17 @@ Newest first. Two commits rename or remove work committed under 15 minutes earli
 
 ## Open decisions and loose ends
 
-- [ ] Does Tap and untap score too high in deck themes?
-- [ ] Should the commander weigh more in theme percentages? Today it counts like any card.
-- [ ] Payoff detection for the 38 keywords that still lack it: which matter for your decks?
-- [ ] Should the card pass re-check cards for AI keywords (F7 as planned), or do regex patterns suffice?
-- [ ] How many cards make a creature type a theme (F8)?
+- [x] Does Tap and untap score too high in deck themes? Left as it is (2026-12-21).
+- [x] Should the commander weigh more in theme percentages? Yes: it counts double.
+- [ ] Payoff detection: of the 35 keywords without it, only recursion and spell copy are real gaps; the rest are covered by a related payoff or need none. Full list in [keyword-list.md](keyword-list.md#payoff-coverage-checked-2026-12-21).
+- [x] AI keyword re-check: built, per card on Card insight and per deck.
+- [x] How many cards make a creature type a theme (F8)? Half the deck’s creatures.
 - [ ] Set real Postgres passwords (F0.2) and decide when old backups get deleted (today never).
-- [ ] Run `scripts/tune-power` against your saved decks and pick power weights (F5 built, tuning not done).
-- [ ] Power bands and health targets editable in the app, and the lands mismatch (34-38 against 33-40): noted on 19 Dec, not scheduled.
+- [ ] Power weights: defaults kept for now; tune later with `scripts/tune-power`.
+- [x] Lands mismatch fixed: one land range from the deck’s curve.
+- [ ] In-app settings (power bands, health and land targets, power weights): left for later (2026-12-21). Until then they are edited in `config/rules/*.yaml`.
 - [ ] The db container has no restart policy.
-- [ ] [How the analysis engine works](https://claude.ai/artifact/95z4ghPeiJvWg98W9Rbjpm) was to be updated as the engine changed; not checked against the themes, typal and AI keyword changes.
+- [x] [analysis-engine.md](analysis-engine.md) brought up to date with MVP3 on 2026-12-21 (deck themes, creature types, AI-made keywords, power tuning).
 - [ ] Code review leftovers not placed: one analysis call per deck on the deck list, request id and logging in Python.
 
 ## Lessons for MVP4

@@ -13,6 +13,7 @@ from analysis.types import ENABLER, PAYOFF, CardTag
 CONFIG = {
     "points": {"payoff": 3, "enabler": 2, "type": 1},
     "self_payoff_share": 0.25,
+    "commander_multiplier": 2,
     "themes": [{"name": "Artifacts", "keywords": ["artifacts", "artifact_payoff"]},
                {"name": "Lifegain", "keywords": ["lifegain"]},
                {"name": "Mill", "keywords": ["mill_opponents"]}],
@@ -26,6 +27,13 @@ def _rows(cards):
 def test_a_card_that_pays_itself_off_counts_the_other_role_at_a_quarter():
     both = _card("a", {"artifacts": ENABLER, "artifact_payoff": PAYOFF, "lifegain": ENABLER})
     assert _rows([both]) == [("Artifacts", 64, 3.5, 1), ("Lifegain", 36, 2, 1)]
+
+
+def test_the_commander_doubles_its_points_for_each_theme():
+    commander = _card("cmd", {"artifacts": PAYOFF}, board="commander")
+    main = _card("a", {"lifegain": ENABLER})
+    # Without the multiplier Artifacts would have 3 of 5 points (60%); the commander's 3 counts as 6.
+    assert _rows([commander, main]) == [("Artifacts", 75, 6, 1), ("Lifegain", 25, 2, 1)]
 
 
 def test_a_card_type_alone_scores_least():

@@ -78,6 +78,7 @@ def load_deck_cards(conn, inputs: list[tuple[str, int, str]], rules: Rules) -> D
             tags[oracle_id], ai_results.get(oracle_id), valid_keywords
         )
         reasons[oracle_id] = card_reasons
+        ai_result = ai_results.get(oracle_id)
         cards.append(DeckCard(
             oracle_id=oracle_id,
             name=name,
@@ -94,6 +95,7 @@ def load_deck_cards(conn, inputs: list[tuple[str, int, str]], rules: Rules) -> D
             tags=effective,
             signals=signals_for(oracle_text, name, slug_set, rules),
             oracle_tags=slug_set,
+            ai_adds=ai_tags.added_pairs(ai_result),
         ))
     pending = [oid for oid in dict.fromkeys(oracle_ids) if oid not in ai_results]
     return DeckCards(cards, reasons=reasons, ai_pending=pending)

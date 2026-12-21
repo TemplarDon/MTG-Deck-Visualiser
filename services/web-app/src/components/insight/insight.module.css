@@ -85,3 +85,6 @@
 
 .why { min-height: 32px; padding: 0 4px; background: none; border: 0; color: var(--text-muted); font: inherit; font-size: 12px; text-decoration: underline; cursor: pointer; }
 .why:hover { color: var(--text-strong); }
+
+/* Re-check with AI: the button, then the AI progress line under it. */
+.recheck { display: grid; gap: 10px; margin-bottom: 18px; }

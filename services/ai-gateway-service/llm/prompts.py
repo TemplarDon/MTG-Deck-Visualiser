@@ -18,7 +18,7 @@ CARD_TASK = (
     "missing (add). Use only keyword ids from the list. Role is enabler (makes the resource or event happen) or "
     "payoff (benefits when it happens). Give each added tag a reason of 15 words or fewer. Write one plain "
     "sentence note on what the card does in Commander. Mark confidence low when the card's text is ambiguous "
-    "for a tag."
+    "for a tag. Keywords marked AI-made were proposed from this deck's themes; check them the same way."
 )
 
 REVIEW_TASK = (
@@ -44,8 +44,9 @@ REVIEW_TOP_CARDS = 15
 # ---- card pass -------------------------------------------------------------------------------------------------
 
 def card_system_prompt(keywords: list[Keyword]) -> str:
-    """The card pass system prompt: the task, then one line per keyword. Same keywords, same text."""
-    lines = [f"{k.id}: {k.name} - {k.definition} ({', '.join(k.roles)})" for k in keywords]
+    """The card pass system prompt: the task, then one line per keyword (AI-made ones marked). Same keywords, same text."""
+    lines = [f"{k.id}: {k.name} - {k.definition} ({', '.join(k.roles)})" + (" [AI-made]" if k.ai_made else "")
+             for k in keywords]
     return CARD_TASK + "\n\nKeyword list (id: name - definition (roles)):\n" + "\n".join(lines)
 
 
@@ -110,18 +111,23 @@ KEYWORD_TASK = (
     "You suggest new synergy keywords for one Magic: The Gathering Commander deck. A keyword is a mechanic that "
     "links cards: enablers make it happen, payoffs benefit from it. Propose at most 3 keywords, only for "
     "interactions the existing keywords miss, including card pairs in the deck that should link but do not. "
-    "Use only the deck cards and existing keywords given. For each proposal give: a short name; a one-sentence "
-    "definition; what counts as an enabler and as a payoff; enabler_patterns and payoff_patterns, which are Python "
-    "regular expressions matched against the lower-cased oracle text of each card (keep them specific); cards, "
-    "the deck cards that fit, each with role enabler or payoff; relations, existing keyword ids it feeds, with "
-    "weight 1-3; and a reason of 25 words or fewer. An empty proposals list is a good answer when the existing "
-    "keywords already cover the deck."
+    "Use only the deck cards, existing keywords and oracle_tags given. For each proposal give: a short name; a "
+    "one-sentence definition; what counts as an enabler and as a payoff; enabler_oracle_tags and payoff_oracle_tags, "
+    "lists of the oracle_tags slugs that fit the enabler and the payoff (use only slugs from the list; where a "
+    "proposal fits none, leave them empty); enabler_patterns and payoff_patterns, optional Python regular "
+    "expressions matched against the lower-cased oracle text of each card (keep them specific; leave them empty "
+    "when the oracle_tags say it); cards, the deck cards that fit, each with role enabler or payoff; relations, "
+    "existing keyword ids it feeds, with weight 1-3; and a reason of 25 words or fewer. An empty proposals list is "
+    "a good answer when the existing keywords already cover the deck."
 )
 
 
-def keyword_message(deck_name: str, cards: list[dict[str, Any]], existing: list[dict[str, str]]) -> str:
-    """The deck cards with their current keywords, then the existing keywords (id, name, definition)."""
-    payload = {"deck_name": deck_name, "deck_cards": cards, "existing_keywords": existing}
+def keyword_message(deck_name: str, cards: list[dict[str, Any]], existing: list[dict[str, str]],
+                    oracle_tags: list[str] | None = None) -> str:
+    """The deck cards with their current keywords and their oracle_tags slugs, the existing keywords (id, name,
+    definition), then the oracle_tags slugs the proposals may use."""
+    payload = {"deck_name": deck_name, "deck_cards": cards, "existing_keywords": existing,
+               "oracle_tags": list(oracle_tags or [])}
     return json.dumps(payload, separators=(",", ":"), ensure_ascii=False)
 
 
@@ -137,6 +143,8 @@ def keyword_schema() -> dict[str, Any]:
         "definition": {"type": "string"},
         "enabler_description": {"type": "string"},
         "payoff_description": {"type": "string"},
+        "enabler_oracle_tags": {"type": "array", "items": {"type": "string"}},
+        "payoff_oracle_tags": {"type": "array", "items": {"type": "string"}},
         "enabler_patterns": {"type": "array", "items": {"type": "string"}},
         "payoff_patterns": {"type": "array", "items": {"type": "string"}},
         "cards": {"type": "array", "items": card},

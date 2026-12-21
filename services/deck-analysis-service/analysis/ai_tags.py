@@ -30,6 +30,13 @@ WHERE oracle_id = ANY(%s) AND prompt_version = %s
 """
 
 
+_STAMP_SQL = """
+SELECT max(created_at)::text
+FROM llm.card_llm_tags
+WHERE oracle_id = ANY(%s) AND prompt_version = %s
+"""
+
+
 def current_prompt_version(rules_dir: Path | str) -> str:
     """The card pass prompt version from config/rules/llm.yaml (card_pass.prompt_version)."""
     body = yaml.safe_load((Path(rules_dir) / "llm.yaml").read_bytes())
@@ -63,6 +70,33 @@ def load_ai_results(conn, cards: list[tuple[str, str | None]], prompt_version: s
         for oracle_id, stored_hash, result in rows
         if hashes.get(oracle_id) == stored_hash
     }
+
+
+def added_pairs(ai: dict | None) -> list[tuple[str, str]]:
+    """(keyword, role) for each tag the AI added, whatever the keyword. Unlike merge(), this keeps keywords
+    that are not in the curated rules, such as AI-made keywords. An unknown role is dropped."""
+    if not ai:
+        return []
+    return [
+        (item["keyword"], item["role"])
+        for item in ai.get("add") or []
+        if isinstance(item, dict) and isinstance(item.get("keyword"), str) and item.get("role") in ROLES
+    ]
+
+
+def latest_answer_stamp(conn, oracle_ids: list[str], prompt_version: str) -> str | None:
+    """When the newest card pass answer for these cards was saved (the text of max(created_at)), or None when
+    there is none. A re-check that replaces an answer saves it again, so the stamp moves. A database error is
+    logged and gives None, like load_ai_results."""
+    if not oracle_ids:
+        return None
+    try:
+        with conn.transaction():
+            row = conn.execute(_STAMP_SQL, (list(oracle_ids), prompt_version)).fetchone()
+    except psycopg.Error as exc:
+        log.warning("AI answer times unavailable: %s", exc)
+        return None
+    return row[0] if row else None
 
 
 def merge(baseline: list[CardTag], ai: dict | None, valid_keywords: Iterable[str]

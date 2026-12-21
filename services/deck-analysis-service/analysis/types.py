@@ -43,6 +43,9 @@ class DeckCard:
     tags: list[CardTag] = field(default_factory=list)
     signals: set[str] = field(default_factory=set)   # EXTRA_TURN, MASS_LAND_DENIAL
     oracle_tags: set[str] = field(default_factory=set)  # Scryfall Oracle Tag slugs
+    # (keyword, role) pairs the card pass added to this card, whatever the keyword. ai_keywords.apply reads
+    # them for AI-made keywords, which merge() cannot keep (they are not in the curated rules).
+    ai_adds: list[tuple[str, str]] = field(default_factory=list)
 
     @property
     def is_land(self) -> bool:

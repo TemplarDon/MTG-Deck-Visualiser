@@ -41,9 +41,11 @@ class FakeClient:
 class FakeRepo:
     """Repo fake. `current` maps oracle_id -> stored oracle_text_hash for the card prompt version."""
 
-    def __init__(self, cards: list[CardInput], current: dict[str, str] | None = None) -> None:
+    def __init__(self, cards: list[CardInput], current: dict[str, str] | None = None,
+                 ai_keywords: list[dict[str, Any]] | None = None) -> None:
         self.cards = cards
         self.current: dict[str, str] = dict(current or {})
+        self.ai_keywords = list(ai_keywords or [])
         self.saved_cards: list[tuple[dict[str, Any], str, str]] = []
         self.reviews: dict[tuple[str, str, str], dict[str, Any]] = {}
         self.saved_reviews: list[tuple[str, str, str, str, list[dict[str, str]]]] = []
@@ -54,6 +56,9 @@ class FakeRepo:
 
     def current_card_results(self, oracle_ids: list[str], prompt_version: str) -> dict[str, str]:
         return {i: self.current[i] for i in oracle_ids if i in self.current}
+
+    def enabled_ai_keywords(self) -> list[dict[str, Any]]:
+        return list(self.ai_keywords)
 
     def save_card_result(self, result: dict[str, Any], oracle_text_hash: str, model: str) -> None:
         self.saved_cards.append((result, oracle_text_hash, model))

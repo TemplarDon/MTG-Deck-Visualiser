@@ -6,6 +6,7 @@ Pure functions. Weights and inputs come from config/rules/power-weights.yaml (vi
 
 from __future__ import annotations
 
+from analysis.deck import LandRange, land_range
 from analysis.types import PAYOFF, DeckCard, DeckCombo
 from mtg_common.analysis_models import Band, Id2, Power, PowerSubscore, Source2
 
@@ -105,13 +106,12 @@ def _win_power(deck: list[DeckCard], combos: list[DeckCombo], inputs: dict) -> t
     return value, _merge_drivers(combo_ids, _ids(gcs), _ids(payoffs))
 
 
-def _mana_base(deck: list[DeckCard], inputs: dict) -> float:
-    """10 when the land count (qty-weighted) is in range; minus 2 per land outside it."""
+def _mana_base(deck: list[DeckCard], lr: LandRange) -> float:
+    """10 when the land count (qty-weighted) is in the deck's land range; minus 2 per land outside it."""
     lands = sum(c.qty for c in deck if c.is_land)
-    low, high = inputs["land_range"]
-    if low <= lands <= high:
+    if lr.low <= lands <= lr.high:
         return 10.0
-    distance = low - lands if lands < low else lands - high
+    distance = lr.low - lands if lands < lr.low else lands - lr.high
     return _cap(10.0 - 2.0 * distance)
 
 
@@ -120,14 +120,15 @@ def _resilience(deck: list[DeckCard], inputs: dict) -> tuple[float, list[str]]:
     return _cap(inputs["recursion_per_card"] * len(recursion)), _ids(recursion)
 
 
-def _subscores(deck: list[DeckCard], combos: list[DeckCombo], weights: dict) -> list[PowerSubscore]:
+def _subscores(deck: list[DeckCard], combos: list[DeckCombo], weights: dict,
+               lr: LandRange) -> list[PowerSubscore]:
     inputs = weights["inputs"]
     results = {
         Id2.speed: _speed(deck, inputs["speed"]),
         Id2.consistency: _consistency(deck, inputs["consistency"]),
         Id2.interaction: _interaction(deck, inputs["interaction"]),
         Id2.win_power: _win_power(deck, combos, inputs["win_power"]),
-        Id2.mana_base: (_mana_base(deck, inputs["mana_base"]), []),
+        Id2.mana_base: (_mana_base(deck, lr), []),
         Id2.resilience: _resilience(deck, inputs["resilience"]),
     }
     out: list[PowerSubscore] = []
@@ -146,7 +147,7 @@ def score(cards: list[DeckCard], combos: list[DeckCombo], bracket_estimate: int,
           weights: dict) -> Power:
     """Weighted average of the six sub-scores, clamped into the band for the bracket estimate."""
     deck = _distinct(cards)
-    subscores = _subscores(deck, combos, weights)
+    subscores = _subscores(deck, combos, weights, land_range(cards))
     total_weight = sum(s.weight for s in subscores)
     raw = sum(s.value * s.weight for s in subscores) / total_weight if total_weight else 0.0
     raw = round(raw, 1)

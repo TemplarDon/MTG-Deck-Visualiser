@@ -2,6 +2,7 @@
 
 Flow for a job's oracle_ids:
   1. Load the cards and drop those with a stored result for this prompt version and the same oracle text hash.
+     A forced job (payload "force": true, a re-check from the card's page or a deck) keeps every card.
   2. Send the rest to the card model in batches. A valid, high-confidence answer is saved at once.
      A low-confidence, invalid or missing answer goes to escalation; a low-confidence answer is kept as a fallback.
   3. Escalate those cards to the escalation model in batches. A valid answer is saved; an invalid one is skipped.
@@ -14,7 +15,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from llm.config import rules_dir
-from llm.keywords import Keyword, load_keywords
+from llm.keywords import Keyword, ai_keyword, load_keywords
 from llm.prompts import card_schema, card_system_prompt, card_user_message
 from llm.types import CardInput, ChatResult, LLMClient, LLMError, Repo, UsageLog
 
@@ -36,11 +37,22 @@ def run_card_pass(payload: dict[str, Any], *, settings, repo: Repo, client: LLMC
     """Check the tags of the cards in payload["oracle_ids"]. Returns counts of checked, saved, escalated, skipped."""
     ids = list(payload["oracle_ids"])
     cards = repo.load_cards(ids)
-    stored = repo.current_card_results(ids, settings.card_prompt_version)
-    todo = [c for c in cards if stored.get(c.oracle_id) != c.oracle_text_hash]
-    keywords = load_keywords(rules_dir())
+    if payload.get("force"):
+        todo = cards
+    else:
+        stored = repo.current_card_results(ids, settings.card_prompt_version)
+        todo = [c for c in cards if stored.get(c.oracle_id) != c.oracle_text_hash]
+    keywords = _keyword_list(repo)
     run = _CardPass(keywords=keywords, settings=settings, repo=repo, client=client, usage_log=usage_log, job_id=job_id)
     return run.run(todo)
+
+
+def _keyword_list(repo: Repo) -> list[Keyword]:
+    """The curated keywords, then the enabled AI-made ones. An AI keyword with a curated id is left out."""
+    curated = load_keywords(rules_dir())
+    taken = {k.id for k in curated}
+    made = [ai_keyword(row) for row in repo.enabled_ai_keywords() if row["id"] not in taken]
+    return curated + made
 
 
 class _CardPass:

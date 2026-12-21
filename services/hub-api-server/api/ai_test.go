@@ -334,3 +334,94 @@ func TestSystemStatusAI(t *testing.T) {
 		t.Errorf("ai with llm down = %+v, want null", reply.Ai)
 	}
 }
+
+// TestRecheckCardQueuesForcedPass: re-checking one card queues a forced card pass for just that card, on the current version.
+func TestRecheckCardQueuesForcedPass(t *testing.T) {
+	h := newHarness(t)
+	deckID := importAndSave(t, h)
+	before := len(h.llm.cardPassJobs)
+
+	status, body := h.call(http.MethodPost, fmt.Sprintf("/api/v1/decks/%d/cards/main-007/ai-recheck", deckID), nil)
+	if status != http.StatusAccepted {
+		t.Fatalf("POST card ai-recheck = %d, want 202", status)
+	}
+	var st commonapi.AIStatus
+	decode(t, body, &st)
+	if st.State != commonapi.AIStatusStateQueued {
+		t.Errorf("status state = %s, want queued", st.State)
+	}
+	if len(h.llm.cardPassJobs) != before+1 {
+		t.Fatalf("card passes queued = %d more, want 1", len(h.llm.cardPassJobs)-before)
+	}
+	job := h.llm.cardPassJobs[before]
+	if job.Force == nil || !*job.Force {
+		t.Errorf("card pass force = %v, want true", job.Force)
+	}
+	if job.DeckVersionId != h.currentVersionID(deckID) {
+		t.Errorf("card pass for version %d, want the current version", job.DeckVersionId)
+	}
+	if len(job.OracleIds) != 1 || job.OracleIds[0] != "main-007" {
+		t.Errorf("card pass oracle ids = %v, want [main-007]", job.OracleIds)
+	}
+}
+
+// TestRecheckCardNotInDeck: a card that is not in the deck, or an unknown deck, is a 404 and queues nothing.
+func TestRecheckCardNotInDeck(t *testing.T) {
+	h := newHarness(t)
+	deckID := importAndSave(t, h)
+	before := len(h.llm.cardPassJobs)
+
+	if status, _ := h.call(http.MethodPost, fmt.Sprintf("/api/v1/decks/%d/cards/not-in-deck/ai-recheck", deckID), nil); status != http.StatusNotFound {
+		t.Errorf("card not in deck = %d, want 404", status)
+	}
+	if status, _ := h.call(http.MethodPost, "/api/v1/decks/9999/cards/main-007/ai-recheck", nil); status != http.StatusNotFound {
+		t.Errorf("unknown deck = %d, want 404", status)
+	}
+	if len(h.llm.cardPassJobs) != before {
+		t.Errorf("card passes queued = %d more, want none", len(h.llm.cardPassJobs)-before)
+	}
+}
+
+// TestRecheckDeckQueuesForcedPassForAllCards: re-checking the deck queues a forced pass for every commander and main card.
+func TestRecheckDeckQueuesForcedPassForAllCards(t *testing.T) {
+	h := newHarness(t)
+	deckID := importAndSave(t, h)
+	before := len(h.llm.cardPassJobs)
+
+	status, body := h.call(http.MethodPost, fmt.Sprintf("/api/v1/decks/%d/ai-recheck", deckID), nil)
+	if status != http.StatusAccepted {
+		t.Fatalf("POST deck ai-recheck = %d, want 202", status)
+	}
+	var st commonapi.AIStatus
+	decode(t, body, &st)
+	if st.State != commonapi.AIStatusStateQueued {
+		t.Errorf("status state = %s, want queued", st.State)
+	}
+	if len(h.llm.cardPassJobs) != before+1 {
+		t.Fatalf("card passes queued = %d more, want 1", len(h.llm.cardPassJobs)-before)
+	}
+	job := h.llm.cardPassJobs[before]
+	if job.Force == nil || !*job.Force {
+		t.Errorf("card pass force = %v, want true", job.Force)
+	}
+	if len(job.OracleIds) != 99 {
+		t.Errorf("card pass sent %d ids, want 99 (commander + main)", len(job.OracleIds))
+	}
+	if status, _ := h.call(http.MethodPost, "/api/v1/decks/9999/ai-recheck", nil); status != http.StatusNotFound {
+		t.Errorf("unknown deck = %d, want 404", status)
+	}
+}
+
+// TestRecheckWithLLMDown: with llm down the recheck is a 503 for the user.
+func TestRecheckWithLLMDown(t *testing.T) {
+	h := newHarness(t)
+	deckID := importAndSave(t, h)
+	h.llm.srv.Close()
+
+	if status, _ := h.call(http.MethodPost, fmt.Sprintf("/api/v1/decks/%d/ai-recheck", deckID), nil); status != http.StatusServiceUnavailable {
+		t.Errorf("deck recheck with llm down = %d, want 503", status)
+	}
+	if status, _ := h.call(http.MethodPost, fmt.Sprintf("/api/v1/decks/%d/cards/main-007/ai-recheck", deckID), nil); status != http.StatusServiceUnavailable {
+		t.Errorf("card recheck with llm down = %d, want 503", status)
+	}
+}

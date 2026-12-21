@@ -7,6 +7,7 @@ fixture. Queueing and the insert into llm.ai_keywords run against the test datab
 from __future__ import annotations
 
 import dataclasses
+import json
 from typing import Any
 
 import pytest
@@ -32,13 +33,20 @@ CARDS = [
 ]
 
 
+# Oracle Tag slugs: two made-up ones (not curated) and one that the curated sac_outlet keyword uses.
+TAGS = {"A": {"fake-enabler-tag", "sacrifice-outlet-creature"}, "B": {"fake-payoff-tag"}, "C": {"fake-enabler-tag"}}
+KNOWN_TAGS = {"fake-enabler-tag", "fake-payoff-tag", "sacrifice-outlet-creature"}
+
+
 class KeywordRepo:
     """The Repo methods the keyword logic uses, held in memory."""
 
-    def __init__(self, cards=CARDS, legal=None, ai=None):
+    def __init__(self, cards=CARDS, legal=None, ai=None, tags=None, known=KNOWN_TAGS):
         self.cards = {c.oracle_id: c for c in cards}
         self.legal = list(legal or [])
         self.ai = list(ai or [])
+        self.tags = dict(TAGS if tags is None else tags)
+        self.known = set(known)
         self.saved: list[tuple[str, dict[str, Any], str, dict[str, Any] | None]] = []
 
     def load_cards(self, oracle_ids):
@@ -46,6 +54,12 @@ class KeywordRepo:
 
     def commander_oracle_texts(self):
         return self.legal
+
+    def oracle_tags_for(self, oracle_ids):
+        return {i: set(self.tags[i]) for i in oracle_ids if self.tags.get(i)}
+
+    def known_oracle_tag_slugs(self):
+        return set(self.known)
 
     def enabled_ai_keywords(self):
         return self.ai
@@ -168,6 +182,91 @@ def test_unknown_card_ids_and_bad_roles_are_ignored_when_counting_cards():
     assert outcomes == ["rejected: too few cards: needs two deck cards, with an enabler and a payoff"]
 
 
+def test_a_proposal_grounded_only_in_oracle_tags_is_accepted_and_its_tags_are_stored():
+    # No patterns and no named cards: the tags alone match A and C as enablers and B as the payoff.
+    repo = KeywordRepo()
+    outcomes, _, _ = _check(repo, _good(enabler_patterns=[], payoff_patterns=[], cards=[], relations=[],
+                                        enabler_oracle_tags=["fake-enabler-tag"],
+                                        payoff_oracle_tags=["fake-payoff-tag"]))
+
+    assert outcomes == ["accepted"]
+    keyword = repo.saved[0][3]
+    assert keyword["enabler_oracle_tags"] == ["fake-enabler-tag"]
+    assert keyword["payoff_oracle_tags"] == ["fake-payoff-tag"]
+    assert keyword["cards"] == []
+
+
+def test_grounding_tags_alone_do_not_make_a_proposal_when_no_deck_card_holds_them():
+    repo = KeywordRepo()
+    outcomes, _, _ = _check(repo, _good(enabler_patterns=[], payoff_patterns=[], cards=[], relations=[],
+                                        enabler_oracle_tags=["fake-enabler-tag"],
+                                        payoff_oracle_tags=["fake-other"]))
+    # fake-other is not a known slug, so it is dropped and the payoff side is empty.
+    assert outcomes == ["rejected: too few cards: needs two deck cards, with an enabler and a payoff"]
+
+
+def test_an_unknown_oracle_tag_is_dropped_and_the_rest_of_the_proposal_stands():
+    repo = KeywordRepo()
+    outcomes, _, _ = _check(repo, _good(enabler_oracle_tags=["fake-enabler-tag", "made-up-slug"],
+                                        payoff_oracle_tags=["fake-payoff-tag", "also-made-up"]))
+
+    assert outcomes == ["accepted"]
+    name, proposal, _, keyword = repo.saved[0]
+    assert keyword["enabler_oracle_tags"] == ["fake-enabler-tag"]
+    assert keyword["payoff_oracle_tags"] == ["fake-payoff-tag"]
+    assert proposal["dropped_oracle_tags"] == ["also-made-up", "made-up-slug"]
+
+
+def test_a_proposal_with_no_dropped_tags_records_no_dropped_list():
+    repo = KeywordRepo()
+    _check(repo, _good(enabler_oracle_tags=["fake-enabler-tag"], payoff_oracle_tags=["fake-payoff-tag"]))
+    assert "dropped_oracle_tags" not in repo.saved[0][1]
+
+
+def test_a_slug_a_curated_keyword_uses_rejects_the_proposal_as_a_duplicate():
+    repo = KeywordRepo()
+    outcomes, _, _ = _check(repo, _good(enabler_oracle_tags=["sacrifice-outlet-creature"],
+                                        payoff_oracle_tags=["fake-payoff-tag"]))
+    assert outcomes == ["rejected: duplicate of curated keyword sac_outlet"]
+    assert repo.saved[0][3] is None
+
+
+def test_a_curated_payoff_slug_also_rejects_the_proposal():
+    # death-trigger is an oracle tag of a curated keyword, so it is covered whichever side a proposal puts it on.
+    repo = KeywordRepo(known=KNOWN_TAGS | {"death-trigger"})
+    outcomes, _, _ = _check(repo, _good(payoff_oracle_tags=["death-trigger"]))
+    assert outcomes[0].startswith("rejected: duplicate of curated keyword ")
+
+
+def test_the_prompt_offers_shared_uncurated_oracle_tags_and_each_cards_own_of_them():
+    repo = KeywordRepo()
+    _, client, _ = _check(repo, _good())
+    message = json.loads(client.calls[0].user)
+
+    # fake-enabler-tag is held by two deck cards and not curated; sacrifice-outlet-creature is curated; the
+    # fake-payoff-tag is held by one card only.
+    assert message["oracle_tags"] == ["fake-enabler-tag"]
+    by_name = {c["name"]: c for c in message["deck_cards"]}
+    assert by_name["Sac Altar"]["oracle_tags"] == ["fake-enabler-tag"]
+    assert by_name["Quiet Elf"]["oracle_tags"] == ["fake-enabler-tag"]
+    assert by_name["Blood Pal"]["oracle_tags"] == []
+
+
+def test_the_candidate_oracle_tags_are_capped(monkeypatch):
+    monkeypatch.setattr(keyword_proposals, "MAX_CANDIDATE_TAGS", 0)
+    _, client, _ = _check(KeywordRepo(), _good())
+    assert json.loads(client.calls[0].user)["oracle_tags"] == []
+
+
+def test_the_schema_and_prompt_ask_for_oracle_tags_and_patterns_are_optional():
+    from llm.prompts import KEYWORD_TASK, keyword_schema
+    props = keyword_schema()["properties"]["proposals"]["items"]["properties"]
+    assert props["enabler_oracle_tags"] == {"type": "array", "items": {"type": "string"}}
+    assert props["payoff_oracle_tags"] == {"type": "array", "items": {"type": "string"}}
+    assert "enabler_oracle_tags" in KEYWORD_TASK and "optional" in KEYWORD_TASK
+    assert PROMPT_VERSION == "k2"
+
+
 def test_every_proposal_gets_an_outcome_and_only_three_are_checked():
     proposals = [_good(name=f"Idea {i}") for i in range(4)] + ["not an object"]
     outcomes, _, _ = _check(KeywordRepo(), *proposals)
@@ -266,6 +365,20 @@ def test_request_does_nothing_when_ai_is_off(keyword_db, settings):
     off = dataclasses.replace(settings, api_key="", missing=["LLM_API_KEY"])
     assert request(_payload(), settings=off, repo=DbRepo(keyword_db)) is False
     assert _job_rows(keyword_db) == []
+
+
+def test_an_accepted_keyword_stores_its_oracle_tags(keyword_db):
+    repo = DbRepo(keyword_db)
+    row = {"id": "ai_tagged", "name": "Tagged", "definition": "d", "enabler_description": "e",
+           "payoff_description": "p", "enabler_patterns": [], "payoff_patterns": [],
+           "enabler_oracle_tags": ["fake-enabler-tag"], "payoff_oracle_tags": ["fake-payoff-tag"],
+           "cards": [], "relations": []}
+    assert repo.save_keyword_proposal(HASH, PROMPT_VERSION, "m", "Tagged", {}, "accepted", row) == "accepted"
+
+    with keyword_db() as conn:
+        stored = conn.execute("SELECT enabler_oracle_tags, payoff_oracle_tags FROM llm.ai_keywords "
+                              "WHERE id = 'ai_tagged'").fetchone()
+    assert stored == (["fake-enabler-tag"], ["fake-payoff-tag"])
 
 
 def test_an_accepted_keyword_is_inserted_once_and_a_second_is_merged(keyword_db, settings):

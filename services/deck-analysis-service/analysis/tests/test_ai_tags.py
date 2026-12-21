@@ -76,7 +76,7 @@ def test_order_follows_rules_then_enabler_before_payoff():
 
 
 def test_current_prompt_version_reads_rules():
-    assert ai_tags.current_prompt_version(rules_module.rules_dir()) == "card-v1"
+    assert ai_tags.current_prompt_version(rules_module.rules_dir()) == "card-v2"
 
 
 # ---------- database ----------
@@ -129,7 +129,7 @@ def ai_result(oracle_id, remove=(), add=()):
     return {
         "oracle_id": oracle_id,
         "model": "test-model",
-        "prompt_version": "card-v1",
+        "prompt_version": "card-v2",
         "confirm": [],
         "remove": list(remove),
         "add": list(add),
@@ -141,34 +141,34 @@ def ai_result(oracle_id, remove=(), add=()):
 def test_load_ai_results_returns_matching_hash(conn, sol_ring):
     oracle_id, text = sol_ring
     result = ai_result(oracle_id, remove=["ramp"])
-    insert_ai_row(conn, oracle_id, "card-v1", text_hash(text), result)
-    loaded = ai_tags.load_ai_results(conn, [(oracle_id, text)], "card-v1")
+    insert_ai_row(conn, oracle_id, "card-v2", text_hash(text), result)
+    loaded = ai_tags.load_ai_results(conn, [(oracle_id, text)], "card-v2")
     assert loaded == {oracle_id: result}
 
 
 def test_load_ai_results_ignores_wrong_hash(conn, sol_ring):
     oracle_id, text = sol_ring
-    insert_ai_row(conn, oracle_id, "card-v1", text_hash("an older oracle text"), ai_result(oracle_id))
-    assert ai_tags.load_ai_results(conn, [(oracle_id, text)], "card-v1") == {}
+    insert_ai_row(conn, oracle_id, "card-v2", text_hash("an older oracle text"), ai_result(oracle_id))
+    assert ai_tags.load_ai_results(conn, [(oracle_id, text)], "card-v2") == {}
 
 
 def test_load_ai_results_ignores_other_prompt_version(conn, sol_ring):
     oracle_id, text = sol_ring
     insert_ai_row(conn, oracle_id, "card-v0", text_hash(text), ai_result(oracle_id))
-    assert ai_tags.load_ai_results(conn, [(oracle_id, text)], "card-v1") == {}
+    assert ai_tags.load_ai_results(conn, [(oracle_id, text)], "card-v2") == {}
 
 
 def test_load_ai_results_database_error_gives_empty_result(rules):
     closed = mtg_db.connect(mtg_db.test_database_url(), retries=5, autocommit=True)
     closed.close()
-    assert ai_tags.load_ai_results(closed, [("any-id", "text")], "card-v1") == {}
+    assert ai_tags.load_ai_results(closed, [("any-id", "text")], "card-v2") == {}
 
 
 def test_analyse_uses_ai_tags_for_sol_ring(conn, rules, weights, sol_ring):
     oracle_id, text = sol_ring
     # Sol Ring's ramp tag comes from an Oracle Tag, so the AI's removal of it is ignored.
     assert any(t.keyword == "ramp" for t in tagging.tags_for(conn, [oracle_id], rules)[oracle_id])
-    insert_ai_row(conn, oracle_id, "card-v1", text_hash(text), ai_result(
+    insert_ai_row(conn, oracle_id, "card-v2", text_hash(text), ai_result(
         oracle_id,
         remove=["ramp"],
         add=[{"keyword": "draw", "role": ENABLER, "reason": "Test reason for the draw tag"}],
@@ -210,3 +210,39 @@ def test_a_late_ai_answer_makes_the_stored_result_out_of_date(conn, rules, weigh
     assert service.get_analysis(conn, 930) is None
     service.analyse(conn, request, rules, weights)
     assert service.get_analysis(conn, 930) is not None
+
+
+def test_added_pairs_keeps_keywords_the_rules_do_not_have():
+    ai = ai_result("x", add=[
+        {"keyword": "ai_new", "role": PAYOFF, "reason": "A reason."},
+        {"keyword": "draw", "role": "bogus", "reason": "A reason."},
+    ])
+    assert ai_tags.added_pairs(ai) == [("ai_new", PAYOFF)]
+    assert ai_tags.added_pairs(None) == []
+
+
+def test_a_forced_recheck_that_replaces_an_answer_makes_the_stored_result_out_of_date(conn, rules, weights, sol_ring):
+    oracle_id, oracle_text = sol_ring
+    prompt = ai_tags.current_prompt_version(rules_module.rules_dir())
+    insert_ai_row(conn, oracle_id, prompt, text_hash(oracle_text), ai_result(
+        oracle_id, add=[{"keyword": "draw", "role": ENABLER, "reason": "First reason."}]))
+    request = AnalyseRequest.model_validate({
+        "deck_version_id": 931, "cards": [{"oracle_id": oracle_id, "qty": 1, "board": "main"}],
+        "intent": {}, "settings": {"extra_turn_threshold": 2},
+    })
+    service.analyse(conn, request, rules, weights)
+    assert service.get_analysis(conn, 931) is not None
+
+    # What the card pass does when a forced re-check saves an answer: the same row, replaced and saved again.
+    conn.execute(
+        "UPDATE llm.card_llm_tags SET result = %s, created_at = now() WHERE oracle_id = %s AND prompt_version = %s",
+        (Jsonb(ai_result(oracle_id, add=[{"keyword": "draw", "role": ENABLER, "reason": "Second reason."}])),
+         oracle_id, prompt),
+    )
+
+    assert service.get_analysis(conn, 931) is None
+    service.analyse(conn, request, rules, weights)
+    fresh = service.get_analysis(conn, 931)
+    assert fresh is not None
+    (card,) = [c for c in fresh.cards if c.oracle_id == oracle_id]
+    assert [t.reason for t in card.tags if t.keyword == "draw"] == ["Second reason."]

@@ -33,11 +33,12 @@ def _any_keyword_with(role: str) -> str:
     return next(k for k, roles in _keyword_roles().items() if role in roles)
 
 
-def _run(cards, respond, *, current=None, ids=None):
-    repo = FakeRepo(cards, current)
+def _run(cards, respond, *, current=None, ids=None, ai_keywords=None, payload=None):
+    repo = FakeRepo(cards, current, ai_keywords)
     client = FakeClient(respond)
     usage_log = FakeUsageLog()
-    result = run_card_pass({"oracle_ids": ids or [c.oracle_id for c in cards]}, settings=SETTINGS, repo=repo,
+    result = run_card_pass({"oracle_ids": ids or [c.oracle_id for c in cards], **(payload or {})},
+                           settings=SETTINGS, repo=repo,
                            client=client, usage_log=usage_log, job_id=5)
     return result, repo, client, usage_log
 
@@ -174,3 +175,54 @@ def test_saved_results_validate_as_card_ai_tags():
         assert validated.prompt_version == SETTINGS.card_prompt_version
         assert validated.model == model
         assert oracle_text_hash.startswith("hash-")
+
+
+def _ai_keyword_row(**fields):
+    """An enabled AI keyword as DbRepo.enabled_ai_keywords returns it. Payoff only, unless fields say otherwise."""
+    row = {"id": "ai_test_lifegain", "name": "Lifegain payoff", "definition": "Cards that reward gaining life.",
+           "enabler_description": None, "payoff_description": "Rewards life gain.",
+           "enabler_patterns": [], "payoff_patterns": ["whenever you gain life"], "enabler_oracle_tags": [],
+           "payoff_oracle_tags": [], "cards": [], "relations": []}
+    row.update(fields)
+    return row
+
+
+def test_a_forced_job_asks_a_card_that_has_a_current_answer_and_replaces_it():
+    cards = make_cards(2)
+    current = {c.oracle_id: c.oracle_text_hash for c in cards}
+    result, repo, client, _ = _run(cards, card_responder(), current=current, payload={"force": True})
+    assert [i for c in client.calls for i in card_ids(c.user)] == [c.oracle_id for c in cards]
+    assert len(repo.saved_cards) == 2
+    assert result == {"checked": 2, "saved": 2, "escalated": 0, "skipped": 0}
+
+
+def test_a_normal_job_still_skips_a_card_with_a_current_answer():
+    cards = make_cards(2)
+    current = {c.oracle_id: c.oracle_text_hash for c in cards}
+    _, _, client, _ = _run(cards, card_responder(), current=current, payload={"force": False})
+    assert client.calls == []
+
+
+def test_ai_keyword_is_offered_to_the_model_and_marked_ai_made():
+    cards = make_cards(1)
+    _, _, client, _ = _run(cards, card_responder(), ai_keywords=[_ai_keyword_row()])
+    call = client.calls[0]
+    assert "ai_test_lifegain: Lifegain payoff - Cards that reward gaining life. Payoff: Rewards life gain. "\
+           "(payoff) [AI-made]" in call.system
+    assert "ai_test_lifegain" in call.schema["properties"]["cards"]["items"]["properties"]["add"]["items"]["properties"]["keyword"]["enum"]
+    assert call.system.count("[AI-made]") == 1
+
+
+def test_an_ai_keyword_answer_is_stored_with_its_role():
+    cards = make_cards(1)
+    add = [{"keyword": "ai_test_lifegain", "role": "payoff", "reason": "Draws when you gain life."}]
+    respond = card_responder({(CARD_MODEL, "card-000"): _answer("card-000", add=add)})
+    _, repo, _, _ = _run(cards, respond, ai_keywords=[_ai_keyword_row()])
+    (saved, _, _), = repo.saved_cards
+    assert saved["add"] == add
+
+
+def test_an_ai_keyword_with_a_curated_id_is_not_offered_twice():
+    cards = make_cards(1)
+    _, _, client, _ = _run(cards, card_responder(), ai_keywords=[_ai_keyword_row(id=_any_keyword_with("payoff"))])
+    assert "[AI-made]" not in client.calls[0].system
