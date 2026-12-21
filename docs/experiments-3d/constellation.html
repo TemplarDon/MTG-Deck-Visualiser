@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Experiment B · Constellation (3D deck visualiser)</title>
+<meta name="claude:search" content="An experimental 3D prototype of a Magic: The Gathering Commander deck visualiser shown as a galaxy. Keywords are stars, cards are glowing points orbiting them, themes are nebulae, and picking a card pulls its synergy partners into orbit rings around it. Dark space look similar to a star map or force-directed graph in 3D.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+:root{--bg:#04060d;--ink:#e6ecff;--dim:#8691b3;--panel:rgba(10,14,30,.62);--line:rgba(140,170,255,.16);--acc:#7de3ff;--font:'Space Grotesk',system-ui,sans-serif;--head:'Space Grotesk',system-ui,sans-serif;--mono:'JetBrains Mono',monospace;--rad:16px}
+/* shared component styles; each page sets --ink --dim --panel --line --acc --font --head */
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:14px/1.45 var(--font)}
+canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none;touch-action:none}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
+.dim{color:var(--dim)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--rad,14px);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3)}
+h2{font:600 22px var(--head);letter-spacing:.02em}
+h5{font:600 11px var(--font);letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin:16px 0 8px}
+.kwchip{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;padding:2px 9px 2px 7px;border-radius:99px;background:color-mix(in srgb,var(--kc) 16%,transparent);color:var(--kc);border:1px solid color-mix(in srgb,var(--kc) 40%,transparent);margin:2px 4px 2px 0;white-space:nowrap}
+.kwchip::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--kc)}
+.role{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-right:4px}
+.role.en{color:#6fb3ff}.role.pa{color:#ffa860}
+.gc{color:#ffd37a;font-weight:600}
+/* insight */
+.ins-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.ins-h b{font:600 20px/1.2 var(--head)}.ins-h .mv{font-weight:700;color:#ffd37a;font-size:18px}
+.ins-t{color:var(--dim);font-size:12px;margin:2px 0 10px}.ins-r{margin-bottom:12px}
+.ai{font-size:13px;background:color-mix(in srgb,var(--acc) 9%,transparent);border-left:2px solid var(--acc);padding:9px 11px;border-radius:0 10px 10px 0}
+.aitag{display:inline-block;font-size:9.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--acc);margin-right:6px}
+.pt{display:inline-flex;align-items:center;gap:6px;margin:3px 4px 3px 0;padding:4px 10px;border-radius:99px;border:1px solid var(--line);font-size:12px;transition:.15s}
+.pt:hover{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent);transform:translateY(-1px)}
+.pt i{width:7px;height:7px;border-radius:50%}
+/* overview */
+.ov-big{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{padding:12px 14px;border-radius:12px;background:color-mix(in srgb,var(--ink) 6%,transparent);border:1px solid var(--line)}
+.tile small{display:block;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.tile b{font:700 38px/1.1 var(--head);color:var(--acc)}.tile em{font-style:normal;color:var(--dim);font-size:12px;margin-left:6px}
+.chk{list-style:none;padding:0;font-size:12.5px}.chk li{padding:4px 0 4px 22px;position:relative}
+.chk li::before{content:"";position:absolute;left:3px;top:10px;width:9px;height:9px;border-radius:50%}
+.chk .ok::before{background:#4fd18b}.chk .warn::before{background:#ffbf47}
+.curve{display:flex;gap:5px;height:90px;align-items:flex-end}
+.curve div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative}
+.curve span{width:100%;background:linear-gradient(var(--acc),color-mix(in srgb,var(--acc) 40%,transparent));border-radius:4px 4px 0 0;min-height:2px}
+.curve u{text-decoration:none;font-size:10px;color:var(--dim);margin-top:3px}.curve s{text-decoration:none;position:absolute;top:0;font-size:10px;opacity:.0}
+.curve div:hover s{opacity:1}
+.comp{display:flex;flex-wrap:wrap;gap:6px}.comp span{font-size:11.5px;padding:3px 9px;border-radius:8px;border:1px solid var(--line)}.comp b{margin-left:6px;color:var(--acc)}
+.cols{display:flex;gap:8px;flex-wrap:wrap}.cols span{display:flex;align-items:center;gap:5px;font-size:12px}.cols i{width:11px;height:11px;border-radius:50%;background:var(--cc)}
+/* hub */
+.hub{position:fixed;inset:0;z-index:12;display:none;align-items:center;justify-content:center;padding:84px 24px 24px;background:color-mix(in srgb,var(--bg) 60%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.hub.on{display:flex}
+.hub-in{display:grid;grid-template-columns:1.25fr 1fr;gap:20px;width:min(980px,100%);max-height:100%;overflow:auto}
+.hub-in section{padding:24px;border-radius:var(--rad,16px);background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
+.decklist{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+.dk{display:flex;align-items:center;gap:14px;text-align:left;padding:12px;border-radius:12px;border:1px solid var(--line);transition:.2s;perspective:600px}
+.dk:hover{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,transparent);transform:translateX(4px)}
+.dk-box{position:relative;width:46px;height:64px;transform-style:preserve-3d;transform:rotateY(-24deg) rotateX(8deg);transition:.3s}
+.dk:hover .dk-box{transform:rotateY(-48deg) rotateX(12deg)}
+.dk-box i{position:absolute;inset:0;border-radius:4px;border:1px solid color-mix(in srgb,var(--acc) 60%,transparent);background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 35%,#111),#111)}
+.dk-box i:nth-child(2){transform:translateZ(5px)}.dk-box i:nth-child(3){transform:translateZ(10px)}
+.dk-t{flex:1}.dk-t b{display:block;font:600 15px var(--head)}.dk-t small{color:var(--dim)}
+.dk-s em{font-style:normal;font-weight:700;font-size:12px;margin-left:6px;padding:2px 8px;border-radius:8px;background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--acc)}
+.hub-imp p{color:var(--dim);margin:8px 0 14px}
+.imp-row{display:flex;gap:8px}
+.imp-row input{flex:1;min-width:0;background:color-mix(in srgb,var(--ink) 9%,transparent);border:1px solid var(--line);color:var(--ink);padding:10px 12px;border-radius:10px;font:12.5px var(--mono,monospace)}
+.imp-row input:focus{outline:2px solid var(--acc);outline-offset:1px}
+.imp-row button{padding:0 18px;border-radius:10px;background:var(--acc);color:#10121a;font-weight:700}
+.imp-row button:hover{filter:brightness(1.12)}
+.sites{display:flex;gap:6px;margin:12px 0;flex-wrap:wrap}.sites span{font-size:11px;padding:3px 10px;border-radius:99px;border:1px solid var(--line);color:var(--dim)}.sites .on{color:var(--acc);border-color:var(--acc)}
+.imp-log div{font-size:12.5px;padding:3px 0 3px 22px;position:relative;color:var(--dim)}
+.imp-log div::before{content:"";position:absolute;left:4px;top:10px;width:8px;height:8px;border-radius:50%;border:2px solid var(--acc);border-top-color:transparent;animation:sp .7s linear infinite}
+.imp-log div.done{color:var(--ink)}.imp-log div.done::before{animation:none;background:var(--acc);border-color:var(--acc)}
+@keyframes sp{to{transform:rotate(360deg)}}
+#toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);opacity:0;transition:.3s;padding:10px 18px;border-radius:99px;background:var(--panel);border:1px solid var(--line);z-index:99;pointer-events:none;backdrop-filter:blur(14px)}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+.tip{position:fixed;z-index:20;pointer-events:none;width:210px;border-radius:10px;overflow:hidden;box-shadow:0 14px 40px rgba(0,0,0,.6);display:none}
+.tip img{display:block;width:100%}
+::-webkit-scrollbar{width:8px}::-webkit-scrollbar-thumb{background:var(--line);border-radius:4px}
+@media (max-width:820px){.hub-in{grid-template-columns:1fr}}
+
+body{background:radial-gradient(ellipse at 50% 40%,#0a1030 0%,#04060d 70%)}
+canvas#gl{background:transparent}
+.rail{position:fixed;left:16px;top:16px;bottom:16px;width:76px;z-index:20;display:flex;flex-direction:column;align-items:center;padding:14px 0;gap:4px}
+.logo{width:40px;height:40px;border-radius:50%;margin-bottom:12px;background:radial-gradient(circle at 35% 35%,#fff,var(--acc) 30%,#2a3cff 80%);box-shadow:0 0 24px var(--acc)}
+.rail button{width:62px;padding:10px 0 8px;border-radius:12px;color:var(--dim);font-size:10.5px;letter-spacing:.04em;display:flex;flex-direction:column;align-items:center;gap:4px;transition:.2s}
+.rail button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.6}
+.rail button:hover{color:var(--ink);background:rgba(255,255,255,.05)}
+.rail button.on{color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 40%,transparent)}
+.rail hr{width:34px;border:0;border-top:1px solid var(--line);margin:8px 0}
+.title{position:fixed;left:110px;top:20px;z-index:9;pointer-events:none}
+.title small{font:500 10px var(--mono);letter-spacing:.2em;color:var(--dim);text-transform:uppercase}
+.title b{display:block;font:600 24px/1.15 var(--head);text-shadow:0 0 30px rgba(125,227,255,.35)}
+.title span{font-size:12.5px;color:var(--dim)}
+.drawer{position:fixed;right:16px;top:16px;bottom:84px;width:340px;z-index:10;display:flex;flex-direction:column;overflow:hidden}
+.dh{padding:16px 18px 10px;border-bottom:1px solid var(--line)}.dh small{font:500 10px var(--mono);letter-spacing:.18em;color:var(--acc);text-transform:uppercase}
+.dh b{display:block;font:600 18px var(--head);margin-top:2px}
+.db{padding:14px 18px 18px;overflow:auto;flex:1}
+.kr{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border-radius:10px;border:1px solid transparent;text-align:left;transition:.15s}
+.kr:hover{background:rgba(255,255,255,.05)}.kr.on{border-color:var(--kc);background:color-mix(in srgb,var(--kc) 12%,transparent)}
+.kr i{width:10px;height:10px;border-radius:50%;background:var(--kc);box-shadow:0 0 10px var(--kc)}
+.kr em{font-style:normal;margin-left:auto;font:600 12px var(--mono);color:var(--dim)}
+.kr u{display:block;height:3px;border-radius:2px;background:var(--kc);opacity:.7;margin-top:4px;text-decoration:none}
+.th{margin-bottom:16px}.th h4{font:600 14px var(--head);color:var(--tc);display:flex;align-items:center;gap:8px}.th h4::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--tc);box-shadow:0 0 12px var(--tc)}
+.th h4 em{font:400 11px var(--mono);color:var(--dim);font-style:normal;margin-left:auto}
+.th .cc{display:flex;flex-wrap:wrap;margin-top:6px}.th .cc button{margin:2px 4px 2px 0;padding:3px 9px;font-size:11.5px;border-radius:7px;border:1px solid var(--line);transition:.15s}
+.th .cc button.bridge{border-style:dashed;color:var(--dim)}.th .cc button:hover{border-color:var(--tc);color:var(--ink)}
+.th small{font:500 10px var(--mono);letter-spacing:.12em;color:var(--dim);text-transform:uppercase;display:block;margin-top:8px}
+.srch{width:100%;padding:9px 12px;border-radius:10px;background:rgba(0,0,0,.35);border:1px solid var(--line);color:var(--ink);font:13px var(--font);margin-bottom:10px}.srch:focus{outline:2px solid var(--acc)}
+.pick{display:flex;flex-direction:column;gap:2px}.pick button{display:flex;justify-content:space-between;padding:6px 10px;border-radius:8px;font-size:13px;text-align:left}.pick button:hover{background:rgba(255,255,255,.06)}.pick em{font:600 11px var(--mono);color:var(--acc);font-style:normal}
+.back{font:500 11px var(--mono);color:var(--acc);margin-bottom:10px;letter-spacing:.06em}
+.bar{position:fixed;left:108px;right:372px;bottom:16px;height:56px;z-index:10;display:flex;align-items:center;padding:0 22px;gap:28px}
+.stat{display:flex;align-items:baseline;gap:8px}.stat small{font:500 10px var(--mono);letter-spacing:.14em;color:var(--dim);text-transform:uppercase}.stat b{font:700 22px var(--head);color:var(--acc);text-shadow:0 0 18px color-mix(in srgb,var(--acc) 60%,transparent)}
+.stat em{font-style:normal;font-size:12px;color:var(--dim)}
+.spark{display:flex;align-items:flex-end;gap:3px;height:28px}.spark span{width:7px;background:linear-gradient(var(--acc),transparent);border-radius:2px 2px 0 0;opacity:.8}
+.bar button.ovb{margin-left:auto;padding:8px 16px;border-radius:99px;border:1px solid var(--line);font-weight:600;font-size:12.5px;transition:.2s}.bar button.ovb:hover{border-color:var(--acc);color:var(--acc)}
+.lab{position:fixed;left:0;top:0;z-index:5;pointer-events:none;white-space:nowrap;font:500 11px var(--font);color:#dfe6ff;text-shadow:0 0 6px #000,0 0 12px #000;will-change:transform}
+.lab.k{font:600 13px var(--head);letter-spacing:.04em;color:var(--lc);text-shadow:0 0 14px var(--lc),0 0 4px #000}.lab.k small{display:block;font:400 10px var(--mono);color:var(--dim);text-shadow:none}
+.lab.t{font:700 15px var(--head);letter-spacing:.14em;text-transform:uppercase;color:var(--lc);text-shadow:0 0 20px var(--lc)}.lab.t small{display:block;font:400 10px var(--mono);color:var(--dim);letter-spacing:.08em;text-shadow:none}
+.lab.p{font-size:10.5px;opacity:.9}.lab.c{font:700 13px var(--head);color:#fff}
+.lab.h{font:600 12px var(--font);background:rgba(8,12,28,.85);padding:3px 8px;border-radius:6px;border:1px solid var(--line);z-index:8}
+.view-hint{position:fixed;bottom:84px;left:120px;font:12px var(--mono);color:var(--dim);z-index:9;pointer-events:none;letter-spacing:.04em}
+</style></head><body>
+<canvas id="gl"></canvas>
+<div id="labels"></div>
+<div class="title"><small>Deck constellation</small><b id="dn"></b><span id="dsub"></span></div>
+<nav class="rail panel">
+  <div class="logo"></div>
+  <button data-v="decks"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="11" height="15" rx="2"/><path d="M9 21h9a2 2 0 0 0 2-2V8"/></svg>Decks</button>
+  <button data-v="import"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 20h14"/></svg>Import</button>
+  <hr>
+  <button data-v="map" class="on"><svg viewBox="0 0 24 24"><circle cx="6" cy="7" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="12" cy="18" r="2"/><path d="M8 7l8-1M7 9l4 7M17 8l-4 8"/></svg>Keyword map</button>
+  <button data-v="themes"><svg viewBox="0 0 24 24"><circle cx="9" cy="10" r="5"/><circle cx="16" cy="15" r="4"/></svg>Themes</button>
+  <button data-v="focus"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.5"/><circle cx="12" cy="12" r="7" stroke-dasharray="2 3"/><circle cx="12" cy="12" r="10.5" stroke-dasharray="1 4"/></svg>Focus</button>
+</nav>
+<aside class="drawer panel"><div class="dh"><small id="dk"></small><b id="dt"></b></div><div class="db" id="db"></div></aside>
+<div class="bar panel">
+  <div class="stat"><small>Bracket</small><b id="sb"></b><em id="sbn"></em></div>
+  <div class="stat"><small>Power</small><b id="sp"></b><em>/ 10</em></div>
+  <div class="stat"><small>Game changers</small><b id="sg"></b><em>of 3</em></div>
+  <div class="spark" id="spark" title="Mana curve"></div>
+  <button class="ovb" id="ovb">Deck overview</button>
+</div>
+<div class="hub" id="hub"></div>
+<div class="view-hint" id="vh"></div>
+<script>/* ===== Shared prototype data + helpers (sample Commander deck: Korvold, 100 cards) ===== */
+const KW = {
+  sac:{n:'Sacrifice',c:'#ff5d6c'}, treasure:{n:'Treasure',c:'#ffc533'}, food:{n:'Food',c:'#8be15a'},
+  clue:{n:'Clue',c:'#4fc3ff'}, draw:{n:'Card draw',c:'#b48cff'}, ramp:{n:'Ramp',c:'#3fe0b5'},
+  recursion:{n:'Recursion',c:'#ff9a4d'}, drain:{n:'Drain',c:'#ff6fb5'}, etb:{n:'Enter-the-battlefield',c:'#7da2ff'}
+};
+const THEMES = [
+  {id:'aristocrats', n:'Aristocrats', kws:['sac','drain'], c:'#ff5d6c'},
+  {id:'tokens', n:'Treasure, Food & Clues', kws:['treasure','food','clue'], c:'#ffc533'},
+  {id:'value', n:'Value engine', kws:['draw','etb','recursion'], c:'#b48cff'},
+  {id:'ramp', n:'Ramp & big spells', kws:['ramp'], c:'#3fe0b5'}
+];
+const CATS = ['Commander','Ramp','Draw','Removal','Sac engine','Token maker','Payoff','Value','Land'];
+// name|mv|type|colours|enabler tags|payoff tags|category   (GC = game changer)
+const RAW = `Korvold, Fae-Cursed King|5|Legendary Creature — Dragon Noble|BRG||sac,draw|Commander
+Sol Ring|1|Artifact|C|ramp||Ramp
+Arcane Signet|2|Artifact|C|ramp||Ramp
+Mind Stone|2|Artifact|C|ramp||Ramp
+Fellwar Stone|2|Artifact|C|ramp||Ramp
+Commander's Sphere|3|Artifact|C|ramp||Ramp
+Talisman of Indulgence|2|Artifact|BR|ramp||Ramp
+Chromatic Lantern|3|Artifact|C|ramp||Ramp
+Cultivate|3|Sorcery|G|ramp||Ramp
+Kodama's Reach|3|Sorcery|G|ramp||Ramp
+Rampant Growth|2|Sorcery|G|ramp||Ramp
+Nature's Lore|2|Sorcery|G|ramp||Ramp
+Three Visits|2|Sorcery|G|ramp||Ramp
+Gilded Goose|1|Creature — Bird|G|food,ramp||Ramp
+Burnished Hart|4|Artifact Creature — Elk|C|ramp,sac||Ramp
+Solemn Simulacrum|4|Artifact Creature — Golem|C|etb,ramp|sac|Value
+Skullclamp|1|Artifact — Equipment|C|draw,sac||Draw
+Phyrexian Arena|3|Enchantment|B|draw||Draw
+Night's Whisper|2|Sorcery|B|draw||Draw
+Read the Bones|3|Sorcery|B|draw||Draw
+Sign in Blood|2|Instant|B|draw||Draw
+Harmonize|4|Sorcery|G|draw||Draw
+Necropotence|3|Enchantment|B|draw||Draw
+Mulldrifter|5|Creature — Elemental|C|etb,draw||Draw
+Deadly Dispute|2|Instant|B|sac,draw||Draw
+Plumb the Forbidden|3|Instant|B|sac,draw||Draw
+Village Rites|1|Instant|B|sac,draw||Draw
+Beast Within|3|Instant|G|||Removal
+Chaos Warp|3|Instant|R|||Removal
+Anger of the Gods|3|Sorcery|R|||Removal
+Toxic Deluge|3|Sorcery|B|||Removal
+Go for the Throat|2|Instant|B|||Removal
+Putrefy|3|Instant|BG|||Removal
+Terminate|2|Instant|BR|||Removal
+Pernicious Deed|3|Enchantment|BG|sac||Removal
+Blasphemous Act|9|Sorcery|R||ramp|Removal
+Massacre Wurm|6|Creature — Phyrexian Wurm|B||ramp|Removal
+Ravenous Chupacabra|4|Creature — Beast Horror|B|etb||Removal
+Reclamation Sage|3|Creature — Elf Shaman|G|etb||Removal
+Viscera Seer|1|Creature — Vampire Wizard|B|sac||Sac engine
+Carrion Feeder|1|Creature — Zombie|B|sac||Sac engine
+Woe Strider|3|Creature — Horror|B|sac||Sac engine
+Ashnod's Altar|3|Artifact|C|sac||Sac engine
+Phyrexian Altar|3|Artifact|C|sac||Sac engine
+Witch's Oven|1|Artifact|C|food,sac||Sac engine
+Cauldron Familiar|1|Creature — Cat|B|drain|sac|Sac engine
+Recurring Nightmare|3|Enchantment|B|sac,recursion||Sac engine
+Pitiless Plunderer|3|Creature — Pirate|B|treasure|sac|Token maker
+Professional Face-Breaker|3|Creature — Human Rogue|R|treasure||Token maker
+Captain Lannery Storm|3|Creature — Human Pirate|R|treasure||Token maker
+Ancient Copper Dragon|6|Creature — Elder Dragon|R|treasure|ramp|Token maker
+Academy Manufactor|3|Artifact Creature — Assembly-Worker|C|treasure,food,clue||Token maker
+Savvy Hunter|3|Creature — Human Rogue|BG|food,clue|sac|Token maker
+Tireless Tracker|3|Creature — Human Scout|G|clue|clue|Token maker
+Lonis, Cryptozoologist|3|Legendary Creature — Elf Detective|BG|clue||Token maker
+Xorn|4|Creature — Elemental|R||treasure|Payoff
+Goldspan Dragon|5|Creature — Dragon|R|treasure|treasure|Payoff
+Revel in Riches|5|Enchantment|B||treasure|Payoff
+Mayhem Devil|3|Creature — Devil|BR||sac|Payoff
+Zulaport Cutthroat|2|Creature — Human Rogue Ally|B||sac,drain|Payoff
+Blood Artist|2|Creature — Vampire|B||sac,drain|Payoff
+Bastion of Remembrance|3|Enchantment|B||sac,drain|Payoff
+Grave Pact|4|Enchantment|B||sac|Payoff
+Dictate of Erebos|4|Enchantment|B||sac|Payoff
+Midnight Reaper|3|Creature — Zombie Knight|B||sac,draw|Payoff
+Disciple of the Vault|1|Creature — Human Rogue|B||sac|Payoff
+Mirkwood Bats|2|Creature — Bat|B|food|sac,drain|Payoff
+Syr Konrad, the Grim|4|Legendary Creature — Human Knight|B||drain,recursion|Payoff
+Exquisite Blood|5|Enchantment|B||drain|Payoff
+Sanguine Bond|5|Enchantment|B||drain|Payoff
+Meren of Clan Nel Toth|4|Legendary Creature — Elf Shaman|BG|recursion|sac|Value
+Eternal Witness|3|Creature — Human Shaman|G|etb,recursion||Value
+Victimize|3|Sorcery|B|sac,recursion||Value
+Regrowth|2|Sorcery|G|recursion||Value
+Living Death|5|Sorcery|B|recursion|ramp|Value
+Revival // Revenge|2|Sorcery|BG|recursion||Value`;
+const GC = new Set(['Gilded Goose','Grave Pact','Necropotence']);
+const COMBO = [['Exquisite Blood','Sanguine Bond','Infinite drain (late game)']];
+const LANDS = [['Command Tower','C'],['Exotic Orchard','C'],['Blood Crypt','BR'],['Stomping Ground','RG'],['Overgrown Tomb','BG'],
+  ['Bloodstained Mire','BR'],['Wooded Foothills','RG'],['Verdant Catacombs','BG'],['Evolving Wilds','C'],['Terramorphic Expanse','C'],
+  ['Rugged Prairie','C'],['Mana Confluence','C']];
+
+function seedRand(s){let h=2166136261;for(const ch of s){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return()=>{h^=h<<13;h^=h>>>17;h^=h<<5;return((h>>>0)%100000)/100000}}
+
+const CARDS = [];
+RAW.split('\n').forEach(l=>{
+  const [name,mv,type,colors,e,p,cat]=l.split('|');
+  CARDS.push({name,mv:+mv,type,colors,e:e?e.split(','):[],p:p?p.split(','):[],cat,land:false});
+});
+{ // lands: fill to 100
+  const need = 100 - CARDS.length; let basics = need - LANDS.length;
+  LANDS.forEach(([n,c])=>CARDS.push({name:n,mv:0,type:'Land',colors:c,e:[],p:[],cat:'Land',land:true}));
+  const bs=[['Swamp','B'],['Mountain','R'],['Forest','G']]; let i=0;
+  while(basics-->0){const b=bs[i%3];const k=Math.floor(i/3)+1;CARDS.push({name:b[0],mv:0,type:'Basic Land',colors:b[1],e:[],p:[],cat:'Land',land:true,basic:true,n:k});i++}
+}
+CARDS.forEach((c,i)=>{
+  c.id=i; c.gc=GC.has(c.name);
+  c.tags=[...new Set([...c.e,...c.p])];
+  c.primary=(c.e[0]||c.p[0])||null;
+  if(c.cat==='Commander') c.primary='sac';
+  c.theme=c.primary?THEMES.find(t=>t.kws.includes(c.primary)).id:null;
+  c.hue=(seedRand(c.name)()*360)|0;
+});
+// synergy links: enabler of K -> payoff of K
+const LINKS=[], ADJ=CARDS.map(()=>[]);
+for(const k in KW){
+  const E=CARDS.filter(c=>c.e.includes(k)), P=CARDS.filter(c=>c.p.includes(k));
+  for(const a of E)for(const b of P){ if(a.id===b.id)continue;
+    LINKS.push({a:a.id,b:b.id,kw:k}); ADJ[a.id].push({o:b.id,kw:k,role:'enables'}); ADJ[b.id].push({o:a.id,kw:k,role:'paid by'}); }
+}
+const partners = id => { const m=new Map(); ADJ[id].forEach(x=>{ if(!m.has(x.o))m.set(x.o,[]); m.get(x.o).push(x) }); return m; };
+// keyword↔keyword relations (cards carrying both)
+const KREL={};
+CARDS.forEach(c=>{const t=c.tags;for(let i=0;i<t.length;i++)for(let j=i+1;j<t.length;j++){const k=[t[i],t[j]].sort().join('|');KREL[k]=(KREL[k]||0)+1}});
+const KCOUNT={}; CARDS.forEach(c=>c.tags.forEach(t=>KCOUNT[t]=(KCOUNT[t]||0)+1));
+const DECK = {
+  name:'Korvold, Fae-Cursed King', bracket:3, bracketName:'Upgraded', power:7.4, source:'archidekt.com/decks/…',
+  curve:(()=>{const a=Array(8).fill(0);CARDS.filter(c=>!c.land).forEach(c=>a[Math.min(7,c.mv)]++);return a})(),
+  gcList:CARDS.filter(c=>c.gc).map(c=>c.name)
+};
+DECK.nonland=CARDS.filter(c=>!c.land).length; DECK.lands=CARDS.length-DECK.nonland;
+DECK.avgMv=+(CARDS.filter(c=>!c.land).reduce((s,c)=>s+c.mv,0)/DECK.nonland).toFixed(2);
+const MY_DECKS=[
+  {name:'Korvold, Fae-Cursed King',colors:'BRG',bracket:3,power:7.4,updated:'today',tag:'Aristocrats'},
+  {name:'Tasha, the Witch Queen',colors:'U',bracket:2,power:5.8,updated:'3 days ago',tag:'Spellslinger'},
+  {name:'Tezzeret, Master of the Bridge',colors:'UB',bracket:3,power:7.0,updated:'last week',tag:'Artifacts'}
+];
+const COLOR_HEX={W:'#f4efd6',U:'#5aa7ff',B:'#8d7aa8',R:'#ff6b4a',G:'#4cc46a',C:'#b9bcc4'};
+
+/* ---- helpers ---- */
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+function h(html){const t=document.createElement('template');t.innerHTML=html.trim();return t.content.firstChild}
+const kwChip=k=>`<span class="kwchip" style="--kc:${KW[k].c}">${KW[k].n}</span>`;
+function aiNote(c){
+  if(c.cat==='Commander')return 'Your commander turns every sacrifice into a card and a burst of damage. Most of this deck exists to feed it fodder.';
+  if(c.land)return 'Mana source. Fixing matters here: the deck wants all three of black, red and green by turn four.';
+  const bits=[];
+  if(c.e.length)bits.push('feeds '+c.e.map(k=>KW[k].n.toLowerCase()).join(' and '));
+  if(c.p.length)bits.push('pays off '+c.p.map(k=>KW[k].n.toLowerCase()).join(' and '));
+  return `This card ${bits.join(' and ')||'is a stand-alone effect'}. ${ADJ[c.id].length?`It links to ${partners(c.id).size} other cards in the list.`:'It has no direct engine links, so it mostly plays on its own.'}`;
+}
+function insightHTML(c){
+  const ps=[...partners(c.id)].map(([id,arr])=>({c:CARDS[id],arr}));
+  ps.sort((a,b)=>b.arr.length-a.arr.length||a.c.mv-b.c.mv);
+  const roles=[...c.e.map(k=>`<span class="role en">enabler</span>${kwChip(k)}`),...c.p.map(k=>`<span class="role pa">payoff</span>${kwChip(k)}`)].join('');
+  return `<div class="ins">
+    <div class="ins-h"><b>${c.name}</b><span class="mv">${c.land?'':c.mv}</span></div>
+    <div class="ins-t">${c.type}${c.gc?' · <span class="gc">Game Changer</span>':''}</div>
+    <div class="ins-r">${roles||'<span class="dim">No synergy roles</span>'}</div>
+    <div class="ai"><span class="aitag">AI insight</span> ${aiNote(c)}</div>
+    <div class="ins-p"><h5>Best partners (${ps.length})</h5>
+      ${ps.slice(0,14).map(x=>`<button class="pt" data-id="${x.c.id}">${x.c.name}${x.arr.map(a=>`<i style="background:${KW[a.kw].c}" title="${KW[a.kw].n}"></i>`).join('')}</button>`).join('')||'<span class="dim">—</span>'}
+      ${ps.length>14?`<span class="dim">+${ps.length-14} more</span>`:''}</div></div>`;
+}
+function overviewHTML(){
+  const mx=Math.max(...DECK.curve);
+  const col={};CARDS.forEach(c=>{if(!c.land)c.colors.split('').forEach(x=>col[x]=(col[x]||0)+1)});
+  return `<div class="ov">
+    <div class="ov-big"><div class="tile"><small>Commander Bracket</small><b>${DECK.bracket}</b><em>${DECK.bracketName}</em></div>
+    <div class="tile"><small>Power level</small><b>${DECK.power}</b><em>of 10</em></div></div>
+    <h5>Bracket check</h5>
+    <ul class="chk"><li class="ok">0 mass land denial</li><li class="ok">No early two-card combo</li><li class="warn">${DECK.gcList.length} of 3 Game Changers: ${DECK.gcList.join(', ')}</li><li class="warn">Late combo: ${COMBO[0][0]} + ${COMBO[0][1]}</li></ul>
+    <h5>Mana curve · avg ${DECK.avgMv}</h5>
+    <div class="curve">${DECK.curve.map((n,i)=>`<div><span style="height:${n/mx*100}%"></span><u>${i===7?'7+':i}</u><s>${n}</s></div>`).join('')}</div>
+    <h5>Composition</h5>
+    <div class="comp">${CATS.map(k=>`<span>${k}<b>${CARDS.filter(c=>c.cat===k).length}</b></span>`).join('')}</div>
+    <h5>Colours</h5><div class="cols">${Object.entries(col).map(([k,v])=>`<span style="--cc:${COLOR_HEX[k]}"><i></i>${k} ${v}</span>`).join('')}</div>
+  </div>`;
+}
+/* My decks + link import hub (styled by each page) */
+function hubHTML(){
+  return `<div class="hub-in">
+   <section class="hub-decks"><h2>My decks</h2><div class="decklist">
+     ${MY_DECKS.map((d,i)=>`<button class="dk" data-i="${i}"><span class="dk-box"><i></i><i></i><i></i></span>
+        <span class="dk-t"><b>${d.name}</b><small>${d.tag} · updated ${d.updated}</small></span>
+        <span class="dk-s"><em>B${d.bracket}</em><em>${d.power}</em></span></button>`).join('')}</div></section>
+   <section class="hub-imp"><h2>Import a deck</h2>
+     <p>Paste a link from a deck-building site. Commander decks only.</p>
+     <div class="imp-row"><input id="impurl" value="https://archidekt.com/decks/1234567/korvold_sacrifice" spellcheck="false"><button id="impgo">Import</button></div>
+     <div class="sites"><span class="on">Archidekt</span><span>Moxfield · soon</span><span>Text / CSV · soon</span></div>
+     <div class="imp-log" id="implog"></div></section></div>`;
+}
+function runImport(logEl,done){
+  const steps=['Reading deck link','Fetching 100 cards from Archidekt','Matching cards to the card database','Tagging enablers and payoffs','Scoring Bracket and Power level'];
+  logEl.innerHTML='';let i=0;
+  const t=setInterval(()=>{ if(i>0)logEl.children[i-1].classList.add('done'); if(i>=steps.length){clearInterval(t);done();return}
+    logEl.appendChild(h(`<div>${steps[i]}</div>`));i++ },420);
+}
+/* ---- card face texture (canvas) ---- */
+function cardCanvas(c,W=300){
+  const H=Math.round(W*1.4), cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d'),s=W/300;
+  const cols=c.colors.split('').map(x=>COLOR_HEX[x]);
+  const bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#1b1d27');bg.addColorStop(1,'#0e0f15');g.fillStyle=bg;g.fillRect(0,0,W,H);
+  // frame
+  const fg=g.createLinearGradient(0,0,W,0);cols.forEach((x,i)=>fg.addColorStop(cols.length>1?i/(cols.length-1):0,x));if(cols.length===1)fg.addColorStop(1,cols[0]);
+  g.lineWidth=7*s;g.strokeStyle=fg;g.strokeRect(5*s,5*s,W-10*s,H-10*s);
+  // name bar
+  g.fillStyle='rgba(255,255,255,.07)';g.fillRect(14*s,14*s,W-28*s,34*s);
+  g.fillStyle='#f3f1ea';g.font=`600 ${(c.name.length>22?15:18)*s}px Cinzel, Georgia, serif`;g.textBaseline='middle';g.fillText(c.name,22*s,32*s,W-80*s);
+  if(!c.land){g.textAlign='right';g.fillStyle='#ffd37a';g.font=`700 ${18*s}px Inter, sans-serif`;g.fillText(c.mv,W-22*s,32*s);g.textAlign='left'}
+  // art
+  const r=seedRand(c.name),ax=14*s,ay=56*s,aw=W-28*s,ah=H*0.5;
+  const art=g.createLinearGradient(ax,ay,ax+aw,ay+ah);
+  art.addColorStop(0,`hsl(${c.hue},45%,22%)`);art.addColorStop(1,`hsl(${(c.hue+60)%360},55%,12%)`);g.fillStyle=art;g.fillRect(ax,ay,aw,ah);
+  g.save();g.beginPath();g.rect(ax,ay,aw,ah);g.clip();
+  for(let i=0;i<7;i++){const x=ax+r()*aw,y=ay+r()*ah,rad=(20+r()*70)*s;const rg=g.createRadialGradient(x,y,0,x,y,rad);
+    rg.addColorStop(0,`hsla(${(c.hue+r()*80)%360},70%,${45+r()*20}%,.55)`);rg.addColorStop(1,'transparent');g.fillStyle=rg;g.fillRect(ax,ay,aw,ah)}
+  g.fillStyle='rgba(255,255,255,.10)';g.font=`700 ${120*s}px Cinzel, Georgia, serif`;g.textAlign='center';g.fillText(c.name[0],ax+aw/2,ay+ah/2+6*s);g.textAlign='left';g.restore();
+  // type line
+  g.fillStyle='rgba(255,255,255,.07)';g.fillRect(14*s,ay+ah+8*s,W-28*s,26*s);
+  g.fillStyle='#d9d6cc';g.font=`500 ${12.5*s}px Inter, sans-serif`;g.fillText(c.type,22*s,ay+ah+21*s,W-44*s);
+  // tags
+  let ty=ay+ah+46*s,tx=18*s;
+  [...c.e.map(k=>['E',k]),...c.p.map(k=>['P',k])].slice(0,4).forEach(([r2,k])=>{
+    const t=(r2==='E'?'enabler · ':'payoff · ')+KW[k].n;g.font=`600 ${11*s}px Inter, sans-serif`;const w=g.measureText(t).width+14*s;
+    if(tx+w>W-14*s){tx=18*s;ty+=22*s}
+    g.fillStyle=KW[k].c+'33';g.fillRect(tx,ty-9*s,w,19*s);g.fillStyle=KW[k].c;g.fillText(t,tx+7*s,ty+1*s);tx+=w+6*s});
+  if(c.gc){g.fillStyle='#ffd37a';g.font=`700 ${11*s}px Inter, sans-serif`;g.fillText('GAME CHANGER',18*s,H-22*s)}
+  return cv;
+}
+/* ---- tiny orbit controls (no dependencies) ---- */
+function Orbit(cam,dom,o={}){
+  const s={th:o.th??0.0,ph:o.ph??1.1,r:o.r??14,t:new THREE.Vector3(...(o.t||[0,0,0]))};
+  const g={th:s.th,ph:s.ph,r:s.r,t:s.t.clone()};let down=null,idle=0,auto=o.auto||0,drag=0;
+  const minPh=o.minPh??0.15,maxPh=o.maxPh??1.5,minR=o.minR??5,maxR=o.maxR??40;
+  dom.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,b:e.button};drag=0;dom.setPointerCapture(e.pointerId)});
+  dom.addEventListener('pointermove',e=>{if(!down)return;const dx=e.clientX-down.x,dy=e.clientY-down.y;down.x=e.clientX;down.y=e.clientY;drag+=Math.abs(dx)+Math.abs(dy);idle=0;
+    if(down.b===2||e.shiftKey){const k=g.r*0.0016;const right=new THREE.Vector3().setFromMatrixColumn(cam.matrix,0),fwd=new THREE.Vector3(right.z*-1,0,right.x);g.t.addScaledVector(right,-dx*k).addScaledVector(fwd,-dy*k*1.0*(o.panZ?1:0))}
+    else{g.th-=dx*0.006;g.ph=Math.min(maxPh,Math.max(minPh,g.ph-dy*0.006))}});
+  dom.addEventListener('pointerup',()=>{down=null});dom.addEventListener('contextmenu',e=>e.preventDefault());
+  dom.addEventListener('wheel',e=>{e.preventDefault();g.r=Math.min(maxR,Math.max(minR,g.r*(1+Math.sign(e.deltaY)*0.09)));idle=0},{passive:false});
+  return {s,g,get dragged(){return drag>6},fly(p){Object.assign(g,p.t?{t:new THREE.Vector3(...p.t)}:{}, p.r!==undefined?{r:p.r}:{}, p.th!==undefined?{th:p.th}:{}, p.ph!==undefined?{ph:p.ph}:{})},
+    update(dt){idle+=dt;if(auto&&idle>3&&!down)g.th+=auto*dt;const k=1-Math.pow(0.0015,dt);
+      s.th+=(g.th-s.th)*k;s.ph+=(g.ph-s.ph)*k;s.r+=(g.r-s.r)*k;s.t.lerp(g.t,k);
+      cam.position.set(s.t.x+s.r*Math.sin(s.ph)*Math.sin(s.th),s.t.y+s.r*Math.cos(s.ph),s.t.z+s.r*Math.sin(s.ph)*Math.cos(s.th));cam.lookAt(s.t)}};
+}
+function arcCurve(a,b,lift=1.2){const m=a.clone().add(b).multiplyScalar(.5);m.y+=lift+a.distanceTo(b)*0.18;return new THREE.QuadraticBezierCurve3(a,m,b)}
+const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+function toast(msg){let t=$('#toast');if(!t){t=h('<div id="toast"></div>');document.body.appendChild(t)}t.textContent=msg;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2600)}
+</script>
+<script>
+const params=new URLSearchParams(location.search);
+const renderer=new THREE.WebGLRenderer({canvas:$('#gl'),antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setClearColor(0,0);
+const scene=new THREE.Scene();const cam=new THREE.PerspectiveCamera(50,1,.1,400);
+const orb=Orbit(cam,$('#gl'),{r:17,ph:1.15,th:.5,t:[0,0,0],minPh:.2,maxPh:2.9,minR:4,maxR:40,auto:.05});
+let warp=0;function resize(){renderer.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}addEventListener('resize',resize);resize();
+const N=CARDS.length;
+/* ---- keyword star layout: tiny 3D force simulation ---- */
+const KS=Object.keys(KW);const kp={};{const r=seedRand('stars');KS.forEach((k,i)=>{const y=1-2*(i+.5)/KS.length,rr=Math.sqrt(1-y*y),a=i*2.4;kp[k]=new THREE.Vector3(Math.cos(a)*rr,y,Math.sin(a)*rr).multiplyScalar(6)});
+  for(let it=0;it<500;it++){KS.forEach(a=>{const f=new THREE.Vector3();KS.forEach(b=>{if(a===b)return;const d=kp[a].clone().sub(kp[b]),L=Math.max(.3,d.length());f.addScaledVector(d,20/(L*L*L));
+      const w=KREL[[a,b].sort().join('|')]||0;if(w)f.addScaledVector(d,-0.012*w*(L-2.2)/L)});f.addScaledVector(kp[a],-.004);kp[a].addScaledVector(f,.5)})}
+  const mx=Math.max(...KS.map(k=>kp[k].length()));KS.forEach(k=>kp[k].multiplyScalar(7.5/mx))}
+kp.none=new THREE.Vector3(0,-6.2,3.4);
+const groupOf=c=>c.land?'land':(c.cat==='Commander'?'sun':(c.primary||'none'));
+const home=CARDS.map(()=>new THREE.Vector3());{const cnt={};CARDS.forEach(c=>{const g=groupOf(c);cnt[g]=(cnt[g]||0)+1});const r=seedRand('cluster'),idx={};
+  CARDS.forEach(c=>{const g=groupOf(c);idx[g]=(idx[g]||0)+1;
+    if(g==='sun')home[c.id].set(0,0,0);
+    else if(g==='land'){const a=(idx[g]/cnt[g])*Math.PI*2+r()*.1,R=12+r()*1.2;home[c.id].set(Math.cos(a)*R,(r()-.5)*.9,Math.sin(a)*R)}
+    else{const rad=.5+Math.sqrt(cnt[g])*.28*(.4+.6*r()),th=r()*6.283,ph=Math.acos(2*r()-1);home[c.id].set(Math.sin(ph)*Math.cos(th),Math.cos(ph),Math.sin(ph)*Math.sin(th)).multiplyScalar(rad).add(kp[g])}})}
+/* ---- point cloud ---- */
+const pos=new Float32Array(N*3),col=new Float32Array(N*3),siz=new Float32Array(N),alp=new Float32Array(N);
+const tCol=new Float32Array(N*3),tAlp=new Float32Array(N),tSiz=new Float32Array(N),tPos=CARDS.map(()=>new THREE.Vector3());
+const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.BufferAttribute(pos,3));pg.setAttribute('col',new THREE.BufferAttribute(col,3));pg.setAttribute('size',new THREE.BufferAttribute(siz,1));pg.setAttribute('alpha',new THREE.BufferAttribute(alp,1));
+const SM=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{uS:{value:700}},
+ vertexShader:'attribute vec3 col;attribute float size;attribute float alpha;varying vec3 vc;varying float va;uniform float uS;void main(){vc=col;va=alpha;vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=size*uS/(-mv.z);gl_Position=projectionMatrix*mv;}',
+ fragmentShader:'varying vec3 vc;varying float va;void main(){float d=length(gl_PointCoord-.5)*2.;if(d>1.)discard;float a=pow(1.-d,2.2);float core=smoothstep(.28,0.,d);gl_FragColor=vec4(vc*(a*.9+core*1.4),(a+core)*va);}'});
+const pts=new THREE.Points(pg,SM);pts.frustumCulled=false;scene.add(pts);
+// keyword stars
+const kst=new THREE.Points((()=>{const g=new THREE.BufferGeometry();const p=new Float32Array(KS.length*3),c=new Float32Array(KS.length*3),s=new Float32Array(KS.length),a=new Float32Array(KS.length).fill(1);
+  KS.forEach((k,i)=>{kp[k].toArray(p,i*3);const cc=new THREE.Color(KW[k].c);c.set([cc.r,cc.g,cc.b],i*3);s[i]=.9+Math.sqrt(KCOUNT[k])*.18});
+  g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('col',new THREE.BufferAttribute(c,3));g.setAttribute('size',new THREE.BufferAttribute(s,1));g.setAttribute('alpha',new THREE.BufferAttribute(a,1));return g})(),SM);kst.frustumCulled=false;scene.add(kst);
+// dust
+{const g=new THREE.BufferGeometry(),n=900,p=new Float32Array(n*3),c=new Float32Array(n*3),s=new Float32Array(n),a=new Float32Array(n);const r=seedRand('dust');
+ for(let i=0;i<n;i++){const th=r()*6.283,ph=Math.acos(2*r()-1),R=40+r()*50;p.set([R*Math.sin(ph)*Math.cos(th),R*Math.cos(ph),R*Math.sin(ph)*Math.sin(th)],i*3);const b=.4+r()*.6;c.set([b*.7,b*.8,b],i*3);s[i]=.5+r()*1.3;a[i]=.35+r()*.5}
+ g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('col',new THREE.BufferAttribute(c,3));g.setAttribute('size',new THREE.BufferAttribute(s,1));g.setAttribute('alpha',new THREE.BufferAttribute(a,1));const d=new THREE.Points(g,SM);d.frustumCulled=false;scene.add(d)}
+// nebulae + relation lines
+const nebTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');const r=g.createRadialGradient(64,64,0,64,64,64);r.addColorStop(0,'rgba(255,255,255,.55)');r.addColorStop(.5,'rgba(255,255,255,.16)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)})();
+const nebs=THEMES.map(t=>{const m=new THREE.Sprite(new THREE.SpriteMaterial({map:nebTex,color:t.c,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));
+  const c=new THREE.Vector3();t.kws.forEach(k=>c.add(kp[k]));c.multiplyScalar(1/t.kws.length);t.center=c;m.position.copy(c);m.scale.setScalar(5+t.kws.length*3.2);scene.add(m);return m});
+const relMeshes=[];for(const k in KREL){const [a,b]=k.split('|');const w=KREL[k];const cv=new THREE.QuadraticBezierCurve3(kp[a],kp[a].clone().add(kp[b]).multiplyScalar(.5).multiplyScalar(.82),kp[b]);
+  const m=new THREE.Mesh(new THREE.TubeGeometry(cv,24,.012+Math.min(w,9)*.007,5,false),new THREE.MeshBasicMaterial({color:new THREE.Color(KW[a].c).lerp(new THREE.Color(KW[b].c),.5),transparent:true,opacity:.12+Math.min(w,9)*.05,blending:THREE.AdditiveBlending,depthWrite:false}));m.userData={a,b,w};scene.add(m);relMeshes.push(m)}
+let focusLines=[];
+/* ---- state ---- */
+let snap=params.get('still')?90:0;const S={view:'map',sel:null,kw:null,ov:false,hover:null};
+const labels=[];const lblRoot=$('#labels');
+function clearLabels(){lblRoot.innerHTML='';labels.length=0}
+function addLabel(html,cls,get,color){const e=h(`<div class="lab ${cls}" style="--lc:${color||'#fff'}">${html}</div>`);lblRoot.appendChild(e);labels.push({e,get});return e}
+const dispAngle={t:0};
+function focusLayout(t){ // partner rings
+  const ps=partners(S.sel),ring={};let ri=0;const kws=[...new Set([...ps.values()].flatMap(a=>a.map(x=>x.kw)))].sort((a,b)=>KCOUNT[b]-KCOUNT[a]);
+  const members={};kws.forEach(k=>members[k]=[]);ps.forEach((arr,id)=>{const k=arr.map(x=>x.kw).sort((a,b)=>KCOUNT[b]-KCOUNT[a])[0];members[k].push(id)});
+  const out=new Map();kws.forEach((k,j)=>{const arr=members[k];const R=Math.max(3.2,arr.length*.3)+j*1.5,tilt=(j%2?1:-1)*(.25+j*.11),spin=(j%2?.12:-.09);
+    arr.forEach((id,i)=>{const a=i/arr.length*6.283+j*1.3+t*spin;const p=new THREE.Vector3(Math.cos(a)*R,0,Math.sin(a)*R);p.applyAxisAngle(new THREE.Vector3(1,0,0),tilt);p.applyAxisAngle(new THREE.Vector3(0,1,0),j*.7);out.set(id,{p,k})})});
+  return {out,kws}}
+let fl=null;
+function setTargets(t){
+  const c0=new THREE.Color();
+  const ps=S.sel!=null&&S.view==='focus'?(fl||(fl=focusLayout(t))):null;
+  if(ps)fl=focusLayout(t);
+  CARDS.forEach(c=>{const i=c.id;let p=home[i],color=new THREE.Color('#9aa6d6'),a=.8,s=.3+c.mv*.06;
+    const gk=groupOf(c);
+    if(c.land){color.set('#8aa0c8');a=.4;s=.22}
+    if(S.view==='map'){ if(!c.land&&c.primary)color.set(KW[c.primary].c);a=c.land?.35:.85;if(gk==='none'){color.set('#9aa6d6');a=.7}
+      if(S.kw){const E=c.e.includes(S.kw),P=c.p.includes(S.kw);if(E||P){color.set(E&&P?'#c28bff':E?'#6fb3ff':'#ffa860');a=1;s=.3}else{a=.08}} }
+    if(S.view==='themes'){const th=c.theme?THEMES.find(x=>x.id===c.theme):null;if(th){color.set(th.c);a=.95;s+=.06}else if(!c.land){color.set('#9aa6d6');a=.5}}
+    if(c.cat==='Commander'){color.set('#fff2c4');a=1;s=1.6}
+    if(ps){ if(i===S.sel){p=new THREE.Vector3();color.set('#fff2c4');a=1;s=1.7}
+      else if(ps.out.has(i)){const o=ps.out.get(i);p=o.p;color.set(KW[o.k].c);a=1;s=.5+c.mv*.05}
+      else{const r=seedRand(c.name);const d=new THREE.Vector3(r()-.5,r()-.5,r()-.5).normalize().multiplyScalar(13+r()*7);p=d;color.set('#6672a6');a=.12;s=.12} }
+    tPos[i].copy(p);tCol.set([color.r,color.g,color.b],i*3);tAlp[i]=a;tSiz[i]=s});
+  // kst
+  const ka=kst.geometry.attributes.alpha;KS.forEach((k,i)=>{const tgt=(S.view==='map')?(S.kw&&S.kw!==k?.25:1):(S.view==='themes'?.45:0);ka.array[i]+=(tgt-ka.array[i])*(snap>0?1:.08)});ka.needsUpdate=true;
+  relMeshes.forEach(m=>{const tgt=S.view==='map'?1:0;m.material.userData=m.material.userData||{};m.visible=true;const base=.12+Math.min(m.userData.w,9)*.05;const on=S.view==='map'&&(!S.kw||m.userData.a===S.kw||m.userData.b===S.kw);m.material.opacity+=((on?base:0)-m.material.opacity)*(snap>0?1:.08)});
+  nebs.forEach(n=>{n.material.opacity+=((S.view==='themes'?.5:0)-n.material.opacity)*(snap>0?1:.06)});
+}
+function buildLabels(){
+  clearLabels();
+  if(S.view==='map'){KS.forEach(k=>addLabel(`${KW[k].n}<small>${KCOUNT[k]} cards</small>`,'k',()=>kp[k].clone().add(new THREE.Vector3(0,.7+Math.sqrt(KCOUNT[k])*.1,0)),KW[k].c));
+    addLabel('Interaction<small>no synergy tags</small>','k',()=>kp.none.clone().add(new THREE.Vector3(0,1.2,0)),'#9aa6d6');
+    addLabel('Mana belt<small>lands</small>','k',()=>new THREE.Vector3(12.5,.9,0),'#8aa0c8')}
+  if(S.view==='themes')THEMES.forEach(t=>addLabel(`${t.n}<small>${CARDS.filter(c=>c.theme===t.id).length} cards</small>`,'t',()=>t.center.clone().add(new THREE.Vector3(0,2.4,0)),t.c));
+  if(S.view==='focus'&&S.sel!=null){addLabel(CARDS[S.sel].name,'c',()=>new THREE.Vector3(0,1.3,0));
+    CARDS.forEach(c=>{if(fl&&fl.out.has(c.id))addLabel(c.name,'p',()=>tPos[c.id].clone().add(new THREE.Vector3(.1,.35,0)),'#fff')})}
+}
+function posLabel(L,v){v.project(cam);const vis=v.z<1;L.e.style.display=vis?'block':'none';L.e.style.transform=`translate(${(v.x*.5+.5)*innerWidth}px,${(-v.y*.5+.5)*innerHeight}px) translate(-50%,-100%)`}
+/* ---- UI ---- */
+function setView(v,keep){S.view=v;if(v!=='focus'&&!keep){}fl=null;$$('.rail [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===v));buildLabels();renderDrawer();
+  $('#vh').textContent={map:'Keywords are stars, cards orbit their main keyword. Click a star to light up its enablers and payoffs.',themes:'Themes group the keywords. Click a card to pull its partners into focus.',focus:S.sel!=null?'Partners orbit on one ring per linking keyword.':'Pick a card on the right, or click one in the sky.'}[v];
+  if(v==='focus'&&S.sel!=null)orb.fly({t:[0,0,0],r:17,ph:.62});else if(v==='themes')orb.fly({t:[0,0,0],r:19,ph:1.05});else orb.fly({t:[0,0,0],r:16,ph:1.15})}
+function selectCard(id){S.sel=id;setView('focus')}
+function renderDrawer(){
+  const dk=$('#dk'),dt=$('#dt'),b=$('#db');
+  if(S.ov){dk.textContent='Deck overview';dt.textContent=DECK.name;b.innerHTML=overviewHTML();return}
+  if(S.view==='map'){dk.textContent='Keyword map';dt.textContent='Overall keyword synergy';
+    const top=Object.entries(KREL).sort((a,b)=>b[1]-a[1]).slice(0,5);const mx=Math.max(...Object.values(KCOUNT));
+    b.innerHTML=Object.keys(KW).sort((a,b)=>KCOUNT[b]-KCOUNT[a]).map(k=>`<button class="kr${S.kw===k?' on':''}" data-k="${k}" style="--kc:${KW[k].c}"><i></i><span style="flex:1">${KW[k].n}<u style="width:${KCOUNT[k]/mx*100}%"></u></span><em>${KCOUNT[k]}</em></button>`).join('')+
+    `<h5>Strongest keyword links</h5>${top.map(([k,w])=>{const [a,c]=k.split('|');return `<div style="margin:5px 0">${kwChip(a)}↔${kwChip(c)} <span class="dim">${w} cards</span></div>`}).join('')}<p class="dim" style="margin-top:12px;font-size:12px">${S.kw?'Blue cards feed '+KW[S.kw].n.toLowerCase()+', orange cards pay it off.':'Select a keyword to light up its cards.'}</p>`}
+  if(S.view==='themes'){dk.textContent='Themes';dt.textContent='Keyword themes and their cards';
+    b.innerHTML=THEMES.map(t=>{const cs=CARDS.filter(c=>c.theme===t.id).sort((a,b)=>a.mv-b.mv),core=cs.filter(c=>c.tags.every(k=>t.kws.includes(k))),br=cs.filter(c=>!core.includes(c));
+      return `<div class="th" style="--tc:${t.c}"><h4>${t.n}<em>${cs.length}</em></h4><small>Core · ${core.length}</small><div class="cc">${core.map(c=>`<button data-id="${c.id}">${c.name}</button>`).join('')}</div>${br.length?`<small>Bridge · ${br.length}</small><div class="cc">${br.map(c=>`<button class="bridge" data-id="${c.id}">${c.name}</button>`).join('')}</div>`:''}</div>`}).join('')}
+  if(S.view==='focus'){
+    if(S.sel!=null){dk.textContent='Focus';dt.textContent=CARDS[S.sel].name;b.innerHTML=`<button class="back" id="bk">← choose another card</button>`+insightHTML(CARDS[S.sel])}
+    else{dk.textContent='Focus';dt.textContent='Choose a card';
+      const list=CARDS.filter(c=>!c.land&&ADJ[c.id].length).sort((a,b)=>partners(b.id).size-partners(a.id).size);
+      b.innerHTML=`<input class="srch" id="sq" placeholder="Search ${list.length} cards…"><div class="pick" id="pl">${list.map(c=>`<button data-id="${c.id}">${c.name}<em>${partners(c.id).size}</em></button>`).join('')}</div>`;
+      $('#sq').oninput=e=>{const q=e.target.value.toLowerCase();$$('#pl button').forEach(x=>x.style.display=x.textContent.toLowerCase().includes(q)?'':'none')}}}
+}
+$('#db').addEventListener('click',e=>{const k=e.target.closest('.kr');if(k){S.kw=S.kw===k.dataset.k?null:k.dataset.k;renderDrawer();return}
+  const c=e.target.closest('[data-id]');if(c){S.ov=false;selectCard(+c.dataset.id);return}if(e.target.id==='bk'){S.sel=null;setView('focus')}});
+$$('.rail [data-v]').forEach(b=>b.onclick=()=>{const v=b.dataset.v;S.ov=false;if(v==='decks'||v==='import'){hubShow(true,v);return}hubShow(false);if(v!=='focus'&&false)S.sel=null;setView(v)});
+$('#ovb').onclick=()=>{S.ov=!S.ov;renderDrawer()};
+$('#dn').textContent=DECK.name;$('#dsub').textContent=DECK.nonland+' spells · '+DECK.lands+' lands · '+DECK.source;
+$('#sb').textContent=DECK.bracket;$('#sbn').textContent=DECK.bracketName;$('#sp').textContent=DECK.power;$('#sg').textContent=DECK.gcList.length;
+{const mx=Math.max(...DECK.curve);$('#spark').innerHTML=DECK.curve.map(n=>`<span style="height:${n/mx*100}%"></span>`).join('')}
+const hub=$('#hub');hub.innerHTML=hubHTML();
+function hubShow(on,v){hub.classList.toggle('on',on);$$('.rail [data-v]').forEach(b=>b.classList.toggle('on',on?b.dataset.v===v:b.dataset.v===S.view));if(on&&v==='import')setTimeout(()=>$('#impurl').focus(),50)}
+function enter(){hubShow(false);S.sel=null;S.kw=null;warp=1;orb.s.r=46;orb.s.ph=.6;fl=null;setView('map');CARDS.forEach(c=>{pos.set([0,0,0],c.id*3);alp[c.id]=0})}
+$$('.dk').forEach(b=>b.onclick=()=>{const d=MY_DECKS[+b.dataset.i];$('#dn').textContent=d.name;enter();if(b.dataset.i!=='0')toast('Prototype: every deck shows the same sample 100-card list')});
+$('#impgo').onclick=()=>runImport($('#implog'),()=>{enter();toast('Imported 100 cards · sample data')});
+/* ---- pointer picking (screen-space nearest) ---- */
+const sp=new THREE.Vector3();let hoverLab=null,down=null;
+function nearest(e){let best=null,bd=18;CARDS.forEach(c=>{if(tAlp[c.id]<.2)return;sp.set(pos[c.id*3],pos[c.id*3+1],pos[c.id*3+2]).project(cam);if(sp.z>1)return;const d=Math.hypot((sp.x*.5+.5)*innerWidth-e.clientX,(-sp.y*.5+.5)*innerHeight-e.clientY);if(d<bd){bd=d;best=c.id}});
+  let kbest=null;if(S.view==='map'&&best==null){KS.forEach(k=>{sp.copy(kp[k]).project(cam);const d=Math.hypot((sp.x*.5+.5)*innerWidth-e.clientX,(-sp.y*.5+.5)*innerHeight-e.clientY);if(d<26)kbest=k})}return {best,kbest}}
+$('#gl').addEventListener('pointermove',e=>{if(e.buttons)return;const {best,kbest}=nearest(e);if(best!==S.hover){S.hover=best;if(hoverLab){hoverLab.e.remove();labels.splice(labels.indexOf(hoverLab),1);hoverLab=null}
+  if(best!=null){hoverLab=addLabel(CARDS[best].name+(CARDS[best].land?'':' · '+CARDS[best].mv),'h',()=>new THREE.Vector3(pos[best*3],pos[best*3+1]+.2,pos[best*3+2]))}}
+  $('#gl').style.cursor=(best!=null||kbest)?'pointer':'grab'});
+$('#gl').addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
+$('#gl').addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;const {best,kbest}=nearest(e);
+  if(best!=null&&!CARDS[best].land||(best!=null&&CARDS[best].land&&false)){S.ov=false;selectCard(best)}else if(kbest){S.kw=S.kw===kbest?null:kbest;renderDrawer()}});
+addEventListener('keydown',e=>{if(e.key==='Escape'){S.sel=null;S.kw=null;S.ov=false;setView(S.view)}});
+/* ---- loop ---- */
+const clock=new THREE.Clock();let T=0;
+function frame(){const dt=Math.min(clock.getDelta(),.05);T+=dt;orb.update(dt);warp*=Math.pow(.2,dt);cam.fov=50+warp*30;cam.updateProjectionMatrix();SM.uniforms.uS.value=innerHeight*.9;
+  setTargets(T);
+  const k=snap-->0?1:1-Math.pow(.02,dt);
+  for(let i=0;i<N;i++){pos[i*3]+=(tPos[i].x-pos[i*3])*k;pos[i*3+1]+=(tPos[i].y-pos[i*3+1])*k;pos[i*3+2]+=(tPos[i].z-pos[i*3+2])*k;
+    for(let j=0;j<3;j++)col[i*3+j]+=(tCol[i*3+j]-col[i*3+j])*k;alp[i]+=(tAlp[i]-alp[i])*k;siz[i]+=(tSiz[i]-siz[i])*k}
+  ['position','col','alpha','size'].forEach(n=>pg.attributes[n].needsUpdate=true);
+  // focus lines
+  focusLines.forEach(l=>{scene.remove(l);l.geometry.dispose()});focusLines=[];
+  if(S.view==='focus'&&S.sel!=null&&fl){fl.out.forEach((o,id)=>{const g=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(pos[S.sel*3],pos[S.sel*3+1],pos[S.sel*3+2]),new THREE.Vector3(pos[id*3],pos[id*3+1],pos[id*3+2])]);
+    const l=new THREE.Line(g,new THREE.LineBasicMaterial({color:KW[o.k].c,transparent:true,opacity:.28,blending:THREE.AdditiveBlending,depthWrite:false}));scene.add(l);focusLines.push(l)})}
+  labels.forEach(L=>posLabel(L,L.get()));
+  if(S.view==='focus'&&S.sel!=null&&labels.length<2&&fl)buildLabels();
+  renderer.render(scene,cam);requestAnimationFrame(frame)}
+Promise.race([document.fonts.load('600 18px "Space Grotesk"'),new Promise(r=>setTimeout(r,1200))]).then(()=>{
+  setView('map');renderDrawer();
+  if(params.get('view')==='themes')setView('themes');
+  if(params.get('kw')){S.kw=params.get('kw');renderDrawer()}
+  if(params.get('sel')){S.sel=CARDS.find(c=>c.name===params.get('sel')).id;setView('focus')}
+  if(params.get('ov')){S.ov=true;renderDrawer()}
+  if(params.get('hub'))hubShow(true,params.get('hub'));
+  frame();T=0;warp=params.get('still')?0:1;if(params.get('still')){orb.s.r=orb.g.r;for(let i=0;i<N*3;i++)pos[i]=tPos[Math.floor(i/3)].toArray()[i%3]}
+});
+</script></body></html>

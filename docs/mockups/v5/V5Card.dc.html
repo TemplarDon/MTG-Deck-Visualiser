@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Card insight</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#111318}
+a{color:#F0A04B}a:hover{color:#FFC27D}
+button{font:inherit;cursor:pointer}
+.ghost{transition:background-color 150ms ease-out}
+.ghost:hover{background:#232733}
+.cite{transition:background-color 120ms ease-out}
+.cite:hover{background:#3A4050}
+.navlink:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #F0A04B;outline-offset:2px}
+@keyframes pulse{0%,100%{opacity:.45}50%{opacity:.9}}
+.skel{animation:pulse 1.4s ease-in-out infinite}
+@media (prefers-reduced-motion: reduce){.ghost,.cite{transition:none}.skel{animation:none}}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #111318; color: #ECE9E2; font-family: 'IBM Plex Sans', sans-serif; font-size: 14px;">
+
+<header style="border-bottom:1px solid #2E3340;background:#15181E"><div style="display:flex;flex-wrap:wrap;align-items:center;gap:24px;padding:10px 32px"><div style="display:flex;align-items:center;gap:10px"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="#F0A04B" stroke-width="2" aria-hidden="true"><rect x="3" y="6" width="12" height="17" rx="2"></rect><rect x="9" y="3" width="12" height="17" rx="2" fill="#15181E"></rect></svg><span style="font-family:'Space Grotesk', sans-serif;font-weight:700;font-size:18px">Deck Visualiser</span></div><nav aria-label="App" style="display:flex;gap:4px"><a class="navlink" href="V5Home.dc.html" style="color:#A3A8B4;text-decoration:none;padding:10px 14px;border-radius:8px;background:transparent">My decks</a><a class="navlink" href="V5Import.dc.html" style="color:#A3A8B4;text-decoration:none;padding:10px 14px;border-radius:8px;background:transparent">Import</a></nav><div style="flex:1 1 200px;display:flex;justify-content:flex-end;align-items:center;gap:8px"></div></div><div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;padding:10px 32px 0;background:#1A1D24;border-top:1px solid #2E3340"><div style="display:flex;align-items:center;gap:12px;padding-bottom:10px"><span style="color:#A3A8B4;font-size:12px;text-transform:uppercase;letter-spacing:1.2px">Reviewing</span><details style="position:relative"><summary aria-label="Deck being reviewed: Korvold Food &amp; Sacrifice. Switch deck" style="list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:6px 12px 6px 6px;border:1px solid #4A5060;border-radius:10px;background:#111318"><span aria-hidden="true" style="flex:none;width:34px;height:46px;border-radius:5px;border:2px solid #D6AF57;background:linear-gradient(#B8913A 0 22%,#3B3226 22% 68%,#F4EEDF 68%)"></span><span style="min-width:0"><span style="display:flex;align-items:center;gap:8px"><span style="font-family:'Space Grotesk', sans-serif;font-weight:700;font-size:18px;white-space:nowrap">Korvold Food &amp; Sacrifice</span><span aria-hidden="true" style="color:#F0A04B">▾</span></span><span style="display:flex;align-items:center;gap:8px;color:#A3A8B4;font-size:12px;white-space:nowrap">Korvold, Fae-Cursed King<span style="display:flex;gap:3px"><span style="display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;font:600 12px 'IBM Plex Mono', monospace;background:#C7BFB5;color:#1A1714">B</span><span style="display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;font:600 12px 'IBM Plex Mono', monospace;background:#F2A184;color:#2A0F05">R</span><span style="display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;font:600 12px 'IBM Plex Mono', monospace;background:#9ED3AE;color:#0E1A12">G</span></span>Bracket 4 · Power 7.0 · 100 cards</span></span></summary><div style="position:absolute;left:0;top:calc(100% + 8px);z-index:20;width:440px;background:#1A1D24;border:1px solid #4A5060;border-radius:12px;padding:6px;box-shadow:0 18px 40px rgba(0,0,0,.55)"><div style="color:#A3A8B4;font-size:12px;padding:6px 12px">Switch deck</div><a href="V5Deck.dc.html" style="display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:8px;text-decoration:none;color:#ECE9E2;background:#2A2F3B"><span aria-hidden="true" style="flex:none;width:26px;height:36px;border-radius:5px;border:2px solid #D6AF57;background:linear-gradient(#B8913A 0 22%,#3B3226 22% 68%,#F4EEDF 68%)"></span><span style="flex:1;min-width:0"><span style="display:block;font-weight:600">Korvold Food &amp; Sacrifice</span><span style="display:block;color:#A3A8B4;font-size:12px">Bracket 4 · Power 7.0 · 100 cards</span></span><span style="display:flex;gap:3px"><span style="display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;font:600 12px 'IBM Plex Mono', monospace;background:#C7BFB5;color:#1A1714">B</span><span style="display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;font:600 12px 'IBM Plex Mono', monospace;background:#F2A184;color:#2A0F05">R</span><span style="display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;font:600 12px 'IBM Plex Mono', monospace;background:#9ED3AE;color:#0E1A12">G</span></span><span style="width:14px;color:#F0A04B;font-weight:700">✓</span></a><a href="V5Deck.dc.html" style="display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:8px;text-decoration:none;color:#ECE9E2;background:transparent"><span aria-hidden="true" style="flex:none;width:26px;height:36px;border-radius:5px;border:2px solid #5B85B5;background:linear-gradient(#3B5F8A 0 22%,#3B3226 22% 68%,#F4EEDF 68%)"></span><span style="flex:1;min-width:0"><span style="display:block;font-weight:600">Tasha's Stolen Spells</span><span style="display:block;color:#A3A8B4;font-size:12px">Bracket 2 · Power 4.4 · 100 cards</span></span><span style="display:flex;gap:3px"><span style="display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;font:600 12px 'IBM Plex Mono', monospace;background:#9CC3EC;color:#0B1A2B">U</span><span style="display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;font:600 12px 'IBM Plex Mono', monospace;background:#C7BFB5;color:#1A1714">B</span></span><span style="width:14px;color:#F0A04B;font-weight:700"></span></a><a href="V5Import.dc.html" style="display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:8px;text-decoration:none;color:#ECE9E2;background:transparent"><span aria-hidden="true" style="flex:none;width:26px;height:36px;border-radius:5px;border:2px solid #8D919A;background:linear-gradient(#6E727B 0 22%,#3B3226 22% 68%,#F4EEDF 68%)"></span><span style="flex:1;min-width:0"><span style="display:block;font-weight:600">Tezzeret Artifacts</span><span style="display:block;color:#A3A8B4;font-size:12px">Import not finished · 110 cards</span></span><span style="display:flex;gap:3px"><span style="display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;font:600 12px 'IBM Plex Mono', monospace;background:#D5D1C8;color:#1A1714">C</span></span><span style="width:14px;color:#F0A04B;font-weight:700"></span></a><a href="V5Home.dc.html" style="display:block;padding:10px 12px;margin-top:4px;border-top:1px solid #2E3340;text-decoration:none;font-weight:600">All decks</a></div></details></div><nav aria-label="This deck" style="display:flex;flex-wrap:wrap;gap:4px"><a class="navlink" href="V5Deck.dc.html" style="display:inline-flex;align-items:center;min-height:44px;padding:0 14px;text-decoration:none;white-space:nowrap;border-radius:8px 8px 0 0;border-bottom:3px solid transparent;background:transparent;color:#A3A8B4;font-weight:400">Deck</a><a class="navlink" href="V5Synergy.dc.html" style="display:inline-flex;align-items:center;min-height:44px;padding:0 14px;text-decoration:none;white-space:nowrap;border-radius:8px 8px 0 0;border-bottom:3px solid transparent;background:transparent;color:#A3A8B4;font-weight:400">Synergy</a><a class="navlink" href="V5Card.dc.html" aria-current="page" style="display:inline-flex;align-items:center;min-height:44px;padding:0 14px;text-decoration:none;white-space:nowrap;border-radius:8px 8px 0 0;border-bottom:3px solid #F0A04B;background:#232733;color:#ECE9E2;font-weight:600">Card · Mayhem Devil</a><a class="navlink" href="V5Suggestions.dc.html" style="display:inline-flex;align-items:center;min-height:44px;padding:0 14px;text-decoration:none;white-space:nowrap;border-radius:8px 8px 0 0;border-bottom:3px solid transparent;background:transparent;color:#A3A8B4;font-weight:400">Suggestions<span style="font:600 12px 'IBM Plex Mono', monospace;color:#8E94A2;border:1px solid #4A5060;border-radius:4px;padding:0 4px;margin-left:6px">MVP4</span></a><a class="navlink" href="V5Chat.dc.html" style="display:inline-flex;align-items:center;min-height:44px;padding:0 14px;text-decoration:none;white-space:nowrap;border-radius:8px 8px 0 0;border-bottom:3px solid transparent;background:transparent;color:#A3A8B4;font-weight:400">Chat<span style="font:600 12px 'IBM Plex Mono', monospace;color:#8E94A2;border:1px solid #4A5060;border-radius:4px;padding:0 4px;margin-left:6px">MVP4</span></a></nav></div></header>
+
+<div style="max-width: 1376px; margin: 0 auto; padding: 16px 32px 48px;">
+  <div style="display: flex; flex-wrap: wrap; gap: 20px;">
+    <a href="V5Deck.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; font-weight: 600;">← Back to deck</a>
+    <a href="V5Synergy.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; font-weight: 600;">Open in focus graph →</a>
+  </div>
+  <div style="display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start; margin-top: 8px;">
+
+    <div style="flex: 0 1 320px; min-width: 260px; display: flex; flex-direction: column; gap: 16px;">
+      <div style="width: 100%; max-width: 320px; aspect-ratio: 63 / 88; background: #B8913A; border: 2px solid #D6AF57; border-radius: 14px; padding: 12px; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; color: #1D1608; box-shadow: 0 16px 40px rgba(0,0,0,.5);">
+        <div style="display: flex; justify-content: space-between; align-items: center; background: rgba(247,245,240,.55); border-radius: 6px; padding: 6px 10px;">
+          <span style="font-weight: 600; font-size: 16px;">Mayhem Devil</span>
+          <span style="display: flex; gap: 3px;">
+            <span style="display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: #D5D1C8; font: 600 12px 'IBM Plex Mono', monospace;">1</span>
+            <span style="display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: #C7BFB5; font: 600 12px 'IBM Plex Mono', monospace;">B</span>
+            <span style="display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: #F2A184; font: 600 12px 'IBM Plex Mono', monospace;">R</span>
+          </span>
+        </div>
+        <div style="flex: 1; background: #3B3226; border-radius: 6px; display: flex; align-items: center; justify-content: center; color: #D9C9B2; font-size: 12px;">Card art from Scryfall</div>
+        <div style="background: rgba(247,245,240,.55); border-radius: 6px; padding: 5px 10px; font-weight: 600; font-size: 13px;">Creature — Devil</div>
+        <div style="background: #F4EEDF; border-radius: 6px; padding: 10px; font-size: 13px; line-height: 1.45; min-height: 70px;">Whenever a player sacrifices a permanent, Mayhem Devil deals 1 damage to any target.</div>
+        <div style="align-self: flex-end; background: rgba(247,245,240,.7); border-radius: 6px; padding: 3px 10px; font: 600 14px 'IBM Plex Mono', monospace;">3/3</div>
+      </div>
+      <div style="max-width: 320px; background: #1A1D24; border: 1px solid #2E3340; border-radius: 12px; padding: 14px;">
+        <div style="display: flex; gap: 18px;">
+          <div><div style="color: #A3A8B4; font-size: 12px;">Synergy</div><div style="font: 600 22px 'IBM Plex Mono', monospace; color: #7FB3F0;">{{score}}</div></div>
+          <div><div style="color: #A3A8B4; font-size: 12px;">Links</div><div style="font: 600 22px 'IBM Plex Mono', monospace;">{{count}}</div></div>
+          <div><div style="color: #A3A8B4; font-size: 12px;">Rank</div><div style="font: 600 22px 'IBM Plex Mono', monospace;">{{rank}}<span style="font-size: 12px; color: #A3A8B4;">/{{spells}}</span></div></div>
+        </div>
+        <div style="margin-top: 12px; padding-top: 10px; border-top: 1px solid #2E3340; font-size: 12px; color: #A3A8B4; line-height: 1.5;">Calculated, not AI: {{count}} links ÷ {{max}} for {{maxName}}, the most-linked card, = {{score}}. Links come from the keyword rules cited in [3].</div>
+      </div>
+    </div>
+
+    <div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 20px;">
+      <div>
+        <div style="color: #A3A8B4; font-size: 12px; text-transform: uppercase; letter-spacing: 1.2px;">Payoffs · Korvold Food &amp; Sacrifice</div>
+        <h1 style="margin: 6px 0 0; font-family: 'Space Grotesk', sans-serif; font-size: 32px;">Mayhem Devil</h1>
+      </div>
+
+      <section style="background: #1A1D24; border: 1px solid #2E3340; border-radius: 14px; padding: 20px;">
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px;">
+          <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 18px;">What it does</h2>
+          <span style="color: #A3A8B4; font-size: 12px;">Read from the card's text [1]</span>
+        </div>
+        <p style="margin: 0; font-size: 16px; line-height: 1.7;"><mark style="background: #3A2228; color: #F6C4CB; padding: 2px 4px; border-radius: 4px;">Whenever a player sacrifices a permanent</mark>, Mayhem Devil <mark style="background: #232733; color: #D9DBE0; padding: 2px 4px; border-radius: 4px;">deals 1 damage to any target</mark>.</p>
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px;">
+          <span style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 5px; border-radius: 999px; border: 1px solid #E8697A; font-size: 12px;"><span style="display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 16px; border-radius: 4px; background: #E8697A; color: #14161B; font: 700 12px 'IBM Plex Mono', monospace;">ST</span>Sac trigger · any player</span>
+          </div>
+      </section>
+
+      <section aria-labelledby="ai-h" style="background: #1A1D24; border: 1px solid #5A4325; border-radius: 14px; padding: 20px;">
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px;">
+            <span style="display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; border-radius: 6px; background: #2A2218; color: #F0C089; font-size: 12px; font-weight: 600;"><svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="#F0C089" stroke-width="1.5"><path d="M7 1v3M7 10v3M1 7h3M10 7h3M3 3l1.8 1.8M9.2 9.2L11 11M3 11l1.8-1.8M9.2 4.8L11 3"></path></svg>AI-written</span>
+            <h2 id="ai-h" style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 18px;">Analysis</h2>
+            <span style="padding: 3px 10px; border-radius: 999px; background: #1F3A28; color: #BDE5C8; font-size: 12px; font-weight: 600;">{{v.verdict}}</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <div role="group" aria-label="Versions" style="display: flex; align-items: center; gap: 2px; background: #15181E; border: 1px solid #2E3340; border-radius: 8px; padding: 2px;">
+              <sc-for list="{{versions}}" as="x" hint-placeholder-count="2"><button onClick="{{x.pick}}" aria-pressed="{{x.pressed}}" style="{{x.style}}">{{x.label}}</button></sc-for>
+            </div>
+            <button class="ghost" onClick="{{regen}}" style="{{regenStyle}}">{{regenLabel}}</button>
+          </div>
+        </div>
+        <div style="margin-top: 6px; color: #A3A8B4; font-size: 12px;">{{v.meta}}</div>
+
+        <sc-if value="{{gen}}" hint-placeholder-val="{{false}}">
+          <div role="status" style="margin-top: 14px; padding: 12px 14px; border-radius: 10px; background: #15181E; border: 1px solid #2E3340;">
+            <div style="color: #C9CCD3; font-size: 13px; margin-bottom: 10px;">Writing version {{nextVer}} from the same sources. Version {{shownVer}} stays here until it's done.</div>
+            <div class="skel" style="height: 10px; border-radius: 5px; background: #2A2F3B; width: 92%;"></div>
+            <div class="skel" style="height: 10px; border-radius: 5px; background: #2A2F3B; width: 70%; margin-top: 8px;"></div>
+          </div>
+        </sc-if>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px; margin-top: 16px;">
+          <sc-for list="{{v.blocks}}" as="b" hint-placeholder-count="4">
+            <div><div style="color: #F0C089; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px;">{{b.h}}</div><p style="margin: 6px 0 0; line-height: 1.55; color: #D9DBE0;">{{b.t}} <sc-for list="{{b.cites}}" as="c" hint-placeholder-count="1"><button class="cite" onClick="{{c.pick}}" aria-label="{{c.aria}}" style="{{c.style}}">{{c.n}}</button></sc-for></p></div>
+          </sc-for>
+        </div>
+
+        <div style="display: flex; align-items: flex-start; gap: 10px; margin-top: 16px; padding: 10px 12px; border-radius: 8px; background: #2A2218;">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#F0C089" stroke-width="1.5" style="flex: none; margin-top: 2px;"><path d="M8 1.5l6.5 12H1.5z"></path><path d="M8 6v3.5M8 11.5v.5"></path></svg>
+          <p style="margin: 0; color: #F7D6AE; font-size: 13px; line-height: 1.5;">Before you cut or add a card on this advice: the AI read card text and this list only. It can misjudge rulings and does not know your table. Check the oracle text in [1].</p>
+        </div>
+
+        <div style="display: flex; flex-wrap: wrap; gap: 20px; margin-top: 16px; padding-top: 14px; border-top: 1px solid #2E3340;">
+          <div style="flex: 1 1 360px;">
+            <div style="color: #A3A8B4; font-size: 12px; margin-bottom: 8px;">Sources</div>
+            <ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px;">
+              <sc-for list="{{sources}}" as="s" hint-placeholder-count="3">
+                <li style="{{s.style}}"><span style="font: 600 12px 'IBM Plex Mono', monospace; color: #A3A8B4; width: 22px; flex: none;">[{{s.n}}]</span><span style="flex: 1; min-width: 0;"><span style="font-weight: 600;">{{s.title}}</span><span style="display: block; color: #A3A8B4; font-size: 12px; margin-top: 2px;">{{s.detail}}</span></span></li>
+              </sc-for>
+            </ol>
+          </div>
+          <div style="flex: 0 1 260px; display: flex; flex-direction: column; gap: 8px;">
+            <div style="color: #A3A8B4; font-size: 12px;">Was this useful?</div>
+            <div style="display: flex; gap: 6px;">
+              <button class="ghost" onClick="{{up}}" aria-pressed="{{upOn}}" style="{{upStyle}}"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 7v7H2V7h3zm0 0l3-5c1.2 0 2 .8 2 2v2h3.2c.9 0 1.5.8 1.3 1.7l-1.2 5c-.2.8-.8 1.3-1.6 1.3H5"></path></svg>Useful</button>
+              <button class="ghost" onClick="{{down}}" aria-pressed="{{downOn}}" style="{{downStyle}}"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 9V2H2v7h3zm0 0l3 5c1.2 0 2-.8 2-2v-2h3.2c.9 0 1.5-.8 1.3-1.7l-1.2-5C13.1 2.5 12.5 2 11.7 2H5"></path></svg>Not right</button>
+            </div>
+            <sc-if value="{{showWhy}}" hint-placeholder-val="{{false}}">
+              <div role="group" aria-label="What was wrong" style="display: flex; flex-wrap: wrap; gap: 6px;">
+                <sc-for list="{{reasons}}" as="r" hint-placeholder-count="3"><button onClick="{{r.pick}}" aria-pressed="{{r.pressed}}" style="{{r.style}}">{{r.label}}</button></sc-for>
+              </div>
+            </sc-if>
+            <div aria-live="polite" style="color: #A3A8B4; font-size: 12px; line-height: 1.5;">{{fbText}}</div>
+          </div>
+        </div>
+      </section>
+
+      <section style="background:#1A1D24;border:1px solid #2E3340;border-radius:14px;padding:20px">
+        <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:10px"><h2 style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:18px">Synergy links</h2><span style="font:600 12px 'IBM Plex Mono',monospace;color:#8E94A2">MVP3 · pair strength</span></div>
+        <p style="margin:4px 0 14px;color:#A3A8B4;line-height:1.5">{{count}} cards work with Mayhem Devil, strongest first in each group. Open a card to see where its number comes from. Calculated by fixed rules, not by AI.</p>
+        <sc-for list="{{groups}}" as="g" hint-placeholder-count="4">
+          <div style="display:flex;flex-wrap:wrap;gap:8px 16px;padding:12px 0;border-top:1px solid #2E3340">
+            <div style="flex:0 0 180px"><span style="display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:13px"><span style="{{g.badge}}">{{g.abbr}}</span>{{g.tag}} · {{g.n}}</span><div style="color:#A3A8B4;font-size:12px;margin-top:6px">{{g.note}}</div></div>
+            <div style="flex:1 1 420px;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px;align-content:start;align-items:start">
+              <sc-for list="{{g.cards}}" as="c" hint-placeholder-count="4">
+                <details style="border-radius:8px;background:#232733;font-size:13px">
+                  <summary style="list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;min-height:36px;padding:0 10px"><span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{c.name}}</span><span style="width:56px;height:6px;border-radius:3px;background:#111318;overflow:hidden"><span style="{{c.bar}}"></span></span><span style="width:22px;text-align:right;font:600 12px 'IBM Plex Mono',monospace">{{c.s}}</span></summary>
+                  <div style="padding:6px 10px 10px;border-top:1px solid #2E3340;font-size:12px;color:#C9CCD3"><div style="font-weight:600;margin-bottom:4px">{{c.word}} pair</div><sc-for list="{{c.parts}}" as="p" hint-placeholder-count="3"><div style="display:flex;justify-content:space-between;gap:10px;line-height:1.7"><span>{{p.k}}</span><span style="font-family:'IBM Plex Mono',monospace">+{{p.v}}</span></div></sc-for></div>
+                </details>
+              </sc-for>
+            </div>
+          </div>
+        </sc-for>
+      </section>
+    </div>
+  </div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1960}}'>
+
+var CORE = {"Sac outlet|Dies trigger":3,"Sac outlet|Makes tokens":2,"Sac outlet|Food":2,"Sac outlet|Treasure":1,"Sac outlet|Recursion":2,"Sac trigger|Food":3,"Sac trigger|Treasure":2,"Sac trigger|Makes tokens":2,"Sac trigger|Sac outlet":3,"Dies trigger|Wipe":1,"Dies trigger|Makes tokens":2,"Recursion|Food":1};
+var ONESHOT = {"Village Rites":1,"Deadly Dispute":1,"Beast Within":1,"Damnation":1,"Blasphemous Act":1,"Toxic Deluge":1,"Chaos Warp":1,"Kolaghan's Command":1,"Eternal Witness":1};
+var CHEAP = {"Viscera Seer":1,"Carrion Feeder":1,"Witch's Oven":1,"Gilded Goose":1,"Cauldron Familiar":1,"Blood Artist":1,"Zulaport Cutthroat":1,"Skullclamp":1,"Village Rites":1,"Bloodghast":1,"Bitterblossom":1,"Mayhem Devil":1,"Sol Ring":1};
+function strengthOf(a,b){
+  var hits=[];
+  a.tags.forEach(function(t){b.tags.forEach(function(u){var w=CORE[t+"|"+u]||CORE[u+"|"+t];if(w&&!hits.some(function(h){return (h.t===t&&h.u===u)||(h.t===u&&h.u===t);}))hits.push({t:t,u:u,w:w});});});
+  if(!hits.length)return null;
+  hits.sort(function(x,y){return y.w-x.w;});
+  var parts=[{k:hits[0].t+" works with "+hits[0].u,v:[0,26,40,52][hits[0].w]}];
+  if(hits.length>1)parts.push({k:(hits.length-1)+" more way"+(hits.length>2?"s":"")+" to interact",v:Math.min(16,8*(hits.length-1))});
+  if(!ONESHOT[a.name]&&!ONESHOT[b.name])parts.push({k:"Both stay in play, so it repeats",v:18}); else parts.push({k:"One card is a one-off spell",v:4});
+  var c=(CHEAP[a.name]?1:0)+(CHEAP[b.name]?1:0); if(c)parts.push({k:c===2?"Both cheap to cast":"One is cheap to cast",v:7*c});
+  var n=Math.min(99,parts.reduce(function(s,p){return s+p.v;},0));
+  return {n:n,parts:parts,word:n>=75?"Strong":n>=50?"Solid":"Light"};
+}
+var DATA = [
+["Korvold, Fae-Cursed King","Commander",["Sac trigger","Sac outlet","Draw"]],["Mayhem Devil","Payoffs",["Sac trigger"]],["Juri, Master of the Revue","Payoffs",["Sac trigger"]],["Mazirek, Kraul Death Priest","Payoffs",["Sac trigger"]],["Mirkwood Bats","Payoffs",["Sac trigger"]],["Ravenous Squirrel","Payoffs",["Sac trigger","Sac outlet","Draw"]],
+["Blood Artist","Payoffs",["Dies trigger"]],["Zulaport Cutthroat","Payoffs",["Dies trigger"]],["Pitiless Plunderer","Payoffs",["Dies trigger","Treasure"]],["Bastion of Remembrance","Payoffs",["Dies trigger","Makes tokens"]],["Grave Pact","Payoffs",["Dies trigger"]],["Sanguine Bond","Payoffs",[]],["Exquisite Blood","Payoffs",[]],["Revel in Riches","Payoffs",["Dies trigger","Treasure"]],["Yahenni, Undying Partisan","Payoffs",["Dies trigger","Sac outlet"]],
+["Viscera Seer","Sac outlets",["Sac outlet"]],["Carrion Feeder","Sac outlets",["Sac outlet"]],["Ashnod's Altar","Sac outlets",["Sac outlet","Ramp"]],["Phyrexian Altar","Sac outlets",["Sac outlet","Ramp"]],["Goblin Bombardment","Sac outlets",["Sac outlet"]],["Witch's Oven","Sac outlets",["Sac outlet","Food"]],["Priest of Forgotten Gods","Sac outlets",["Sac outlet","Draw"]],["Plaguecrafter","Sac outlets",["Sac outlet"]],["Fiend Artisan","Sac outlets",["Sac outlet","Tutor"]],["Woe Strider","Sac outlets",["Sac outlet","Makes tokens","Recursion"]],["Ruthless Technomancer","Sac outlets",["Sac outlet","Treasure","Recursion"]],
+["Gilded Goose","Fodder",["Food","Ramp"]],["Savvy Hunter","Fodder",["Food","Sac outlet","Draw"]],["Academy Manufactor","Fodder",["Food","Treasure","Makes tokens"]],["Bitterblossom","Fodder",["Makes tokens"]],["Chatterfang, Squirrel General","Fodder",["Makes tokens","Sac outlet"]],["Gyome, Master Chef","Fodder",["Food"]],["Peregrin Took","Fodder",["Food","Draw"]],
+["Cauldron Familiar","Recursion",["Recursion"]],["Bloodghast","Recursion",["Recursion"]],["Eternal Witness","Recursion",["Recursion"]],
+["Tireless Provisioner","Ramp",["Food","Treasure","Ramp"]],["Prosperous Innkeeper","Ramp",["Treasure","Ramp"]],["Old Gnawbone","Ramp",["Treasure"]],["Sol Ring","Ramp",["Ramp"]],["Arcane Signet","Ramp",["Ramp"]],["Fellwar Stone","Ramp",["Ramp"]],["Rampant Growth","Ramp",["Ramp"]],["Nature's Lore","Ramp",["Ramp"]],["Worldly Tutor","Tutors",["Tutor"]],["Three Visits","Ramp",["Ramp"]],["Cultivate","Ramp",["Ramp"]],["Kodama's Reach","Ramp",["Ramp"]],
+["Trail of Crumbs","Card draw",["Food","Sac trigger","Draw"]],["Skullclamp","Card draw",["Dies trigger","Draw"]],["Deadly Dispute","Card draw",["Sac outlet","Treasure","Draw"]],["Village Rites","Card draw",["Sac outlet","Draw"]],["Grim Haruspex","Card draw",["Dies trigger","Draw"]],["Midnight Reaper","Card draw",["Dies trigger","Draw"]],["Moldervine Reclamation","Card draw",["Dies trigger","Draw"]],["Tireless Tracker","Card draw",["Draw"]],
+["Demonic Tutor","Tutors",["Tutor"]],["Vampiric Tutor","Tutors",["Tutor"]],
+["Beast Within","Removal",["Removal","Makes tokens"]],["Chaos Warp","Removal",["Removal"]],["Assassin's Trophy","Removal",["Removal"]],["Vandalblast","Removal",["Removal"]],["Kolaghan's Command","Removal",["Removal","Recursion"]],
+["Damnation","Board wipes",["Wipe"]],["Blasphemous Act","Board wipes",["Wipe"]],["Toxic Deluge","Board wipes",["Wipe"]]
+];
+var REL = [["Sac outlet","Dies trigger"],["Sac outlet","Makes tokens"],["Sac outlet","Food"],["Sac outlet","Treasure"],["Sac outlet","Recursion"],["Sac trigger","Food"],["Sac trigger","Treasure"],["Sac trigger","Makes tokens"],["Sac trigger","Sac outlet"],["Dies trigger","Wipe"],["Dies trigger","Makes tokens"],["Recursion","Food"]];
+var HC = {"Sac outlet":"#F0A04B","Sac trigger":"#E8697A","Dies trigger":"#B78CF0","Makes tokens":"#7FB3F0","Food":"#9ED3AE","Treasure":"#E5CF6B","Recursion":"#6FD1D1","Wipe":"#C9CCD3"};
+var AB = {"Sac outlet":"SO","Sac trigger":"ST","Dies trigger":"DT","Makes tokens":"TK","Food":"FD","Treasure":"TR","Recursion":"RC","Wipe":"WP"};
+var NOTE = {"Food":"Each Food sacrificed is a ping","Sac outlet":"Lets you sacrifice on demand","Treasure":"Mana now, a ping later","Makes tokens":"Bodies to sacrifice","Recursion":"Comes back to be sacrificed again","Dies trigger":"Fires on the same deaths","Sac trigger":"Fires on the same sacrifices","Wipe":"Mass deaths"};
+var VERSIONS = [
+ {verdict:"Strong fit",meta:"Version 1 · written 3 Oct 2026, 14:02, when the deck was first imported",blocks:[
+  {h:"Role",t:"Payoff. Pings for every permanent sacrificed.",c:[1]},
+  {h:"Why it's here",t:"The deck sacrifices Food, Treasure and creatures constantly, so the Devil triggers many times a turn.",c:[3,4]},
+  {h:"Watch out",t:"Fragile 3/3 with no protection.",c:[1]},
+  {h:"If you cut it",t:"Mirkwood Bats fills the same slot.",c:[4]}]},
+ {verdict:"Strong fit",meta:"Version 2 · regenerated 3 Oct 2026, 16:40 · current",blocks:[
+  {h:"Role",t:"Payoff and reach. Turns the deck's constant sacrificing into direct damage that removes small creatures or finishes a player.",c:[1]},
+  {h:"Why it's here",t:"Korvold forces a sacrifice whenever it enters or attacks, and the deck makes Food and Treasure to feed it. The Devil triggers on every one, including opponents' Treasures.",c:[2,3]},
+  {h:"Watch out",t:"A three-mana 3/3 with no protection. It does little alone, so it draws removal once the engine is assembled.",c:[1]},
+  {h:"If you cut it",t:"Look at payoffs that trigger on tokens or deaths already in the list, such as Mirkwood Bats or Bastion of Remembrance.",c:[4]}]}
+];
+var SOURCES = [
+ ["Mayhem Devil · oracle text","Scryfall bulk data, downloaded 3 Oct 2026"],
+ ["Korvold, Fae-Cursed King · oracle text","Your commander, Scryfall bulk data"],
+ ["Keyword rules: Sac trigger with Sac outlet, Food, Treasure, Makes tokens","4 of 12 rules · 31 links in this deck"],
+ ["This decklist","100 cards, imported from an Archidekt link on 3 Oct 2026"]
+];
+function rel(a,b){for(var i=0;i<REL.length;i++){var r=REL[i];if((r[0]===a&&r[1]===b)||(r[0]===b&&r[1]===a))return true;}return false;}
+function badge(k){return "display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:16px;padding:0 3px;border-radius:4px;background:"+HC[k]+";color:#14161B;font:700 12px 'IBM Plex Mono',monospace";}
+class Component extends DCLogic {
+  renderVals() {
+    var self=this, st=this.state||{}, ver=st.ver===undefined?1:st.ver, gen=!!st.gen, hl=st.hl||0, fb=st.fb||"", why=st.why||"";
+    var set=function(o){return function(){self.setState(o);};};
+    var cards=DATA.map(function(d){return {name:d[0],tags:d[2]};});
+    cards.forEach(function(c){c.links=cards.filter(function(o){return o!==c&&c.tags.some(function(t){return o.tags.some(function(u){return rel(t,u);});});});});
+    var mx=Math.max.apply(null,cards.map(function(c){return c.links.length;}));
+    var top=cards.filter(function(c){return c.links.length===mx;})[0];
+    cards.forEach(function(c){c.score=Math.round(100*c.links.length/mx);});
+    var sorted=cards.slice().sort(function(a,b){return b.score-a.score||a.name.localeCompare(b.name);});
+    var s=cards.filter(function(c){return c.name==="Mayhem Devil";})[0], via={}, order=[];
+    s.links.forEach(function(o){var key=null;s.tags.forEach(function(t){o.tags.forEach(function(u){if(!key&&rel(t,u))key=u;});});if(!via[key]){via[key]=[];order.push(key);}via[key].push(o.name);});
+    order.sort(function(a,b){return via[b].length-via[a].length;});
+    var V=VERSIONS[ver];
+    var versions=VERSIONS.map(function(x,i){var on=i===ver;return {label:"v"+(i+1),pressed:on?"true":"false",pick:set({ver:i}),style:"min-width:36px;min-height:32px;padding:0 8px;border:0;border-radius:6px;font:600 12px 'IBM Plex Mono',monospace;background:"+(on?"#2A2F3B":"transparent")+";color:"+(on?"#ECE9E2":"#A3A8B4")};});
+    if(gen)versions.push({label:"v3…",pressed:"false",pick:function(){},style:"min-width:36px;min-height:32px;padding:0 8px;border:0;border-radius:6px;font:600 12px 'IBM Plex Mono',monospace;background:transparent;color:#6E7380"});
+    var btn=function(on){return "display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:8px;font-size:13px;font-weight:600;border:1px solid "+(on?"#F0A04B":"#2E3340")+";background:"+(on?"#2A2218":"transparent")+";color:"+(on?"#F0C089":"#ECE9E2");};
+    var reasons=[["tag","Wrong keyword"],["rule","Misread a rule"],["fit","Wrong verdict"],["vague","Too vague"]].map(function(r){var on=why===r[0];return {label:r[1],pressed:on?"true":"false",pick:set({why:on?"":r[0]}),style:"min-height:32px;padding:0 10px;border-radius:999px;font-size:12px;border:1px solid "+(on?"#F0A04B":"#2E3340")+";background:"+(on?"#2A2218":"transparent")+";color:#ECE9E2"};});
+    var fbText=fb==="up"?"Thanks. Saved with version "+(ver+1)+".":fb==="down"?(why?"Thanks. The next regenerate will avoid this, and your note stays with version "+(ver+1)+".":"What was off? Pick one so the next version can fix it."):"Your rating stays on this computer and steers the next regenerate.";
+    return {
+      score:s.score,count:s.links.length,rank:sorted.indexOf(s)+1,spells:cards.length,max:mx,maxName:top.name.split(",")[0],
+      v:{verdict:V.verdict,meta:V.meta,blocks:V.blocks.map(function(b){return {h:b.h,t:b.t,cites:b.c.map(function(n){var on=hl===n;return {n:"["+n+"]",aria:"Source "+n+": "+SOURCES[n-1][0],pick:set({hl:on?0:n}),style:"display:inline-flex;align-items:center;min-height:24px;padding:0 4px;border:0;border-radius:4px;font:600 12px 'IBM Plex Mono',monospace;vertical-align:baseline;background:"+(on?"#5A4325":"#2A2F3B")+";color:"+(on?"#F7D6AE":"#C9CCD3")};})};})},
+      versions:versions, gen:gen, nextVer:VERSIONS.length+1, shownVer:ver+1,
+      regen:set({gen:!gen}), regenLabel:gen?"Cancel":"Regenerate", regenStyle:btn(false),
+      sources:SOURCES.map(function(x,i){var on=hl===i+1;return {n:i+1,title:x[0],detail:x[1],style:"display:flex;gap:8px;padding:8px 10px;border-radius:8px;border:1px solid "+(on?"#5A4325":"transparent")+";background:"+(on?"#2A2218":"#15181E")};}),
+      up:set({fb:fb==="up"?"":"up",why:""}),down:set({fb:fb==="down"?"":"down"}),upOn:fb==="up"?"true":"false",downOn:fb==="down"?"true":"false",upStyle:btn(fb==="up"),downStyle:btn(fb==="down"),
+      showWhy:fb==="down",reasons:reasons,fbText:fbText,
+      groups:order.map(function(k){return {tag:k,abbr:AB[k],badge:badge(k),n:via[k].length,note:NOTE[k]||"",cards:via[k].map(function(n){var o=cards.filter(function(c){return c.name===n;})[0],p=strengthOf(s,o)||{n:0,parts:[],word:"Light"};return {name:n,s:p.n,word:p.word,parts:p.parts,bar:"display:block;height:100%;background:#F0A04B;width:"+p.n+"%"};}).sort(function(a,b){return b.s-a.s;})};})
+    };
+  }
+}
+</script>
+</body>
+</html>

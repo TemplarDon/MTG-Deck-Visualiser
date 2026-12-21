@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>My decks</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#111318}
+a{color:#F0A04B}a:hover{color:#FFC27D}
+button{font:inherit;cursor:pointer}
+.ghost{transition:background-color 150ms ease-out}
+.ghost:hover{background:#232733}
+.navlink:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #F0A04B;outline-offset:2px}
+.decks{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;background:#1A1D24;border:1px solid #2E3340;border-radius:14px}
+.decks th,.decks td{text-align:left;vertical-align:middle;padding:14px 16px;border-bottom:1px solid #2E3340}
+.decks tbody tr:last-child td,.decks tbody tr:last-child th{border-bottom:0}
+.decks tbody tr{transition:background-color 150ms ease-out}
+.decks tbody tr:hover{background:#1F232B}
+@media (prefers-reduced-motion: reduce){.ghost,.decks tbody tr{transition:none}}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #111318; color: #ECE9E2; font-family: 'IBM Plex Sans', sans-serif; font-size: 14px;">
+
+<header style="border-bottom:1px solid #2E3340;background:#15181E"><div style="display:flex;flex-wrap:wrap;align-items:center;gap:24px;padding:10px 32px"><div style="display:flex;align-items:center;gap:10px"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="#F0A04B" stroke-width="2" aria-hidden="true"><rect x="3" y="6" width="12" height="17" rx="2"></rect><rect x="9" y="3" width="12" height="17" rx="2" fill="#15181E"></rect></svg><span style="font-family:'Space Grotesk', sans-serif;font-weight:700;font-size:18px">Deck Visualiser</span></div><nav aria-label="App" style="display:flex;gap:4px"><a class="navlink" href="V5Home.dc.html" aria-current="page" style="color:#ECE9E2;text-decoration:none;padding:10px 14px;border-radius:8px;background:#232733">My decks</a><a class="navlink" href="V5Import.dc.html" style="color:#A3A8B4;text-decoration:none;padding:10px 14px;border-radius:8px;background:transparent">Import</a></nav><div style="flex:1 1 200px;display:flex;justify-content:flex-end;align-items:center;gap:8px"></div></div></header>
+
+<div style="max-width: 1120px; margin: 0 auto; padding: 36px 32px 56px;">
+  <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px;">
+    <div>
+      <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 34px;">My decks</h1>
+      <p style="margin: 6px 0 0; color: #C9CCD3; font-size: 15px;">3 Commander decks saved on this computer</p>
+    </div>
+    <a href="V5Import.dc.html" style="display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 22px; border-radius: 10px; background: #F0A04B; color: #1A1206; font-weight: 700; text-decoration: none; font-size: 15px;"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 2v12M2 8h12"></path></svg>Import a deck</a>
+  </div>
+
+  <div style="margin-top: 24px;">
+  <table class="decks" aria-label="Saved decks">
+    <thead>
+      <tr>
+        <th scope="col" style="width: 34%; color: #A3A8B4; font-size: 12px; font-weight: 600;">Deck</th>
+        <th scope="col" style="width: 14%; color: #A3A8B4; font-size: 12px; font-weight: 600;">Colours</th>
+        <th scope="col" style="width: 18%; color: #A3A8B4; font-size: 12px; font-weight: 600;">Bracket</th>
+        <th scope="col" style="width: 12%; color: #A3A8B4; font-size: 12px; font-weight: 600;">Power</th>
+        <th scope="col" style="width: 12%; color: #A3A8B4; font-size: 12px; font-weight: 600;">Source</th>
+        <th scope="col" style="width: 10%; color: #A3A8B4; font-size: 12px; font-weight: 600;">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <th scope="row" style="font-weight: 400;">
+          <a href="V5Deck.dc.html" style="display: block; text-decoration: none; color: #ECE9E2;">
+            <span style="display: block; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 16px;">Korvold Food &amp; Sacrifice</span>
+            <span style="display: block; color: #A3A8B4; font-size: 13px; margin-top: 2px;">Korvold, Fae-Cursed King · opened today</span>
+          </a>
+        </th>
+        <td>
+          <span style="display: flex; gap: 3px;"><span style="display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; font: 600 12px 'IBM Plex Mono', monospace; background: #C7BFB5; color: #1A1714;">B</span><span style="display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; font: 600 12px 'IBM Plex Mono', monospace; background: #F2A184; color: #2A0F05;">R</span><span style="display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; font: 600 12px 'IBM Plex Mono', monospace; background: #9ED3AE; color: #0E1A12;">G</span></span>
+        </td>
+        <td>
+          <span style="display: flex; align-items: center; flex-wrap: wrap; gap: 6px;">
+            <span style="display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 6px; background: #3A2A18; color: #F7D6AE; font: 600 12px 'IBM Plex Mono', monospace;">B4 Optimized</span>
+            <span style="color: #F0C089; font-size: 12px;">aim 3 · 1 to cut</span>
+          </span>
+        </td>
+        <td><span style="font: 600 16px 'IBM Plex Mono', monospace;">7.0</span><span style="color: #A3A8B4; font-size: 12px;"> / 10</span></td>
+        <td style="color: #C9CCD3; font-size: 13px;">Archidekt link</td>
+        <td><button class="ghost" onClick="{{askK}}" style="min-height:36px;padding:0 12px;border-radius:8px;border:1px solid #2E3340;background:transparent;color:#ECE9E2;font-size:13px;font-weight:600">Delete</button></td>
+      </tr>
+      <tr>
+        <th scope="row" style="font-weight: 400;">
+          <a href="V5Deck.dc.html" style="display: block; text-decoration: none; color: #ECE9E2;">
+            <span style="display: block; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 16px;">Tasha's Stolen Spells</span>
+            <span style="display: block; color: #A3A8B4; font-size: 13px; margin-top: 2px;">Tasha, the Witch Queen · opened 3 days ago</span>
+          </a>
+        </th>
+        <td>
+          <span style="display: flex; gap: 3px;"><span style="display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; font: 600 12px 'IBM Plex Mono', monospace; background: #9CC3EC; color: #0B1A2B;">U</span><span style="display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; font: 600 12px 'IBM Plex Mono', monospace; background: #C7BFB5; color: #1A1714;">B</span></span>
+        </td>
+        <td>
+          <span style="display: flex; align-items: center; flex-wrap: wrap; gap: 6px;">
+            <span style="display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 6px; background: #232733; color: #ECE9E2; font: 600 12px 'IBM Plex Mono', monospace;">B2 Core</span>
+            <span style="color: #9ED3AE; font-size: 12px;">matches your aim</span>
+          </span>
+        </td>
+        <td><span style="font: 600 16px 'IBM Plex Mono', monospace;">4.4</span><span style="color: #A3A8B4; font-size: 12px;"> / 10</span></td>
+        <td style="color: #C9CCD3; font-size: 13px;">Moxfield text (pasted)</td>
+        <td><button class="ghost" onClick="{{askT}}" style="min-height:36px;padding:0 12px;border-radius:8px;border:1px solid #2E3340;background:transparent;color:#ECE9E2;font-size:13px;font-weight:600">Delete</button></td>
+      </tr>
+      
+      <tr style="{{zStyle}}">
+        <th scope="row" style="font-weight: 400;">
+          <a href="V5Import.dc.html" style="display: block; text-decoration: none; color: #ECE9E2;">
+            <span style="display: block; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 16px;">Tezzeret Artifacts</span>
+            <span style="display: block; color: #A3A8B4; font-size: 13px; margin-top: 2px;">Tezzeret, Cruel Captain · import stopped at card check</span>
+          </a>
+        </th>
+        <td>
+          <span style="display: flex; gap: 3px;"><span style="display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; font: 600 12px 'IBM Plex Mono', monospace; background: #D5D1C8; color: #1A1714;">C</span></span>
+        </td>
+        <td>
+          <span style="display: flex; align-items: center; flex-wrap: wrap; gap: 6px;">
+            <span style="display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 6px; border: 1px dashed #4A5060; color: #A3A8B4; font: 600 12px 'IBM Plex Mono', monospace;">Not rated</span>
+            <span style="color: #F0C089; font-size: 12px;">110 cards, 10 too many</span>
+            <a href="V5Import.dc.html" style="font-size:13px;font-weight:600;text-decoration:none;min-height:24px">Finish import →</a>
+          </span>
+        </td>
+        <td><span style="color: #A3A8B4;">n/a</span></td>
+        <td style="color: #C9CCD3; font-size: 13px;">CSV file</td>
+        <td><button class="ghost" onClick="{{askZ}}" style="min-height:36px;padding:0 12px;border-radius:8px;border:1px solid #2E3340;background:transparent;color:#ECE9E2;font-size:13px;font-weight:600">Remove</button></td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <sc-if value="{{asking}}" hint-placeholder-val="{{false}}">
+  <div role="alertdialog" aria-label="Confirm delete" style="margin-top:16px;display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:14px 16px;border-radius:12px;background:#2A2016;border:1px solid #5A4325;color:#F7D6AE">
+    <span style="flex:1 1 360px;line-height:1.5">{{askText}}</span>
+    <button onClick="{{cancel}}" style="min-height:36px;padding:0 12px;border-radius:8px;border:1px solid #2E3340;background:transparent;color:#ECE9E2;font-size:13px;font-weight:600">Keep it</button>
+    <button onClick="{{confirm}}" style="min-height:36px;padding:0 14px;border-radius:8px;border:0;background:#E8697A;color:#1F0A0D;font-weight:700">{{confirmLabel}}</button>
+  </div>
+  </sc-if>
+  <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px; color: #A3A8B4; font-size: 13px; line-height: 1.5;">
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#A3A8B4" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="6.5"></circle><path d="M8 4.5V8l2.5 1.5"></path></svg>
+    <span>Card data refreshed Mon 7 Dec. Brackets were re-checked against the current Game Changers list and none changed.</span>
+  </div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":720}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var self=this, st=this.state||{}, q=st.q||"", gone=!!st.gone;
+    var set=function(o){return function(){self.setState(o);};};
+    return {askK:set({q:"Korvold Food & Sacrifice"}),askT:set({q:"Tasha's Stolen Spells"}),askZ:set({q:"Tezzeret Artifacts"}),
+      asking:!!q, askText:q==="Tezzeret Artifacts"?"Remove the unfinished import of Tezzeret Artifacts? Nothing else is affected.":"Delete "+q+"? Its analysis and AI notes are removed from this computer. You can import it again from its link.",
+      confirmLabel:q==="Tezzeret Artifacts"?"Remove import":"Delete deck", cancel:set({q:""}),
+      confirm:set({q:"",gone:gone||q==="Tezzeret Artifacts"}), zStyle:gone?"display:none":""};
+  }
+}
+</script>
+</body>
+</html>

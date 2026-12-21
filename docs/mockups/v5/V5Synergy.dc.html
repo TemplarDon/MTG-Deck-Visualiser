@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Synergy workspace</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#111318}
+a{color:#F0A04B}a:hover{color:#FFC27D}
+button{font:inherit;cursor:pointer}
+.tab{transition:background-color 150ms ease-out,color 150ms ease-out}
+.tab:hover{background:#232733}
+.kw:hover span:first-child{filter:brightness(1.1)}
+.star,.dot{transition:transform 120ms ease-out}
+.star:hover,.dot:hover{transform:scale(1.35)}
+.row:hover{background:#232733}
+.lbl:hover{color:#F7F5F0 !important;text-decoration:underline}
+.elabel:hover{border-color:#F7F5F0 !important;color:#F7F5F0 !important}
+.navlink:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #F0A04B;outline-offset:2px}
+@media (prefers-reduced-motion: reduce){.tab,.star,.dot{transition:none}.star:hover,.dot:hover{transform:none}}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #111318; color: #ECE9E2; font-family: 'IBM Plex Sans', sans-serif; font-size: 14px;">
+
+<header style="border-bottom:1px solid #2E3340;background:#15181E"><div style="display:flex;flex-wrap:wrap;align-items:center;gap:24px;padding:10px 32px"><div style="display:flex;align-items:center;gap:10px"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="#F0A04B" stroke-width="2" aria-hidden="true"><rect x="3" y="6" width="12" height="17" rx="2"></rect><rect x="9" y="3" width="12" height="17" rx="2" fill="#15181E"></rect></svg><span style="font-family:'Space Grotesk', sans-serif;font-weight:700;font-size:18px">Deck Visualiser</span></div><nav aria-label="App" style="display:flex;gap:4px"><a class="navlink" href="V5Home.dc.html" style="color:#A3A8B4;text-decoration:none;padding:10px 14px;border-radius:8px;background:transparent">My decks</a><a class="navlink" href="V5Import.dc.html" style="color:#A3A8B4;text-decoration:none;padding:10px 14px;border-radius:8px;background:transparent">Import</a></nav><div style="flex:1 1 200px;display:flex;justify-content:flex-end;align-items:center;gap:8px"></div></div><div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;padding:10px 32px 0;background:#1A1D24;border-top:1px solid #2E3340"><div style="display:flex;align-items:center;gap:12px;padding-bottom:10px"><span style="color:#A3A8B4;font-size:12px;text-transform:uppercase;letter-spacing:1.2px">Reviewing</span><details style="position:relative"><summary aria-label="Deck being reviewed: Korvold Food &amp; Sacrifice. Switch deck" style="list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:6px 12px 6px 6px;border:1px solid #4A5060;border-radius:10px;background:#111318"><span aria-hidden="true" style="flex:none;width:34px;height:46px;border-radius:5px;border:2px solid #D6AF57;background:linear-gradient(#B8913A 0 22%,#3B3226 22% 68%,#F4EEDF 68%)"></span><span style="min-width:0"><span style="display:flex;align-items:center;gap:8px"><span style="font-family:'Space Grotesk', sans-serif;font-weight:700;font-size:18px;white-space:nowrap">Korvold Food &amp; Sacrifice</span><span aria-hidden="true" style="color:#F0A04B">▾</span></span><span style="display:flex;align-items:center;gap:8px;color:#A3A8B4;font-size:12px;white-space:nowrap">Korvold, Fae-Cursed King<span style="display:flex;gap:3px"><span style="display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;font:600 12px 'IBM Plex Mono', monospace;background:#C7BFB5;color:#1A1714">B</span><span style="display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;font:600 12px 'IBM Plex Mono', monospace;background:#F2A184;color:#2A0F05">R</span><span style="display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;font:600 12px 'IBM Plex Mono', monospace;background:#9ED3AE;color:#0E1A12">G</span></span>Bracket 4 · Power 7.0 · 100 cards</span></span></summary><div style="position:absolute;left:0;top:calc(100% + 8px);z-index:20;width:440px;background:#1A1D24;border:1px solid #4A5060;border-radius:12px;padding:6px;box-shadow:0 18px 40px rgba(0,0,0,.55)"><div style="color:#A3A8B4;font-size:12px;padding:6px 12px">Switch deck</div><a href="V5Deck.dc.html" style="display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:8px;text-decoration:none;color:#ECE9E2;background:#2A2F3B"><span aria-hidden="true" style="flex:none;width:26px;height:36px;border-radius:5px;border:2px solid #D6AF57;background:linear-gradient(#B8913A 0 22%,#3B3226 22% 68%,#F4EEDF 68%)"></span><span style="flex:1;min-width:0"><span style="display:block;font-weight:600">Korvold Food &amp; Sacrifice</span><span style="display:block;color:#A3A8B4;font-size:12px">Bracket 4 · Power 7.0 · 100 cards</span></span><span style="display:flex;gap:3px"><span style="display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;font:600 12px 'IBM Plex Mono', monospace;background:#C7BFB5;color:#1A1714">B</span><span style="display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;font:600 12px 'IBM Plex Mono', monospace;background:#F2A184;color:#2A0F05">R</span><span style="display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;font:600 12px 'IBM Plex Mono', monospace;background:#9ED3AE;color:#0E1A12">G</span></span><span style="width:14px;color:#F0A04B;font-weight:700">✓</span></a><a href="V5Deck.dc.html" style="display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:8px;text-decoration:none;color:#ECE9E2;background:transparent"><span aria-hidden="true" style="flex:none;width:26px;height:36px;border-radius:5px;border:2px solid #5B85B5;background:linear-gradient(#3B5F8A 0 22%,#3B3226 22% 68%,#F4EEDF 68%)"></span><span style="flex:1;min-width:0"><span style="display:block;font-weight:600">Tasha's Stolen Spells</span><span style="display:block;color:#A3A8B4;font-size:12px">Bracket 2 · Power 4.4 · 100 cards</span></span><span style="display:flex;gap:3px"><span style="display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;font:600 12px 'IBM Plex Mono', monospace;background:#9CC3EC;color:#0B1A2B">U</span><span style="display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;font:600 12px 'IBM Plex Mono', monospace;background:#C7BFB5;color:#1A1714">B</span></span><span style="width:14px;color:#F0A04B;font-weight:700"></span></a><a href="V5Import.dc.html" style="display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:8px;text-decoration:none;color:#ECE9E2;background:transparent"><span aria-hidden="true" style="flex:none;width:26px;height:36px;border-radius:5px;border:2px solid #8D919A;background:linear-gradient(#6E727B 0 22%,#3B3226 22% 68%,#F4EEDF 68%)"></span><span style="flex:1;min-width:0"><span style="display:block;font-weight:600">Tezzeret Artifacts</span><span style="display:block;color:#A3A8B4;font-size:12px">Import not finished · 110 cards</span></span><span style="display:flex;gap:3px"><span style="display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;font:600 12px 'IBM Plex Mono', monospace;background:#D5D1C8;color:#1A1714">C</span></span><span style="width:14px;color:#F0A04B;font-weight:700"></span></a><a href="V5Home.dc.html" style="display:block;padding:10px 12px;margin-top:4px;border-top:1px solid #2E3340;text-decoration:none;font-weight:600">All decks</a></div></details></div><nav aria-label="This deck" style="display:flex;flex-wrap:wrap;gap:4px"><a class="navlink" href="V5Deck.dc.html" style="display:inline-flex;align-items:center;min-height:44px;padding:0 14px;text-decoration:none;white-space:nowrap;border-radius:8px 8px 0 0;border-bottom:3px solid transparent;background:transparent;color:#A3A8B4;font-weight:400">Deck</a><a class="navlink" href="V5Synergy.dc.html" aria-current="page" style="display:inline-flex;align-items:center;min-height:44px;padding:0 14px;text-decoration:none;white-space:nowrap;border-radius:8px 8px 0 0;border-bottom:3px solid #F0A04B;background:#232733;color:#ECE9E2;font-weight:600">Synergy</a><a class="navlink" href="V5Card.dc.html" style="display:inline-flex;align-items:center;min-height:44px;padding:0 14px;text-decoration:none;white-space:nowrap;border-radius:8px 8px 0 0;border-bottom:3px solid transparent;background:transparent;color:#A3A8B4;font-weight:400">Card insight</a><a class="navlink" href="V5Suggestions.dc.html" style="display:inline-flex;align-items:center;min-height:44px;padding:0 14px;text-decoration:none;white-space:nowrap;border-radius:8px 8px 0 0;border-bottom:3px solid transparent;background:transparent;color:#A3A8B4;font-weight:400">Suggestions<span style="font:600 12px 'IBM Plex Mono', monospace;color:#8E94A2;border:1px solid #4A5060;border-radius:4px;padding:0 4px;margin-left:6px">MVP4</span></a><a class="navlink" href="V5Chat.dc.html" style="display:inline-flex;align-items:center;min-height:44px;padding:0 14px;text-decoration:none;white-space:nowrap;border-radius:8px 8px 0 0;border-bottom:3px solid transparent;background:transparent;color:#A3A8B4;font-weight:400">Chat<span style="font:600 12px 'IBM Plex Mono', monospace;color:#8E94A2;border:1px solid #4A5060;border-radius:4px;padding:0 4px;margin-left:6px">MVP4</span></a></nav></div></header>
+
+<div style="max-width: 1440px; margin: 0 auto; padding: 20px 32px 48px; display: flex; flex-direction: column; gap: 16px;">
+
+  <div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px;">
+    <div>
+      <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 30px;">Synergy</h1>
+      <p style="margin: 4px 0 0; color: #A3A8B4;">{{stats.engine}} of {{stats.spells}} spells feed the engine · {{stats.links}} card links</p>
+    </div>
+    <div role="tablist" aria-label="Synergy views" style="display: flex; background: #1A1D24; border: 1px solid #2E3340; border-radius: 12px; padding: 4px; gap: 4px;">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="3">
+        <button class="tab" role="tab" aria-selected="{{t.sel}}" onClick="{{t.pick}}" style="{{t.style}}"><span style="display: block; font-weight: 600;">{{t.label}}</span><span style="display: block; font-size: 12px; opacity: .75;">{{t.sub}}</span></button>
+      </sc-for>
+    </div>
+  </div>
+
+  <div aria-live="polite" style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:13px">
+    <span style="color:#A3A8B4">Jump to</span>
+    <button onClick="{{ctx.goKw}}" style="min-height:36px;padding:0 12px;border-radius:8px;border:1px solid #4A5060;background:#1A1D24;color:#ECE9E2">{{ctx.kw}} on the keyword map →</button>
+    <button onClick="{{ctx.goCard}}" style="min-height:36px;padding:0 12px;border-radius:8px;border:1px solid #4A5060;background:#1A1D24;color:#ECE9E2">{{ctx.card}} in focus →</button>
+  </div>
+
+  <sc-if value="{{isMap}}" hint-placeholder-val="{{true}}">
+  <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start;">
+    <div style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 10px;">
+      <div style="overflow: auto; background: #15181E; border: 1px solid #2E3340; border-radius: 14px;">
+        <div style="position: relative; isolation: isolate; width: 1000px; height: 660px; margin: 0 auto;">
+          <sc-for list="{{map.edges}}" as="e" hint-placeholder-count="0"><div style="{{e.style}}"></div></sc-for>
+          <sc-for list="{{map.nodes}}" as="n" hint-placeholder-count="0">
+            <button class="kw" onClick="{{n.pick}}" aria-pressed="{{n.pressed}}" aria-label="{{n.aria}}" style="{{n.style}}">
+              <span style="{{n.circle}}">{{n.count}}</span>
+              <span style="{{n.labelStyle}}">{{n.name}}</span>
+            </button>
+          </sc-for>
+          <sc-for list="{{map.edges}}" as="e" hint-placeholder-count="0"><button class="elabel" onClick="{{e.pick}}" aria-label="{{e.title}}" style="{{e.labelStyle}}">{{e.w}}</button></sc-for>
+        </div>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: #A3A8B4; font-size: 12px;">
+        <span>Circle size: cards with the keyword. Line weight and number: linked card pairs. Select a number to compare both sides.</span>
+        <span style="margin-left: auto;">Outside the engine:</span>
+        <sc-for list="{{map.loose}}" as="k" hint-placeholder-count="4"><button onClick="{{k.pick}}" style="{{k.style}}">{{k.name}} · {{k.count}}</button></sc-for>
+      </div>
+    </div>
+    <aside style="flex: 1 1 300px; max-width: 420px; background: #1A1D24; border: 1px solid #2E3340; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 14px;">
+      <sc-if value="{{map.isKw}}" hint-placeholder-val="{{true}}">
+        <div><span style="{{map.kw.chip}}">{{map.kw.name}}</span><p style="margin: 10px 0 0; color: #C9CCD3; line-height: 1.5;">{{map.kw.def}}</p></div>
+        <sc-if value="{{map.kw.hasRelated}}" hint-placeholder-val="{{true}}">
+          <div>
+            <div style="color: #A3A8B4; font-size: 12px; margin-bottom: 8px;">Connects to</div>
+            <div style="display: flex; flex-direction: column; gap: 6px;">
+              <sc-for list="{{map.kw.related}}" as="r" hint-placeholder-count="4">
+                <button onClick="{{r.pick}}" style="display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 10px; border-radius: 8px; border: 1px solid #2E3340; background: #15181E; color: #ECE9E2;">
+                  <span style="{{r.dot}}"></span><span style="flex: 1; text-align: left;">{{r.name}}</span>
+                  <span style="width: 64px; height: 6px; border-radius: 3px; background: #2A2F3B; overflow: hidden;"><span style="{{r.bar}}"></span></span>
+                  <span style="font: 600 12px 'IBM Plex Mono', monospace; color: #A3A8B4; width: 32px; text-align: right;">{{r.w}}</span>
+                </button>
+              </sc-for>
+            </div>
+          </div>
+        </sc-if>
+        <div>
+          <div style="display: flex; justify-content: space-between; color: #A3A8B4; font-size: 12px; margin-bottom: 6px;"><span>{{map.kw.count}} cards · select one to focus it</span><span>other themes</span></div>
+          <div style="max-height: 330px; overflow: auto; border-top: 1px solid #2E3340;">
+            <sc-for list="{{map.kw.cards}}" as="c" hint-placeholder-count="8">
+              <button class="row" onClick="{{c.pick}}" style="display: flex; width: 100%; align-items: center; gap: 8px; min-height: 36px; padding: 0 6px; border: 0; border-bottom: 1px solid #23272F; background: transparent; color: #ECE9E2; font-size: 13px; text-align: left;">
+                <span style="flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{c.name}}</span>
+                <span style="display: flex; gap: 4px;"><sc-for list="{{c.others}}" as="o" hint-placeholder-count="1"><span title="{{o.name}}" style="{{o.style}}">{{o.abbr}}</span></sc-for></span>
+              </button>
+            </sc-for>
+          </div>
+        </div>
+      </sc-if>
+      <sc-if value="{{map.isPair}}" hint-placeholder-val="{{false}}">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;"><span style="{{map.pair.chipA}}">{{map.pair.a}}</span><span style="color: #A3A8B4;">×</span><span style="{{map.pair.chipB}}">{{map.pair.b}}</span></div>
+        <p style="margin: 0; color: #C9CCD3; line-height: 1.5;">{{map.pair.w}} card pairs. Every card on the left works with every card on the right.</p>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;">
+          <div><div style="color: #A3A8B4; font-size: 12px; margin-bottom: 6px;">{{map.pair.a}} · {{map.pair.nA}}</div><div style="max-height: 360px; overflow: auto; display: flex; flex-direction: column; gap: 4px;"><sc-for list="{{map.pair.cardsA}}" as="c" hint-placeholder-count="6"><span style="padding: 5px 8px; border-radius: 6px; background: #232733; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{c}}</span></sc-for></div></div>
+          <div><div style="color: #A3A8B4; font-size: 12px; margin-bottom: 6px;">{{map.pair.b}} · {{map.pair.nB}}</div><div style="max-height: 360px; overflow: auto; display: flex; flex-direction: column; gap: 4px;"><sc-for list="{{map.pair.cardsB}}" as="c" hint-placeholder-count="6"><span style="padding: 5px 8px; border-radius: 6px; background: #232733; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{c}}</span></sc-for></div></div>
+        </div>
+        <button onClick="{{map.pair.back}}" style="align-self: flex-start; min-height: 40px; padding: 0 14px; border-radius: 8px; border: 1px solid #2E3340; background: transparent; color: #C9CCD3;">Back to {{map.pair.a}}</button>
+      </sc-if>
+    </aside>
+  </div>
+  </sc-if>
+
+  <sc-if value="{{isThemes}}" hint-placeholder-val="{{false}}">
+  <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start;">
+    <div style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 10px;">
+      <div role="group" aria-label="Themes" style="display: flex; flex-wrap: wrap; gap: 8px;">
+        <sc-for list="{{th.chips}}" as="t" hint-placeholder-count="8"><button onClick="{{t.pick}}" aria-pressed="{{t.pressed}}" style="{{t.style}}"><span style="{{t.dot}}">{{t.abbr}}</span>{{t.name}}<span style="font: 600 12px 'IBM Plex Mono', monospace; opacity: .8;">{{t.n}}</span></button></sc-for>
+      </div>
+      <div style="overflow: auto; background: #15181E; border: 1px solid #2E3340; border-radius: 14px;">
+        <div style="position: relative; isolation: isolate; width: 1080px; height: 730px; margin: 0 auto;">
+          <sc-for list="{{th.lines}}" as="e" hint-placeholder-count="0"><div style="{{e.style}}"></div></sc-for>
+          <sc-for list="{{th.hubs}}" as="h" hint-placeholder-count="0"><button onClick="{{h.pick}}" aria-pressed="{{h.pressed}}" style="{{h.style}}">{{h.name}} · {{h.n}}</button></sc-for>
+          <sc-for list="{{th.stars}}" as="n" hint-placeholder-count="0"><button class="star" onClick="{{n.pick}}" title="{{n.name}}" aria-label="{{n.name}}" aria-pressed="{{n.pressed}}" style="{{n.style}}"></button></sc-for>
+          <sc-for list="{{th.leads}}" as="e" hint-placeholder-count="0"><div style="{{e.style}}"></div></sc-for>
+          <sc-for list="{{th.names}}" as="t" hint-placeholder-count="0"><button onClick="{{t.pick}}" style="{{t.style}}">{{t.name}}</button></sc-for>
+        </div>
+      </div>
+      <div style="color: #A3A8B4; font-size: 12px;">Cards of the chosen theme are named. Cards cluster beside their theme; cards with two or more themes sit between those hubs and carry a ring in their second theme's colour. {{th.outside}} spells carry no engine theme.</div>
+    </div>
+    <aside style="flex: 1 1 300px; max-width: 420px; background: #1A1D24; border: 1px solid #2E3340; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 14px;">
+      <div>
+        <div style="color: #A3A8B4; font-size: 12px; text-transform: uppercase; letter-spacing: 1.2px;">Theme</div>
+        <h2 style="margin: 4px 0 6px; font-family: 'Space Grotesk', sans-serif; font-size: 22px;">{{th.panel.name}}</h2>
+        <p style="margin: 0; color: #C9CCD3; line-height: 1.5;">{{th.panel.def}}</p>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;">
+        <div style="background: #15181E; border-radius: 10px; padding: 10px;"><div style="color: #A3A8B4; font-size: 12px;">Cards</div><div style="font: 600 20px 'IBM Plex Mono', monospace;">{{th.panel.n}}</div></div>
+        <div style="background: #15181E; border-radius: 10px; padding: 10px;"><div style="color: #A3A8B4; font-size: 12px;">Core</div><div style="font: 600 20px 'IBM Plex Mono', monospace;">{{th.panel.coreN}}</div></div>
+        <div style="background: #15181E; border-radius: 10px; padding: 10px;"><div style="color: #A3A8B4; font-size: 12px;">Bridges</div><div style="font: 600 20px 'IBM Plex Mono', monospace;">{{th.panel.bridgeN}}</div></div>
+      </div>
+      <div style="max-height: 470px; overflow: auto; border-top: 1px solid #2E3340;">
+        <div style="color: #A3A8B4; font-size: 12px; padding: 10px 0 4px;">Bridges · also in other themes</div>
+        <sc-for list="{{th.panel.bridges}}" as="c" hint-placeholder-count="5">
+          <button class="row" onClick="{{c.pick}}" aria-pressed="{{c.pressed}}" style="{{c.style}}"><span style="flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{c.name}}</span><span style="display: flex; gap: 4px;"><sc-for list="{{c.others}}" as="o" hint-placeholder-count="1"><span title="{{o.name}}" style="{{o.style}}">{{o.abbr}}</span></sc-for></span></button>
+        </sc-for>
+        <div style="color: #A3A8B4; font-size: 12px; padding: 12px 0 4px;">Core · this theme only</div>
+        <sc-for list="{{th.panel.core}}" as="c" hint-placeholder-count="5">
+          <button class="row" onClick="{{c.pick}}" aria-pressed="{{c.pressed}}" style="{{c.style}}"><span style="flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{c.name}}</span></button>
+        </sc-for>
+      </div>
+      <button onClick="{{th.toFocus}}" style="align-self: flex-start; min-height: 44px; padding: 0 16px; border-radius: 10px; border: 0; background: #F0A04B; color: #1A1206; font-weight: 700;">Focus {{ctx.card}} →</button>
+    </aside>
+  </div>
+  </sc-if>
+
+  <sc-if value="{{isFocus}}" hint-placeholder-val="{{false}}">
+  <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start;">
+    <aside style="flex: 1 1 260px; max-width: 300px; display: flex; flex-direction: column; gap: 14px;">
+      <div style="background: #1A1D24; border: 1px solid #2E3340; border-radius: 14px; padding: 16px;">
+        <div style="color: #A3A8B4; font-size: 12px; text-transform: uppercase; letter-spacing: 1.2px;">{{fo.center.cat}}</div>
+        <h2 style="margin: 4px 0 10px; font-family: 'Space Grotesk', sans-serif; font-size: 20px;">{{fo.center.name}}</h2>
+        <div style="display: flex; gap: 18px; margin-bottom: 12px;">
+          <div><div style="color: #A3A8B4; font-size: 12px;">Synergy</div><div style="font: 600 22px 'IBM Plex Mono', monospace; color: #7FB3F0;">{{fo.center.score}}</div></div>
+          <div><div style="color: #A3A8B4; font-size: 12px;">Links</div><div style="font: 600 22px 'IBM Plex Mono', monospace;">{{fo.center.count}}</div></div>
+          <div><div style="color: #A3A8B4; font-size: 12px;">Rank</div><div style="font: 600 22px 'IBM Plex Mono', monospace;">{{fo.center.rank}}<span style="font-size: 12px; color: #A3A8B4;">/66</span></div></div>
+        </div>
+        <div style="color: #A3A8B4; font-size: 12px; margin-bottom: 6px;">Linked through</div>
+        <div style="display: flex; flex-direction: column; gap: 4px;">
+          <sc-for list="{{fo.legend}}" as="g" hint-placeholder-count="4"><button onClick="{{g.pick}}" style="display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 6px; border: 0; border-radius: 6px; background: transparent; color: #ECE9E2; font-size: 13px;"><span style="{{g.dot}}">{{g.abbr}}</span><span style="flex: 1; text-align: left;">{{g.name}}</span><span style="font: 600 12px 'IBM Plex Mono', monospace; color: #A3A8B4;">{{g.n}}</span></button></sc-for>
+        </div>
+        <a href="V5Card.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; font-weight: 600; text-decoration: none;">Card insight →</a>
+      </div>
+      <sc-if value="{{hasWhy}}" hint-placeholder-val="{{true}}">
+      <div style="background:#1A1D24;border:1px solid #5A4325;border-radius:14px;padding:16px">
+        <div style="display:flex;justify-content:space-between;color:#A3A8B4;font-size:12px"><span>Pair strength</span><span style="font-family:'IBM Plex Mono',monospace">MVP3</span></div>
+        <div style="display:flex;align-items:baseline;gap:8px;margin-top:4px"><span style="font:600 26px 'IBM Plex Mono',monospace;color:#F0A04B">{{why.n}}</span><span style="color:#C9CCD3">{{why.word}}, with {{why.name}}</span></div>
+        <div style="margin-top:8px;font-size:12px;color:#C9CCD3"><sc-for list="{{why.parts}}" as="p" hint-placeholder-count="3"><div style="display:flex;justify-content:space-between;gap:10px;line-height:1.8"><span>{{p.k}}</span><span style="font-family:'IBM Plex Mono',monospace">+{{p.v}}</span></div></sc-for></div>
+        <button onClick="{{why.go}}" style="margin-top:8px;min-height:36px;padding:0 12px;border-radius:8px;border:1px solid #2E3340;background:transparent;color:#ECE9E2;font-size:13px;font-weight:600">Focus on {{why.name}}</button>
+        <div style="margin-top:8px;color:#A3A8B4;font-size:12px">Pick any name in the graph to compare it. Pick a dot to move the focus.</div>
+      </div>
+      </sc-if>
+      <div style="background: #1A1D24; border: 1px solid #2E3340; border-radius: 14px; padding: 10px;">
+        <label style="display: flex; align-items: center; gap: 8px; background: #15181E; border: 1px solid #2E3340; border-radius: 8px; padding: 0 10px; height: 40px; margin-bottom: 6px;">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#A3A8B4" stroke-width="1.6"><circle cx="7" cy="7" r="5"></circle><path d="M11 11l3.5 3.5"></path></svg>
+          <span style="position: absolute; left: -9999px;">Find a card</span>
+          <input type="search" placeholder="Find a card in this deck" style="flex: 1; min-width: 0; background: transparent; border: 0; color: #ECE9E2; font: inherit; outline: none;">
+        </label>
+        <div style="max-height: 300px; overflow: auto;">
+          <sc-for list="{{fo.list}}" as="c" hint-placeholder-count="12"><button class="row" onClick="{{c.pick}}" aria-pressed="{{c.pressed}}" style="{{c.style}}"><span style="flex: 1; min-width: 0; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{c.name}}</span><span style="font: 600 12px 'IBM Plex Mono', monospace; color: #A3A8B4;">{{c.score}}</span></button></sc-for>
+        </div>
+      </div>
+    </aside>
+    <div style="flex: 999 1 640px; min-width: 0; overflow: auto; background: #15181E; border: 1px solid #2E3340; border-radius: 14px;">
+      <div style="position: relative; isolation: isolate; width: 1040px; height: 720px; margin: 0 auto;">
+        <sc-for list="{{fo.edges}}" as="e" hint-placeholder-count="0"><div style="{{e.style}}"></div></sc-for>
+                <sc-for list="{{fo.nodes}}" as="n" hint-placeholder-count="0">
+          <button class="dot" onClick="{{n.pick}}" aria-label="{{n.name}}" style="{{n.dot}}"></button>
+          <button class="lbl" onClick="{{n.show}}" aria-label="Why {{n.name}} is linked" style="{{n.label}}">{{n.label2}}</button>
+        </sc-for>
+        <div style="position: absolute; left: 440px; top: 316px; width: 160px; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; z-index: 2;">
+          <span style="width: 72px; height: 72px; border-radius: 50%; background: #F0A04B; display: flex; align-items: center; justify-content: center; font: 700 22px 'IBM Plex Mono', monospace; color: #1A1206; box-shadow: 0 0 0 6px #15181E, 0 0 0 8px #F0A04B;">{{fo.center.score}}</span>
+          <span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 14px; text-align: center; background: #15181E; padding: 2px 6px; border-radius: 6px;">{{fo.center.name}}</span>
+        </div>
+        <sc-if value="{{fo.empty}}" hint-placeholder-val="{{false}}">
+          <div style="position: absolute; left: 300px; top: 460px; width: 440px; text-align: center; color: #C9CCD3; line-height: 1.5;"><strong style="display: block; color: #ECE9E2; margin-bottom: 4px;">No synergy links</strong>No other card in this deck builds on what this one does. It may still earn its slot as a staple; card insight explains why.</div>
+        </sc-if>
+      </div>
+    </div>
+  </div>
+  </sc-if>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1300}}'>
+
+var CORE = {"Sac outlet|Dies trigger":3,"Sac outlet|Makes tokens":2,"Sac outlet|Food":2,"Sac outlet|Treasure":1,"Sac outlet|Recursion":2,"Sac trigger|Food":3,"Sac trigger|Treasure":2,"Sac trigger|Makes tokens":2,"Sac trigger|Sac outlet":3,"Dies trigger|Wipe":1,"Dies trigger|Makes tokens":2,"Recursion|Food":1};
+var ONESHOT = {"Village Rites":1,"Deadly Dispute":1,"Beast Within":1,"Damnation":1,"Blasphemous Act":1,"Toxic Deluge":1,"Chaos Warp":1,"Kolaghan's Command":1,"Eternal Witness":1};
+var CHEAP = {"Viscera Seer":1,"Carrion Feeder":1,"Witch's Oven":1,"Gilded Goose":1,"Cauldron Familiar":1,"Blood Artist":1,"Zulaport Cutthroat":1,"Skullclamp":1,"Village Rites":1,"Bloodghast":1,"Bitterblossom":1,"Mayhem Devil":1,"Sol Ring":1};
+function strengthOf(a,b){
+  var hits=[];
+  a.tags.forEach(function(t){b.tags.forEach(function(u){var w=CORE[t+"|"+u]||CORE[u+"|"+t];if(w&&!hits.some(function(h){return (h.t===t&&h.u===u)||(h.t===u&&h.u===t);}))hits.push({t:t,u:u,w:w});});});
+  if(!hits.length)return null;
+  hits.sort(function(x,y){return y.w-x.w;});
+  var parts=[{k:hits[0].t+" works with "+hits[0].u,v:[0,26,40,52][hits[0].w]}];
+  if(hits.length>1)parts.push({k:(hits.length-1)+" more way"+(hits.length>2?"s":"")+" to interact",v:Math.min(16,8*(hits.length-1))});
+  if(!ONESHOT[a.name]&&!ONESHOT[b.name])parts.push({k:"Both stay in play, so it repeats",v:18}); else parts.push({k:"One card is a one-off spell",v:4});
+  var c=(CHEAP[a.name]?1:0)+(CHEAP[b.name]?1:0); if(c)parts.push({k:c===2?"Both cheap to cast":"One is cheap to cast",v:7*c});
+  var n=Math.min(99,parts.reduce(function(s,p){return s+p.v;},0));
+  return {n:n,parts:parts,word:n>=75?"Strong":n>=50?"Solid":"Light"};
+}
+var DATA = [
+["Korvold, Fae-Cursed King","Commander",["Sac trigger","Sac outlet","Draw"]],["Mayhem Devil","Payoffs",["Sac trigger"]],["Juri, Master of the Revue","Payoffs",["Sac trigger"]],["Mazirek, Kraul Death Priest","Payoffs",["Sac trigger"]],["Mirkwood Bats","Payoffs",["Sac trigger"]],["Ravenous Squirrel","Payoffs",["Sac trigger","Sac outlet","Draw"]],
+["Blood Artist","Payoffs",["Dies trigger"]],["Zulaport Cutthroat","Payoffs",["Dies trigger"]],["Pitiless Plunderer","Payoffs",["Dies trigger","Treasure"]],["Bastion of Remembrance","Payoffs",["Dies trigger","Makes tokens"]],["Grave Pact","Payoffs",["Dies trigger"]],["Sanguine Bond","Payoffs",[]],["Exquisite Blood","Payoffs",[]],["Revel in Riches","Payoffs",["Dies trigger","Treasure"]],["Yahenni, Undying Partisan","Payoffs",["Dies trigger","Sac outlet"]],
+["Viscera Seer","Sac outlets",["Sac outlet"]],["Carrion Feeder","Sac outlets",["Sac outlet"]],["Ashnod's Altar","Sac outlets",["Sac outlet","Ramp"]],["Phyrexian Altar","Sac outlets",["Sac outlet","Ramp"]],["Goblin Bombardment","Sac outlets",["Sac outlet"]],["Witch's Oven","Sac outlets",["Sac outlet","Food"]],["Priest of Forgotten Gods","Sac outlets",["Sac outlet","Draw"]],["Plaguecrafter","Sac outlets",["Sac outlet"]],["Fiend Artisan","Sac outlets",["Sac outlet","Tutor"]],["Woe Strider","Sac outlets",["Sac outlet","Makes tokens","Recursion"]],["Ruthless Technomancer","Sac outlets",["Sac outlet","Treasure","Recursion"]],
+["Gilded Goose","Fodder",["Food","Ramp"]],["Savvy Hunter","Fodder",["Food","Sac outlet","Draw"]],["Academy Manufactor","Fodder",["Food","Treasure","Makes tokens"]],["Bitterblossom","Fodder",["Makes tokens"]],["Chatterfang, Squirrel General","Fodder",["Makes tokens","Sac outlet"]],["Gyome, Master Chef","Fodder",["Food"]],["Peregrin Took","Fodder",["Food","Draw"]],
+["Cauldron Familiar","Recursion",["Recursion"]],["Bloodghast","Recursion",["Recursion"]],["Eternal Witness","Recursion",["Recursion"]],
+["Tireless Provisioner","Ramp",["Food","Treasure","Ramp"]],["Prosperous Innkeeper","Ramp",["Treasure","Ramp"]],["Old Gnawbone","Ramp",["Treasure"]],["Sol Ring","Ramp",["Ramp"]],["Arcane Signet","Ramp",["Ramp"]],["Fellwar Stone","Ramp",["Ramp"]],["Rampant Growth","Ramp",["Ramp"]],["Nature's Lore","Ramp",["Ramp"]],["Worldly Tutor","Tutors",["Tutor"]],["Three Visits","Ramp",["Ramp"]],["Cultivate","Ramp",["Ramp"]],["Kodama's Reach","Ramp",["Ramp"]],
+["Trail of Crumbs","Card draw",["Food","Sac trigger","Draw"]],["Skullclamp","Card draw",["Dies trigger","Draw"]],["Deadly Dispute","Card draw",["Sac outlet","Treasure","Draw"]],["Village Rites","Card draw",["Sac outlet","Draw"]],["Grim Haruspex","Card draw",["Dies trigger","Draw"]],["Midnight Reaper","Card draw",["Dies trigger","Draw"]],["Moldervine Reclamation","Card draw",["Dies trigger","Draw"]],["Tireless Tracker","Card draw",["Draw"]],
+["Demonic Tutor","Tutors",["Tutor"]],["Vampiric Tutor","Tutors",["Tutor"]],
+["Beast Within","Removal",["Removal","Makes tokens"]],["Chaos Warp","Removal",["Removal"]],["Assassin's Trophy","Removal",["Removal"]],["Vandalblast","Removal",["Removal"]],["Kolaghan's Command","Removal",["Removal","Recursion"]],
+["Damnation","Board wipes",["Wipe"]],["Blasphemous Act","Board wipes",["Wipe"]],["Toxic Deluge","Board wipes",["Wipe"]]
+];
+var REL = [["Sac outlet","Dies trigger"],["Sac outlet","Makes tokens"],["Sac outlet","Food"],["Sac outlet","Treasure"],["Sac outlet","Recursion"],["Sac trigger","Food"],["Sac trigger","Treasure"],["Sac trigger","Makes tokens"],["Sac trigger","Sac outlet"],["Dies trigger","Wipe"],["Dies trigger","Makes tokens"],["Recursion","Food"]];
+var HC = {"Sac outlet":"#F0A04B","Sac trigger":"#E8697A","Dies trigger":"#B78CF0","Makes tokens":"#7FB3F0","Food":"#9ED3AE","Treasure":"#E5CF6B","Recursion":"#6FD1D1","Wipe":"#C9CCD3","Ramp":"#8E94A2","Draw":"#8E94A2","Removal":"#8E94A2","Tutor":"#8E94A2"};
+var AB = {"Sac outlet":"SO","Sac trigger":"ST","Dies trigger":"DT","Makes tokens":"TK","Food":"FD","Treasure":"TR","Recursion":"RC","Wipe":"WP","Ramp":"RA","Draw":"DR","Removal":"RM","Tutor":"TU"};
+var DEF = {"Sac outlet":"Lets you sacrifice permanents on demand, as a cost or an ability.","Sac trigger":"Triggers whenever a permanent is sacrificed.","Dies trigger":"Triggers when a creature dies, however it happened.","Makes tokens":"Creates creature tokens: bodies to sacrifice.","Food":"Creates or uses Food tokens.","Treasure":"Creates Treasure tokens: mana now, fodder later.","Recursion":"Returns cards from the graveyard to play.","Wipe":"Destroys many creatures at once.","Ramp":"Adds mana or puts extra lands into play.","Draw":"Draws extra cards.","Removal":"Deals with a single threat.","Tutor":"Searches the library for a card."};
+var RING = ["Food","Sac trigger","Treasure","Makes tokens","Dies trigger","Wipe","Recursion"];
+var HUBS = ["Sac outlet","Treasure","Sac trigger","Food","Recursion","Wipe","Dies trigger","Makes tokens"];
+var LOOSE = ["Ramp","Draw","Removal","Tutor"];
+function rel(a,b){for(var i=0;i<REL.length;i++){var r=REL[i];if((r[0]===a&&r[1]===b)||(r[0]===b&&r[1]===a))return true;}return false;}
+function line(x1,y1,x2,y2,color,w,op){var dx=x2-x1,dy=y2-y1,len=Math.sqrt(dx*dx+dy*dy),ang=Math.atan2(dy,dx)*180/Math.PI;return "position:absolute;left:"+x1.toFixed(1)+"px;top:"+(y1-w/2).toFixed(1)+"px;width:"+len.toFixed(1)+"px;height:"+w+"px;background:"+color+";opacity:"+op+";transform:rotate("+ang.toFixed(2)+"deg);transform-origin:0 50%;pointer-events:none";}
+function chip(k,size){return "display:inline-block;padding:6px 14px;border-radius:999px;background:"+HC[k]+";color:#14161B;font:700 "+size+"px 'Space Grotesk',sans-serif";}
+function badge(k){return "display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:16px;padding:0 3px;border-radius:4px;background:"+HC[k]+";color:#14161B;font:700 12px 'IBM Plex Mono',monospace";}
+class Component extends DCLogic {
+  model() {
+    if (this._m) return this._m;
+    var has=function(d,k){return d.tags.indexOf(k)>=0;};
+    var cards=DATA.map(function(d){return {name:d[0],cat:d[1],tags:d[2]};});
+    cards.forEach(function(c){c.links=cards.filter(function(o){return o!==c&&c.tags.some(function(t){return o.tags.some(function(u){return rel(t,u);});});});});
+    var mx=Math.max.apply(null,cards.map(function(c){return c.links.length;}));
+    cards.forEach(function(c){c.score=Math.round(100*c.links.length/mx);});
+    var sorted=cards.slice().sort(function(a,b){return b.score-a.score||a.name.localeCompare(b.name);});
+    sorted.forEach(function(c,i){c.rank=i+1;});
+    var weights=REL.map(function(r){var n=0;for(var i=0;i<cards.length;i++)for(var j=i+1;j<cards.length;j++){var c=cards[i],d=cards[j];if((has(c,r[0])&&has(d,r[1]))||(has(c,r[1])&&has(d,r[0])))n++;}return n;});
+    var links=0;cards.forEach(function(c){links+=c.links.length;});links=links/2;
+    var hp={},CX=540,CY=375,R=260;
+    HUBS.forEach(function(h,i){var a=-Math.PI/2+i*2*Math.PI/HUBS.length;hp[h]=[CX+1.35*R*Math.cos(a),CY+R*Math.sin(a),a];});
+    var inside=cards.filter(function(c){c.hubs=c.tags.filter(function(t){return HUBS.indexOf(t)>=0;});return c.hubs.length;});
+    var seen={};
+    inside.forEach(function(c,i){
+      if(c.hubs.length===1){var h=hp[c.hubs[0]],k=seen[c.hubs[0]]=(seen[c.hubs[0]]||0)+1,bx=h[0]+60*Math.cos(h[2]),by=h[1]+44*Math.sin(h[2]),r=13*Math.sqrt(k-.5),t=k*2.39996+h[2];c.x=bx+r*Math.cos(t);c.y=by+r*Math.sin(t);}
+      else{var sx=0,sy=0;c.hubs.forEach(function(t){sx+=hp[t][0];sy+=hp[t][1];});c.x=sx/c.hubs.length+((i*37)%11-5);c.y=sy/c.hubs.length+((i*53)%11-5);}
+    });
+    for(var it=0;it<160;it++){for(var i=0;i<inside.length;i++){var a=inside[i];for(var j=i+1;j<inside.length;j++){var b=inside[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.sqrt(dx*dx+dy*dy)||.01;if(d<22){var p=(22-d)/2;a.x-=dx/d*p;a.y-=dy/d*p;b.x+=dx/d*p;b.y+=dy/d*p;}}
+      HUBS.forEach(function(h){var dx=a.x-hp[h][0],dy=a.y-hp[h][1],d=Math.sqrt(dx*dx+dy*dy)||.01;if(d<58){a.x+=dx/d*(58-d);a.y+=dy/d*(58-d);}});}}
+    this._m={cards:cards,sorted:sorted,weights:weights,links:links,hp:hp,inside:inside};
+    return this._m;
+  }
+  renderVals() {
+    var self=this, m=this.model(), st=this.state||{};
+    var tab=st.tab||"map", kw=st.kw||"Sac outlet", cardN=st.card||"Mayhem Devil", pairI=(st.pair===undefined||st.pair===null)?null:st.pair, tmode=st.tmode||"hub";
+    var set=function(o){return function(){self.setState(o);};};
+    var focusCard=function(n){return set({card:n,tab:"focus"});};
+    var byName=function(n){return m.cards.filter(function(c){return c.name===n;})[0];};
+    var sel=byName(cardN);
+    var cardsOf=function(k){return m.cards.filter(function(c){return c.tags.indexOf(k)>=0;});};
+    var tabs=[["map","Keyword map","Overall synergy"],["themes","Themes","Cards per theme"],["focus","Focus graph","One card's partners"]].map(function(t){var on=t[0]===tab;return {label:t[1],sub:t[2],sel:on?"true":"false",pick:set({tab:t[0]}),style:"min-height:48px;padding:6px 16px;border:0;border-radius:9px;text-align:left;background:"+(on?"#F0A04B":"transparent")+";color:"+(on?"#1A1206":"#C9CCD3")};});
+    var ctx={kw:kw,card:sel.name,score:sel.score,goKw:set({tab:"map",pair:null}),goCard:set({tab:"focus"}),
+      kwStyle:"display:inline-flex;align-items:center;min-height:32px;padding:0 12px;border-radius:999px;border:0;font-weight:600;background:"+HC[kw]+";color:#14161B"};
+    var maxW=Math.max.apply(null,m.weights), engine=m.cards.filter(function(c){return c.links.length>0;}).length;
+    var out={tabs:tabs,ctx:ctx,isMap:tab==="map",isThemes:tab==="themes",isFocus:tab==="focus",stats:{engine:engine,spells:m.cards.length,links:m.links}};
+    var others=function(c,ex){return c.tags.filter(function(t){return t!==ex&&HC[t]!=="#8E94A2";}).map(function(t){return {name:t,abbr:AB[t],style:badge(t)};});};
+
+    if(tab==="map"){
+      var pos={"Sac outlet":[500,320]};
+      RING.forEach(function(k,i){var a=-Math.PI/2+i*2*Math.PI/RING.length;pos[k]=[500+340*Math.cos(a),320+250*Math.sin(a)];});
+      var focus=pairI!==null?REL[pairI]:null;
+      var edges=REL.map(function(r,i){var a=pos[r[0]],b=pos[r[1]],w=m.weights[i],on=focus?i===pairI:(r[0]===kw||r[1]===kw),col=focus?"#F7F5F0":HC[kw],th=Math.round(2+14*w/maxW),mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;
+        return {w:w,title:r[0]+" and "+r[1]+": "+w+" card pairs",pick:set({pair:i}),style:line(a[0],a[1],b[0],b[1],on?col:"#4A5060",th,on?.8:.45),
+          labelStyle:"position:absolute;left:"+(mx-22).toFixed(1)+"px;top:"+(my-14).toFixed(1)+"px;width:44px;height:28px;padding:0;border-radius:999px;font:600 12px 'IBM Plex Mono',monospace;background:#111318;z-index:2;border:1px solid "+(on?col:"#3A4050")+";color:"+(on?"#ECE9E2":"#A3A8B4")};});
+      var nodes=Object.keys(pos).map(function(k){var n=cardsOf(k).length,d=Math.round(40+Math.sqrt(n)*15),on=focus?(focus[0]===k||focus[1]===k):k===kw,p=pos[k];
+        return {name:k,count:n,aria:k+", "+n+" cards",pick:set({kw:k,pair:null,tmode:"hub"}),pressed:on?"true":"false",
+          style:"position:absolute;left:"+(p[0]-70).toFixed(1)+"px;top:"+(p[1]-d/2).toFixed(1)+"px;width:140px;display:flex;flex-direction:column;align-items:center;gap:8px;padding:0;border:0;background:transparent;z-index:1",
+          circle:"display:flex;align-items:center;justify-content:center;width:"+d+"px;height:"+d+"px;border-radius:50%;background:"+HC[k]+";color:#14161B;font:700 "+Math.round(14+Math.sqrt(n)*2)+"px 'IBM Plex Mono',monospace"+(on?";box-shadow:0 0 0 5px #15181E,0 0 0 8px "+HC[k]:""),
+          labelStyle:"display:block;padding:2px 8px;border-radius:6px;background:#15181E;font:700 13px 'Space Grotesk',sans-serif;color:"+(on?"#F7F5F0":"#D9DBE0")};});
+      var related=[];REL.forEach(function(r,i){if(r[0]===kw||r[1]===kw){var o=r[0]===kw?r[1]:r[0];related.push({name:o,w:m.weights[i],pick:set({pair:i}),dot:"width:10px;height:10px;border-radius:50%;background:"+HC[o],bar:"display:block;height:100%;background:"+HC[o]+";width:"+Math.round(100*m.weights[i]/maxW)+"%"});}});
+      related.sort(function(a,b){return b.w-a.w;});
+      var kc=cardsOf(kw).sort(function(a,b){return b.score-a.score;}).map(function(c){return {name:c.name,pick:focusCard(c.name),others:others(c,kw)};});
+      var pair={a:"",b:"",w:0,cardsA:[],cardsB:[],nA:0,nB:0,chipA:"",chipB:"",back:set({pair:null})};
+      if(focus){var A=cardsOf(focus[0]).map(function(c){return c.name;}),B=cardsOf(focus[1]).map(function(c){return c.name;});pair={a:focus[0],b:focus[1],w:m.weights[pairI],cardsA:A,cardsB:B,nA:A.length,nB:B.length,chipA:chip(focus[0],14),chipB:chip(focus[1],14),back:set({pair:null,kw:focus[0]})};}
+      out.map={edges:edges,nodes:nodes,isKw:!focus,isPair:!!focus,pair:pair,
+        loose:LOOSE.map(function(k){var on=!focus&&k===kw;return {name:k,count:cardsOf(k).length,pick:set({kw:k,pair:null}),style:"min-height:32px;padding:0 12px;border-radius:999px;border:1px dashed "+(on?"#F7F5F0":"#4A5060")+";background:"+(on?"#2A2F3B":"transparent")+";color:#C9CCD3;font-size:12px"};}),
+        kw:{name:kw,def:DEF[kw],related:related,hasRelated:related.length>0,cards:kc,count:kc.length,chip:chip(kw,16)}};
+    } else { out.map={edges:[],nodes:[],isKw:true,isPair:false,loose:[],pair:{},kw:{related:[],cards:[]}}; }
+
+    if(tab==="themes"){
+      var hub=HUBS.indexOf(kw)>=0?kw:"Sac outlet", cardMode=tmode==="card"&&sel.hubs&&sel.hubs.length;
+      var members=function(h){return m.inside.filter(function(c){return c.hubs.indexOf(h)>=0;});};
+      var lines=[];m.inside.forEach(function(c){c.hubs.forEach(function(h){var on=cardMode?c===sel:h===hub;lines.push({style:line(c.x,c.y,m.hp[h][0],m.hp[h][1],HC[h],on?2:1,on?.75:.07)});});});
+      var hubs=HUBS.map(function(h){var on=cardMode?sel.hubs.indexOf(h)>=0:h===hub,p=m.hp[h];return {name:h,n:members(h).length,pick:set({kw:h,tmode:"hub"}),pressed:on?"true":"false",
+        style:"position:absolute;left:"+(p[0]-74).toFixed(1)+"px;top:"+(p[1]-22).toFixed(1)+"px;width:148px;height:44px;border-radius:999px;border:2px solid "+HC[h]+";background:"+(on?HC[h]:"#1A1D24")+";color:"+(on?"#14161B":HC[h])+";font:700 14px 'Space Grotesk',sans-serif;z-index:2"};});
+      var stars=m.inside.map(function(c){var lit=cardMode?c===sel:c.hubs.indexOf(hub)>=0,isSel=c===sel,multi=c.hubs.length>1;return {name:c.name,pick:set({card:c.name,tmode:"card"}),pressed:isSel?"true":"false",
+        style:"position:absolute;left:"+(c.x-8).toFixed(1)+"px;top:"+(c.y-8).toFixed(1)+"px;width:16px;height:16px;padding:0;border-radius:50%;border:0;z-index:1;background:"+HC[c.hubs[0]]+";opacity:"+(lit?1:.22)+";box-shadow:"+(isSel?"0 0 0 3px #15181E,0 0 0 5px #F7F5F0":multi?"0 0 0 2px #15181E,0 0 0 4px "+HC[c.hubs[1]]:"none")};});
+      var boxes=HUBS.map(function(h){return [hp0(h)[0]-78,hp0(h)[1]-26,156,52];}), names=[], leads=[];
+      function hp0(h){return m.hp[h];}
+      var lit=cardMode?[sel].concat(sel.links.filter(function(o){return o.hubs&&o.hubs.length;}).slice(0,14)):members(hub);
+      lit.forEach(function(c){
+        var wd=Math.round(c.name.length*6.6+14), best=null;
+        for(var r=14;r<260&&!best;r+=8){for(var q=0;q<16&&!best;q++){var an=q*Math.PI/8+(c.x<540?Math.PI:0),px=c.x+r*Math.cos(an),py=c.y+r*Math.sin(an),bx=Math.cos(an)>=0?px:px-wd,by=py-10;
+          if(bx<4||by<4||bx+wd>1076||by+20>726)continue;
+          if(boxes.some(function(o){return bx<o[0]+o[2]+2&&bx+wd+2>o[0]&&by<o[1]+o[3]+2&&by+22>o[1];}))continue;
+          if(lit.some(function(o){return o.x>bx-9&&o.x<bx+wd+9&&o.y>by-9&&o.y<by+29;}))continue;
+          best=[bx,by,px,py,r];}}
+        if(!best)return;
+        boxes.push([best[0],best[1],wd,20]);
+        if(best[4]>18)leads.push({style:line(c.x,c.y,best[2],best[3],"#8E94A2",1,.8)});
+        names.push({name:c.name,pick:set({card:c.name,tmode:"card"}),style:"position:absolute;left:"+best[0].toFixed(1)+"px;top:"+best[1].toFixed(1)+"px;width:"+wd+"px;height:20px;padding:0;border-radius:5px;border:1px solid "+(c===sel?"#F7F5F0":"#3A4050")+";background:"+(c===sel?"#F7F5F0":"#111318")+";color:"+(c===sel?"#14161B":"#ECE9E2")+";font:600 12px 'IBM Plex Sans',sans-serif;white-space:nowrap;z-index:3"});
+      });
+      var mem=members(hub),core=mem.filter(function(c){return c.hubs.length===1;}),bridges=mem.filter(function(c){return c.hubs.length>1;});
+      var rowStyle=function(c){var on=c===sel;return "display:flex;width:100%;align-items:center;gap:8px;min-height:36px;padding:0 6px;border:0;border-radius:6px;color:#ECE9E2;font-size:13px;text-align:left;background:"+(on?"#2A2F3B":"transparent");};
+      out.th={names:names,leads:leads,lines:lines,hubs:hubs,stars:stars,outside:m.cards.length-m.inside.length,toFocus:set({tab:"focus"}),
+        hasTag:!!(sel.hubs&&sel.hubs.length),tag:{name:sel.name,style:sel.x?"position:absolute;left:"+(sel.x+14).toFixed(1)+"px;top:"+(sel.y-13).toFixed(1)+"px;padding:4px 10px;border-radius:6px;background:#F7F5F0;color:#14161B;font:600 12px 'IBM Plex Sans',sans-serif;white-space:nowrap;pointer-events:none;z-index:3":""},
+        chips:HUBS.map(function(h){var on=!cardMode&&h===hub;return {name:h,n:members(h).length,abbr:AB[h],pick:set({kw:h,tmode:"hub"}),pressed:on?"true":"false",dot:badge(h),style:"display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border-radius:999px;font-size:13px;border:1px solid "+(on?HC[h]:"#2E3340")+";background:"+(on?"#232733":"transparent")+";color:#ECE9E2"};}),
+        panel:{name:hub,def:DEF[hub],n:mem.length,coreN:core.length,bridgeN:bridges.length,
+          core:core.map(function(c){return {name:c.name,pick:set({card:c.name,tmode:"card"}),pressed:c===sel?"true":"false",style:rowStyle(c)};}),
+          bridges:bridges.map(function(c){return {name:c.name,pick:set({card:c.name,tmode:"card"}),pressed:c===sel?"true":"false",style:rowStyle(c),others:others(c,hub)};})}};
+    } else { out.th={names:[],leads:[],lines:[],hubs:[],stars:[],chips:[],tag:{},panel:{core:[],bridges:[]}}; }
+
+    if(tab==="focus"){
+      var s=sel, via={}, order=[];
+      s.links.forEach(function(o){var key=null;s.tags.forEach(function(t){o.tags.forEach(function(u){if(!key&&rel(t,u))key=u;});});if(!via[key]){via[key]=[];order.push(key);}via[key].push(o);});
+      order.sort(function(a,b){return via[b].length-via[a].length;});
+      var N=s.links.length,fn=[],fe=[],fg=[],FX=520,FY=360;
+      var pairs={};s.links.forEach(function(o){pairs[o.name]=strengthOf(s,o)||{n:0,parts:[],word:"Light"};});
+      var whyName=st.why&&pairs[st.why]?st.why:null;
+      var sides=[[],[]];
+      order.forEach(function(key){var list=via[key].sort(function(a,b){return pairs[b.name].n-pairs[a.name].n;});var side=sides[0].length<=sides[1].length?0:1;list.forEach(function(o){sides[side].push([o,key]);});});
+      sides.forEach(function(list,si){
+        var n=list.length,step=n>1?Math.min(40,680/(n-1)):0,y0=FY-step*(n-1)/2,dir=si?-1:1;
+        list.forEach(function(e,k){var o=e[0],key=e[1],y=y0+k*step,t=(y-FY)/360,x=FX+dir*(150+150*Math.sqrt(Math.max(0,1-t*t))),p=pairs[o.name],on=o.name===whyName;
+          fe.push({style:line(FX,FY,x,y,HC[key],Math.max(1,Math.round(p.n/22)),on?1:.3)});
+          fn.push({name:o.name,label2:si?p.n+"  "+o.name:o.name+"  "+p.n,pick:set({card:o.name,why:null}),show:set({why:o.name}),
+            dot:"position:absolute;left:"+(x-7).toFixed(1)+"px;top:"+(y-7).toFixed(1)+"px;width:14px;height:14px;padding:0;border:0;border-radius:50%;z-index:1;background:"+HC[key],
+            label:"position:absolute;top:"+(y-8).toFixed(1)+"px;height:16px;width:210px;padding:0;border:0;background:transparent;color:"+(on?"#F7F5F0":"#D9DBE0")+";font:"+(on?"700":"400")+" 12px/16px 'IBM Plex Sans',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"+(dir>0?"left:"+(x+12).toFixed(1)+"px;text-align:left":"left:"+(x-222).toFixed(1)+"px;text-align:right")});});});
+      var strong=s.links.slice().sort(function(a,b){return pairs[b.name].n-pairs[a.name].n;});
+      var wn=whyName||(strong[0]&&strong[0].name), wp=wn?pairs[wn]:null;
+      out.why=wp?{name:wn,n:wp.n,word:wp.word,parts:wp.parts,go:set({card:wn,why:null})}:{parts:[]};
+      out.hasWhy=!!wp;
+      out.fo={nodes:fn,edges:fe,groups:fg,empty:N===0,
+        legend:order.map(function(k){return {name:k,n:via[k].length,abbr:AB[k],dot:badge(k),pick:set({kw:k,tab:"map",pair:null})};}),
+        center:{name:s.name,cat:s.cat,score:s.score,count:N,rank:s.rank},
+        list:m.sorted.map(function(c){var on=c===s;return {name:c.name,score:c.score,pick:set({card:c.name}),pressed:on?"true":"false",style:"display:flex;align-items:center;gap:10px;width:100%;min-height:36px;padding:0 10px;border:0;border-radius:8px;color:#ECE9E2;font-size:13px;background:"+(on?"#2A2F3B":"transparent")};})};
+    } else { out.fo={nodes:[],edges:[],groups:[],legend:[],list:[],center:{}}; }
+    return out;
+  }
+}
+</script>
+</body>
+</html>

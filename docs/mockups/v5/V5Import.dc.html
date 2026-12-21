@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Import</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#111318}
+a{color:#F0A04B}a:hover{color:#FFC27D}
+button{font:inherit;cursor:pointer}
+.ghost{transition:background-color 150ms ease-out}
+.ghost:hover{background:#232733}
+.seg{transition:background-color 150ms ease-out,color 150ms ease-out}
+.navlink:focus-visible,button:focus-visible,a:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid #F0A04B;outline-offset:2px}
+@keyframes pulse{0%,100%{opacity:.45}50%{opacity:.9}}
+.skel{animation:pulse 1.4s ease-in-out infinite}
+@media (prefers-reduced-motion: reduce){.ghost,.seg{transition:none}.skel{animation:none}}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #111318; color: #ECE9E2; font-family: 'IBM Plex Sans', sans-serif; font-size: 14px;">
+
+<header style="border-bottom:1px solid #2E3340;background:#15181E"><div style="display:flex;flex-wrap:wrap;align-items:center;gap:24px;padding:10px 32px"><div style="display:flex;align-items:center;gap:10px"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="#F0A04B" stroke-width="2" aria-hidden="true"><rect x="3" y="6" width="12" height="17" rx="2"></rect><rect x="9" y="3" width="12" height="17" rx="2" fill="#15181E"></rect></svg><span style="font-family:'Space Grotesk', sans-serif;font-weight:700;font-size:18px">Deck Visualiser</span></div><nav aria-label="App" style="display:flex;gap:4px"><a class="navlink" href="V5Home.dc.html" style="color:#A3A8B4;text-decoration:none;padding:10px 14px;border-radius:8px;background:transparent">My decks</a><a class="navlink" href="V5Import.dc.html" aria-current="page" style="color:#ECE9E2;text-decoration:none;padding:10px 14px;border-radius:8px;background:#232733">Import</a></nav><div style="flex:1 1 200px;display:flex;justify-content:flex-end;align-items:center;gap:8px"><span style="color: #8A8F9B; font-size: 12px;">Mockup state</span>
+    <div role="group" aria-label="Mockup state" style="display: flex; flex-wrap: wrap; gap: 2px; padding: 2px; border: 1px dashed #4A5060; border-radius: 8px;">
+      <sc-for list="{{scenes}}" as="s" hint-placeholder-count="5"><button onClick="{{s.pick}}" aria-pressed="{{s.pressed}}" style="{{s.style}}">{{s.label}}</button></sc-for>
+    </div>
+  </div></div></header>
+
+<div style="max-width: 1180px; margin: 0 auto; padding: 36px 32px 56px;">
+  <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 34px;">Bring in a Commander deck</h1>
+  <p style="margin: 8px 0 24px; color: #C9CCD3; font-size: 16px; max-width: 680px; line-height: 1.5;">Paste a deck link or the list itself. Cards are matched against your local card database.</p>
+
+  <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start;">
+    <section style="flex: 3 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 16px;">
+
+      <div style="background: #1A1D24; border: 1px solid #2E3340; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 12px;">
+        <label for="decklink" style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 18px;">Deck link</label>
+        <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+          <input id="decklink" type="url" value="{{url}}" placeholder="https://archidekt.com/decks/…" style="{{urlStyle}}">
+          <button onClick="{{fetch}}" style="min-height: 48px; padding: 0 20px; border-radius: 10px; border: 0; background: #F0A04B; color: #1A1206; font-weight: 700; font-size: 15px;">Fetch deck</button>
+        </div>
+        <ul aria-label="Supported sites" style="list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; font-size: 12px;">
+          <li style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: #18291E; color: #BDE5C8;"><span aria-hidden="true">✓</span>Archidekt</li>
+          <li style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: #232733; color: #C9CCD3;">Moxfield · tries the link, may ask for the list</li>
+          <li style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; border: 1px dashed #4A5060; color: #A3A8B4;">TappedOut, Deckstats · paste the export</li>
+          <li style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; border: 1px dashed #4A5060; color: #A3A8B4;">EDHREC, ManaBox · paste the export</li>
+        </ul>
+
+        <sc-if value="{{isFetching}}" hint-placeholder-val="{{false}}">
+          <div role="status" style="display: flex; flex-direction: column; gap: 8px; padding-top: 4px;">
+            <div style="color: #C9CCD3;">Fetching from archidekt.com…</div>
+            <div class="skel" style="height: 10px; border-radius: 5px; background: #2A2F3B; width: 70%;"></div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{isMox}}" hint-placeholder-val="{{false}}">
+          <div role="alert" style="padding: 14px; border-radius: 10px; background: #2A2016; border: 1px solid #5A4325; line-height: 1.5;">
+            <div style="font-weight: 600; color: #F7D6AE;">Moxfield didn't let the app read this deck</div>
+            <p style="margin: 6px 0 0; font-size: 13px; color: #E6D3BA;">Moxfield blocks most apps from reading decks. Open the deck on Moxfield, choose Export, copy the text and paste it below. The format is set to Moxfield text for you.</p>
+            <a href="#moxfield" style="display: inline-flex; align-items: center; min-height: 36px; margin-top: 4px; font-weight: 600; text-decoration: none;">Open deck on Moxfield ↗</a>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{isUnsupported}}" hint-placeholder-val="{{false}}">
+          <div role="alert" style="padding: 14px; border-radius: 10px; background: #15181E; border: 1px solid #2E3340; line-height: 1.5;">
+            <div style="font-weight: 600;">EDHREC links can't be imported</div>
+            <p style="margin: 6px 0 0; font-size: 13px; color: #C9CCD3;">EDHREC shows decks that live on other sites. On the EDHREC page, follow the link to the deck's Moxfield or Archidekt page and paste that link here, or paste the list below.</p>
+          </div>
+        </sc-if>
+      </div>
+
+      <div style="background: #1A1D24; border: 1px solid #2E3340; border-radius: 14px; padding: 4px 20px;">
+        <button onClick="{{togglePaste}}" aria-expanded="{{pasteOpen}}" aria-controls="pastebox" class="ghost" style="width: 100%; display: flex; justify-content: space-between; align-items: center; min-height: 52px; padding: 0; border: 0; background: transparent; color: #ECE9E2; text-align: left;">
+          <span><span style="font-weight: 600;">Or paste a list / drop a file</span><span style="color: #A3A8B4; font-size: 13px;"> · text or CSV, ManaBox and EDHREC exports</span></span>
+          <span aria-hidden="true" style="color: #A3A8B4;">{{chev}}</span>
+        </button>
+        <sc-if value="{{showPaste}}" hint-placeholder-val="{{false}}">
+          <div id="pastebox" style="display: flex; flex-direction: column; gap: 10px; padding: 4px 0 18px;">
+            <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px;">
+              <label for="decklist" style="font-size: 13px; color: #C9CCD3;">Decklist</label>
+              <span style="color: #A3A8B4; font-size: 12px;">Format: {{fmt}}</span>
+            </div>
+            <textarea id="decklist" rows="9" spellcheck="false" placeholder="Commander&#10;1x Tasha, the Witch Queen (clb) 294&#10;&#10;Mainboard&#10;…" style="width: 100%; box-sizing: border-box; resize: vertical; background: #111318; color: #ECE9E2; border: 1px solid #2E3340; border-radius: 10px; padding: 14px; font: 13px/1.6 'IBM Plex Mono', monospace; white-space: pre;">{{pasteText}}</textarea>
+            <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
+              <button class="ghost" style="min-height: 40px; padding: 0 14px; border-radius: 8px; border: 1px solid #2E3340; background: transparent; color: #ECE9E2; font-weight: 600;">Choose a .txt or .csv file</button>
+              <span style="color: #A3A8B4; font-size: 12px;">or drop it on this box</span>
+            </div>
+          </div>
+        </sc-if>
+      </div>
+
+      <sc-if value="{{isFix}}" hint-placeholder-val="{{false}}">
+      <section aria-labelledby="fix-h" style="background:#1A1D24;border:1px solid #5A4325;border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:14px">
+        <div><h2 id="fix-h" style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:18px">Two things to sort out first</h2>
+        <p style="margin:6px 0 0;color:#C9CCD3;font-size:13px;line-height:1.5">The other 97 lines matched. Your list stays as you pasted it until you choose.</p></div>
+        <sc-for list="{{problems}}" as="p" hint-placeholder-count="2">
+          <div style="padding:14px;border-radius:10px;background:#15181E;border:1px solid #2E3340">
+            <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:baseline"><span style="font:600 12px 'IBM Plex Mono',monospace;color:#A3A8B4">{{p.line}}</span><span style="font:600 14px 'IBM Plex Mono',monospace">{{p.raw}}</span><span style="{{p.stateStyle}}">{{p.state}}</span></div>
+            <div style="color:#C9CCD3;font-size:13px;margin:6px 0 10px">{{p.ask}}</div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px"><sc-for list="{{p.opts}}" as="o" hint-placeholder-count="3"><button onClick="{{o.pick}}" aria-pressed="{{o.on}}" style="{{o.style}}">{{o.label}}</button></sc-for></div>
+          </div>
+        </sc-for>
+      </section>
+      </sc-if>
+
+      <sc-if value="{{showIntent}}" hint-placeholder-val="{{true}}">
+      <section aria-labelledby="intent-h" style="background: #1A1D24; border: 1px solid #2E3340; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 16px;">
+        <div>
+          <div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px;">
+            <h2 id="intent-h" style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 18px;">What bracket are you aiming for?</h2>
+            <span style="color: #A3A8B4; font-size: 12px;">Optional · change it later in Bracket check</span>
+          </div>
+          <p style="margin: 6px 0 0; color: #C9CCD3; font-size: 13px; line-height: 1.5;">The app estimates a bracket from the cards. Your answers can raise the estimate, never lower it, and let it flag cards that don't fit your aim.</p>
+        </div>
+        <div role="radiogroup" aria-label="Target bracket" style="display: flex; flex-wrap: wrap; gap: 6px;">
+          <sc-for list="{{targets}}" as="t" hint-placeholder-count="6"><button role="radio" aria-checked="{{t.on}}" onClick="{{t.pick}}" class="seg" style="{{t.style}}"><span style="font: 700 15px 'IBM Plex Mono', monospace;">{{t.num}}</span><span style="font-size: 12px;">{{t.name}}</span></button></sc-for>
+        </div>
+        <sc-if value="{{prefilled}}" hint-placeholder-val="{{false}}"><div style="color: #A3A8B4; font-size: 12px; margin-top: -8px;">Pre-filled from the bracket set on the Archidekt deck.</div></sc-if>
+        <sc-if value="{{targetWarn}}" hint-placeholder-val="{{false}}">
+          <div style="display: flex; gap: 10px; padding: 12px; border-radius: 10px; background: #2A2016; border: 1px solid #5A4325; font-size: 13px; line-height: 1.5; color: #F7D6AE;">
+            <span aria-hidden="true" style="flex: none; font-weight: 700;">!</span>
+            <span>{{targetWarnText}} You can still import. Bracket check will show what to cut.</span>
+          </div>
+        </sc-if>
+        <sc-if value="{{showMore}}" hint-placeholder-val="{{false}}">
+          <div style="display: flex; flex-direction: column; gap: 14px; padding-top: 12px; border-top: 1px solid #2E3340;">
+            <sc-for list="{{questions}}" as="q" hint-placeholder-count="3">
+              <div>
+                <div style="font-size: 13px; color: #ECE9E2; margin-bottom: 6px;">{{q.label}}</div>
+                <div role="radiogroup" aria-label="{{q.label}}" style="display: flex; flex-wrap: wrap; gap: 6px;">
+                  <sc-for list="{{q.opts}}" as="o" hint-placeholder-count="4"><button role="radio" aria-checked="{{o.on}}" onClick="{{o.pick}}" class="seg" style="{{o.style}}">{{o.label}}</button></sc-for>
+                </div>
+              </div>
+            </sc-for>
+          </div>
+        </sc-if>
+      </section>
+      </sc-if>
+    </section>
+
+    <section aria-live="polite" style="flex: 2 1 320px; min-width: 0; background: #1A1D24; border: 1px solid #2E3340; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 12px;">
+      <div style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 16px;">{{panelTitle}}</div>
+      <sc-if value="{{hasDeck}}" hint-placeholder-val="{{true}}">
+        <div style="padding-bottom: 12px; border-bottom: 1px solid #2E3340;">
+          <div style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 20px;">{{deckName}}</div>
+          <div style="color: #C9CCD3; margin-top: 2px;">{{deckSub}}</div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <sc-for list="{{rows}}" as="r" hint-placeholder-count="5"><div style="display: flex; justify-content: space-between; gap: 12px;"><span style="color: #C9CCD3;">{{r.k}}</span><span style="{{r.style}}">{{r.v}}</span></div></sc-for>
+        </div>
+        <div style="padding: 12px; border-radius: 10px; background: #15181E; border: 1px solid #2E3340;">
+          <div style="font-size: 12px; color: #A3A8B4; margin-bottom: 8px;">Bracket signals found</div>
+          <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+            <span style="display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 8px; border-radius: 6px; background: #3A2A18; color: #F7D6AE; font-size: 12px;"><span style="font: 700 12px 'IBM Plex Mono', monospace;">GC</span>4 Game Changers</span>
+            <span style="display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 8px; border-radius: 6px; background: #2B2440; color: #D9CCF7; font-size: 12px;"><span style="font: 700 12px 'IBM Plex Mono', monospace;">CB</span>1 two-card combo</span>
+            <span style="display: inline-flex; align-items: center; height: 26px; padding: 0 8px; border-radius: 6px; background: #232733; color: #C9CCD3; font-size: 12px;">No mass land denial</span>
+            <span style="display: inline-flex; align-items: center; height: 26px; padding: 0 8px; border-radius: 6px; background: #232733; color: #C9CCD3; font-size: 12px;">No extra turns</span>
+          </div>
+        </div>
+        <div style="display: flex; gap: 10px; padding-top: 10px; border-top: 1px solid #2E3340; font-size: 12px; color: #A3A8B4; line-height: 1.5;">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#F0C089" stroke-width="1.5" aria-hidden="true" style="flex: none; margin-top: 2px;"><path d="M7 1v3M7 10v3M1 7h3M10 7h3M3 3l1.8 1.8M9.2 9.2L11 11M3 11l1.8-1.8M9.2 4.8L11 3"></path></svg>
+          <span>Next, an AI reads the text of the 54 cards it hasn't seen before to work out what they do. Bracket and power are calculated by rules, not by the AI.</span>
+        </div>
+      </sc-if>
+      <sc-if value="{{noDeck}}" hint-placeholder-val="{{false}}">
+        <p style="margin: 0; color: #A3A8B4; line-height: 1.5;">{{emptyText}}</p>
+      </sc-if>
+    </section>
+  </div>
+
+  <div style="display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 16px; margin-top: 24px;">
+    <span style="color: #A3A8B4; font-size: 13px;">{{ctaNote}}</span>
+    <sc-if value="{{ctaOn}}" hint-placeholder-val="{{true}}"><a href="V5Deck.dc.html" style="display: inline-flex; align-items: center; min-height: 48px; padding: 0 24px; border-radius: 10px; background: #F0A04B; color: #1A1206; font-weight: 700; text-decoration: none; font-size: 15px;">Visualise deck →</a></sc-if>
+    <sc-if value="{{ctaOff}}" hint-placeholder-val="{{false}}"><button disabled aria-disabled="true" style="display: inline-flex; align-items: center; min-height: 48px; padding: 0 24px; border-radius: 10px; border: 0; background: #2A2F3B; color: #8A8F9B; font-weight: 700; font-size: 15px; cursor: not-allowed;">Visualise deck →</button></sc-if>
+  </div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1200}}'>
+var MOXTXT = "Commander\n1x Tasha, the Witch Queen (clb) 294\n\nMainboard\n1x Ardyn, the Usurper (fin) 89\n1x Stolen Identity (ncc) 233\n1x Archmage of Runes (fdn) 30\n…\n11x Island (msh) 289\n11x Swamp (msh) 291";
+var BR = [["1","Exhibition"],["2","Core"],["3","Upgraded"],["4","Optimized"],["5","cEDH"],["?","Not sure"]];
+class Component extends DCLogic {
+  renderVals() {
+    var self=this, st=this.state||{}, sc=st.sc||"archidekt", t=st.t===undefined?"3":st.t, ans=st.ans||{}, po=st.po;
+    var set=function(o){return function(){self.setState(o);};};
+    var scenes=[["archidekt","Archidekt"],["fetching","Fetching"],["moxfield","Moxfield blocked"],["unsupported","EDHREC link"],["paste","Pasted list"],["fix","List with problems"]].map(function(s){var on=s[0]===sc;return {label:s[1],pressed:on?"true":"false",pick:set({sc:s[0],po:undefined}),style:"min-height:30px;padding:0 10px;border:0;border-radius:6px;font-size:12px;background:"+(on?"#2A2F3B":"transparent")+";color:"+(on?"#ECE9E2":"#A3A8B4")};});
+    var ok="font-family:'IBM Plex Mono',monospace;font-weight:600;color:#9ED3AE", plain="font-family:'IBM Plex Mono',monospace;font-weight:600", dim="font-family:'IBM Plex Mono',monospace;font-weight:600;color:#A3A8B4";
+    var urls={archidekt:"https://archidekt.com/decks/8812345/korvold_food_sacrifice",fetching:"https://archidekt.com/decks/8812345/korvold_food_sacrifice",moxfield:"https://moxfield.com/decks/q8Xk2TashaWQ",unsupported:"https://edhrec.com/deckpreview/aB3x9",paste:"",fix:""};
+    var pasteDefault=(sc==="moxfield"||sc==="paste"||sc==="fix");
+    var pasteOpen=po===undefined?pasteDefault:po;
+    var deckReady=(sc==="archidekt"||sc==="paste");
+    var o={scenes:scenes,url:urls[sc],isFetching:sc==="fetching",isMox:sc==="moxfield",isUnsupported:sc==="unsupported",
+      urlStyle:"flex:1 1 320px;min-width:0;min-height:48px;box-sizing:border-box;padding:0 14px;border-radius:10px;background:#111318;color:#ECE9E2;font:14px 'IBM Plex Mono',monospace;border:1px solid "+(sc==="moxfield"?"#8A6A3A":sc==="unsupported"?"#4A5060":"#2E3340"),
+      fetch:set({sc:"fetching"}),togglePaste:set({po:!pasteOpen}),pasteOpen:pasteOpen?"true":"false",showPaste:pasteOpen,chev:pasteOpen?"−":"+",
+      fmt:sc==="moxfield"?"Moxfield text (set for you)":(sc==="paste"||sc==="fix")?"Moxfield text (detected)":"detected when you paste",
+      pasteText:sc==="paste"?MOXTXT:sc==="fix"?"1x Tasha, the Witch Queen\n1x Ardyn, the Usurper\n1x Stolen Identty\n1x Archmage of Runes\n...\n11x Island\n11x Swamp":"",
+      isFix:sc==="fix",
+      showIntent:deckReady,hasDeck:deckReady,noDeck:!deckReady};
+    if(sc==="archidekt"){
+      o.panelTitle="Found on Archidekt"; o.deckName="Korvold Food & Sacrifice"; o.deckSub="Commander: Korvold, Fae-Cursed King · Jund";
+      o.rows=[{k:"Cards",v:"100 / 100",style:ok},{k:"Printings matched",v:"100 of 100",style:ok},{k:"Colour identity",v:"B R G · all fit",style:plain},{k:"Maybeboard",v:"3 kept aside",style:dim}];
+      o.ctaOn=true;o.ctaOff=false;o.ctaNote="";
+    } else if(sc==="paste"){
+      o.panelTitle="Read from pasted text"; o.deckName="Untitled deck"; o.deckSub="Commander: Tasha, the Witch Queen · Dimir";
+      o.rows=[{k:"Cards",v:"100 / 100",style:ok},{k:"Lines matched",v:"38 of 38",style:ok},{k:"Colour identity",v:"U B · all fit",style:plain}];
+      o.ctaOn=true;o.ctaOff=false;o.ctaNote="";
+    } else {
+      o.panelTitle=sc==="fetching"?"Fetching":"No deck yet"; o.rows=[]; o.deckName=""; o.deckSub="";
+      o.emptyText=sc==="fetching"?"Reading the deck and matching cards. Usually a few seconds.":sc==="moxfield"?"Paste the Moxfield export on the left and the preview appears here.":"Paste a Moxfield or Archidekt link, or the list itself.";
+      o.ctaOn=false;o.ctaOff=true;o.ctaNote="";
+    }
+    if(sc==="fix"){
+      var fx=st.fx||{}, left=2-(fx.a?1:0)-(fx.b?1:0);
+      o.panelTitle="Read from pasted text"; o.deckName="Untitled deck"; o.deckSub=fx.b?"Commander: "+fx.b+" · Dimir":"Commander not chosen yet"; o.hasDeck=true; o.noDeck=false;
+      o.rows=[{k:"Cards",v:(fx.a?"100":"99")+" / 100",style:fx.a?ok:dim},{k:"Lines matched",v:(fx.a?"38":"37")+" of 38",style:fx.a?ok:dim},{k:"Commander",v:fx.b?"chosen":"missing",style:fx.b?ok:dim}];
+      o.ctaOn=left===0;o.ctaOff=left>0;o.ctaNote=left?left+" to sort out":"";
+      var mk=function(key,line,raw,ask,opts){var cur=fx[key];return {line:line,raw:raw,ask:ask,state:cur?"Sorted":"Needs you",stateStyle:"font-size:12px;font-weight:600;color:"+(cur?"#9ED3AE":"#F0C089"),
+        opts:opts.map(function(l){var on=cur===l;return {label:l,on:on?"true":"false",pick:function(){var n={a:fx.a,b:fx.b};n[key]=on?undefined:l;self.setState({fx:n});},
+          style:"min-height:40px;padding:0 14px;border-radius:8px;font-size:13px;border:1px solid "+(on?"#F0A04B":"#2E3340")+";background:"+(on?"#2A2218":"transparent")+";color:"+(on?"#F7D6AE":"#ECE9E2")};})};};
+      o.problems=[mk("a","Line 3","1x Stolen Identty","No card has this name. Did you mean one of these?",["Stolen Identity","Stolen Strategy","Leave it out"]),
+        mk("b","No commander","","The list has no Commander heading. Which card leads the deck?",["Tasha, the Witch Queen","Ardyn, the Usurper"])];
+    } else { o.problems=[]; }
+    o.prefilled=(sc==="archidekt"&&st.t===undefined);
+    if(sc==="paste"&&st.t===undefined)t="?";
+    o.targets=BR.map(function(b){var on=b[0]===t;return {num:b[0],name:b[1],on:on?"true":"false",pick:set({t:b[0]}),
+      style:"display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:84px;min-height:52px;padding:0 10px;border-radius:10px;border:1px solid "+(on?"#F0A04B":"#2E3340")+";background:"+(on?"#2A2218":"#15181E")+";color:"+(on?"#F7D6AE":"#C9CCD3")};});
+    var tn=parseInt(t,10);
+    o.targetWarn=sc==="archidekt"&&tn>0&&tn<4;
+    o.targetWarnText=tn<3?"This list has 4 Game Changers and a two-card combo, which puts it in Bracket 4.":"This list has 4 Game Changers, which puts it in Bracket 4. Bracket 3 allows up to 3.";
+    o.showMore=t!=="?";
+    var qs=[["win","On a good draw, which turn does it win or take over?",["By turn 4","Turns 5–6","Turns 7–8","Turn 9+"]],["cedh","Is it built for competitive (cEDH) play?",["Yes","No"]]];
+    if(sc==="archidekt")qs.push(["combo","It has a two-card combo. When do you go for it?",["As soon as I can","Late-game backup"]]);
+    o.questions=qs.map(function(q){return {label:q[1],opts:q[2].map(function(l){var on=ans[q[0]]===l;return {label:l,on:on?"true":"false",
+      pick:function(){var n={};for(var k in ans)n[k]=ans[k];n[q[0]]=(ans[q[0]]===l?undefined:l);self.setState({ans:n});},
+      style:"min-height:40px;padding:0 14px;border-radius:8px;font-size:13px;border:1px solid "+(on?"#F0A04B":"#2E3340")+";background:"+(on?"#2A2218":"transparent")+";color:"+(on?"#F7D6AE":"#C9CCD3")};})};});
+    return o;
+  }
+}
+</script>
+</body>
+</html>

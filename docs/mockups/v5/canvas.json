@@ -1,0 +1,479 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "CardInsight.dc.html": {
+      "expand": "fill",
+      "h": 1160,
+      "page": "v1",
+      "title": "4 \u00b7 Card insight",
+      "w": 1440,
+      "x": 4560,
+      "y": 0
+    },
+    "GraphFocus.dc.html": {
+      "expand": "fill",
+      "h": 1040,
+      "is_interactive": true,
+      "page": "v1",
+      "title": "3b \u00b7 Relationship graph: focus",
+      "w": 1440,
+      "x": 1520,
+      "y": 1980
+    },
+    "GraphWeb.dc.html": {
+      "expand": "fill",
+      "h": 1100,
+      "is_interactive": true,
+      "page": "v1",
+      "title": "3a \u00b7 Relationship graph: card web",
+      "w": 1440,
+      "x": 0,
+      "y": 1980
+    },
+    "Import.dc.html": {
+      "expand": "fill",
+      "h": 940,
+      "page": "v1",
+      "title": "1 \u00b7 Import a deck",
+      "w": 1440,
+      "x": 0,
+      "y": 0
+    },
+    "KeywordConstellation.dc.html": {
+      "expand": "fill",
+      "h": 1220,
+      "is_interactive": true,
+      "page": "v1",
+      "title": "3d \u00b7 Keyword themes (100 cards)",
+      "w": 1440,
+      "x": 4560,
+      "y": 1980
+    },
+    "KeywordMap.dc.html": {
+      "expand": "fill",
+      "h": 1180,
+      "is_interactive": true,
+      "page": "v1",
+      "title": "3c \u00b7 Keyword map (100 cards)",
+      "w": 1440,
+      "x": 3040,
+      "y": 1980
+    },
+    "Main.dc.html": {
+      "expand": "fill",
+      "h": 1240,
+      "is_interactive": true,
+      "page": "v1",
+      "title": "2 \u00b7 Deck view (stacks)",
+      "w": 1440,
+      "x": 1520,
+      "y": 0
+    },
+    "Synergy.dc.html": {
+      "expand": "fill",
+      "h": 1560,
+      "page": "v1",
+      "title": "3 \u00b7 Synergy map",
+      "w": 1440,
+      "x": 3040,
+      "y": 0
+    },
+    "V2Card.dc.html": {
+      "expand": "fill",
+      "h": 1240,
+      "is_interactive": true,
+      "page": "v2",
+      "title": "3 \u00b7 Card insight",
+      "w": 1440,
+      "x": 3040,
+      "y": 0
+    },
+    "V2Deck.dc.html": {
+      "expand": "fill",
+      "h": 1240,
+      "is_interactive": true,
+      "page": "v2",
+      "title": "2 \u00b7 Deck",
+      "w": 1440,
+      "x": 1520,
+      "y": 0
+    },
+    "V2Focus.dc.html": {
+      "expand": "fill",
+      "h": 1200,
+      "is_interactive": true,
+      "page": "v2",
+      "title": "4c \u00b7 Synergy: focus graph",
+      "w": 1440,
+      "x": 3040,
+      "y": 1600
+    },
+    "V2Import.dc.html": {
+      "expand": "fill",
+      "h": 960,
+      "page": "v2",
+      "title": "1 \u00b7 Import",
+      "w": 1440,
+      "x": 0,
+      "y": 0
+    },
+    "V2KeywordMap.dc.html": {
+      "expand": "fill",
+      "h": 1180,
+      "is_interactive": true,
+      "page": "v2",
+      "title": "4a \u00b7 Synergy: keyword map",
+      "w": 1440,
+      "x": 0,
+      "y": 1600
+    },
+    "V2Themes.dc.html": {
+      "expand": "fill",
+      "h": 1220,
+      "is_interactive": true,
+      "page": "v2",
+      "title": "4b \u00b7 Synergy: themes",
+      "w": 1440,
+      "x": 1520,
+      "y": 1600
+    },
+    "V3Card.dc.html": {
+      "expand": "fill",
+      "h": 1500,
+      "is_interactive": true,
+      "page": "v3",
+      "title": "3 \u00b7 Card insight",
+      "w": 1440,
+      "x": 3040,
+      "y": 0
+    },
+    "V3Deck.dc.html": {
+      "expand": "fill",
+      "h": 1320,
+      "is_interactive": true,
+      "page": "v3",
+      "title": "2 \u00b7 Deck",
+      "w": 1440,
+      "x": 1520,
+      "y": 0
+    },
+    "V3Import.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "page": "v3",
+      "title": "1 \u00b7 Import (4 states)",
+      "w": 1440,
+      "x": 0,
+      "y": 0
+    },
+    "V3Synergy.dc.html": {
+      "expand": "fill",
+      "h": 1260,
+      "is_interactive": true,
+      "page": "v3",
+      "title": "4 \u00b7 Synergy workspace",
+      "w": 1440,
+      "x": 0,
+      "y": 1900
+    },
+    "V4Home.dc.html": {
+      "expand": "fill",
+      "h": 720,
+      "w": 1440,
+      "x": 0,
+      "y": 0,
+      "page": "v4",
+      "title": "0 \u00b7 My decks",
+      "is_interactive": true
+    },
+    "V4Import.dc.html": {
+      "expand": "fill",
+      "h": 1080,
+      "w": 1440,
+      "x": 1520,
+      "y": 0,
+      "page": "v4",
+      "title": "1 \u00b7 Import by link (5 states)",
+      "is_interactive": true
+    },
+    "V4Deck.dc.html": {
+      "expand": "fill",
+      "h": 1600,
+      "w": 1440,
+      "x": 3040,
+      "y": 0,
+      "page": "v4",
+      "title": "2 \u00b7 Deck with Bracket check",
+      "is_interactive": true
+    },
+    "V5Topbar.dc.html": {
+      "expand": "fill",
+      "h": 1160,
+      "w": 1440,
+      "x": 0,
+      "y": 0,
+      "page": "v5",
+      "title": "0 \u00b7 Top bar: which deck you are reviewing",
+      "is_interactive": true
+    },
+    "V5Home.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "w": 1440,
+      "x": 1520,
+      "y": 0,
+      "page": "v5",
+      "title": "1 \u00b7 My decks",
+      "is_interactive": true
+    },
+    "V5Import.dc.html": {
+      "expand": "fill",
+      "h": 1300,
+      "w": 1440,
+      "x": 3040,
+      "y": 0,
+      "page": "v5",
+      "title": "2 \u00b7 Import, including a pasted list (6 states)",
+      "is_interactive": true
+    },
+    "V5Deck.dc.html": {
+      "expand": "fill",
+      "h": 2500,
+      "w": 1440,
+      "x": 4560,
+      "y": 0,
+      "page": "v5",
+      "title": "3 \u00b7 Deck",
+      "is_interactive": true
+    },
+    "V5Synergy.dc.html": {
+      "expand": "fill",
+      "h": 1380,
+      "w": 1440,
+      "x": 0,
+      "y": 2820,
+      "page": "v5",
+      "title": "4 \u00b7 Synergy with pair strength",
+      "is_interactive": true
+    },
+    "V5Card.dc.html": {
+      "expand": "fill",
+      "h": 2050,
+      "w": 1440,
+      "x": 1520,
+      "y": 2820,
+      "page": "v5",
+      "title": "5 \u00b7 Card insight with pair strength",
+      "is_interactive": true
+    },
+    "V5Suggestions.dc.html": {
+      "expand": "fill",
+      "h": 1560,
+      "w": 1440,
+      "x": 3040,
+      "y": 2820,
+      "page": "v5",
+      "title": "6 \u00b7 Suggestions (MVP4)",
+      "is_interactive": true
+    },
+    "V5Chat.dc.html": {
+      "expand": "fill",
+      "h": 1080,
+      "w": 1440,
+      "x": 4560,
+      "y": 2820,
+      "page": "v5",
+      "title": "7 \u00b7 Chat (MVP4)",
+      "is_interactive": true
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-10-03T04:50:00Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {
+    "view": "canvas",
+    "page": "v5"
+  },
+  "notes": {
+    "synergy": {
+      "kind": "title1",
+      "maxW": 6000,
+      "page": "v1",
+      "text": "Synergy explorations \u00b7 relationship graphs and keyword maps",
+      "w": 240,
+      "x": 0,
+      "y": 1680
+    },
+    "title": {
+      "kind": "title1",
+      "maxW": 6000,
+      "page": "v1",
+      "text": "MTG Deck Visualiser \u00b7 look and feel",
+      "w": 240,
+      "x": 0,
+      "y": -320
+    },
+    "v2syn": {
+      "kind": "title1",
+      "maxW": 4480,
+      "page": "v2",
+      "text": "Synergy \u00b7 keyword map, themes, focus graph",
+      "w": 240,
+      "x": 0,
+      "y": 1330
+    },
+    "v2title": {
+      "kind": "title1",
+      "maxW": 4480,
+      "page": "v2",
+      "text": "v2 \u00b7 Consolidated UI (100-card Korvold deck)",
+      "w": 240,
+      "x": 0,
+      "y": -320
+    },
+    "v3review": {
+      "fill": "orange",
+      "maxH": 1000,
+      "page": "v3",
+      "size": 24,
+      "text": "Design review of v2 \u2192 what v3 changes\n\nVerdict on v2: Needs work.\n\n1. Synergy views kept separate selections. v3 merges them into one workspace with a shared keyword and card that carry across tabs.\n\n2. Scores were opaque. v3 shows the maths (links \u00f7 most-linked card) and a per-keyword breakdown, and labels it as calculated, not AI.\n\n3. AI output was thinly disclosed. v3 labels every AI surface, cites its sources, adds a caveat at the point of decision, versions with regenerate, and thumbs feedback with a reason.\n\n4. Missing states. v3 adds import matching, CSV with no commander, 110-card warning, unreadable file, AI note loading, and zero-link cards.\n\n5. Colour-only theme meaning. v3 adds two-letter keyword badges (SO, ST, DT\u2026).\n\nCraft: no pure white, named transitions, reduced motion respected, focus rings on every control.",
+      "w": 520,
+      "x": 4560,
+      "y": 0
+    },
+    "v3syn": {
+      "kind": "title1",
+      "maxW": 4480,
+      "page": "v3",
+      "text": "Synergy \u00b7 one workspace, three views",
+      "w": 240,
+      "x": 0,
+      "y": 1640
+    },
+    "v3syn_note": {
+      "fill": "blue",
+      "maxH": 700,
+      "page": "v3",
+      "size": 24,
+      "text": "Try it: pick a keyword on the map, open Themes, select any dot, then use the Card chip in the bar to jump to its focus graph. Group pills in the focus graph jump back to the map.",
+      "w": 520,
+      "x": 1520,
+      "y": 1900
+    },
+    "v3title": {
+      "kind": "title1",
+      "maxW": 4480,
+      "page": "v3",
+      "text": "v3 \u00b7 Reviewed with the UI/UX skills",
+      "w": 240,
+      "x": 0,
+      "y": -320
+    },
+    "v4title": {
+      "kind": "title1",
+      "maxW": 4480,
+      "page": "v4",
+      "text": "v4 \u00b7 Link import, Commander Brackets, My decks",
+      "w": 240,
+      "x": 0,
+      "y": -320
+    },
+    "v4review": {
+      "fill": "orange",
+      "maxH": 1300,
+      "page": "v4",
+      "size": 24,
+      "w": 560,
+      "x": 4560,
+      "y": 0,
+      "text": "What v4 adds (and the review behind it)\n\nNew: My decks home; link-first Import (Archidekt full, Moxfield with a paste fallback, EDHREC/ManaBox paste only, TappedOut/Deckstats later); optional target bracket and intent questions; Bracket and Power tiles; Bracket check panel; GC / Combo / MLD / XT card badges; Bracket-relevant filter. Synergy and Card insight are unchanged from v3.\n\nReview fixes applied:\n1. Target vs estimate was easy to miss. The Bracket tile says 'You aim for 3 \u00b7 1 Game Changer over' in words and border, not colour alone.\n2. Trust. Bracket and power are labelled as rule-based, not AI. Power shows its six weighted scores and says there's no official scale. 'What the list can't show' names the unknowns.\n3. Recovery. Supported sites are listed before you paste. Moxfield and EDHREC failures say exactly what to do next, and the paste box opens with the right format.\n4. Error prevention. Picking target 3 on import warns about 4 Game Changers but doesn't block.\n5. Recognition. My decks shows bracket, power and your aim per deck, and resumes an unfinished import.\n\nAssumption: pre-filling the target from Archidekt only works if Archidekt exposes the owner's bracket. Sample deck swaps in 4 Game Changers and a two-card combo to show the checks."
+    },
+    "v4try": {
+      "fill": "blue",
+      "maxH": 600,
+      "page": "v4",
+      "size": 24,
+      "w": 560,
+      "x": 4560,
+      "y": 1400,
+      "text": "Try it: on the Deck artboard change 'Your target' in Bracket check (try 2, 4, 5 and ?) and watch the tile and health checks update. Click a GC or Combo badge card to see its bracket impact. On Import, switch the mockup states in the header."
+    },
+    "v5title": {
+      "kind": "title1",
+      "maxW": 5000,
+      "page": "v5",
+      "text": "v5 \u00b7 Same design, with the review fixes and MVP3 and MVP4",
+      "w": 240,
+      "x": 0,
+      "y": -320
+    },
+    "v5changes": {
+      "fill": "orange",
+      "maxH": 1300,
+      "page": "v5",
+      "size": 24,
+      "w": 560,
+      "x": 6080,
+      "y": 0,
+      "text": "What changed from v3 and v4\n\nSame look, same sample deck, same screens.\n\nTop bar: a second row names the deck being reviewed, with a deck switcher and that deck's tabs. It is absent on My decks and Import.\n\nReview fixes: names readable in the focus and theme graphs; graphs made shorter; AI summary starts closed; card columns wrap instead of running off screen; smallest text is 12px; unfinished imports can be finished or removed.\n\nBackend work is not shown: no tag editing, no tuning page, no keyword approval.\n\nMVP3: pair strength out of 100 with its reasons, and pasted-list import with problem lines. MVP4: Suggestions and Chat.\n\nStrength numbers and suggestions are sample data."
+    }
+  },
+  "order": [
+    "Import.dc.html",
+    "Main.dc.html",
+    "Synergy.dc.html",
+    "CardInsight.dc.html",
+    "GraphWeb.dc.html",
+    "GraphFocus.dc.html",
+    "KeywordMap.dc.html",
+    "KeywordConstellation.dc.html",
+    "V2Import.dc.html",
+    "V2Deck.dc.html",
+    "V2Card.dc.html",
+    "V2KeywordMap.dc.html",
+    "V2Themes.dc.html",
+    "V2Focus.dc.html",
+    "V3Import.dc.html",
+    "V3Deck.dc.html",
+    "V3Card.dc.html",
+    "V3Synergy.dc.html",
+    "V4Home.dc.html",
+    "V4Import.dc.html",
+    "V4Deck.dc.html",
+    "V5Topbar.dc.html",
+    "V5Home.dc.html",
+    "V5Import.dc.html",
+    "V5Deck.dc.html",
+    "V5Synergy.dc.html",
+    "V5Card.dc.html",
+    "V5Suggestions.dc.html",
+    "V5Chat.dc.html"
+  ],
+  "pages": [
+    {
+      "id": "v5",
+      "name": "v5 \u00b7 Review fixes, MVP3 and MVP4"
+    },
+    {
+      "id": "v4",
+      "name": "v4 \u00b7 Brackets & link import"
+    },
+    {
+      "id": "v3",
+      "name": "v3 \u00b7 Reviewed"
+    },
+    {
+      "id": "v2",
+      "name": "v2 \u00b7 Consolidated"
+    },
+    {
+      "id": "v1",
+      "name": "v1 \u00b7 Explorations"
+    }
+  ],
+  "title": "MTG Deck Visualiser Mockups"
+}

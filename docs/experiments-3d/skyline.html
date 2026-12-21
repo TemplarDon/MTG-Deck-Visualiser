@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Experiment C · Skyline (3D deck visualiser)</title>
+<meta name="claude:search" content="An experimental 3D prototype of a Magic: The Gathering Commander deck visualiser where the 100-card deck is a miniature city. Each card is a building block stacked into towers by mana value, role or keyword, with lands as a park of flat tiles, glowing arcs for synergy, and a day and night toggle. Looks like an architectural scale model or isometric city.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+:root{--bg:#ece6da;--ink:#25222d;--dim:#7d7787;--panel:rgba(255,252,245,.78);--line:rgba(40,30,60,.14);--acc:#e4572e;--font:'DM Sans',system-ui,sans-serif;--head:Fraunces,Georgia,serif;--rad:20px}
+body.night{--bg:#0f1226;--ink:#eceaf7;--dim:#9a97b8;--panel:rgba(22,25,52,.72);--line:rgba(190,185,255,.18);--acc:#ff8a5c}
+/* shared component styles; each page sets --ink --dim --panel --line --acc --font --head */
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:14px/1.45 var(--font)}
+canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none;touch-action:none}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
+.dim{color:var(--dim)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--rad,14px);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3)}
+h2{font:600 22px var(--head);letter-spacing:.02em}
+h5{font:600 11px var(--font);letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin:16px 0 8px}
+.kwchip{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;padding:2px 9px 2px 7px;border-radius:99px;background:color-mix(in srgb,var(--kc) 16%,transparent);color:var(--kc);border:1px solid color-mix(in srgb,var(--kc) 40%,transparent);margin:2px 4px 2px 0;white-space:nowrap}
+.kwchip::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--kc)}
+.role{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-right:4px}
+.role.en{color:#6fb3ff}.role.pa{color:#ffa860}
+.gc{color:#ffd37a;font-weight:600}
+/* insight */
+.ins-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.ins-h b{font:600 20px/1.2 var(--head)}.ins-h .mv{font-weight:700;color:#ffd37a;font-size:18px}
+.ins-t{color:var(--dim);font-size:12px;margin:2px 0 10px}.ins-r{margin-bottom:12px}
+.ai{font-size:13px;background:color-mix(in srgb,var(--acc) 9%,transparent);border-left:2px solid var(--acc);padding:9px 11px;border-radius:0 10px 10px 0}
+.aitag{display:inline-block;font-size:9.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--acc);margin-right:6px}
+.pt{display:inline-flex;align-items:center;gap:6px;margin:3px 4px 3px 0;padding:4px 10px;border-radius:99px;border:1px solid var(--line);font-size:12px;transition:.15s}
+.pt:hover{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent);transform:translateY(-1px)}
+.pt i{width:7px;height:7px;border-radius:50%}
+/* overview */
+.ov-big{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{padding:12px 14px;border-radius:12px;background:color-mix(in srgb,var(--ink) 6%,transparent);border:1px solid var(--line)}
+.tile small{display:block;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.tile b{font:700 38px/1.1 var(--head);color:var(--acc)}.tile em{font-style:normal;color:var(--dim);font-size:12px;margin-left:6px}
+.chk{list-style:none;padding:0;font-size:12.5px}.chk li{padding:4px 0 4px 22px;position:relative}
+.chk li::before{content:"";position:absolute;left:3px;top:10px;width:9px;height:9px;border-radius:50%}
+.chk .ok::before{background:#4fd18b}.chk .warn::before{background:#ffbf47}
+.curve{display:flex;gap:5px;height:90px;align-items:flex-end}
+.curve div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative}
+.curve span{width:100%;background:linear-gradient(var(--acc),color-mix(in srgb,var(--acc) 40%,transparent));border-radius:4px 4px 0 0;min-height:2px}
+.curve u{text-decoration:none;font-size:10px;color:var(--dim);margin-top:3px}.curve s{text-decoration:none;position:absolute;top:0;font-size:10px;opacity:.0}
+.curve div:hover s{opacity:1}
+.comp{display:flex;flex-wrap:wrap;gap:6px}.comp span{font-size:11.5px;padding:3px 9px;border-radius:8px;border:1px solid var(--line)}.comp b{margin-left:6px;color:var(--acc)}
+.cols{display:flex;gap:8px;flex-wrap:wrap}.cols span{display:flex;align-items:center;gap:5px;font-size:12px}.cols i{width:11px;height:11px;border-radius:50%;background:var(--cc)}
+/* hub */
+.hub{position:fixed;inset:0;z-index:12;display:none;align-items:center;justify-content:center;padding:84px 24px 24px;background:color-mix(in srgb,var(--bg) 60%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.hub.on{display:flex}
+.hub-in{display:grid;grid-template-columns:1.25fr 1fr;gap:20px;width:min(980px,100%);max-height:100%;overflow:auto}
+.hub-in section{padding:24px;border-radius:var(--rad,16px);background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
+.decklist{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+.dk{display:flex;align-items:center;gap:14px;text-align:left;padding:12px;border-radius:12px;border:1px solid var(--line);transition:.2s;perspective:600px}
+.dk:hover{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,transparent);transform:translateX(4px)}
+.dk-box{position:relative;width:46px;height:64px;transform-style:preserve-3d;transform:rotateY(-24deg) rotateX(8deg);transition:.3s}
+.dk:hover .dk-box{transform:rotateY(-48deg) rotateX(12deg)}
+.dk-box i{position:absolute;inset:0;border-radius:4px;border:1px solid color-mix(in srgb,var(--acc) 60%,transparent);background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 35%,#111),#111)}
+.dk-box i:nth-child(2){transform:translateZ(5px)}.dk-box i:nth-child(3){transform:translateZ(10px)}
+.dk-t{flex:1}.dk-t b{display:block;font:600 15px var(--head)}.dk-t small{color:var(--dim)}
+.dk-s em{font-style:normal;font-weight:700;font-size:12px;margin-left:6px;padding:2px 8px;border-radius:8px;background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--acc)}
+.hub-imp p{color:var(--dim);margin:8px 0 14px}
+.imp-row{display:flex;gap:8px}
+.imp-row input{flex:1;min-width:0;background:color-mix(in srgb,var(--ink) 9%,transparent);border:1px solid var(--line);color:var(--ink);padding:10px 12px;border-radius:10px;font:12.5px var(--mono,monospace)}
+.imp-row input:focus{outline:2px solid var(--acc);outline-offset:1px}
+.imp-row button{padding:0 18px;border-radius:10px;background:var(--acc);color:#10121a;font-weight:700}
+.imp-row button:hover{filter:brightness(1.12)}
+.sites{display:flex;gap:6px;margin:12px 0;flex-wrap:wrap}.sites span{font-size:11px;padding:3px 10px;border-radius:99px;border:1px solid var(--line);color:var(--dim)}.sites .on{color:var(--acc);border-color:var(--acc)}
+.imp-log div{font-size:12.5px;padding:3px 0 3px 22px;position:relative;color:var(--dim)}
+.imp-log div::before{content:"";position:absolute;left:4px;top:10px;width:8px;height:8px;border-radius:50%;border:2px solid var(--acc);border-top-color:transparent;animation:sp .7s linear infinite}
+.imp-log div.done{color:var(--ink)}.imp-log div.done::before{animation:none;background:var(--acc);border-color:var(--acc)}
+@keyframes sp{to{transform:rotate(360deg)}}
+#toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);opacity:0;transition:.3s;padding:10px 18px;border-radius:99px;background:var(--panel);border:1px solid var(--line);z-index:99;pointer-events:none;backdrop-filter:blur(14px)}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+.tip{position:fixed;z-index:20;pointer-events:none;width:210px;border-radius:10px;overflow:hidden;box-shadow:0 14px 40px rgba(0,0,0,.6);display:none}
+.tip img{display:block;width:100%}
+::-webkit-scrollbar{width:8px}::-webkit-scrollbar-thumb{background:var(--line);border-radius:4px}
+@media (max-width:820px){.hub-in{grid-template-columns:1fr}}
+
+body{transition:background .6s,color .6s}
+.panel{box-shadow:0 10px 40px rgba(40,30,60,.12)}
+.card1{position:fixed;left:20px;top:20px;width:300px;z-index:10;padding:20px 22px}
+.card1 small{font:600 10.5px var(--font);letter-spacing:.2em;text-transform:uppercase;color:var(--acc)}
+.card1 h1{font:700 26px/1.12 var(--head);margin:4px 0 10px}
+.card1 .meta{display:flex;gap:8px;flex-wrap:wrap}
+.card1 .meta span{font-size:12px;padding:4px 11px;border-radius:99px;background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.card1 .meta span b{color:var(--acc)}
+.nav{position:fixed;right:20px;top:20px;z-index:20;display:flex;gap:8px}
+.nav button{padding:10px 18px;border-radius:99px;background:var(--panel);border:1px solid var(--line);font-weight:600;backdrop-filter:blur(14px);transition:.2s}
+.nav button:hover{transform:translateY(-1px);border-color:var(--acc)}.nav button.on{background:var(--ink);color:var(--bg)}
+.seg{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:10;display:flex;padding:5px;gap:2px;border-radius:99px}
+.seg button{padding:10px 20px;border-radius:99px;font-weight:600;color:var(--dim);transition:.25s}
+.seg button:hover{color:var(--ink)}.seg button.on{background:var(--ink);color:var(--bg)}
+.seg .sep{width:1px;background:var(--line);margin:6px 8px}
+.chips{position:fixed;left:50%;top:22px;transform:translateX(-50%);z-index:9;display:flex;gap:6px;max-width:42vw;flex-wrap:wrap;justify-content:center}
+.chips button{display:flex;align-items:center;gap:7px;padding:6px 12px;border-radius:99px;background:var(--panel);border:1px solid var(--line);font-size:12px;font-weight:600;backdrop-filter:blur(12px);transition:.2s}
+.chips button i{width:8px;height:8px;border-radius:50%;background:var(--kc)}
+.chips button.on{background:var(--kc);color:#fff;border-color:var(--kc)}.chips button.on i{background:#fff}
+.plaque{position:fixed;right:20px;top:76px;bottom:20px;width:320px;z-index:10;display:flex;flex-direction:column;overflow:hidden}
+.pt2{display:flex;padding:6px;gap:2px;border-bottom:1px solid var(--line)}
+.pt2 button{flex:1;padding:9px;border-radius:12px;font-weight:600;color:var(--dim)}.pt2 button.on{background:color-mix(in srgb,var(--ink) 9%,transparent);color:var(--ink)}
+.pbody{padding:16px 18px;overflow:auto;flex:1}
+.empty{color:var(--dim);padding:30px 6px;text-align:center}.empty b{display:block;font:700 18px var(--head);color:var(--ink);margin-bottom:6px}
+.key{position:fixed;left:20px;bottom:22px;z-index:9;padding:12px 16px;font-size:12px;width:200px}
+.key div{display:flex;align-items:center;gap:8px;padding:1.5px 0}.key i{width:11px;height:11px;border-radius:3px;background:var(--c)}.key h5{margin:0 0 6px}
+.lbl{position:fixed;left:0;top:0;z-index:5;pointer-events:none;font:700 11px var(--font);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;color:var(--ink);text-align:center;will-change:transform}
+.lbl small{display:block;font:500 10px var(--font);letter-spacing:.02em;color:var(--dim);text-transform:none}
+.sun{position:fixed;right:360px;top:26px;width:40px;height:40px;z-index:9;border-radius:50%;background:var(--panel);border:1px solid var(--line);display:none}
+.ins-t,.dim{color:var(--dim)}
+.tip{width:230px}
+@media (max-width:1100px){.chips{display:none}}
+</style></head><body>
+<canvas id="gl"></canvas><div id="labels"></div>
+<section class="card1 panel"><small>Deck skyline</small><h1 id="dn"></h1><div class="meta"><span>Bracket <b id="db"></b></span><span>Power <b id="dp"></b></span><span id="dc"></span></div></section>
+<nav class="nav"><button data-v="decks">My decks</button><button data-v="import">Import</button><button data-v="sky" class="on">Skyline</button><button id="dn2">☾ Night</button></nav>
+<div class="chips" id="chips"></div>
+<aside class="plaque panel"><div class="pt2"><button data-t="ov" class="on">Overview</button><button data-t="ins">Card insight</button></div><div class="pbody" id="pbody"></div></aside>
+<div class="key panel" id="key"></div>
+<div class="seg panel" id="seg"><button data-m="curve" class="on">Mana curve</button><button data-m="roles">Roles</button><button data-m="kw">Keywords</button><div class="sep"></div><button data-m="rebuild">↻ Rebuild</button></div>
+<div class="hub" id="hub"></div>
+<div class="tip" id="tip"><img></div>
+<script>/* ===== Shared prototype data + helpers (sample Commander deck: Korvold, 100 cards) ===== */
+const KW = {
+  sac:{n:'Sacrifice',c:'#ff5d6c'}, treasure:{n:'Treasure',c:'#ffc533'}, food:{n:'Food',c:'#8be15a'},
+  clue:{n:'Clue',c:'#4fc3ff'}, draw:{n:'Card draw',c:'#b48cff'}, ramp:{n:'Ramp',c:'#3fe0b5'},
+  recursion:{n:'Recursion',c:'#ff9a4d'}, drain:{n:'Drain',c:'#ff6fb5'}, etb:{n:'Enter-the-battlefield',c:'#7da2ff'}
+};
+const THEMES = [
+  {id:'aristocrats', n:'Aristocrats', kws:['sac','drain'], c:'#ff5d6c'},
+  {id:'tokens', n:'Treasure, Food & Clues', kws:['treasure','food','clue'], c:'#ffc533'},
+  {id:'value', n:'Value engine', kws:['draw','etb','recursion'], c:'#b48cff'},
+  {id:'ramp', n:'Ramp & big spells', kws:['ramp'], c:'#3fe0b5'}
+];
+const CATS = ['Commander','Ramp','Draw','Removal','Sac engine','Token maker','Payoff','Value','Land'];
+// name|mv|type|colours|enabler tags|payoff tags|category   (GC = game changer)
+const RAW = `Korvold, Fae-Cursed King|5|Legendary Creature — Dragon Noble|BRG||sac,draw|Commander
+Sol Ring|1|Artifact|C|ramp||Ramp
+Arcane Signet|2|Artifact|C|ramp||Ramp
+Mind Stone|2|Artifact|C|ramp||Ramp
+Fellwar Stone|2|Artifact|C|ramp||Ramp
+Commander's Sphere|3|Artifact|C|ramp||Ramp
+Talisman of Indulgence|2|Artifact|BR|ramp||Ramp
+Chromatic Lantern|3|Artifact|C|ramp||Ramp
+Cultivate|3|Sorcery|G|ramp||Ramp
+Kodama's Reach|3|Sorcery|G|ramp||Ramp
+Rampant Growth|2|Sorcery|G|ramp||Ramp
+Nature's Lore|2|Sorcery|G|ramp||Ramp
+Three Visits|2|Sorcery|G|ramp||Ramp
+Gilded Goose|1|Creature — Bird|G|food,ramp||Ramp
+Burnished Hart|4|Artifact Creature — Elk|C|ramp,sac||Ramp
+Solemn Simulacrum|4|Artifact Creature — Golem|C|etb,ramp|sac|Value
+Skullclamp|1|Artifact — Equipment|C|draw,sac||Draw
+Phyrexian Arena|3|Enchantment|B|draw||Draw
+Night's Whisper|2|Sorcery|B|draw||Draw
+Read the Bones|3|Sorcery|B|draw||Draw
+Sign in Blood|2|Instant|B|draw||Draw
+Harmonize|4|Sorcery|G|draw||Draw
+Necropotence|3|Enchantment|B|draw||Draw
+Mulldrifter|5|Creature — Elemental|C|etb,draw||Draw
+Deadly Dispute|2|Instant|B|sac,draw||Draw
+Plumb the Forbidden|3|Instant|B|sac,draw||Draw
+Village Rites|1|Instant|B|sac,draw||Draw
+Beast Within|3|Instant|G|||Removal
+Chaos Warp|3|Instant|R|||Removal
+Anger of the Gods|3|Sorcery|R|||Removal
+Toxic Deluge|3|Sorcery|B|||Removal
+Go for the Throat|2|Instant|B|||Removal
+Putrefy|3|Instant|BG|||Removal
+Terminate|2|Instant|BR|||Removal
+Pernicious Deed|3|Enchantment|BG|sac||Removal
+Blasphemous Act|9|Sorcery|R||ramp|Removal
+Massacre Wurm|6|Creature — Phyrexian Wurm|B||ramp|Removal
+Ravenous Chupacabra|4|Creature — Beast Horror|B|etb||Removal
+Reclamation Sage|3|Creature — Elf Shaman|G|etb||Removal
+Viscera Seer|1|Creature — Vampire Wizard|B|sac||Sac engine
+Carrion Feeder|1|Creature — Zombie|B|sac||Sac engine
+Woe Strider|3|Creature — Horror|B|sac||Sac engine
+Ashnod's Altar|3|Artifact|C|sac||Sac engine
+Phyrexian Altar|3|Artifact|C|sac||Sac engine
+Witch's Oven|1|Artifact|C|food,sac||Sac engine
+Cauldron Familiar|1|Creature — Cat|B|drain|sac|Sac engine
+Recurring Nightmare|3|Enchantment|B|sac,recursion||Sac engine
+Pitiless Plunderer|3|Creature — Pirate|B|treasure|sac|Token maker
+Professional Face-Breaker|3|Creature — Human Rogue|R|treasure||Token maker
+Captain Lannery Storm|3|Creature — Human Pirate|R|treasure||Token maker
+Ancient Copper Dragon|6|Creature — Elder Dragon|R|treasure|ramp|Token maker
+Academy Manufactor|3|Artifact Creature — Assembly-Worker|C|treasure,food,clue||Token maker
+Savvy Hunter|3|Creature — Human Rogue|BG|food,clue|sac|Token maker
+Tireless Tracker|3|Creature — Human Scout|G|clue|clue|Token maker
+Lonis, Cryptozoologist|3|Legendary Creature — Elf Detective|BG|clue||Token maker
+Xorn|4|Creature — Elemental|R||treasure|Payoff
+Goldspan Dragon|5|Creature — Dragon|R|treasure|treasure|Payoff
+Revel in Riches|5|Enchantment|B||treasure|Payoff
+Mayhem Devil|3|Creature — Devil|BR||sac|Payoff
+Zulaport Cutthroat|2|Creature — Human Rogue Ally|B||sac,drain|Payoff
+Blood Artist|2|Creature — Vampire|B||sac,drain|Payoff
+Bastion of Remembrance|3|Enchantment|B||sac,drain|Payoff
+Grave Pact|4|Enchantment|B||sac|Payoff
+Dictate of Erebos|4|Enchantment|B||sac|Payoff
+Midnight Reaper|3|Creature — Zombie Knight|B||sac,draw|Payoff
+Disciple of the Vault|1|Creature — Human Rogue|B||sac|Payoff
+Mirkwood Bats|2|Creature — Bat|B|food|sac,drain|Payoff
+Syr Konrad, the Grim|4|Legendary Creature — Human Knight|B||drain,recursion|Payoff
+Exquisite Blood|5|Enchantment|B||drain|Payoff
+Sanguine Bond|5|Enchantment|B||drain|Payoff
+Meren of Clan Nel Toth|4|Legendary Creature — Elf Shaman|BG|recursion|sac|Value
+Eternal Witness|3|Creature — Human Shaman|G|etb,recursion||Value
+Victimize|3|Sorcery|B|sac,recursion||Value
+Regrowth|2|Sorcery|G|recursion||Value
+Living Death|5|Sorcery|B|recursion|ramp|Value
+Revival // Revenge|2|Sorcery|BG|recursion||Value`;
+const GC = new Set(['Gilded Goose','Grave Pact','Necropotence']);
+const COMBO = [['Exquisite Blood','Sanguine Bond','Infinite drain (late game)']];
+const LANDS = [['Command Tower','C'],['Exotic Orchard','C'],['Blood Crypt','BR'],['Stomping Ground','RG'],['Overgrown Tomb','BG'],
+  ['Bloodstained Mire','BR'],['Wooded Foothills','RG'],['Verdant Catacombs','BG'],['Evolving Wilds','C'],['Terramorphic Expanse','C'],
+  ['Rugged Prairie','C'],['Mana Confluence','C']];
+
+function seedRand(s){let h=2166136261;for(const ch of s){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return()=>{h^=h<<13;h^=h>>>17;h^=h<<5;return((h>>>0)%100000)/100000}}
+
+const CARDS = [];
+RAW.split('\n').forEach(l=>{
+  const [name,mv,type,colors,e,p,cat]=l.split('|');
+  CARDS.push({name,mv:+mv,type,colors,e:e?e.split(','):[],p:p?p.split(','):[],cat,land:false});
+});
+{ // lands: fill to 100
+  const need = 100 - CARDS.length; let basics = need - LANDS.length;
+  LANDS.forEach(([n,c])=>CARDS.push({name:n,mv:0,type:'Land',colors:c,e:[],p:[],cat:'Land',land:true}));
+  const bs=[['Swamp','B'],['Mountain','R'],['Forest','G']]; let i=0;
+  while(basics-->0){const b=bs[i%3];const k=Math.floor(i/3)+1;CARDS.push({name:b[0],mv:0,type:'Basic Land',colors:b[1],e:[],p:[],cat:'Land',land:true,basic:true,n:k});i++}
+}
+CARDS.forEach((c,i)=>{
+  c.id=i; c.gc=GC.has(c.name);
+  c.tags=[...new Set([...c.e,...c.p])];
+  c.primary=(c.e[0]||c.p[0])||null;
+  if(c.cat==='Commander') c.primary='sac';
+  c.theme=c.primary?THEMES.find(t=>t.kws.includes(c.primary)).id:null;
+  c.hue=(seedRand(c.name)()*360)|0;
+});
+// synergy links: enabler of K -> payoff of K
+const LINKS=[], ADJ=CARDS.map(()=>[]);
+for(const k in KW){
+  const E=CARDS.filter(c=>c.e.includes(k)), P=CARDS.filter(c=>c.p.includes(k));
+  for(const a of E)for(const b of P){ if(a.id===b.id)continue;
+    LINKS.push({a:a.id,b:b.id,kw:k}); ADJ[a.id].push({o:b.id,kw:k,role:'enables'}); ADJ[b.id].push({o:a.id,kw:k,role:'paid by'}); }
+}
+const partners = id => { const m=new Map(); ADJ[id].forEach(x=>{ if(!m.has(x.o))m.set(x.o,[]); m.get(x.o).push(x) }); return m; };
+// keyword↔keyword relations (cards carrying both)
+const KREL={};
+CARDS.forEach(c=>{const t=c.tags;for(let i=0;i<t.length;i++)for(let j=i+1;j<t.length;j++){const k=[t[i],t[j]].sort().join('|');KREL[k]=(KREL[k]||0)+1}});
+const KCOUNT={}; CARDS.forEach(c=>c.tags.forEach(t=>KCOUNT[t]=(KCOUNT[t]||0)+1));
+const DECK = {
+  name:'Korvold, Fae-Cursed King', bracket:3, bracketName:'Upgraded', power:7.4, source:'archidekt.com/decks/…',
+  curve:(()=>{const a=Array(8).fill(0);CARDS.filter(c=>!c.land).forEach(c=>a[Math.min(7,c.mv)]++);return a})(),
+  gcList:CARDS.filter(c=>c.gc).map(c=>c.name)
+};
+DECK.nonland=CARDS.filter(c=>!c.land).length; DECK.lands=CARDS.length-DECK.nonland;
+DECK.avgMv=+(CARDS.filter(c=>!c.land).reduce((s,c)=>s+c.mv,0)/DECK.nonland).toFixed(2);
+const MY_DECKS=[
+  {name:'Korvold, Fae-Cursed King',colors:'BRG',bracket:3,power:7.4,updated:'today',tag:'Aristocrats'},
+  {name:'Tasha, the Witch Queen',colors:'U',bracket:2,power:5.8,updated:'3 days ago',tag:'Spellslinger'},
+  {name:'Tezzeret, Master of the Bridge',colors:'UB',bracket:3,power:7.0,updated:'last week',tag:'Artifacts'}
+];
+const COLOR_HEX={W:'#f4efd6',U:'#5aa7ff',B:'#8d7aa8',R:'#ff6b4a',G:'#4cc46a',C:'#b9bcc4'};
+
+/* ---- helpers ---- */
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+function h(html){const t=document.createElement('template');t.innerHTML=html.trim();return t.content.firstChild}
+const kwChip=k=>`<span class="kwchip" style="--kc:${KW[k].c}">${KW[k].n}</span>`;
+function aiNote(c){
+  if(c.cat==='Commander')return 'Your commander turns every sacrifice into a card and a burst of damage. Most of this deck exists to feed it fodder.';
+  if(c.land)return 'Mana source. Fixing matters here: the deck wants all three of black, red and green by turn four.';
+  const bits=[];
+  if(c.e.length)bits.push('feeds '+c.e.map(k=>KW[k].n.toLowerCase()).join(' and '));
+  if(c.p.length)bits.push('pays off '+c.p.map(k=>KW[k].n.toLowerCase()).join(' and '));
+  return `This card ${bits.join(' and ')||'is a stand-alone effect'}. ${ADJ[c.id].length?`It links to ${partners(c.id).size} other cards in the list.`:'It has no direct engine links, so it mostly plays on its own.'}`;
+}
+function insightHTML(c){
+  const ps=[...partners(c.id)].map(([id,arr])=>({c:CARDS[id],arr}));
+  ps.sort((a,b)=>b.arr.length-a.arr.length||a.c.mv-b.c.mv);
+  const roles=[...c.e.map(k=>`<span class="role en">enabler</span>${kwChip(k)}`),...c.p.map(k=>`<span class="role pa">payoff</span>${kwChip(k)}`)].join('');
+  return `<div class="ins">
+    <div class="ins-h"><b>${c.name}</b><span class="mv">${c.land?'':c.mv}</span></div>
+    <div class="ins-t">${c.type}${c.gc?' · <span class="gc">Game Changer</span>':''}</div>
+    <div class="ins-r">${roles||'<span class="dim">No synergy roles</span>'}</div>
+    <div class="ai"><span class="aitag">AI insight</span> ${aiNote(c)}</div>
+    <div class="ins-p"><h5>Best partners (${ps.length})</h5>
+      ${ps.slice(0,14).map(x=>`<button class="pt" data-id="${x.c.id}">${x.c.name}${x.arr.map(a=>`<i style="background:${KW[a.kw].c}" title="${KW[a.kw].n}"></i>`).join('')}</button>`).join('')||'<span class="dim">—</span>'}
+      ${ps.length>14?`<span class="dim">+${ps.length-14} more</span>`:''}</div></div>`;
+}
+function overviewHTML(){
+  const mx=Math.max(...DECK.curve);
+  const col={};CARDS.forEach(c=>{if(!c.land)c.colors.split('').forEach(x=>col[x]=(col[x]||0)+1)});
+  return `<div class="ov">
+    <div class="ov-big"><div class="tile"><small>Commander Bracket</small><b>${DECK.bracket}</b><em>${DECK.bracketName}</em></div>
+    <div class="tile"><small>Power level</small><b>${DECK.power}</b><em>of 10</em></div></div>
+    <h5>Bracket check</h5>
+    <ul class="chk"><li class="ok">0 mass land denial</li><li class="ok">No early two-card combo</li><li class="warn">${DECK.gcList.length} of 3 Game Changers: ${DECK.gcList.join(', ')}</li><li class="warn">Late combo: ${COMBO[0][0]} + ${COMBO[0][1]}</li></ul>
+    <h5>Mana curve · avg ${DECK.avgMv}</h5>
+    <div class="curve">${DECK.curve.map((n,i)=>`<div><span style="height:${n/mx*100}%"></span><u>${i===7?'7+':i}</u><s>${n}</s></div>`).join('')}</div>
+    <h5>Composition</h5>
+    <div class="comp">${CATS.map(k=>`<span>${k}<b>${CARDS.filter(c=>c.cat===k).length}</b></span>`).join('')}</div>
+    <h5>Colours</h5><div class="cols">${Object.entries(col).map(([k,v])=>`<span style="--cc:${COLOR_HEX[k]}"><i></i>${k} ${v}</span>`).join('')}</div>
+  </div>`;
+}
+/* My decks + link import hub (styled by each page) */
+function hubHTML(){
+  return `<div class="hub-in">
+   <section class="hub-decks"><h2>My decks</h2><div class="decklist">
+     ${MY_DECKS.map((d,i)=>`<button class="dk" data-i="${i}"><span class="dk-box"><i></i><i></i><i></i></span>
+        <span class="dk-t"><b>${d.name}</b><small>${d.tag} · updated ${d.updated}</small></span>
+        <span class="dk-s"><em>B${d.bracket}</em><em>${d.power}</em></span></button>`).join('')}</div></section>
+   <section class="hub-imp"><h2>Import a deck</h2>
+     <p>Paste a link from a deck-building site. Commander decks only.</p>
+     <div class="imp-row"><input id="impurl" value="https://archidekt.com/decks/1234567/korvold_sacrifice" spellcheck="false"><button id="impgo">Import</button></div>
+     <div class="sites"><span class="on">Archidekt</span><span>Moxfield · soon</span><span>Text / CSV · soon</span></div>
+     <div class="imp-log" id="implog"></div></section></div>`;
+}
+function runImport(logEl,done){
+  const steps=['Reading deck link','Fetching 100 cards from Archidekt','Matching cards to the card database','Tagging enablers and payoffs','Scoring Bracket and Power level'];
+  logEl.innerHTML='';let i=0;
+  const t=setInterval(()=>{ if(i>0)logEl.children[i-1].classList.add('done'); if(i>=steps.length){clearInterval(t);done();return}
+    logEl.appendChild(h(`<div>${steps[i]}</div>`));i++ },420);
+}
+/* ---- card face texture (canvas) ---- */
+function cardCanvas(c,W=300){
+  const H=Math.round(W*1.4), cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d'),s=W/300;
+  const cols=c.colors.split('').map(x=>COLOR_HEX[x]);
+  const bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#1b1d27');bg.addColorStop(1,'#0e0f15');g.fillStyle=bg;g.fillRect(0,0,W,H);
+  // frame
+  const fg=g.createLinearGradient(0,0,W,0);cols.forEach((x,i)=>fg.addColorStop(cols.length>1?i/(cols.length-1):0,x));if(cols.length===1)fg.addColorStop(1,cols[0]);
+  g.lineWidth=7*s;g.strokeStyle=fg;g.strokeRect(5*s,5*s,W-10*s,H-10*s);
+  // name bar
+  g.fillStyle='rgba(255,255,255,.07)';g.fillRect(14*s,14*s,W-28*s,34*s);
+  g.fillStyle='#f3f1ea';g.font=`600 ${(c.name.length>22?15:18)*s}px Cinzel, Georgia, serif`;g.textBaseline='middle';g.fillText(c.name,22*s,32*s,W-80*s);
+  if(!c.land){g.textAlign='right';g.fillStyle='#ffd37a';g.font=`700 ${18*s}px Inter, sans-serif`;g.fillText(c.mv,W-22*s,32*s);g.textAlign='left'}
+  // art
+  const r=seedRand(c.name),ax=14*s,ay=56*s,aw=W-28*s,ah=H*0.5;
+  const art=g.createLinearGradient(ax,ay,ax+aw,ay+ah);
+  art.addColorStop(0,`hsl(${c.hue},45%,22%)`);art.addColorStop(1,`hsl(${(c.hue+60)%360},55%,12%)`);g.fillStyle=art;g.fillRect(ax,ay,aw,ah);
+  g.save();g.beginPath();g.rect(ax,ay,aw,ah);g.clip();
+  for(let i=0;i<7;i++){const x=ax+r()*aw,y=ay+r()*ah,rad=(20+r()*70)*s;const rg=g.createRadialGradient(x,y,0,x,y,rad);
+    rg.addColorStop(0,`hsla(${(c.hue+r()*80)%360},70%,${45+r()*20}%,.55)`);rg.addColorStop(1,'transparent');g.fillStyle=rg;g.fillRect(ax,ay,aw,ah)}
+  g.fillStyle='rgba(255,255,255,.10)';g.font=`700 ${120*s}px Cinzel, Georgia, serif`;g.textAlign='center';g.fillText(c.name[0],ax+aw/2,ay+ah/2+6*s);g.textAlign='left';g.restore();
+  // type line
+  g.fillStyle='rgba(255,255,255,.07)';g.fillRect(14*s,ay+ah+8*s,W-28*s,26*s);
+  g.fillStyle='#d9d6cc';g.font=`500 ${12.5*s}px Inter, sans-serif`;g.fillText(c.type,22*s,ay+ah+21*s,W-44*s);
+  // tags
+  let ty=ay+ah+46*s,tx=18*s;
+  [...c.e.map(k=>['E',k]),...c.p.map(k=>['P',k])].slice(0,4).forEach(([r2,k])=>{
+    const t=(r2==='E'?'enabler · ':'payoff · ')+KW[k].n;g.font=`600 ${11*s}px Inter, sans-serif`;const w=g.measureText(t).width+14*s;
+    if(tx+w>W-14*s){tx=18*s;ty+=22*s}
+    g.fillStyle=KW[k].c+'33';g.fillRect(tx,ty-9*s,w,19*s);g.fillStyle=KW[k].c;g.fillText(t,tx+7*s,ty+1*s);tx+=w+6*s});
+  if(c.gc){g.fillStyle='#ffd37a';g.font=`700 ${11*s}px Inter, sans-serif`;g.fillText('GAME CHANGER',18*s,H-22*s)}
+  return cv;
+}
+/* ---- tiny orbit controls (no dependencies) ---- */
+function Orbit(cam,dom,o={}){
+  const s={th:o.th??0.0,ph:o.ph??1.1,r:o.r??14,t:new THREE.Vector3(...(o.t||[0,0,0]))};
+  const g={th:s.th,ph:s.ph,r:s.r,t:s.t.clone()};let down=null,idle=0,auto=o.auto||0,drag=0;
+  const minPh=o.minPh??0.15,maxPh=o.maxPh??1.5,minR=o.minR??5,maxR=o.maxR??40;
+  dom.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,b:e.button};drag=0;dom.setPointerCapture(e.pointerId)});
+  dom.addEventListener('pointermove',e=>{if(!down)return;const dx=e.clientX-down.x,dy=e.clientY-down.y;down.x=e.clientX;down.y=e.clientY;drag+=Math.abs(dx)+Math.abs(dy);idle=0;
+    if(down.b===2||e.shiftKey){const k=g.r*0.0016;const right=new THREE.Vector3().setFromMatrixColumn(cam.matrix,0),fwd=new THREE.Vector3(right.z*-1,0,right.x);g.t.addScaledVector(right,-dx*k).addScaledVector(fwd,-dy*k*1.0*(o.panZ?1:0))}
+    else{g.th-=dx*0.006;g.ph=Math.min(maxPh,Math.max(minPh,g.ph-dy*0.006))}});
+  dom.addEventListener('pointerup',()=>{down=null});dom.addEventListener('contextmenu',e=>e.preventDefault());
+  dom.addEventListener('wheel',e=>{e.preventDefault();g.r=Math.min(maxR,Math.max(minR,g.r*(1+Math.sign(e.deltaY)*0.09)));idle=0},{passive:false});
+  return {s,g,get dragged(){return drag>6},fly(p){Object.assign(g,p.t?{t:new THREE.Vector3(...p.t)}:{}, p.r!==undefined?{r:p.r}:{}, p.th!==undefined?{th:p.th}:{}, p.ph!==undefined?{ph:p.ph}:{})},
+    update(dt){idle+=dt;if(auto&&idle>3&&!down)g.th+=auto*dt;const k=1-Math.pow(0.0015,dt);
+      s.th+=(g.th-s.th)*k;s.ph+=(g.ph-s.ph)*k;s.r+=(g.r-s.r)*k;s.t.lerp(g.t,k);
+      cam.position.set(s.t.x+s.r*Math.sin(s.ph)*Math.sin(s.th),s.t.y+s.r*Math.cos(s.ph),s.t.z+s.r*Math.sin(s.ph)*Math.cos(s.th));cam.lookAt(s.t)}};
+}
+function arcCurve(a,b,lift=1.2){const m=a.clone().add(b).multiplyScalar(.5);m.y+=lift+a.distanceTo(b)*0.18;return new THREE.QuadraticBezierCurve3(a,m,b)}
+const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+function toast(msg){let t=$('#toast');if(!t){t=h('<div id="toast"></div>');document.body.appendChild(t)}t.textContent=msg;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2600)}
+</script>
+<script>
+const params=new URLSearchParams(location.search);
+const renderer=new THREE.WebGLRenderer({canvas:$('#gl'),antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();const BG={day:new THREE.Color('#ece6da'),night:new THREE.Color('#0f1226')};
+scene.background=BG.day.clone();scene.fog=new THREE.Fog(BG.day.clone(),34,70);
+const cam=new THREE.PerspectiveCamera(30,1,.1,200);
+const orb=Orbit(cam,$('#gl'),{r:43,ph:.95,th:.5,t:[-1,1,.6],minPh:.25,maxPh:1.45,minR:10,maxR:70,auto:.02});
+function resize(){renderer.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;const off=innerWidth>900?170:0;cam.setViewOffset(innerWidth,innerHeight,off,0,innerWidth,innerHeight);cam.updateProjectionMatrix()}addEventListener('resize',resize);resize();
+const hemi=new THREE.HemisphereLight(0xfff4e0,0xb8a98d,.85);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xffe3b8,.95);sun.position.set(-14,22,10);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);const sc=sun.shadow.camera;sc.left=-20;sc.right=20;sc.top=20;sc.bottom=-20;sc.near=1;sc.far=70;sun.shadow.bias=-.0006;scene.add(sun);
+const ground=new THREE.Mesh(new THREE.CircleGeometry(60,64),new THREE.MeshStandardMaterial({color:0xe2dacb,roughness:1}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const grid=new THREE.GridHelper(60,60,0x000000,0x000000);grid.material.transparent=true;grid.material.opacity=.06;grid.position.y=.002;scene.add(grid);
+const plinth=new THREE.Mesh(new THREE.BoxGeometry(31,.3,17),new THREE.MeshStandardMaterial({color:0xf8f3ea,roughness:.9}));plinth.position.set(0,-.16,.3);plinth.receiveShadow=true;scene.add(plinth);
+/* palettes */
+const CATCOL={'Commander':'#f2b632','Ramp':'#5cc9a0','Draw':'#8aa2ff','Removal':'#ef7a7a','Sac engine':'#e4572e','Token maker':'#f3c43c','Payoff':'#c27dff','Value':'#43bfd6','Land':'#a8c58a'};
+const BW=1,BH=.5,GAP=.07;
+const geo=new THREE.BoxGeometry(BW,BH,BW),egeo=new THREE.EdgesGeometry(geo),lgeo=new THREE.BoxGeometry(BW,.14,BW),legeo=new THREE.EdgesGeometry(lgeo);
+const objs=[],meshes=[];
+CARDS.forEach(c=>{const g=c.land?lgeo:geo;const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.55,metalness:.05});
+  const mesh=new THREE.Mesh(g,m);mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.id=c.id;
+  const ed=new THREE.LineSegments(c.land?legeo:egeo,new THREE.LineBasicMaterial({color:0x25222d,transparent:true,opacity:.28}));mesh.add(ed);
+  const grp=new THREE.Group();grp.add(mesh);scene.add(grp);
+  objs.push({c,grp,mesh,mat:m,ed,from:new THREE.Vector3(),cur:new THREE.Vector3(),tgt:new THREE.Vector3(),u:1,delay:0,lift:0,liftT:0,col:new THREE.Color('#fff'),colT:new THREE.Color('#fff'),dimT:0,dim:0,em:0,emT:0,sc:1});meshes.push(mesh)});
+const S={mode:'curve',sel:null,hover:null,kws:new Set(),panel:'ov',night:false};
+let cols=[],arcs=[];const labelsEl=$('#labels');
+function layout(mode,anim=true,build=false){
+  const sortf=(a,b)=>a.mv-b.mv||a.name.localeCompare(b.name);let defs=[];
+  const sp=CARDS.filter(c=>!c.land);
+  if(mode==='curve'){for(let i=0;i<=7;i++)defs.push({label:i===7?'7+':String(i),sub:'mana value',cards:sp.filter(c=>Math.min(7,c.mv)===i).sort((a,b)=>a.name.localeCompare(b.name))})}
+  else if(mode==='roles'){defs=CATS.filter(k=>k!=='Land').map(k=>({label:k,cards:sp.filter(c=>c.cat===k).sort(sortf)}))}
+  else{const ks=Object.keys(KW).sort((a,b)=>KCOUNT[b]-KCOUNT[a]);defs=ks.map(k=>({label:KW[k].n,kw:k,cards:sp.filter(c=>c.primary===k).sort(sortf)}));defs.push({label:'No synergy',cards:sp.filter(c=>!c.primary)})}
+  defs=defs.filter(d=>d.cards.length);const SP=2.7,x0=-(defs.length-1)*SP/2;
+  cols=[];
+  defs.forEach((d,i)=>{const x=x0+i*SP;let top=0;
+    d.cards.forEach((c,j)=>{const o=objs[c.id],layer=Math.floor(j/4),k=j%4;const lx=(k%2-.5)*(BW+GAP),lz=(Math.floor(k/2)-.5)*(BW+GAP);
+      o.from.copy(build?new THREE.Vector3(x+lx,-1.5,-2+lz):o.cur);o.tgt.set(x+lx,BH/2+layer*(BH+GAP),-1.8+lz);o.u=anim?0:1;o.delay=anim?(i*.05+layer*.035+Math.random()*.03):0;if(!anim)o.cur.copy(o.tgt);
+      top=Math.max(top,o.tgt.y+BH/2);
+      o.colT.set(mode==='kw'&&c.primary?KW[c.primary].c:CATCOL[c.cat]);o.sc=1});
+    cols.push({d,x,z:-1.8,top})});
+  // lands park
+  const L=CARDS.filter(c=>c.land);const perRow=12;
+  L.forEach((c,j)=>{const o=objs[c.id],r=Math.floor(j/perRow),k=j%perRow;const x=(k-(perRow-1)/2)*(BW+GAP),z=4.6+r*(BW+GAP);
+    o.from.copy(build?new THREE.Vector3(x,-1.5,z):o.cur);o.tgt.set(x,.07,z);o.u=anim?0:1;o.delay=anim?.3+j*.012:0;if(!anim)o.cur.copy(o.tgt);o.colT.set(c.basic?(c.colors==='B'?'#8c86a6':c.colors==='R'?'#e0866c':'#79b97c'):'#d9c389')});
+  cols.push({d:{label:'Lands',sub:L.length+' cards'},x:0,z:4.6,top:.1,land:true});
+  labelsEl.innerHTML='';cols.forEach(c=>{c.el=h(`<div class="lbl">${c.d.label}<small>${c.land?c.d.sub:c.d.cards.length+' card'+(c.d.cards.length>1?'s':'')}</small></div>`);labelsEl.appendChild(c.el)});
+  // commander crown: make bigger emissive
+  S.mode=mode;renderKey();
+}
+function renderKey(){
+  const items=S.mode==='kw'?Object.keys(KW).map(k=>[KW[k].n,KW[k].c]):Object.entries(CATCOL);
+  $('#key').innerHTML='<h5>'+(S.mode==='kw'?'Main keyword':'Role')+'</h5>'+items.map(([n,c])=>`<div><i style="--c:${c}"></i>${n}</div>`).join('');
+}
+/* highlights */
+const partnerSet=()=>S.sel!=null?partners(S.sel):null;
+function applyHighlight(){const ps=partnerSet();
+  objs.forEach(o=>{const c=o.c;let dim=0,lift=0,em=0;
+    if(ps){if(c.id===S.sel){lift=.5;em=.55}else if(ps.has(c.id)){lift=.35;em=.4}else dim=.8}
+    else if(S.kws.size){const on=c.tags.some(k=>S.kws.has(k));if(on){lift=.3;em=.35}else dim=.75}
+    if(S.hover===c.id){lift=Math.max(lift,.3);em=Math.max(em,.3)}
+    o.dimT=dim;o.liftT=lift;o.emT=em});
+  buildArcs()}
+function buildArcs(){arcs.forEach(a=>{scene.remove(a.m);a.m.geometry.dispose()});arcs=[];const ps=partnerSet();if(!ps)return;const s=objs[S.sel];
+  const top=o=>new THREE.Vector3(o.tgt.x,o.tgt.y+(o.c.land?.2:.45)+.35,o.tgt.z);
+  ps.forEach((list,id)=>{list.forEach((x,i)=>{const o=objs[id];const cv=arcCurve(top(s),top(o),.8+i*.3);const g=new THREE.TubeGeometry(cv,48,.035,6,false);
+    const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:KW[x.kw].c}));scene.add(m);arcs.push({m,t:0,count:g.index.count,delay:Math.random()*.25})})})}
+/* panel */
+function renderPanel(){$$('.pt2 button').forEach(b=>b.classList.toggle('on',b.dataset.t===S.panel));const b=$('#pbody');
+  if(S.panel==='ov')b.innerHTML=overviewHTML();else b.innerHTML=S.sel!=null?insightHTML(CARDS[S.sel]):'<div class="empty"><b>Pick a building</b>Every block is a card. Click one to see what it enables, what pays it off and its best partners.</div>'}
+function select(id){S.sel=id;if(id!=null)S.panel='ins';renderPanel();applyHighlight()}
+$('#pbody').addEventListener('click',e=>{const b=e.target.closest('.pt');if(b)select(+b.dataset.id)});
+$$('.pt2 button').forEach(b=>b.onclick=()=>{S.panel=b.dataset.t;renderPanel()});
+$$('#seg button').forEach(b=>b.onclick=()=>{const m=b.dataset.m;if(m==='rebuild'){redeal();return}$$('#seg [data-m]').forEach(x=>x.classList.toggle('on',x===b));layout(m);applyHighlight()});
+$('#chips').innerHTML=Object.keys(KW).sort((a,b)=>KCOUNT[b]-KCOUNT[a]).map(k=>`<button data-k="${k}" style="--kc:${KW[k].c}"><i></i>${KW[k].n}</button>`).join('');
+$$('#chips button').forEach(b=>b.onclick=()=>{const k=b.dataset.k;S.kws.has(k)?S.kws.delete(k):S.kws.add(k);b.classList.toggle('on');if(S.sel!=null&&S.kws.size)select(null);else applyHighlight()});
+function setDeck(d){$('#dn').textContent=d.name;$('#db').textContent=d.bracket;$('#dp').textContent=d.power;$('#dc').innerHTML=`<b>${DECK.nonland}</b> spells · <b>${DECK.lands}</b> lands`}
+setDeck({name:DECK.name,bracket:DECK.bracket,power:DECK.power});
+/* day / night */
+$('#dn2').onclick=()=>{S.night=!S.night;document.body.classList.toggle('night',S.night);$('#dn2').textContent=S.night?'☀ Day':'☾ Night'};
+/* hub */
+const hub=$('#hub');hub.innerHTML=hubHTML();
+function showHub(on,v){hub.classList.toggle('on',on);$$('.nav [data-v]').forEach(b=>b.classList.toggle('on',on?b.dataset.v===v:b.dataset.v==='sky'));if(on&&v==='import')setTimeout(()=>$('#impurl').focus(),50)}
+$$('.nav [data-v]').forEach(b=>b.onclick=()=>{b.dataset.v==='sky'?showHub(false):showHub(true,b.dataset.v)});
+function redeal(){select(null);layout(S.mode,true,true);applyHighlight()}
+$$('.dk').forEach(b=>b.onclick=()=>{const d=MY_DECKS[+b.dataset.i];showHub(false);setDeck(d);redeal();if(b.dataset.i!=='0')toast('Prototype: every deck shows the same sample 100-card list')});
+$('#impgo').onclick=()=>runImport($('#implog'),()=>{showHub(false);setDeck(DECK);redeal();toast('Imported 100 cards · sample data')});
+/* pointer */
+const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();let down=null;const tip=$('#tip'),tipImg=$('img',tip),tipC={};
+function pick(e){mouse.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(mouse,cam);const hit=ray.intersectObjects(meshes,false)[0];return hit?hit.object.userData.id:null}
+$('#gl').addEventListener('pointermove',e=>{if(e.buttons)return;const id=pick(e);
+  if(id!==S.hover){S.hover=id;applyHighlight();$('#gl').style.cursor=id!=null?'pointer':'grab';if(id!=null){tipC[id]=tipC[id]||cardCanvas(CARDS[id],420).toDataURL();tipImg.src=tipC[id];tip.style.display='block'}else tip.style.display='none'}
+  if(id!=null){tip.style.left=Math.min(innerWidth-560,e.clientX+22)+'px';tip.style.top=Math.max(20,Math.min(innerHeight-360,e.clientY-140))+'px'}});
+$('#gl').addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
+$('#gl').addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;const id=pick(e);if(id==null){if(S.sel!=null)select(null)}else select(id===S.sel?null:id)});
+addEventListener('keydown',e=>{if(e.key==='Escape')select(null)});
+/* loop */
+let fast=params.get('still')||params.get('sel')?90:0;const clock=new THREE.Clock(),v3=new THREE.Vector3(),tmp=new THREE.Color();let night=0;
+function overshoot(t){const c1=1.70158,c3=c1+1;return 1+c3*Math.pow(t-1,3)+c1*Math.pow(t-1,2)}
+function frame(){const dt=Math.min(clock.getDelta(),.05);fast--;orb.update(dt);
+  night+=((S.night?1:0)-night)*Math.min(1,dt*3);scene.background.copy(BG.day).lerp(BG.night,night);scene.fog.color.copy(scene.background);
+  hemi.intensity=.85-.45*night;sun.intensity=.95-.6*night;ground.material.color.setHex(0xe2dacb).lerp(new THREE.Color(0x181b38),night);plinth.material.color.setHex(0xf8f3ea).lerp(new THREE.Color(0x24284f),night);grid.material.opacity=.06+.1*night;grid.material.color.setHex(night>.5?0xffffff:0x000000);
+  const bgc=scene.background;
+  objs.forEach(o=>{if(o.u<1){if(o.delay>0)o.delay-=dt;else o.u=Math.min(1,o.u+dt/.9)}
+    const e=o.u<1?overshoot(o.u):1;o.cur.lerpVectors(o.from,o.tgt,e);
+    const kk=fast>0?1:1-Math.pow(.001,dt);o.lift+=(o.liftT-o.lift)*kk;o.dim+=(o.dimT-o.dim)*kk;o.em+=(o.emT-o.em)*(fast>0?1:.15);
+    o.grp.position.set(o.cur.x,o.cur.y+o.lift,o.cur.z);
+    o.col.lerp(o.colT,fast>0?1:.12);tmp.copy(o.col).lerp(bgc,o.dim);o.mat.color.copy(tmp);
+    o.mat.emissive.copy(o.col);o.mat.emissiveIntensity=o.em+night*.22*(1-o.dim);
+    o.ed.material.opacity=.28*(1-o.dim*.7);o.ed.material.color.setHex(night>.5?0xffffff:0x25222d)});
+  arcs.forEach(a=>{if(a.delay>0&&!fast){a.delay-=dt;a.m.geometry.setDrawRange(0,0);return}a.t=fast>0?1:Math.min(1,a.t+dt*1.6);a.m.geometry.setDrawRange(0,Math.floor(a.count*ease(a.t)/6)*6)});
+  cols.forEach(c=>{v3.set(c.x,0,c.z+(c.land?1.4:1.7)).project(cam);c.el.style.transform=`translate(${(v3.x*.5+.5)*innerWidth}px,${(-v3.y*.5+.5)*innerHeight}px) translate(-50%,2px)`});
+  renderer.render(scene,cam);requestAnimationFrame(frame)}
+Promise.race([document.fonts.load('600 18px Fraunces'),new Promise(r=>setTimeout(r,1200))]).then(()=>{
+  const m=params.get('mode')||'curve';$$('#seg [data-m]').forEach(x=>x.classList.toggle('on',x.dataset.m===m));
+  layout(m,true,true);renderPanel();
+  if(params.get('night')){S.night=true;document.body.classList.add('night')}
+  if(params.get('kw')){params.get('kw').split(',').forEach(k=>{S.kws.add(k);$(`#chips [data-k="${k}"]`).classList.add('on')})}
+  if(params.get('still')||params.get('sel')){objs.forEach(o=>{o.u=1;o.cur.copy(o.tgt)})}
+  if(params.get('sel')){select(CARDS.find(c=>c.name===params.get('sel')).id)}else applyHighlight();
+  if(params.get('hub'))showHub(true,params.get('hub'));
+  frame()});
+</script></body></html>
