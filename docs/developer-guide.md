@@ -132,7 +132,7 @@ docker compose exec backup pg_restore -h db -U postgres -d mtg_restored //backup
 | Where | What |
 | --- | --- |
 | `.env` (from `.env.example`) | Postgres and per-service DB passwords, `TZ`, and the AI settings: `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_CARD_MODEL`, `LLM_ESCALATION_MODEL`, `LLM_SUMMARY_MODEL`, `LLM_DEEP_MODEL` (all required, **no defaults**; if any is empty the AI stays off and the app says which), optional `LLM_MAX_OUTPUT_TOKENS`, `LLM_REASONING_EFFORT`. Any OpenAI-compatible endpoint works. |
-| `config/rules/keywords.yaml` | The fixed keyword list: 70 keywords, 93 weighted relations (1–3), bracket signals. Per keyword: regex patterns per role, Oracle Tag slugs, type words, `engine` flag, info-popup texts. Header comment documents the matching order. Human-readable list: `docs/keyword-list.md`. |
+| `config/rules/keywords.yaml` | The fixed keyword list: 70 keywords, 98 weighted relations (1–3), bracket signals. Per keyword: regex patterns per role, Oracle Tag slugs, type words, `engine` flag, info-popup texts. Header comment documents the matching order. Human-readable list: `docs/keyword-list.md`. |
 | `config/rules/power-weights.yaml` | Sub-score weights, per-card inputs, bracket bands. Backend-only by design (no UI). |
 | `config/rules/thresholds.yaml` | Health check minimums, land ranges, theme minimum, Game Changer and fast mana limits. |
 | `config/rules/engine.yaml` | What makes a card an engine or one-shot: card types, Oracle Tags, rules text patterns. |
@@ -142,6 +142,7 @@ docker compose exec backup pg_restore -h db -U postgres -d mtg_restored //backup
 
 ## 8. Where to start for common changes
 
+- **Rule: saved decks validate, they never decide.** This covers the curated baseline in `config/rules/`. Base its keywords, payoff and enabler pairings, relations and weights on Magic rules text, Scryfall Oracle Tags and counts over all Commander-legal cards. Use saved decks only afterwards, to check that the logic works. If one looks wrong, fix the general rule, never fit it to that deck. AI-made keywords are exempt: they are made from one deck by design.
 - **Add or tune a keyword / relation:** edit `keywords.yaml` (pattern, oracle tag, relation weight), restart analysis, check the deck. Patterns match lower-cased text with the card's own name replaced by `~`. The unit test `test_live_rules.py` guards the real file. Update `docs/keyword-list.md` and the AI's list follows automatically (`llm/keywords.py` reads the same file).
 - **Change how strong a pair is:** `strength.py` constants (`LOOSE_FIT`, `ONE_SHOT_FACTOR`, `CURVE`, `cost_factor`) and `relations[].weight`. Run `test_strength.py`.
 - **Improve engine detection:** edit `config/rules/engine.yaml` and restart analysis; the cases are in `test_engine.py` and `test_strength.py`.
@@ -187,4 +188,4 @@ Try new power weights on the saved decks without changing anything stored:
 
 1. Copy `config/rules/power-weights.yaml` to a scratch file, for example `my-weights.yaml`, and edit the weights or inputs.
 2. Run `bash scripts/tune-power my-weights.yaml out.csv`. It prints each deck's total before and after, the unclamped score, and each sub-score as `before->after`. The CSV is written to `out.csv`. Without a weights file it shows the current scores only. Nothing is stored: the run uses a read-only connection.
-3. When the numbers look right, copy the file over `config/rules/power-weights.yaml` to keep it. Saved decks refresh on their next read, because the weights are part of the analysis version.
+3. The saved decks are a check on the weights, not a target to fit. When a change is justified for Commander decks in general and the numbers hold up, copy the file over `config/rules/power-weights.yaml` to keep it. Saved decks refresh on their next read, because the weights are part of the analysis version.

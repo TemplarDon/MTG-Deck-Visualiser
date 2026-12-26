@@ -17,6 +17,7 @@ x-py-service: &py-service
 services:
   db:
     image: postgres:16
+    restart: unless-stopped
     environment:
       POSTGRES_DB: mtg
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dev_postgres}

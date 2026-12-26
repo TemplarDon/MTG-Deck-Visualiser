@@ -24,7 +24,7 @@
 # v2 (2026-12-11): 13 keywords added from Scryfall Tagger families the list lacked: untappers, tap
 # abilities, tap down, tap your team (convoke), opponent discard, clones, bounce your own, creature
 # enters payoff, cast from exile, goad, burn and pings, doublers, energy.
-version_note: "fixed list v2: 70 keywords, 96 synergy pairs, weighted 1-3"
+version_note: "fixed list v2: 70 keywords, 98 synergy pairs, weighted 1-3"
 
 keywords:
   # ---------------- Sacrifice and death ----------------
@@ -349,13 +349,18 @@ keywords:
     engine: true
     group: Graveyard
     definition: Returns itself or other cards from the graveyard, or lets you cast them from there.
-    enabler_description: "Self-mill and sacrifice put cards in the graveyard to return."
-    payoff_description: "Cards that come back or bring others back, such as Eternal Witness or flashback spells."
+    enabler_description: "Cards that come back or bring others back, such as Eternal Witness or flashback spells."
+    payoff_description: "Cards that reward cards leaving your graveyard or being cast from it, such as Syr Konrad or River Kelpie."
     patterns:
       enabler: ['\breturn ~ from your graveyard\b', '\breturn [^.\n]*? from your graveyard to your hand\b', '\byou may cast [^.\n]*? from your graveyard\b', '\b(?:flashback|unearth|escape|embalm|eternalize|disturb|retrace|jump-start)\b']
-      payoff: []
+      payoff:
+        - '\bwhenever [^.,\n]*?\b(?:leaves?|left) your graveyard\b'
+        - '\bwhenever you (?:cast|play) [^.,\n]*? from (?:your|a) graveyard\b'
+        - '\bwhenever [^.,\n]*?\benters?\b[^.,\n]*? from (?:your|a) graveyard\b'
+        - '\bspells you cast from (?:your graveyard|graveyards)\b'
     oracle_tags: [reanimate-self, regrowth-creature, regrowth-self, castable-from-graveyard]
     oracle_tag_role: enabler
+    payoff_oracle_tags: [leaves-graveyard-trigger, leaving-graveyard-matters]
     exclude_types: []
 
   # ---------------- Spells ----------------
@@ -402,11 +407,13 @@ keywords:
     engine: true
     group: Spells
     definition: Copies spells.
-    enabler_description: "Instants and sorceries worth copying."
-    payoff_description: "Cards that copy spells, such as Twincast or Double Vision."
+    enabler_description: "Cards that copy spells, such as Twincast or Double Vision."
+    payoff_description: "Cards that reward copying spells, such as Archmage Emeritus or Twinning Staff."
     patterns:
       enabler: ['\bcopy (?:target|that|it|each|the next) (?:instant or sorcery )?spell\b', '\bcopy that spell\b']
-      payoff: []
+      payoff:
+        - '\bwhenever you (?:cast or )?copy\b'
+        - '\bif you would copy a spell\b'
     oracle_tags: [copy-instant, copy-sorcery, copy-spell]
     oracle_tag_role: enabler
     exclude_types: []
@@ -1291,11 +1298,13 @@ relations:
   - { a: graveyard_payoff, b: self_mill, weight: 3 }
   - { a: reanimation,     b: self_mill,  weight: 3 }
   - { a: recursion,       b: self_mill,  weight: 2 }
+  - { a: recursion,       b: recursion,  weight: 2, payoff_only: true }
   - { a: reanimation,     b: discard,    weight: 3 }
   - { a: graveyard_payoff, b: discard,   weight: 2 }
   # Spells
   - { a: spellslinger,    b: spells,     weight: 3 }
   - { a: spell_copy,      b: spells,     weight: 2 }
+  - { a: spell_copy,      b: spell_copy, weight: 2, payoff_only: true }
   - { a: cost_reduction,  b: spells,     weight: 2 }
   - { a: spells,          b: recursion,  weight: 1 }
   # Permanent types

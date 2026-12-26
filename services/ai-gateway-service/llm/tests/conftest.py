@@ -25,7 +25,8 @@ import pytest
 from mtg_common import db as mtg_db
 
 # The app reads DATABASE_URL when it is built without a connection factory; point it at the test database.
-os.environ.setdefault("DATABASE_URL", mtg_db.test_database_url())
+# Always replace it: in the container Compose has already set it to the live database.
+os.environ["DATABASE_URL"] = mtg_db.test_database_url()
 
 from llm import config  # noqa: E402  (after the environment setup above)
 from llm.config import Settings  # noqa: E402

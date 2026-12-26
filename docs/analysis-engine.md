@@ -42,7 +42,7 @@ Later reads return the stored result while it is still current (see below). The 
 | Scryfall Oracle Tags | `card.card_oracle_tags` | Tagging and bracket signals |
 | Commander Spellbook combos | `card.combos` | Combo strength 100, bracket, power |
 | AI card answers | `llm.card_llm_tags`, only when the text hash and prompt version match | Adding and removing tags |
-| Keywords and relations | `config/rules/keywords.yaml` (70 keywords, 96 relations, 5 of them payoff only) | Tagging, links, themes, health |
+| Keywords and relations | `config/rules/keywords.yaml` (70 keywords, 98 relations, 7 of them payoff only) | Tagging, links, themes, health |
 | AI-made keywords | `llm.ai_keywords`, enabled rows only | Extra keywords and relations per deck |
 | Theme mapping | `config/rules/themes.yaml` | Deck theme percentages, creature type synergy |
 | Power weights | `config/rules/power-weights.yaml` | Power score |
@@ -197,7 +197,7 @@ A stored result carries one analysis version: a hash of `keywords.yaml`, `power-
 - Power and health look up `ramp`, `tutor`, `draw`, `removal`, `wipe` and `recursion` by id. The service refuses to start if one of them is missing from the rules file.
 - A card that disappears from the card data makes the whole analysis fail with an unknown card error.
 - The power score is a rough guide. There is no official scale.
-- 35 keywords have no payoff pattern or payoff Oracle Tag, so no card is tagged as paying them off.
+- 33 keywords have no payoff pattern or payoff Oracle Tag. 22 are covered by a related keyword’s payoff and 11 are support keywords that need none. `test_live_rules.py` fails when a keyword has a side that nothing detects.
 
 ## Deck themes
 
@@ -246,5 +246,4 @@ Ideas raised while reviewing the engine. They are not built or scheduled.
 | Improvement | Today | Needs first |
 | --- | --- | --- |
 | Let the user set the bracket bands and health check targets | Bands are in `power-weights.yaml` and health targets in `thresholds.yaml`, editable as files but not in the app. Power wants 34 to 38 lands and the health check 33 to 40. | Nothing (saved decks now refresh) |
-| Payoff detection for the remaining keywords | 35 keywords have no payoff pattern or payoff Oracle Tag. 22 are covered by a related keyword’s payoff and 11 are support keywords; only recursion and spell copy are real gaps. | A payoff side for recursion and spell copy |
 | Separate card types from strategies in the engine keyword themes | “Instants and sorceries” and “Artifacts” count every card of that type there. The deck theme percentages already score a type-only card at 1. | Nothing |

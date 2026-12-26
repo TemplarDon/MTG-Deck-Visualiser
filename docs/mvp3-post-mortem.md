@@ -58,14 +58,14 @@ Newest first. Two commits rename or remove work committed under 15 minutes earli
 
 - [x] Does Tap and untap score too high in deck themes? Left as it is (2026-12-21).
 - [x] Should the commander weigh more in theme percentages? Yes: it counts double.
-- [ ] Payoff detection: of the 35 keywords without it, only recursion and spell copy are real gaps; the rest are covered by a related payoff or need none. Full list in [keyword-list.md](keyword-list.md#payoff-coverage-checked-2026-12-21).
+- [x] Payoff detection: recursion and spell copy, the only real gaps, were filled on 2026-12-23, and a keyword health test now guards it. Full list in [keyword-list.md](keyword-list.md#payoff-coverage-checked-2026-12-21).
 - [x] AI keyword re-check: built, per card on Card insight and per deck.
 - [x] How many cards make a creature type a theme (F8)? Half the deck’s creatures.
 - [ ] Set real Postgres passwords (F0.2) and decide when old backups get deleted (today never).
 - [ ] Power weights: defaults kept for now; tune later with `scripts/tune-power`.
 - [x] Lands mismatch fixed: one land range from the deck’s curve.
 - [ ] In-app settings (power bands, health and land targets, power weights): left for later (2026-12-21). Until then they are edited in `config/rules/*.yaml`.
-- [ ] The db container has no restart policy.
+- [x] The db container restarts with Docker (2026-12-23).
 - [x] [analysis-engine.md](analysis-engine.md) brought up to date with MVP3 on 2026-12-21 (deck themes, creature types, AI-made keywords, power tuning).
 - [ ] Code review leftovers not placed: one analysis call per deck on the deck list, request id and logging in Python.
 

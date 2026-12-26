@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from analysis import rules, tagging
+from analysis.types import ENABLER, PAYOFF
 
 LIVE = Path(os.environ["LIVE_RULES_DIR"]) / "keywords.yaml"
 
@@ -71,3 +72,67 @@ def test_every_live_relation_has_a_weight_from_1_to_3(live):
     assert len(live.relation_weights) == len(live.relations)
     assert set(live.relation_weights.values()) <= {1, 2, 3}
     assert live.relation_weight("sac_outlet", "dies_trigger") == 3
+
+
+# Support keywords, and ones that are only ever enablers. They answer threats, find cards or make mana, so
+# nothing has to pay them off. Add a keyword here only when that is true of it.
+NO_PAYOFF_NEEDED = {
+    "cost_reduction", "counterspell", "draw", "evasion", "haste", "protection", "ramp", "removal", "tapper",
+    "tutor", "wipe",
+}
+
+
+def _roles(k):
+    """The roles the rules can give a card for this keyword."""
+    roles = set()
+    if k.enabler_patterns:
+        roles.add(ENABLER)
+    if k.payoff_patterns or k.payoff_oracle_tags:
+        roles.add(PAYOFF)
+    if k.oracle_tags:
+        roles.add(k.oracle_tag_role)
+    if k.types:
+        roles.add(k.types_role)
+    return roles
+
+
+def _one_sided(live):
+    """(keyword, missing role) for each keyword with a side that neither it nor a related keyword detects."""
+    roles = {k.id: _roles(k) for k in live.keywords}
+    gaps = set()
+    for kid, own in roles.items():
+        related = {b if a == kid else a for a, b in live.relations if kid in (a, b)}
+        for role in (ENABLER, PAYOFF):
+            if role not in own and not any(role in roles[r] for r in related):
+                gaps.add((kid, role))
+    return gaps
+
+
+def test_every_keyword_has_both_an_enabler_and_a_payoff_side(live):
+    gaps = {(kid, role) for kid, role in _one_sided(live) if not (role == PAYOFF and kid in NO_PAYOFF_NEEDED)}
+    assert not gaps, f"no card can be tagged for these sides: {sorted(gaps)}"
+
+
+def test_the_no_payoff_list_is_current(live):
+    roles = {k.id: _roles(k) for k in live.keywords}
+    assert NO_PAYOFF_NEEDED <= set(roles)
+    assert not [kid for kid in NO_PAYOFF_NEEDED if PAYOFF in roles[kid]]
+
+
+def test_payoff_only_links_have_both_sides(live):
+    for kid in live.payoff_links:
+        assert _roles(live.keyword(kid)) == {ENABLER, PAYOFF}, kid
+
+
+@pytest.mark.parametrize("keyword,name,text,slugs,expected", [
+    ("recursion", "Desecrated Tomb", "Whenever one or more creature cards leave your graveyard, create a 1/1 black Bat creature token with flying.", (), {PAYOFF}),
+    ("recursion", "Burning Vengeance", "Whenever you cast a spell from your graveyard, Burning Vengeance deals 2 damage to any target.", (), {PAYOFF}),
+    ("recursion", "Test Card", "", ("leaves-graveyard-trigger",), {PAYOFF}),
+    ("recursion", "Test Card", "Whenever you cast a spell, you may return target card from your graveyard to your hand.", (), {ENABLER}),
+    ("spell_copy", "Archmage Emeritus", "Magecraft — Whenever you cast or copy an instant or sorcery spell, draw a card.", (), {PAYOFF}),
+    ("spell_copy", "Twincast", "Copy target instant or sorcery spell. You may choose new targets for the copy.", (), {ENABLER}),
+    ("spell_copy", "Young Pyromancer", "Whenever you cast an instant or sorcery spell, create a 1/1 red Elemental creature token.", (), set()),
+])
+def test_recursion_and_spell_copy_roles(live, keyword, name, text, slugs, expected):
+    tags = tagging.tag_card(name, "Enchantment", text, set(slugs), live)
+    assert {t.role for t in tags if t.keyword == keyword} == expected

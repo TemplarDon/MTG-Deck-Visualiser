@@ -50,7 +50,7 @@ Creature-type (tribal) themes are not in this list: they are made per deck from 
 | Self-mill | SM | Theme | Puts cards from your library into your graveyard. | Cards that put your own library into your graveyard, such as Stitcher's Supplier. | Graveyard payoffs, reanimation and recursion use what was milled. | Graveyard payoff, Mill opponents, Reanimation, Recursion |
 | Graveyard payoff | GP | Theme | Gets better with cards in your graveyard (threshold, delirium, undergrowth). | Self-mill and discard fill the graveyard. | Cards that get better with a full graveyard, such as Tarmogoyf or Splinterfright. | Discard and madness, Self-mill |
 | Reanimation | RN | Theme | Returns creatures from a graveyard to the battlefield. | Self-mill, discard and sac outlets put creatures in the graveyard. | Cards that return creatures to the battlefield, such as Animate Dead or Reanimate. | Creature enters payoff, Discard and madness, Enters for value, Sac outlet, Self-mill |
-| Recursion | RC | Theme | Returns itself or other cards from the graveyard, or lets you cast them from there. | Self-mill and sacrifice put cards in the graveyard to return. | Cards that come back or bring others back, such as Eternal Witness or flashback spells. | Instants and sorceries, Sac outlet, Self-mill |
+| Recursion | RC | Theme | Returns itself or other cards from the graveyard, or lets you cast them from there. | Cards that come back or bring others back, such as Eternal Witness or flashback spells. | Cards that reward cards leaving your graveyard or being cast from it, such as Syr Konrad or River Kelpie. | Instants and sorceries, Recursion, Sac outlet, Self-mill |
 
 ## Spells
 
@@ -58,7 +58,7 @@ Creature-type (tribal) themes are not in this list: they are made per deck from 
 | --- | --- | --- | --- | --- | --- | --- |
 | Instants and sorceries | IS | Theme | Instant and sorcery spells, the fuel for spellslinger decks. | Every instant and sorcery counts as fuel. | Spellslinger payoffs, spell copies and cost reducers. | Cost reduction, Recursion, Spell copy, Spellslinger payoff |
 | Spellslinger payoff | SP | Theme | Triggers when you cast instants and sorceries (magecraft, prowess). | Instants and sorceries cast the trigger. | Cards that trigger on casting instants and sorceries, such as Young Pyromancer. | Instants and sorceries |
-| Spell copy | SC | Theme | Copies spells. | Instants and sorceries worth copying. | Cards that copy spells, such as Twincast or Double Vision. | Instants and sorceries |
+| Spell copy | SC | Theme | Copies spells. | Cards that copy spells, such as Twincast or Double Vision. | Cards that reward copying spells, such as Archmage Emeritus or Twinning Staff. | Instants and sorceries, Spell copy |
 | Cost reduction | CR | Support | Makes your spells cheaper to cast. | Cards that make spells cheaper, such as Baral or Goblin Electromancer. | Instants and sorceries that you cast more of. | Instants and sorceries |
 | Cast from exile | IX | Theme | Exiles cards to play them later (impulse draw, foretell, adventures), or rewards casting from exile. | Cards that exile cards for you to play later, such as Light Up the Stage or Jeska's Will. | Cards that reward casting from exile, such as Prosper, Tome-Bound. | Cast from exile |
 
@@ -153,14 +153,16 @@ Creature-type (tribal) themes are not in this list: they are made per deck from 
 
 ## Payoff coverage (checked 2026-12-21)
 
-35 keywords have no payoff pattern and no payoff Oracle Tag. The engine can still find a payoff for most of them through a related keyword's payoff side. Names are the ids in `keywords.yaml`.
+33 keywords have no payoff pattern and no payoff Oracle Tag (35 until 2026-12-23). The engine can still find a payoff for most of them through a related keyword's payoff side. Names are the ids in `keywords.yaml`.
 
-**Real gaps (2).** No related keyword has a payoff side either.
+**Real gaps: none.** The last two were filled on 2026-12-23. Each links payoff to enabler only.
 
-| Keyword | Related keywords | Example payoff card |
+| Keyword | Payoff now detected | Example payoff card |
 | --- | --- | --- |
-| `recursion` | `sac_outlet`, `self_mill`, `spells` | Lurrus of the Dream-Den |
-| `spell_copy` | `spells` | Thousand-Year Storm |
+| `recursion` | Cards leaving your graveyard, or being cast or entering from it | Syr Konrad, the Grim |
+| `spell_copy` | Copying a spell, including magecraft | Archmage Emeritus |
+
+A test in `test_live_rules.py` fails when a keyword has a side that neither it nor a related keyword detects.
 
 **Covered by a related keyword's payoff (22).**
 

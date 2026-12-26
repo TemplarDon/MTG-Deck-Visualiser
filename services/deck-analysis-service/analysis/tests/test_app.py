@@ -10,8 +10,9 @@ from fastapi.testclient import TestClient
 from analysis import rules as rules_module
 from mtg_common import db as mtg_db
 
-# The app reads DATABASE_URL; point it at the test database unless the caller already did.
-os.environ.setdefault("DATABASE_URL", mtg_db.test_database_url())
+# The app reads DATABASE_URL; point it at the test database.
+# Always replace it: in the container Compose has already set it to the live database.
+os.environ["DATABASE_URL"] = mtg_db.test_database_url()
 
 from analysis.app import app  # noqa: E402  (must follow the env setup above)
 from analysis.tests.test_service import korvold_request  # noqa: E402
