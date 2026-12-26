@@ -378,6 +378,104 @@ class DeckTheme(BaseModel):
     card_count: int
 
 
+class SuggestedCard(BaseModel):
+    oracle_id: str
+    name: str
+    type_line: str
+    mana_cost: str | None = None
+    cmc: float
+    color_identity: list[str]
+    image_uris: ImageUris | None = None
+    game_changer: bool
+    edhrec_rank: int | None = Field(
+        None,
+        description="Overall popularity on EDHREC, from the Scryfall data. 1 is the most played.",
+    )
+    price_usd: float | None = Field(
+        None, description="Approximate price from the Scryfall data."
+    )
+    score: float = Field(
+        ..., description="Theme support x popularity. Only comparable within one deck."
+    )
+    keywords: list[str] = Field(
+        ...,
+        description="Keyword ids behind the suggestion: those that fill the gap, or in a category those of the main themes.",
+    )
+    gaps: list[str] = Field(
+        ..., description="Keyword ids of the deck gaps the card fills."
+    )
+    categories: list[str] = Field(
+        ..., description="Ids of every category the card is in."
+    )
+    themes: list[str] = Field(
+        ...,
+        description="Main themes of the deck the card supports, biggest first. Empty for a plain card.",
+    )
+
+
+class Missing(StrEnum):
+    enabler = "enabler"
+    payoff = "payoff"
+
+
+class EngineGap(BaseModel):
+    keyword: str = Field(..., description="The keyword that pays off.")
+    name: str
+    theme: str
+    missing: Missing
+    payoffs: int
+    enablers: int
+    reason: str
+    payoff_ids: list[str]
+    enabler_ids: list[str]
+    cards: list[SuggestedCard] = Field(
+        ..., description="Best first. Short when few cards fit."
+    )
+
+
+class SuggestionCategory(BaseModel):
+    id: str
+    name: str
+    cards: list[SuggestedCard] = Field(..., description="Best first.")
+
+
+class CutCard(BaseModel):
+    oracle_id: str
+    name: str
+    themes: list[str] = Field(
+        ..., description="Main themes of the deck it supports, biggest first."
+    )
+    reason: str
+
+
+class WhatIfRequest(BaseModel):
+    add: list[str] = Field(..., description="oracle_ids to add.", max_length=100)
+    cut: list[str] = Field(
+        ...,
+        description="oracle_ids to cut, one copy each time an id is listed.",
+        max_length=100,
+    )
+    intent: Intent
+    settings: AnalysisSettings
+
+
+class EngineSuggestions(BaseModel):
+    deck_version_id: int
+    main_themes: list[DeckTheme]
+    gaps: list[EngineGap] = Field(
+        ...,
+        description="Biggest theme first. A card is listed once, under the first gap it fills.",
+    )
+    categories: list[SuggestionCategory] = Field(
+        ...,
+        description="In a fixed order, empty ones left out. A card is in every category that fits.",
+    )
+    cuts: list[CutCard] = Field(
+        ...,
+        description="Deck cards to consider cutting, best first. Separate from the suggested cards.",
+    )
+
+
 class Themes(BaseModel):
     themes: list[Theme]
     outside_count: int = Field(
@@ -675,6 +773,32 @@ class SynergyEdge(BaseModel):
         description="True when both cards are in a Commander Spellbook combo matched in the deck.",
     )
     breakdown: LinkBreakdown | None = None
+
+
+class DeckMeasures(BaseModel):
+    total_cards: int
+    lands: int
+    avg_mana_value: float
+    bracket: int = Field(..., ge=1, le=5)
+    bracket_name: str
+    game_changers: int
+    power: float
+    synergy: float = Field(
+        ...,
+        description="Average synergy score of the non-land cards. Both sides use the scale of the deck as it is, so it can go above 100.",
+    )
+    engine_cards: int = Field(
+        ..., description="Non-land cards linked to at least one other card."
+    )
+    combos: int
+    health: list[HealthCheck]
+    deck_themes: list[DeckTheme]
+
+
+class WhatIfResult(BaseModel):
+    deck_version_id: int
+    before: DeckMeasures
+    after: DeckMeasures
 
 
 class DeckAnalysis(BaseModel):

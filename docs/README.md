@@ -15,6 +15,7 @@ Project docs for MTG Deck Visualiser. Documents that began life as Claude artifa
 | [pair-strength-plan.md](pair-strength-plan.md) | Design of the 0-100 pair synergy strength score (built in MVP3 F1) |
 | [mvp3-post-mortem.md](mvp3-post-mortem.md) | What MVP3 built, what went well and badly, open loose ends, lessons for MVP4 |
 | [mvp3-mvp4-plan.md](mvp3-mvp4-plan.md) | MVP3 and MVP4 plan. MVP3 is done; the MVP4 section (card suggestions, theory-crafting chat) is still the plan. Also holds MVP5 (login with Ory Kratos) |
+| [mvp4-plan.md](mvp4-plan.md) | MVP4 card suggestions: the Engine and EDHREC lists, the trial results and the build order. Steps 1 and 2 are built |
 | [mockups/v5/](mockups/v5/README.md) | Latest UI mockups (v5), including the MVP4 Suggestions and Chat screens |
 | [experiments-3d/](experiments-3d/) | Three standalone 3D UI experiments (open the .html files in a browser) |
 | [reference/](reference/) | Sample data (Archidekt deck JSON, Spellbook variant) |

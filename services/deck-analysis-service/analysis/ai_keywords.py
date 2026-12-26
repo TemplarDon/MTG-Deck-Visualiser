@@ -84,6 +84,30 @@ def _compile(patterns: list[str]) -> list[re.Pattern]:
     return out
 
 
+def _roles_of(cards: list[DeckCard], row: AIKeyword) -> dict[str, set[str]]:
+    """oracle_id -> the roles each card holds for the keyword."""
+    listed = {role: {} for role in ROLES}
+    for item in row.cards:
+        if item.get("role") in ROLES:
+            listed[item["role"]][item.get("oracle_id")] = True
+    patterns = {ENABLER: _compile(row.enabler_patterns), PAYOFF: _compile(row.payoff_patterns)}
+    slugs = {ENABLER: set(row.enabler_oracle_tags), PAYOFF: set(row.payoff_oracle_tags)}
+    return {c.oracle_id: _roles(c, row, listed, patterns, slugs) for c in cards}
+
+
+def _tag(cards: list[DeckCard], row: AIKeyword, found: dict[str, set[str]]) -> None:
+    for card in cards:
+        for role in sorted(found[card.oracle_id]):
+            card.tags.append(CardTag(row.id, role, AI))
+
+
+def tag_candidates(cards: list[DeckCard], rows: list[AIKeyword], keywords: set[str]) -> None:
+    """Tag cards outside the deck with the AI keywords apply() added for it."""
+    for row in rows:
+        if row.id in keywords:
+            _tag(cards, row, _roles_of(cards, row))
+
+
 def _roles(card: DeckCard, row: AIKeyword, listed: dict[str, dict[str, bool]],
            patterns: dict[str, list[re.Pattern]], slugs: dict[str, set[str]]) -> set[str]:
     """The roles this card holds for the keyword: listed by Oracle ID, matched by a pattern, carrying one of
@@ -106,21 +130,13 @@ def apply(cards: list[DeckCard], rules: Rules, rows: list[AIKeyword]) -> tuple[R
     weights: dict[frozenset[str], int] = {}
     payoff_links: set[str] = set()
     for row in rows:
-        listed = {role: {} for role in ROLES}
-        for item in row.cards:
-            if item.get("role") in ROLES:
-                listed[item["role"]][item.get("oracle_id")] = True
-        patterns = {ENABLER: _compile(row.enabler_patterns), PAYOFF: _compile(row.payoff_patterns)}
-        slugs = {ENABLER: set(row.enabler_oracle_tags), PAYOFF: set(row.payoff_oracle_tags)}
-        found = {c.oracle_id: _roles(c, row, listed, patterns, slugs) for c in cards}
+        found = _roles_of(cards, row)
         in_deck = [c for c in cards if c.in_deck]
         payoffs = {c.oracle_id for c in in_deck if PAYOFF in found[c.oracle_id]}
         enablers = {c.oracle_id for c in in_deck if ENABLER in found[c.oracle_id]}
         if not any(p != e for p in payoffs for e in enablers):
             continue
-        for card in cards:
-            for role in sorted(found[card.oracle_id]):
-                card.tags.append(CardTag(row.id, role, AI))
+        _tag(cards, row, found)
         keywords.append(KeywordRule(
             id=row.id, name=row.name, abbr=row.name[:2], color=COLOR, engine=True,
             definition=row.definition,

@@ -350,6 +350,105 @@ components:
         points: { type: number }
         card_count: { type: integer }
 
+    SuggestedCard:
+      type: object
+      required: [oracle_id, name, type_line, cmc, color_identity, game_changer, score, keywords, themes, gaps, categories]
+      properties:
+        oracle_id: { type: string }
+        name: { type: string }
+        type_line: { type: string }
+        mana_cost: { type: string, nullable: true }
+        cmc: { type: number }
+        color_identity: { type: array, items: { type: string } }
+        image_uris: { $ref: '#/components/schemas/ImageUris' }
+        game_changer: { type: boolean }
+        edhrec_rank: { type: integer, nullable: true, description: 'Overall popularity on EDHREC, from the Scryfall data. 1 is the most played.' }
+        price_usd: { type: number, nullable: true, description: 'Approximate price from the Scryfall data.' }
+        score: { type: number, description: 'Theme support x popularity. Only comparable within one deck.' }
+        keywords: { type: array, items: { type: string }, description: 'Keyword ids behind the suggestion: those that fill the gap, or in a category those of the main themes.' }
+        gaps: { type: array, items: { type: string }, description: 'Keyword ids of the deck gaps the card fills.' }
+        categories: { type: array, items: { type: string }, description: 'Ids of every category the card is in.' }
+        themes: { type: array, items: { type: string }, description: 'Main themes of the deck the card supports, biggest first. Empty for a plain card.' }
+
+    EngineGap:
+      type: object
+      description: A keyword whose payoffs and enablers are out of balance, and cards for the missing side.
+      required: [keyword, name, theme, missing, payoffs, enablers, reason, payoff_ids, enabler_ids, cards]
+      properties:
+        keyword: { type: string, description: The keyword that pays off. }
+        name: { type: string }
+        theme: { type: string }
+        missing: { type: string, enum: [enabler, payoff] }
+        payoffs: { type: integer }
+        enablers: { type: integer }
+        reason: { type: string }
+        payoff_ids: { type: array, items: { type: string } }
+        enabler_ids: { type: array, items: { type: string } }
+        cards: { type: array, items: { $ref: '#/components/schemas/SuggestedCard' }, description: 'Best first. Short when few cards fit.' }
+
+    SuggestionCategory:
+      type: object
+      description: Cards of one type or job. Those that support a main theme come first, then plain ones if there is room.
+      required: [id, name, cards]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        cards: { type: array, items: { $ref: '#/components/schemas/SuggestedCard' }, description: Best first. }
+
+    CutCard:
+      type: object
+      description: A deck card to consider cutting. Not tied to any suggested card.
+      required: [oracle_id, name, themes, reason]
+      properties:
+        oracle_id: { type: string }
+        name: { type: string }
+        themes: { type: array, items: { type: string }, description: 'Main themes of the deck it supports, biggest first.' }
+        reason: { type: string }
+
+    DeckMeasures:
+      type: object
+      required: [total_cards, lands, avg_mana_value, bracket, bracket_name, game_changers, power, synergy, engine_cards, combos, health, deck_themes]
+      properties:
+        total_cards: { type: integer }
+        lands: { type: integer }
+        avg_mana_value: { type: number }
+        bracket: { type: integer, minimum: 1, maximum: 5 }
+        bracket_name: { type: string }
+        game_changers: { type: integer }
+        power: { type: number }
+        synergy: { type: number, description: 'Average synergy score of the non-land cards. Both sides use the scale of the deck as it is, so it can go above 100.' }
+        engine_cards: { type: integer, description: Non-land cards linked to at least one other card. }
+        combos: { type: integer }
+        health: { type: array, items: { $ref: '#/components/schemas/HealthCheck' } }
+        deck_themes: { type: array, items: { $ref: '#/components/schemas/DeckTheme' } }
+
+    WhatIfRequest:
+      type: object
+      required: [add, cut, intent, settings]
+      properties:
+        add: { type: array, maxItems: 100, items: { type: string }, description: oracle_ids to add. }
+        cut: { type: array, maxItems: 100, items: { type: string }, description: 'oracle_ids to cut, one copy each time an id is listed.' }
+        intent: { $ref: '#/components/schemas/Intent' }
+        settings: { $ref: '#/components/schemas/AnalysisSettings' }
+
+    WhatIfResult:
+      type: object
+      required: [deck_version_id, before, after]
+      properties:
+        deck_version_id: { type: integer, format: int64 }
+        before: { $ref: '#/components/schemas/DeckMeasures' }
+        after: { $ref: '#/components/schemas/DeckMeasures' }
+
+    EngineSuggestions:
+      type: object
+      required: [deck_version_id, main_themes, gaps, categories, cuts]
+      properties:
+        deck_version_id: { type: integer, format: int64 }
+        main_themes: { type: array, items: { $ref: '#/components/schemas/DeckTheme' } }
+        gaps: { type: array, items: { $ref: '#/components/schemas/EngineGap' }, description: 'Biggest theme first. A card is listed once, under the first gap it fills.' }
+        categories: { type: array, items: { $ref: '#/components/schemas/SuggestionCategory' }, description: 'In a fixed order, empty ones left out. A card is in every category that fits.' }
+        cuts: { type: array, items: { $ref: '#/components/schemas/CutCard' }, description: 'Deck cards to consider cutting, best first. Separate from the suggested cards.' }
+
     Themes:
       type: object
       required: [themes, outside_count]

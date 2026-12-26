@@ -1,6 +1,6 @@
 # MVP4 plan: card suggestions, then chat
 
-Dec 26, 2026. Proposal, waiting for Donovan's go-ahead. Nothing here is built.
+Dec 26, 2026. Steps 1 and 2 are built on the `mvp4-suggestions` branch; the rest is not started.
 
 The approach is Donovan's (2026-12-26): two kinds of suggestion, **Engine** and **EDHREC**. It replaces the scoring idea in [tech-design.md](tech-design.md) section 4.1. The screens are the v5 Suggestions and Chat [mockups](mockups/v5/README.md).
 
@@ -19,6 +19,17 @@ Find where the deck's payoffs and enablers are out of balance, then search Scryf
 Each suggestion says why it is there, for example: "You have 26 theft cards and 1 payoff. This pays theft off."
 
 The numbers in step 2 are general starting values. They were not fitted to any deck.
+
+**As built (step 1).** `analysis/suggest.py`, settings in `config/rules/suggestions.yaml`, served by `GET /analysis/{deck_version_id}/suggestions/engine` on the analysis service. Choices made while building:
+
+- A theme is main at 10% of the deck's theme points, and the three biggest always are.
+- Keywords feed each other only when their relation weight is 2 or 3; weight 1 is too loose.
+- Mana rocks and other ramp do not count as tap payoffs here. The deck themes are unchanged.
+- Instants, artifacts and the like do not ask for payoffs by their card type alone.
+- AI-made and creature type keywords can have gaps too, and feed only themselves.
+- Lands are not counted in the gaps and only suggested in their own category.
+- At most 6 gaps with 10 cards each, and a card is listed once, under the first gap it fills.
+- Without a target bracket, a card must keep the deck in its estimated bracket.
 
 ## EDHREC suggestions
 
@@ -58,19 +69,49 @@ The test covers the theme ranking, not the gap finding, and it favours cards peo
 - **False gaps.** Tap abilities came up short of enablers in all six decks, because every mana rock counts as a tap payoff. Other gaps were for themes the deck does not have. Hence the main-themes rule in step 2; mana rocks should also stop counting as something that needs untappers.
 - **Tiny pools.** Only 5 cards in Tasha's colours pay theft off. When a pool is small, the list should be short instead of padded.
 
-## Swaps
+**After building step 1**, the same test (`bash scripts/check-suggestions`) gives: Tasha top 1.3%, Korvold 1.7%, Be'lakor 2.3%, Ragost 2.9%, Teysa 3.4%, Xolatoyac 5.3%. It beats popularity alone on every deck but Teysa (2.7%). The figures differ slightly from the trial because AI-made keywords now count.
 
-Every suggestion comes with a card to cut: the card that supports the themes least, taken from the side of the gap that is oversupplied where possible. Never the commander, never part of a complete combo, and never one that takes a health check below its minimum. Cards that would break the target bracket are not suggested.
+### Categories
+
+Added Dec 26, 2026 at Donovan's request, next to the gaps and in the same response. Each category lists up to 10 cards:
+
+- **By card type:** Creatures, Instants, Sorceries, Artifacts, Enchantments, Planeswalkers, Lands.
+- **By job:** Ramp, Card advantage, Removal, Board wipes, Counterspells, Protection, Tutors.
+
+A counterspell is good, but one that plays into the deck's themes is better: cards that support a main theme come first, ranked the same way as the gaps, and say which themes they support. Plain ones, most played first, only fill the room that is left. A card is in every category that fits, and also says which gaps it fills. The list of categories is in `config/rules/suggestions.yaml`.
+
+**Decided (Donovan, Dec 26, 2026):**
+
+- No places are kept for staples in the Engine lists. Staples are the EDHREC list's job.
+- Suggestions judge each card on its own. Colour fixing and the mana base belong to another system, so lands are ranked by theme like any other card.
+
+**Known limit:** a payoff tag does not say what it needs. "Whenever a Dragon enters" counts as a payoff for any creatures entering, so a few suggestions miss the point.
+
+## Cuts and the before-and-after comparison
+
+**Decided (Donovan, Dec 26, 2026):** recommended cards and cards to cut are two separate lists. A recommended card does not come with a card to cut. This differs from the v5 mockup, which shows swaps.
+
+**Cards to cut** (`analysis/cuts.py`, `cuts` in the suggestions response): up to 15 deck cards, least useful first, each with a reason. A card is worth keeping for:
+
+- the main and smaller themes it supports, and its popularity, as for a suggestion
+- doing a job, such as ramp or removal
+- how well it works with the rest of the deck (its synergy score) and with the commander
+
+A card on the oversupplied side of a gap is easier to cut, and one on the short side harder. With a target bracket, cards that push the deck above it come first. The commander, lands and parts of a complete combo are never listed, and cutting the whole list keeps ramp, card draw and removal at their health minimums.
+
+**Before and after** (`analysis/what_if.py`, `POST /analysis/{deck_version_id}/what-if`): takes any cards to add and any to cut, in any numbers, and returns bracket, Game Changers, power, synergy, health checks and themes for both. Nothing is stored and no AI is called. Synergy uses the scale of the deck as it is; on its own scale, adding one very strong card would lower the average. An added card that the AI has never looked at has only its rule and Scryfall tags, so its synergy can come out a little low.
+
+**Check:** `scripts/check-suggestions` also slips 25 random cards into each stored deck, one at a time, and shows where they land in the cut order. 50% would be chance.
 
 ## Build order
 
 | Step | What | Done when | Effort |
 | --- | --- | --- | --- |
-| 1 | Engine gaps, search and ranking in `deck-analysis-service`, plus a command for the hidden-card test | Each suggestion is legal, in colour, and names its gap | M |
-| 2 | Cuts and what-if: analyse a changed list without saving it | Bracket, power and synergy show before and after | M |
-| 3 | Suggestions page: Engine and EDHREC sections, trial list, "Copy the changes" | Works fully with AI switched off | M |
+| 1 (built) | Engine gaps, search and ranking in `deck-analysis-service`, plus a command for the hidden-card test | Each suggestion is legal, in colour, and names its gap | M |
+| 2 (built) | Cuts and what-if: analyse a changed list without saving it | Bracket, power and synergy show before and after | M |
+| 3 | Suggestions page: Engine and EDHREC sections, a separate cut list, trial list with before and after, "Copy the changes" | Works fully with AI switched off | M |
 | 4 | EDHREC list | Permission is settled | S |
-| 5 | AI writes a clearer reason per swap, on a button press, with a daily limit | It can only name cards already suggested | S |
+| 5 | AI writes a clearer reason per suggested card or cut, on a button press, with a daily limit | It can only name cards already suggested | S |
 | 6 | Chat, planned separately | See [mvp3-mvp4-plan.md](mvp3-mvp4-plan.md) | L |
 
 The page never edits a saved deck or Archidekt. Prices are approximate US dollars from the Scryfall data.

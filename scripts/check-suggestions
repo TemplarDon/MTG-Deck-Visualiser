@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Hidden-card check of the engine suggestions on the stored decks. Reads only, stores nothing, uses no AI.
+#   bash scripts/check-suggestions
+set -euo pipefail
+cd "$(dirname "$0")/.."
+MSYS_NO_PATHCONV=1 docker compose run --rm --no-deps deck-analysis-service python -m analysis.suggest_check

@@ -7,7 +7,7 @@ from analysis import deck
 from analysis.types import PAYOFF, DeckCard
 
 
-def _points(tag, points: dict) -> int:
+def points_for(tag, points: dict) -> int:
     if tag.role == PAYOFF:
         return points["payoff"]
     return points["type" if tag.source == "type" else "enabler"]
@@ -30,7 +30,7 @@ def deck_themes(cards: list[DeckCard], config: dict) -> list[dict]:
         for tag in card.tags:
             for name in of_keyword.get(tag.keyword, []):
                 best = roles.setdefault(name, {})
-                best[tag.role] = max(best.get(tag.role, 0), _points(tag, config["points"]))
+                best[tag.role] = max(best.get(tag.role, 0), points_for(tag, config["points"]))
         for name, best in roles.items():
             # A card that both supplies and pays off a theme pays itself off: the lesser role
             # counts only a small share.

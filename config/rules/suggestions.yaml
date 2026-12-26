@@ -1,0 +1,53 @@
+# Engine card suggestions (analysis/suggest.py): find where a deck's payoffs and enablers are out of balance,
+# then search for the missing side. General values for any Commander deck; never fit them to saved decks.
+# Not part of the analysis version: suggestions are worked out on request (restart deck-analysis-service).
+
+# Only keywords in the deck's main themes can have a gap. A theme is main at this share of the theme points,
+# and the biggest few always are, for decks spread over many themes.
+main_theme_percent: 10
+min_main_themes: 3
+# Two keywords feed each other here only when their relation in keywords.yaml has at least this weight.
+min_link_weight: 2
+# Short of enablers: at least this many payoffs, and fewer enablers than this for each.
+short_of_enablers: { min_payoffs: 3, enablers_per_payoff: 2 }
+# Short of payoffs: at least this many enablers, and more than this many for each payoff.
+short_of_payoffs: { min_enablers: 6, enablers_per_payoff: 3 }
+# A card with one of these keywords is not really a payoff: a mana rock taps, but does not need untappers.
+ignore_payoffs:
+  tap_ability: [ramp]
+# Theme support is multiplied by (this + popularity 0-1), so popularity settles close calls and an unpopular
+# card can still rank.
+popularity_floor: 0.25
+max_gaps: 6
+cards_per_gap: 10
+# Categories group the suggestions by the job a card does or by its card type. A card is in every category that
+# fits, so a counterspell is under Counterspells and Instants. Cards that support a main theme come first,
+# ranked like the gaps, so a removal spell that plays into the deck beats a plain one. Plain ones, most played
+# first, only fill the room that is left.
+# `keywords`: the card enables one of them. `types`: a word in its front face's type line.
+cards_per_category: 10
+# Cuts (analysis/cuts.py), a list of its own beside the suggested cards: what a deck card is worth keeping for. Doing one of the jobs below (a category with
+# `keywords`) counts like supporting a theme of this size, so a plain Sol Ring outlasts a card that does nothing.
+job_support: 10
+# Added on top, for a card that works with the rest of the deck (its synergy score) and with the commander (the
+# strength of that pair), both 0-100. They keep cards the commander wants outside the main themes.
+synergy_support: 20
+commander_support: 20
+# A card on the oversupplied side of one of the deck's gaps is this much easier to cut, one on the short side harder.
+oversupplied_factor: 0.5
+max_cuts: 15
+categories:
+  - { id: creatures, name: Creatures, types: [Creature] }
+  - { id: instants, name: Instants, types: [Instant] }
+  - { id: sorceries, name: Sorceries, types: [Sorcery] }
+  - { id: artifacts, name: Artifacts, types: [Artifact] }
+  - { id: enchantments, name: Enchantments, types: [Enchantment] }
+  - { id: planeswalkers, name: Planeswalkers, types: [Planeswalker] }
+  - { id: lands, name: Lands, types: [Land] }
+  - { id: ramp, name: Ramp, keywords: [ramp] }
+  - { id: card_advantage, name: Card advantage, keywords: [draw, impulse_draw] }
+  - { id: removal, name: Removal, keywords: [removal] }
+  - { id: board_wipes, name: Board wipes, keywords: [wipe] }
+  - { id: counterspells, name: Counterspells, keywords: [counterspell] }
+  - { id: protection, name: Protection, keywords: [protection] }
+  - { id: tutors, name: Tutors, keywords: [tutor] }

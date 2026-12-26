@@ -148,6 +148,7 @@ Everyone who is let in shares the same decks and can edit or delete them, and op
 | `config/rules/thresholds.yaml` | Health check minimums, land ranges, theme minimum, Game Changer and fast mana limits. |
 | `config/rules/engine.yaml` | What makes a card an engine or one-shot: card types, Oracle Tags, rules text patterns. |
 | `config/rules/themes.yaml` | Deck themes: which keywords add to which theme, and the points for a payoff, enabler or card type. `analysis/deck_themes.py` turns them into percentages shown on the Deck page; a card that both supplies and pays off a theme counts its lesser role at `self_payoff_share` (0.25). A relation marked `payoff_only` in `keywords.yaml` (theft) links a payoff to an enabler only. Its `typal` section sets up creature type synergy: `analysis/typal.py` makes a keyword per creature type a deck pays off (`typal-` Oracle Tags) and supplies, linking only payoff to member. |
+| `config/rules/suggestions.yaml` | Engine card suggestions: what counts as a main theme, when payoffs or enablers are short, how much popularity matters, the categories (Creatures, Removal, Lands and so on), and what makes a card worth keeping. Not part of the analysis version, because suggestions are worked out on request |
 | `config/rules/llm.yaml` | Card-pass batch size and prompt versions. Bump a prompt version to force cards to be re-checked. |
 | `docker-compose.yml` | Service wiring and env. |
 
@@ -157,6 +158,7 @@ Everyone who is let in shares the same decks and can edit or delete them, and op
 - **Add or tune a keyword / relation:** edit `keywords.yaml` (pattern, oracle tag, relation weight), restart analysis, check the deck. Patterns match lower-cased text with the card's own name replaced by `~`. The unit test `test_live_rules.py` guards the real file. Update `docs/keyword-list.md` and the AI's list follows automatically (`llm/keywords.py` reads the same file).
 - **Change how strong a pair is:** `strength.py` constants (`LOOSE_FIT`, `ONE_SHOT_FACTOR`, `CURVE`, `cost_factor`) and `relations[].weight`. Run `test_strength.py`.
 - **Improve engine detection:** edit `config/rules/engine.yaml` and restart analysis; the cases are in `test_engine.py` and `test_strength.py`.
+- **Change the engine suggestions:** `analysis/suggest.py` (cards to add), `analysis/cuts.py` (cards to cut) and `config/rules/suggestions.yaml`, then restart analysis. `bash scripts/check-suggestions` prints each stored deck's gaps and categories, and how highly the ranking places the deck's own hidden cards. It is a check, not a target.
 - **Change bracket or power:** `bracket.py`, `bracket_signals` in `keywords.yaml`, `thresholds.yaml`, `power-weights.yaml`, `power.py`.
 - **Add an API field:** edit `contracts/*.yaml` → `scripts/gen.sh` → Python/Go implementation → mock server → UI.
 - **Add an import site:** new adapter in `deck-import-service/importer/` next to `archidekt.go`, register in `urls.go`; the hub lists sources via `api/system.go` `ListImportSources`.

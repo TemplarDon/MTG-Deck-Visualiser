@@ -68,6 +68,13 @@ type GetFocusParams struct {
 	ExtraTurnThreshold *int   `form:"extra_turn_threshold,omitempty" json:"extra_turn_threshold,omitempty"`
 }
 
+// GetEngineSuggestionsParams defines parameters for GetEngineSuggestions.
+type GetEngineSuggestionsParams struct {
+	// TargetBracket Without it the deck keeps its estimated bracket.
+	TargetBracket      *int `form:"target_bracket,omitempty" json:"target_bracket,omitempty"`
+	ExtraTurnThreshold *int `form:"extra_turn_threshold,omitempty" json:"extra_turn_threshold,omitempty"`
+}
+
 // PurgeAnalysesJSONBody defines body for PurgeAnalyses for application/json ContentType.
 type PurgeAnalysesJSONBody struct {
 	DeckVersionIds []int64 `json:"deck_version_ids"`
@@ -75,6 +82,9 @@ type PurgeAnalysesJSONBody struct {
 
 // AnalyseDeckJSONRequestBody defines body for AnalyseDeck for application/json ContentType.
 type AnalyseDeckJSONRequestBody = AnalyseRequest
+
+// WhatIfJSONRequestBody defines body for WhatIf for application/json ContentType.
+type WhatIfJSONRequestBody = externalRef0.WhatIfRequest
 
 // PurgeAnalysesJSONRequestBody defines body for PurgeAnalyses for application/json ContentType.
 type PurgeAnalysesJSONRequestBody PurgeAnalysesJSONBody
@@ -175,6 +185,27 @@ type ClientInterface interface {
 	// GetFocus performs a GET /analysis/{deck_version_id}/focus (the `GetFocus` operationId) request.
 	GetFocus(ctx context.Context, deckVersionId int64, params *GetFocusParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetEngineSuggestions performs a GET /analysis/{deck_version_id}/suggestions/engine (the `GetEngineSuggestions` operationId) request.
+	//
+	// Cards for the missing side of the deck's payoff and enabler gaps and by category, and a separate list of
+	// deck cards to consider cutting. Worked out on request, never stored, no AI.
+	// Every suggested card is Commander-legal, in the deck's colours, not in the deck, and keeps the bracket.
+	GetEngineSuggestions(ctx context.Context, deckVersionId int64, params *GetEngineSuggestionsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// WhatIfWithBody performs a POST /analysis/{deck_version_id}/what-if (the `WhatIf` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// The deck's measures before and after adding and cutting cards. Nothing is stored and no AI is called. The number of cards
+	// added and cut may differ; the health checks then say so.
+	WhatIfWithBody(ctx context.Context, deckVersionId int64, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// WhatIf performs a POST /analysis/{deck_version_id}/what-if (the `WhatIf` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// The deck's measures before and after adding and cutting cards. Nothing is stored and no AI is called. The number of cards
+	// added and cut may differ; the health checks then say so.
+	WhatIf(ctx context.Context, deckVersionId int64, body WhatIfJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// Health performs a GET /health (the `Health` operationId) request.
 	Health(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -248,6 +279,57 @@ func (c *Client) GetAnalysis(ctx context.Context, deckVersionId int64, params *G
 // GetFocus performs a GET /analysis/{deck_version_id}/focus (the `GetFocus` operationId) request.
 func (c *Client) GetFocus(ctx context.Context, deckVersionId int64, params *GetFocusParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetFocusRequest(c.Server, deckVersionId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetEngineSuggestions performs a GET /analysis/{deck_version_id}/suggestions/engine (the `GetEngineSuggestions` operationId) request.
+//
+// Cards for the missing side of the deck's payoff and enabler gaps and by category, and a separate list of
+// deck cards to consider cutting. Worked out on request, never stored, no AI.
+// Every suggested card is Commander-legal, in the deck's colours, not in the deck, and keeps the bracket.
+func (c *Client) GetEngineSuggestions(ctx context.Context, deckVersionId int64, params *GetEngineSuggestionsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetEngineSuggestionsRequest(c.Server, deckVersionId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// WhatIfWithBody performs a POST /analysis/{deck_version_id}/what-if (the `WhatIf` operationId) request,
+// with any type of body and a specified content type.
+//
+// The deck's measures before and after adding and cutting cards. Nothing is stored and no AI is called. The number of cards
+// added and cut may differ; the health checks then say so.
+func (c *Client) WhatIfWithBody(ctx context.Context, deckVersionId int64, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewWhatIfRequestWithBody(c.Server, deckVersionId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// WhatIf performs a POST /analysis/{deck_version_id}/what-if (the `WhatIf` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// The deck's measures before and after adding and cutting cards. Nothing is stored and no AI is called. The number of cards
+// added and cut may differ; the health checks then say so.
+func (c *Client) WhatIf(ctx context.Context, deckVersionId int64, body WhatIfJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewWhatIfRequest(c.Server, deckVersionId, body)
 	if err != nil {
 		return nil, err
 	}
@@ -500,6 +582,126 @@ func NewGetFocusRequest(server string, deckVersionId int64, params *GetFocusPara
 	return req, nil
 }
 
+// NewGetEngineSuggestionsRequest constructs an http.Request for the GetEngineSuggestions method
+func NewGetEngineSuggestionsRequest(server string, deckVersionId int64, params *GetEngineSuggestionsParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "deck_version_id", deckVersionId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "integer", Format: "int64"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/analysis/" + pathParam0 + "/suggestions/engine"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.TargetBracket != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "target_bracket", *params.TargetBracket, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.ExtraTurnThreshold != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "extra_turn_threshold", *params.ExtraTurnThreshold, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewWhatIfRequest calls the generic WhatIf builder with application/json body
+func NewWhatIfRequest(server string, deckVersionId int64, body WhatIfJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewWhatIfRequestWithBody(server, deckVersionId, "application/json", bodyReader)
+}
+
+// NewWhatIfRequestWithBody constructs an http.Request for the WhatIf method, with any body, and a specified content type
+func NewWhatIfRequestWithBody(server string, deckVersionId int64, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "deck_version_id", deckVersionId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "integer", Format: "int64"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/analysis/" + pathParam0 + "/what-if"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewHealthRequest constructs an http.Request for the Health method
 func NewHealthRequest(server string) (*http.Request, error) {
 	var err error
@@ -666,6 +868,31 @@ type ClientWithResponsesInterface interface {
 	// Returns a wrapper object for the known response body format(s).
 	GetFocusWithResponse(ctx context.Context, deckVersionId int64, params *GetFocusParams, reqEditors ...RequestEditorFn) (*GetFocusResponse, error)
 
+	// GetEngineSuggestionsWithResponse performs a GET /analysis/{deck_version_id}/suggestions/engine (the `GetEngineSuggestions` operationId) request.
+	//
+	// Cards for the missing side of the deck's payoff and enabler gaps and by category, and a separate list of
+	// deck cards to consider cutting. Worked out on request, never stored, no AI.
+	// Every suggested card is Commander-legal, in the deck's colours, not in the deck, and keeps the bracket.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetEngineSuggestionsWithResponse(ctx context.Context, deckVersionId int64, params *GetEngineSuggestionsParams, reqEditors ...RequestEditorFn) (*GetEngineSuggestionsResponse, error)
+
+	// WhatIfWithBodyWithResponse performs a POST /analysis/{deck_version_id}/what-if (the `WhatIf` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// The deck's measures before and after adding and cutting cards. Nothing is stored and no AI is called. The number of cards
+	// added and cut may differ; the health checks then say so.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	WhatIfWithBodyWithResponse(ctx context.Context, deckVersionId int64, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*WhatIfResponse, error)
+
+	// WhatIfWithResponse performs a POST /analysis/{deck_version_id}/what-if (the `WhatIf` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// The deck's measures before and after adding and cutting cards. Nothing is stored and no AI is called. The number of cards
+	// added and cut may differ; the health checks then say so.
+	WhatIfWithResponse(ctx context.Context, deckVersionId int64, body WhatIfJSONRequestBody, reqEditors ...RequestEditorFn) (*WhatIfResponse, error)
+
 	// HealthWithResponse performs a GET /health (the `Health` operationId) request.
 	//
 	// Returns a wrapper object for the known response body format(s).
@@ -831,6 +1058,109 @@ func (r GetFocusResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetFocusResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetEngineSuggestionsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *externalRef0.EngineSuggestions
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *externalRef0.Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetEngineSuggestionsResponse) GetJSON200() *externalRef0.EngineSuggestions {
+	return r.JSON200
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetEngineSuggestionsResponse) GetJSON404() *externalRef0.Error {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r GetEngineSuggestionsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetEngineSuggestionsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetEngineSuggestionsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetEngineSuggestionsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type WhatIfResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *externalRef0.WhatIfResult
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *externalRef0.Error
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *externalRef0.Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r WhatIfResponse) GetJSON200() *externalRef0.WhatIfResult {
+	return r.JSON200
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r WhatIfResponse) GetJSON404() *externalRef0.Error {
+	return r.JSON404
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r WhatIfResponse) GetJSON422() *externalRef0.Error {
+	return r.JSON422
+}
+
+// GetBody returns the raw response body bytes
+func (r WhatIfResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r WhatIfResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r WhatIfResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r WhatIfResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -1026,6 +1356,49 @@ func (c *ClientWithResponses) GetFocusWithResponse(ctx context.Context, deckVers
 	return ParseGetFocusResponse(rsp)
 }
 
+// GetEngineSuggestionsWithResponse performs a GET /analysis/{deck_version_id}/suggestions/engine (the `GetEngineSuggestions` operationId) request.
+//
+// Cards for the missing side of the deck's payoff and enabler gaps and by category, and a separate list of
+// deck cards to consider cutting. Worked out on request, never stored, no AI.
+// Every suggested card is Commander-legal, in the deck's colours, not in the deck, and keeps the bracket.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetEngineSuggestionsWithResponse(ctx context.Context, deckVersionId int64, params *GetEngineSuggestionsParams, reqEditors ...RequestEditorFn) (*GetEngineSuggestionsResponse, error) {
+	rsp, err := c.GetEngineSuggestions(ctx, deckVersionId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetEngineSuggestionsResponse(rsp)
+}
+
+// WhatIfWithBodyWithResponse performs a POST /analysis/{deck_version_id}/what-if (the `WhatIf` operationId) request,
+// with any type of body and a specified content type.
+//
+// The deck's measures before and after adding and cutting cards. Nothing is stored and no AI is called. The number of cards
+// added and cut may differ; the health checks then say so.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) WhatIfWithBodyWithResponse(ctx context.Context, deckVersionId int64, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*WhatIfResponse, error) {
+	rsp, err := c.WhatIfWithBody(ctx, deckVersionId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseWhatIfResponse(rsp)
+}
+
+// WhatIfWithResponse performs a POST /analysis/{deck_version_id}/what-if (the `WhatIf` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// The deck's measures before and after adding and cutting cards. Nothing is stored and no AI is called. The number of cards
+// added and cut may differ; the health checks then say so.
+func (c *ClientWithResponses) WhatIfWithResponse(ctx context.Context, deckVersionId int64, body WhatIfJSONRequestBody, reqEditors ...RequestEditorFn) (*WhatIfResponse, error) {
+	rsp, err := c.WhatIf(ctx, deckVersionId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseWhatIfResponse(rsp)
+}
+
 // HealthWithResponse performs a GET /health (the `Health` operationId) request.
 //
 // Returns a wrapper object for the known response body format(s).
@@ -1169,6 +1542,79 @@ func ParseGetFocusResponse(rsp *http.Response) (*GetFocusResponse, error) {
 			return nil, err
 		}
 		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetEngineSuggestionsResponse parses an HTTP response from a GetEngineSuggestionsWithResponse call
+func ParseGetEngineSuggestionsResponse(rsp *http.Response) (*GetEngineSuggestionsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetEngineSuggestionsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest externalRef0.EngineSuggestions
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest externalRef0.Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseWhatIfResponse parses an HTTP response from a WhatIfWithResponse call
+func ParseWhatIfResponse(rsp *http.Response) (*WhatIfResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &WhatIfResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest externalRef0.WhatIfResult
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest externalRef0.Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest externalRef0.Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
 
 	}
 

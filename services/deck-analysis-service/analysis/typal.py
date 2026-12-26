@@ -10,6 +10,7 @@ from analysis.rules import KeywordRule, Rules
 from analysis.types import ENABLER, ORACLE_TAG, PAYOFF, CardTag, DeckCard
 
 PREFIX = "typal-"
+KEYWORD_PREFIX = "typal_"
 
 
 def _subtypes(card: DeckCard) -> str:
@@ -37,6 +38,26 @@ def _is_creature(card: DeckCard) -> bool:
     return any("Creature" in face.split() for face in card.type_line.split(" // "))
 
 
+def _creature(keyword: str) -> str:
+    return keyword.removeprefix(KEYWORD_PREFIX).replace("_", " ").title()
+
+
+def _tag(card: DeckCard, keyword: str) -> None:
+    """Add the card's tags for one creature type keyword."""
+    if PREFIX + keyword.removeprefix(KEYWORD_PREFIX).replace("_", "-") in card.oracle_tags:
+        card.tags.append(CardTag(keyword, PAYOFF, ORACLE_TAG))
+    source = _member(card, _creature(keyword))
+    if source:
+        card.tags.append(CardTag(keyword, ENABLER, source))
+
+
+def tag_candidates(cards: list[DeckCard], keywords: list[str]) -> None:
+    """Tag cards outside the deck with the creature type keywords apply() made for it."""
+    for keyword in keywords:
+        for card in cards:
+            _tag(card, keyword)
+
+
 def apply(cards: list[DeckCard], rules: Rules, config: dict) -> tuple[Rules, list[dict]]:
     """Add the deck's creature type tags to `cards`. Returns the rules with their keywords and relations,
     and a deck theme for each type that is at least `min_creature_share` of the deck's creatures. A type
@@ -48,18 +69,14 @@ def apply(cards: list[DeckCard], rules: Rules, config: dict) -> tuple[Rules, lis
     for slug in sorted(slugs):
         if slug in ignore or slug.startswith("non-"):
             continue
-        creature = slug.replace("-", " ").title()
-        keyword = "typal_" + slug.replace("-", "_")
+        keyword = KEYWORD_PREFIX + slug.replace("-", "_")
+        creature = _creature(keyword)
         payoffs = {c.oracle_id for c in cards if c.in_deck and PREFIX + slug in c.oracle_tags}
         members = {c.oracle_id for c in cards if c.in_deck and _member(c, creature)}
         if not any(m != p for p in payoffs for m in members):
             continue
         for card in cards:
-            if PREFIX + slug in card.oracle_tags:
-                card.tags.append(CardTag(keyword, PAYOFF, ORACLE_TAG))
-            source = _member(card, creature)
-            if source:
-                card.tags.append(CardTag(keyword, ENABLER, source))
+            _tag(card, keyword)
         added.append(keyword)
         name = f"{creature} typal"
         # Changelings count as members, but token makers do not: only creatures of the type count.

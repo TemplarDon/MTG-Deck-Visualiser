@@ -44,6 +44,35 @@ paths:
       responses:
         "200": { description: Focus graph, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/FocusGraph' } } } }
         "404": { description: Version not analysed or card not in deck, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/Error' } } } }
+  /analysis/{deck_version_id}/suggestions/engine:
+    get:
+      operationId: getEngineSuggestions
+      description: |
+        Cards for the missing side of the deck's payoff and enabler gaps and by category, and a separate list of
+        deck cards to consider cutting. Worked out on request, never stored, no AI.
+        Every suggested card is Commander-legal, in the deck's colours, not in the deck, and keeps the bracket.
+      parameters:
+        - { name: deck_version_id, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: target_bracket, in: query, schema: { type: integer, minimum: 1, maximum: 5 }, description: 'Without it the deck keeps its estimated bracket.' }
+        - { name: extra_turn_threshold, in: query, schema: { type: integer, minimum: 1 } }
+      responses:
+        "200": { description: The suggestions, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/EngineSuggestions' } } } }
+        "404": { description: Version not analysed yet, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/Error' } } } }
+  /analysis/{deck_version_id}/what-if:
+    post:
+      operationId: whatIf
+      description: |
+        The deck's measures before and after adding and cutting cards. Nothing is stored and no AI is called. The number of cards
+        added and cut may differ; the health checks then say so.
+      parameters:
+        - { name: deck_version_id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/WhatIfRequest' } } }
+      responses:
+        "200": { description: Before and after, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/WhatIfResult' } } } }
+        "404": { description: Version not analysed yet, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/Error' } } } }
+        "422": { description: 'A change the deck can''t make', content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/Error' } } } }
   /purge:
     post:
       operationId: purgeAnalyses

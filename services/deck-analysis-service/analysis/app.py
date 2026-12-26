@@ -15,10 +15,10 @@ from pydantic import BaseModel
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from mtg_common import db as mtg_db
-from mtg_common.analysis_models import AnalyseRequest, DeckAnalysis, FocusGraph
+from mtg_common.analysis_models import AnalyseRequest, DeckAnalysis, EngineSuggestions, FocusGraph, WhatIfRequest, WhatIfResult
 
 from analysis import rules as rules_module
-from analysis import service, synergy, tagging
+from analysis import service, suggest, synergy, tagging, what_if
 from analysis.cards import UnknownCardError
 
 log = logging.getLogger("analysis.app")
@@ -27,6 +27,7 @@ RULES = rules_module.load()
 WEIGHTS = rules_module.load_power_weights()
 rules_module.check_required(RULES)
 rules_module.load_thresholds()
+rules_module.load_suggestion_rules()
 rules_module.analysis_version()  # fix the version to the files read at startup
 
 NOT_ANALYSED = "This deck version hasn't been analysed yet."
@@ -126,6 +127,33 @@ def get_focus(
         return synergy.focus(cards, analysis.edges, oracle_id, depth)
     except KeyError as e:
         raise HTTPException(404, detail=NOT_IN_GRAPH) from e
+
+
+@app.get("/analysis/{deck_version_id}/suggestions/engine", response_model=EngineSuggestions)
+def get_engine_suggestions(
+    deck_version_id: int,
+    target_bracket: int | None = Query(None, ge=1, le=5),
+    extra_turn_threshold: int | None = Query(None, ge=1),
+    conn=Depends(get_conn),
+) -> EngineSuggestions:
+    analysis = service.get_analysis(conn, deck_version_id, extra_turn_threshold)
+    if analysis is None:
+        raise HTTPException(404, detail=NOT_ANALYSED)
+    combos = service.matched_combos(conn, [c.oracle_id for c in analysis.cards if c.board.value != "maybe"])
+    return suggest.engine_suggestions(conn, analysis, combos, RULES, target_bracket, extra_turn_threshold)
+
+
+@app.post("/analysis/{deck_version_id}/what-if", response_model=WhatIfResult)
+def post_what_if(deck_version_id: int, request: WhatIfRequest, conn=Depends(get_conn)) -> WhatIfResult:
+    analysis = service.get_analysis(conn, deck_version_id, request.settings.extra_turn_threshold)
+    if analysis is None:
+        raise HTTPException(404, detail=NOT_ANALYSED)
+    try:
+        return what_if.compare(conn, analysis, request, RULES, WEIGHTS)
+    except what_if.ChangeError as e:
+        raise HTTPException(422, detail=str(e)) from e
+    except UnknownCardError as e:
+        raise HTTPException(422, detail=f"Unknown card ids: {', '.join(e.missing_ids)}") from e
 
 
 class PurgeRequest(BaseModel):
