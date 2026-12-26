@@ -50,6 +50,8 @@ Shared code: `libs/go-platform` (logger, pool, server, env helpers), `libs/go-co
 4. **AI card check** (optional). After saving, the hub calls `queueCardPass` → ai-gateway `/jobs/card-pass`. The worker checks each card's tags against the 70 keywords using the cheap model, escalates doubtful ones, stores results in `llm.card_results`. When done it POSTs `/api/v1/internal/ai-ready` to the hub, which re-analyses (analysis now merges the AI tags) and queues the summary review.
 **Deck notes.** After the summary review, ai-gateway queues a `deck_notes` job (`llm/deck_notes.py`): the cheap card model writes one note per card in this decklist from the card pass's general note, the decklist, the summary and the card's top partners. `GET /decks/{id}/notes` returns them and queues any that are missing or out of date. Stored in `llm.deck_notes` by decklist hash.
 
+**Suggestion explanations.** `POST /decks/{id}/suggestions/reasons` queues a `suggestion_reason` job (`llm/reasons.py`) for one card on the deck's suggestions, up to a daily limit in `llm.yaml`. `GET` only reads. Stored in `llm.suggestion_reasons` by decklist hash. See [mvp4-plan.md](mvp4-plan.md).
+
 5. **Show.** `GET /decks/{id}` returns `DeckDetail` (deck + full analysis + AI status). The web app derives everything on screen from that one payload. Focus graphs come from `GET /decks/{id}/synergy/focus`; card insight from `GET /decks/{id}/cards/{oracle_id}`.
 
 ## 4. Where the key logic lives

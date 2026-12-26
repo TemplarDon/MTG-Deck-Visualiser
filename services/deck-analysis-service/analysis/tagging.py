@@ -41,8 +41,15 @@ def prepare_text(oracle_text: str | None, name: str) -> str:
     return text
 
 
-def _any_match(patterns, text: str) -> bool:
-    return any(p.search(text) for p in patterns)
+# "Its controller creates ..." and the like, just before a match: somebody else gets what is made. "Each player" and
+# "target player" are not here, since you are or can be one of them.
+_SOMEONE_ELSE = re.compile(r"\b(?:controllers?|opponents?|owners?|that player|defending player)(?: may)? $")
+
+
+def _any_match(patterns, text: str, own_only: bool = False) -> bool:
+    """own_only: leave out matches whose subject is another player."""
+    return any(not (own_only and _SOMEONE_ELSE.search(text, max(0, m.start() - 40), m.start()))
+               for p in patterns for m in p.finditer(text))
 
 
 def tag_card(name: str, type_line: str | None, oracle_text: str | None,
@@ -61,7 +68,7 @@ def tag_card(name: str, type_line: str | None, oracle_text: str | None,
         # on the card, so it always counts.
         excluded = bool(type_words & set(k.exclude_types))
         oracle_hit = any(slug in oracle_tag_slugs for slug in k.oracle_tags)
-        if not excluded and _any_match(k.enabler_patterns, text):
+        if not excluded and _any_match(k.enabler_patterns, text, k.own_only):
             tags.append(CardTag(k.id, ENABLER, REGEX))
         if oracle_hit and k.oracle_tag_role == ENABLER:
             tags.append(CardTag(k.id, ENABLER, ORACLE_TAG))

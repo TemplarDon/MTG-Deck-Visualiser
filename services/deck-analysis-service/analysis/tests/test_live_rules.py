@@ -24,6 +24,25 @@ def test_live_rules_load_and_relations_are_valid(live):
     assert {s.id for s in live.signals} == {"extra_turn", "mass_land_denial"}
 
 
+@pytest.mark.parametrize("text, slugs, expected", [
+    ("Destroy target nonland permanent. Its controller creates a 1/1 white Human creature token.", set(), False),
+    ("When this creature enters, target opponent creates two 3/3 green Centaur creature tokens.", set(), False),
+    ("Whenever it deals damage to a player, its controller may create a 1/1 colorless Sliver creature token.", set(), False),
+    ("Create a 1/1 white Soldier creature token.", set(), True),
+    ("Each player creates a 1/1 white Soldier creature token.", set(), True),
+    ("Its controller creates a 1/1 white Spirit creature token. You create a 1/1 white Spirit creature token.", set(), True),
+    ("You may have its controller create a 1/1 white Warrior creature token.", {"repeatable-creature-tokens"}, True),
+])
+def test_tokens_somebody_else_creates_do_not_count(live, text, slugs, expected):
+    tags = tagging.tag_card("Test Card", "Instant", text, slugs, live)
+    assert any(t.keyword == "creature_tokens" and t.role == ENABLER for t in tags) is expected
+
+
+def test_treasure_given_away_is_not_treasure_made(live):
+    text = "Counter target noncreature spell. Its controller creates two Treasure tokens."
+    assert "treasure" not in {t.keyword for t in tagging.tag_card("An Offer", "Instant", text, set(), live)}
+
+
 def test_every_keyword_has_a_way_to_match(live):
     for k in live.keywords:
         assert k.enabler_patterns or k.payoff_patterns or k.oracle_tags or k.types, k.id

@@ -22,7 +22,7 @@ from mtg_common import db as mtg_db
 from mtg_common.analysis_models import AIStatus, CardAITags, DeckAnalysis, DeckReview
 from mtg_common.llm_models import Usage as UsageModel
 
-from llm import config, deck_notes, keyword_proposals
+from llm import config, deck_notes, keyword_proposals, reasons
 from llm.usage import DbUsageLog, month_start
 from llm.client import OpenAICompatClient
 from llm.config import Settings
@@ -58,6 +58,18 @@ class NotesRequest(BaseModel):
     deck_version_id: int
     decklist_hash: str
     deck_name: str
+    analysis: DeckAnalysis
+
+
+class ReasonRequest(BaseModel):
+    deck_version_id: int
+    decklist_hash: str
+    deck_name: str
+    side: Literal["add", "cut"]
+    oracle_id: str
+    main_themes: list[str]
+    facts: list[str]
+    suggested: list[str]
     analysis: DeckAnalysis
 
 
@@ -177,6 +189,14 @@ def create_app(settings: Settings | None = None,
         if state == "failed":
             out["message"] = NOTES_FAILED_MESSAGE
         return out
+
+    @app.post("/jobs/suggestion-reason", status_code=202)
+    def queue_suggestion_reason(body: ReasonRequest) -> dict:
+        return reasons.request(body.model_dump(mode="json"), settings=settings, repo=repo)
+
+    @app.get("/suggestion-reasons/{decklist_hash}")
+    def get_suggestion_reasons(decklist_hash: str) -> dict:
+        return reasons.state(decklist_hash, settings=settings, repo=repo)
 
     @app.get("/reviews/{decklist_hash}")
     def get_review(decklist_hash: str, level: Literal["summary", "deep"] = Query(...)) -> dict:

@@ -129,6 +129,26 @@ type QueueReviewJSONBody struct {
 // QueueReviewJSONBodyLevel defines model for QueueReviewJSONBody.Level.
 type QueueReviewJSONBodyLevel string
 
+// QueueSuggestionReasonJSONBody defines body for QueueSuggestionReason for application/json ContentType.
+type QueueSuggestionReasonJSONBody struct {
+	// Analysis Everything the analysis service computes for one deck version. Stored whole in analysis.deck_analysis.result.
+	Analysis      externalRef0.DeckAnalysis `json:"analysis"`
+	DeckName      string                    `json:"deck_name"`
+	DeckVersionId int64                     `json:"deck_version_id"`
+	DecklistHash  string                    `json:"decklist_hash"`
+
+	// Facts Why the engine lists the card.
+	Facts      []string `json:"facts"`
+	MainThemes []string `json:"main_themes"`
+	OracleId   string   `json:"oracle_id"`
+
+	// Side Whether the card is one to add or one to cut.
+	Side externalRef0.SuggestionSide `json:"side"`
+
+	// Suggested Names of the cards suggested to add, which the answer may name besides the deck.
+	Suggested []string `json:"suggested"`
+}
+
 // PurgeDeckDataJSONBody defines body for PurgeDeckData for application/json ContentType.
 type PurgeDeckDataJSONBody struct {
 	DeckVersionIds []int64  `json:"deck_version_ids"`
@@ -154,6 +174,9 @@ type QueueDeckNotesJSONRequestBody QueueDeckNotesJSONBody
 
 // QueueReviewJSONRequestBody defines body for QueueReview for application/json ContentType.
 type QueueReviewJSONRequestBody QueueReviewJSONBody
+
+// QueueSuggestionReasonJSONRequestBody defines body for QueueSuggestionReason for application/json ContentType.
+type QueueSuggestionReasonJSONRequestBody QueueSuggestionReasonJSONBody
 
 // PurgeDeckDataJSONRequestBody defines body for PurgeDeckData for application/json ContentType.
 type PurgeDeckDataJSONRequestBody PurgeDeckDataJSONBody
@@ -295,6 +318,20 @@ type ClientInterface interface {
 	// nothing is queued and the stored one is returned with status ready.
 	QueueReview(ctx context.Context, body QueueReviewJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// QueueSuggestionReasonWithBody performs a POST /jobs/suggestion-reason (the `QueueSuggestionReason` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Ask for the explanation of one suggested card, and return every explanation of the decklist so far. A stored
+	// or waiting one is not asked again. Nothing is queued once today's limit (llm.yaml) is reached; message says so.
+	QueueSuggestionReasonWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// QueueSuggestionReason performs a POST /jobs/suggestion-reason (the `QueueSuggestionReason` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Ask for the explanation of one suggested card, and return every explanation of the decklist so far. A stored
+	// or waiting one is not asked again. Nothing is queued once today's limit (llm.yaml) is reached; message says so.
+	QueueSuggestionReason(ctx context.Context, body QueueSuggestionReasonJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// PurgeDeckDataWithBody performs a POST /purge (the `PurgeDeckData` operationId) request,
 	// with any type of body and a specified content type.
 	//
@@ -316,6 +353,11 @@ type ClientInterface interface {
 
 	// GetStatus performs a GET /status/{deck_version_id} (the `GetStatus` operationId) request.
 	GetStatus(ctx context.Context, deckVersionId int64, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetSuggestionReasons performs a GET /suggestion-reasons/{decklist_hash} (the `GetSuggestionReasons` operationId) request.
+	//
+	// The explanations asked for so far. Never queues anything.
+	GetSuggestionReasons(ctx context.Context, decklistHash string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetUsage performs a GET /usage (the `GetUsage` operationId) request.
 	GetUsage(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -474,6 +516,40 @@ func (c *Client) QueueReview(ctx context.Context, body QueueReviewJSONRequestBod
 	return c.Client.Do(req)
 }
 
+// QueueSuggestionReasonWithBody performs a POST /jobs/suggestion-reason (the `QueueSuggestionReason` operationId) request,
+// with any type of body and a specified content type.
+//
+// Ask for the explanation of one suggested card, and return every explanation of the decklist so far. A stored
+// or waiting one is not asked again. Nothing is queued once today's limit (llm.yaml) is reached; message says so.
+func (c *Client) QueueSuggestionReasonWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewQueueSuggestionReasonRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// QueueSuggestionReason performs a POST /jobs/suggestion-reason (the `QueueSuggestionReason` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Ask for the explanation of one suggested card, and return every explanation of the decklist so far. A stored
+// or waiting one is not asked again. Nothing is queued once today's limit (llm.yaml) is reached; message says so.
+func (c *Client) QueueSuggestionReason(ctx context.Context, body QueueSuggestionReasonJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewQueueSuggestionReasonRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // PurgeDeckDataWithBody performs a POST /purge (the `PurgeDeckData` operationId) request,
 // with any type of body and a specified content type.
 //
@@ -526,6 +602,21 @@ func (c *Client) GetReview(ctx context.Context, decklistHash string, params *Get
 // GetStatus performs a GET /status/{deck_version_id} (the `GetStatus` operationId) request.
 func (c *Client) GetStatus(ctx context.Context, deckVersionId int64, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetStatusRequest(c.Server, deckVersionId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetSuggestionReasons performs a GET /suggestion-reasons/{decklist_hash} (the `GetSuggestionReasons` operationId) request.
+//
+// The explanations asked for so far. Never queues anything.
+func (c *Client) GetSuggestionReasons(ctx context.Context, decklistHash string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetSuggestionReasonsRequest(c.Server, decklistHash)
 	if err != nil {
 		return nil, err
 	}
@@ -736,6 +827,46 @@ func NewQueueReviewRequestWithBody(server string, contentType string, body io.Re
 	return req, nil
 }
 
+// NewQueueSuggestionReasonRequest calls the generic QueueSuggestionReason builder with application/json body
+func NewQueueSuggestionReasonRequest(server string, body QueueSuggestionReasonJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewQueueSuggestionReasonRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewQueueSuggestionReasonRequestWithBody constructs an http.Request for the QueueSuggestionReason method, with any body, and a specified content type
+func NewQueueSuggestionReasonRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/jobs/suggestion-reason"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewPurgeDeckDataRequest calls the generic PurgeDeckData builder with application/json body
 func NewPurgeDeckDataRequest(server string, body PurgeDeckDataJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -850,6 +981,40 @@ func NewGetStatusRequest(server string, deckVersionId int64) (*http.Request, err
 	}
 
 	operationPath := "/status/" + pathParam0
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetSuggestionReasonsRequest constructs an http.Request for the GetSuggestionReasons method
+func NewGetSuggestionReasonsRequest(server string, decklistHash string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "decklist_hash", decklistHash, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/suggestion-reasons/" + pathParam0
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -1011,6 +1176,22 @@ type ClientWithResponsesInterface interface {
 	// nothing is queued and the stored one is returned with status ready.
 	QueueReviewWithResponse(ctx context.Context, body QueueReviewJSONRequestBody, reqEditors ...RequestEditorFn) (*QueueReviewResponse, error)
 
+	// QueueSuggestionReasonWithBodyWithResponse performs a POST /jobs/suggestion-reason (the `QueueSuggestionReason` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Ask for the explanation of one suggested card, and return every explanation of the decklist so far. A stored
+	// or waiting one is not asked again. Nothing is queued once today's limit (llm.yaml) is reached; message says so.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	QueueSuggestionReasonWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*QueueSuggestionReasonResponse, error)
+
+	// QueueSuggestionReasonWithResponse performs a POST /jobs/suggestion-reason (the `QueueSuggestionReason` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Ask for the explanation of one suggested card, and return every explanation of the decklist so far. A stored
+	// or waiting one is not asked again. Nothing is queued once today's limit (llm.yaml) is reached; message says so.
+	QueueSuggestionReasonWithResponse(ctx context.Context, body QueueSuggestionReasonJSONRequestBody, reqEditors ...RequestEditorFn) (*QueueSuggestionReasonResponse, error)
+
 	// PurgeDeckDataWithBodyWithResponse performs a POST /purge (the `PurgeDeckData` operationId) request,
 	// with any type of body and a specified content type.
 	//
@@ -1038,6 +1219,13 @@ type ClientWithResponsesInterface interface {
 	//
 	// Returns a wrapper object for the known response body format(s).
 	GetStatusWithResponse(ctx context.Context, deckVersionId int64, reqEditors ...RequestEditorFn) (*GetStatusResponse, error)
+
+	// GetSuggestionReasonsWithResponse performs a GET /suggestion-reasons/{decklist_hash} (the `GetSuggestionReasons` operationId) request.
+	//
+	// The explanations asked for so far. Never queues anything.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetSuggestionReasonsWithResponse(ctx context.Context, decklistHash string, reqEditors ...RequestEditorFn) (*GetSuggestionReasonsResponse, error)
 
 	// GetUsageWithResponse performs a GET /usage (the `GetUsage` operationId) request.
 	//
@@ -1254,6 +1442,47 @@ func (r QueueReviewResponse) ContentType() string {
 	return ""
 }
 
+type QueueSuggestionReasonResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *externalRef0.SuggestionReasons
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r QueueSuggestionReasonResponse) GetJSON202() *externalRef0.SuggestionReasons {
+	return r.JSON202
+}
+
+// GetBody returns the raw response body bytes
+func (r QueueSuggestionReasonResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r QueueSuggestionReasonResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r QueueSuggestionReasonResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r QueueSuggestionReasonResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type PurgeDeckDataResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -1384,6 +1613,47 @@ func (r GetStatusResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetStatusResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetSuggestionReasonsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *externalRef0.SuggestionReasons
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetSuggestionReasonsResponse) GetJSON200() *externalRef0.SuggestionReasons {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetSuggestionReasonsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetSuggestionReasonsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetSuggestionReasonsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetSuggestionReasonsResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -1558,6 +1828,34 @@ func (c *ClientWithResponses) QueueReviewWithResponse(ctx context.Context, body 
 	return ParseQueueReviewResponse(rsp)
 }
 
+// QueueSuggestionReasonWithBodyWithResponse performs a POST /jobs/suggestion-reason (the `QueueSuggestionReason` operationId) request,
+// with any type of body and a specified content type.
+//
+// Ask for the explanation of one suggested card, and return every explanation of the decklist so far. A stored
+// or waiting one is not asked again. Nothing is queued once today's limit (llm.yaml) is reached; message says so.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) QueueSuggestionReasonWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*QueueSuggestionReasonResponse, error) {
+	rsp, err := c.QueueSuggestionReasonWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseQueueSuggestionReasonResponse(rsp)
+}
+
+// QueueSuggestionReasonWithResponse performs a POST /jobs/suggestion-reason (the `QueueSuggestionReason` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Ask for the explanation of one suggested card, and return every explanation of the decklist so far. A stored
+// or waiting one is not asked again. Nothing is queued once today's limit (llm.yaml) is reached; message says so.
+func (c *ClientWithResponses) QueueSuggestionReasonWithResponse(ctx context.Context, body QueueSuggestionReasonJSONRequestBody, reqEditors ...RequestEditorFn) (*QueueSuggestionReasonResponse, error) {
+	rsp, err := c.QueueSuggestionReason(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseQueueSuggestionReasonResponse(rsp)
+}
+
 // PurgeDeckDataWithBodyWithResponse performs a POST /purge (the `PurgeDeckData` operationId) request,
 // with any type of body and a specified content type.
 //
@@ -1608,6 +1906,19 @@ func (c *ClientWithResponses) GetStatusWithResponse(ctx context.Context, deckVer
 		return nil, err
 	}
 	return ParseGetStatusResponse(rsp)
+}
+
+// GetSuggestionReasonsWithResponse performs a GET /suggestion-reasons/{decklist_hash} (the `GetSuggestionReasons` operationId) request.
+//
+// The explanations asked for so far. Never queues anything.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetSuggestionReasonsWithResponse(ctx context.Context, decklistHash string, reqEditors ...RequestEditorFn) (*GetSuggestionReasonsResponse, error) {
+	rsp, err := c.GetSuggestionReasons(ctx, decklistHash, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetSuggestionReasonsResponse(rsp)
 }
 
 // GetUsageWithResponse performs a GET /usage (the `GetUsage` operationId) request.
@@ -1753,6 +2064,32 @@ func ParseQueueReviewResponse(rsp *http.Response) (*QueueReviewResponse, error) 
 	return response, nil
 }
 
+// ParseQueueSuggestionReasonResponse parses an HTTP response from a QueueSuggestionReasonWithResponse call
+func ParseQueueSuggestionReasonResponse(rsp *http.Response) (*QueueSuggestionReasonResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &QueueSuggestionReasonResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest externalRef0.SuggestionReasons
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParsePurgeDeckDataResponse parses an HTTP response from a PurgeDeckDataWithResponse call
 func ParsePurgeDeckDataResponse(rsp *http.Response) (*PurgeDeckDataResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -1831,6 +2168,32 @@ func ParseGetStatusResponse(rsp *http.Response) (*GetStatusResponse, error) {
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest externalRef0.AIStatus
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetSuggestionReasonsResponse parses an HTTP response from a GetSuggestionReasonsWithResponse call
+func ParseGetSuggestionReasonsResponse(rsp *http.Response) (*GetSuggestionReasonsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetSuggestionReasonsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest externalRef0.SuggestionReasons
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}

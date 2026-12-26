@@ -9,13 +9,19 @@ import psycopg
 
 from llm.types import Usage
 
-PURPOSES = ("card", "escalation", "summary", "deep", "notes", "keywords")
+PURPOSES = ("card", "escalation", "summary", "deep", "notes", "keywords", "reason")
 
 
 def month_start(now: datetime | None = None) -> datetime:
     """First instant of the current UTC month."""
     now = now or datetime.now(timezone.utc)
     return now.astimezone(timezone.utc).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+
+
+def day_start(now: datetime | None = None) -> datetime:
+    """First instant of the current UTC day."""
+    now = now or datetime.now(timezone.utc)
+    return now.astimezone(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
 
 
 class DbUsageLog:

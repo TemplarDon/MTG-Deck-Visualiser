@@ -15,7 +15,7 @@ import yaml
 DEFAULT_RELATION_WEIGHT = 2
 
 # Bump when tagging.py changes what it writes, so every card is tagged again.
-TAGGING_VERSION = "2"
+TAGGING_VERSION = "3"
 # Bump when any other analysis code changes a result, so saved decks are analysed again.
 ANALYSIS_CODE_VERSION = "9"
 
@@ -51,6 +51,7 @@ class KeywordRule:
     types_role: str = "enabler"
     payoff_oracle_tags: list[str] = field(default_factory=list)  # Oracle Tags that always mean payoff
     group: str = ""                                      # heading for the UI, e.g. "Tokens"
+    own_only: bool = False                               # the enabler patterns skip what another player makes or does
     ai_generated: bool = False                           # proposed by the AI (see ai_keywords.py)
 
 
@@ -113,6 +114,7 @@ def load(path: Path | str | None = None) -> Rules:
             types_role=k.get("types_role", "enabler"),
             payoff_oracle_tags=list(k.get("payoff_oracle_tags") or []),
             group=k.get("group", ""),
+            own_only=bool(k.get("own_only")),
         ))
     ids = {k.id for k in kws}
     if len(ids) != len(kws):

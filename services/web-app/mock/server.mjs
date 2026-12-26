@@ -15,6 +15,7 @@
 //                  anything else                  -> 422 invalid_url
 //   POST /imports/:id/answers                     -> 200 done, deck_id 1
 //   PUT  /decks/:id/intent                        -> deck with that intent; bracket target/over_by updated
+//   GET, POST /decks/:id/suggestions/reasons     -> AI explanations; one asked for is ready about 2 s later
 //   GET  /decks/:id/suggestions                  -> data/suggestions.json (real output for the sample deck, shortened)
 //   POST /decks/:id/what-if {add, cut}            -> made-up before and after figures
 //   POST /decks/:id/ai-recheck                    -> 202 queued; deck ai is ready again about 2 s later
@@ -114,6 +115,21 @@ function insight(oracleId) {
 
 // Before and after for the trial list: made-up figures that move with the number of cards.
 const suggestions = load("suggestions.json");
+// AI explanations: one asked for is queued, then ready about 2 s later. Each page load of a test may ask again.
+const reasons = new Map();
+const reasonState = () => ({ status: "on", daily_limit: 50, left: Math.max(0, 50 - reasons.size), reasons: [...reasons.values()] });
+function askReason({ oracle_id, side }) {
+  const list = side === "cut" ? suggestions.cuts : [...suggestions.gaps, ...suggestions.categories].flatMap((g) => g.cards);
+  const card = list.find((c) => c.oracle_id === oracle_id);
+  if (!card) return null;
+  const key = `${side}-${oracle_id}`;
+  if (!reasons.has(key)) {
+    reasons.set(key, { oracle_id, side, status: "queued" });
+    const text = side === "cut" ? `${card.name} does little for the deck's plan.` : `${card.name} helps the deck's plan.`;
+    setTimeout(() => reasons.set(key, { oracle_id, side, status: "ready", text }), 2000);
+  }
+  return reasonState();
+}
 function whatIf({ add, cut }) {
   const a = deck.analysis;
   const side = (plus, minus) => {
@@ -207,6 +223,11 @@ const server = createServer(async (req, res) => {
       return f ? send(res, 200, f) : error(res, 404, "not_found", "That card isn't in this deck's synergy graph.");
     }
     if (req.method === "GET" && m(/^\/decks\/\d+\/suggestions$/)) return send(res, 200, suggestions);
+    if (req.method === "GET" && m(/^\/decks\/\d+\/suggestions\/reasons$/)) return send(res, 200, reasonState());
+    if (req.method === "POST" && m(/^\/decks\/\d+\/suggestions\/reasons$/)) {
+      const state = askReason(await readBody(req));
+      return state ? send(res, 202, state) : error(res, 422, "validation_failed", "That card isn't on the deck's suggestions any more. Reload the page.");
+    }
     if (req.method === "POST" && m(/^\/decks\/\d+\/what-if$/)) return send(res, 200, whatIf(await readBody(req)));
     // Re-check: the card pass goes queued, then ready about 2 s later (the deck's ai status shows both).
     if (req.method === "POST" && m(/^\/decks\/\d+\/ai-recheck$/)) return recheckPass(res);

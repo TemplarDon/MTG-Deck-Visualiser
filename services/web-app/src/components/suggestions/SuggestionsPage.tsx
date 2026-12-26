@@ -1,7 +1,8 @@
 "use client";
 /**
  * Suggestions: cards to add (by gap in the deck's engine, or by category) and, as a separate list, cards to
- * consider cutting. Either can go on the trial list, which shows the deck before and after. No AI is involved.
+ * consider cutting. Either can go on the trial list, which shows the deck before and after. The engine picks every
+ * card; the AI only explains one when its button is pressed.
  */
 import Link from "next/link";
 import { useState } from "react";
@@ -12,7 +13,9 @@ import type { DeckDetail, SuggestedCard, Suggestions } from "@/api/client";
 import { Badge, ErrorState, useAsync } from "@/components/ui";
 import { registerCards } from "@/components/ui/cardRegistry";
 import { cardsById } from "@/components/deck/model";
+import { Reason } from "./Reason";
 import { TrialPanel } from "./TrialPanel";
+import { useReasons } from "./useReasons";
 import { useTrial } from "./useTrial";
 import s from "./suggestions.module.css";
 
@@ -55,6 +58,7 @@ function Loaded({ deckId, deck, data }: { deckId: number; deck: DeckDetail; data
   const cards = deck.analysis.cards;
   const byId = cardsById(cards);
   const state = useTrial(deckId, cards);
+  const reasons = useReasons(deckId);
   const [list, setList] = useState<"add" | "cut">("add");
   const [group, setGroup] = useState(data.gaps.length ? GAPS : (data.categories[0]?.id ?? GAPS));
   registerCards(cards);
@@ -82,6 +86,7 @@ function Loaded({ deckId, deck, data }: { deckId: number; deck: DeckDetail; data
         {card.game_changer ? <Badge kind="GC" /> : null}
       </span>
       <span className={s.themes}>{card.themes.length ? card.themes.join(" · ") : "Doesn't support a main theme"}</span>
+      <Reason reasons={reasons} side="add" id={card.oracle_id} name={card.name} />
     </Tile>
   );
 
@@ -106,12 +111,17 @@ function Loaded({ deckId, deck, data }: { deckId: number; deck: DeckDetail; data
 
       <div className={s.layout}>
         <div className={s.main}>
-          <div role="group" aria-label="List" className={s.lists}>
-            {(["add", "cut"] as const).map((l) => (
-              <button key={l} type="button" className={list === l ? `${s.list} ${s.listOn}` : s.list} aria-pressed={list === l} onClick={() => setList(l)}>
-                {l === "add" ? "Cards to add" : "Cards to cut"}
-              </button>
-            ))}
+          <div className={s.top}>
+            <div role="group" aria-label="List" className={s.lists}>
+              {(["add", "cut"] as const).map((l) => (
+                <button key={l} type="button" className={list === l ? `${s.list} ${s.listOn}` : s.list} aria-pressed={list === l} onClick={() => setList(l)}>
+                  {l === "add" ? "Cards to add" : "Cards to cut"}
+                </button>
+              ))}
+            </div>
+            {reasons.on ? (
+              <p className={s.aiLeft}>{reasons.message ?? `AI explanations left today: ${reasons.left} of ${reasons.limit}, shared by everyone`}</p>
+            ) : null}
           </div>
 
           {list === "add" ? (
@@ -160,6 +170,7 @@ function Loaded({ deckId, deck, data }: { deckId: number; deck: DeckDetail; data
                       onToggle={() => state.toggle("cut", c)}
                     >
                       <span className={s.reason}>{c.reason}</span>
+                      <Reason reasons={reasons} side="cut" id={c.oracle_id} name={c.name} />
                     </Tile>
                   ))}
                 </div>

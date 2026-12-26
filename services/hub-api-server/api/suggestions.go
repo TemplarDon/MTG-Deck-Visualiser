@@ -1,7 +1,8 @@
 package api
 
 // Card suggestions: cards to add, cards to consider cutting, and the deck before and after a set of changes.
-// The analysis service does the work; nothing here is saved and no AI is called.
+// The analysis service does the work and nothing here is saved. The AI only explains one card, when asked: see
+// suggestion_reasons.go.
 
 import (
 	"context"
@@ -33,6 +34,14 @@ func (s *Server) GetSuggestions(ctx context.Context, req publicapi.GetSuggestion
 	if err != nil {
 		return nil, err
 	}
+	out, err := s.engineSuggestions(ctx, row)
+	if err != nil {
+		return nil, err
+	}
+	return publicapi.GetSuggestions200JSONResponse(*out), nil
+}
+
+func (s *Server) engineSuggestions(ctx context.Context, row deckRow) (*commonapi.EngineSuggestions, error) {
 	intent, err := getIntent(ctx, s.pool, row.ID)
 	if err != nil {
 		return nil, err
@@ -56,7 +65,7 @@ func (s *Server) GetSuggestions(ctx context.Context, req publicapi.GetSuggestion
 	if resp.JSON200 == nil {
 		return nil, unexpectedReply("analysis", resp.StatusCode())
 	}
-	return publicapi.GetSuggestions200JSONResponse(*resp.JSON200), nil
+	return resp.JSON200, nil
 }
 
 // WhatIf returns the deck's measures before and after adding and cutting cards.

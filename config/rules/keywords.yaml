@@ -15,6 +15,8 @@
 #      and the other has keyword b. A pair with a == b links two cards that share that keyword.
 #      Each relation has `weight` 1-3: how tightly the two keywords feed each other (3 = direct, repeatable
 #      feed such as sac outlet + death trigger; 1 = loose or incidental). Missing weight means 2.
+#      `own_only: true` skips an enabler match that another player does ("its controller creates a Treasure token").
+#      A Scryfall Oracle Tag still counts: people gave it, and "its controller" is sometimes you.
 #   7. `engine: true` keywords form themes; `engine: false` ones are support (counted, shown, no theme).
 #
 # Text for the keyword info popup: `definition` says what the keyword means (the loader also accepts
@@ -128,6 +130,7 @@ keywords:
     definition: Creates creature tokens.
     enabler_description: "Cards that create creature tokens, such as Bitterblossom or Avenger of Zendikar."
     payoff_description: "Token payoffs, anthems, sac outlets and attack triggers use the bodies."
+    own_only: true  # tokens somebody else creates do not count
     patterns:
       enabler:
         - '\bcreates? (?:a|an|one|two|three|four|five|x|that many|\d+|a number of) [^.\n]*?\bcreature tokens?\b'
@@ -167,6 +170,7 @@ keywords:
     definition: Makes or uses Treasure tokens.
     enabler_description: "Cards that make Treasure, such as Dockside Extortionist or Smothering Tithe."
     payoff_description: "Cards that reward Treasure or artifacts, and sacrifice payoffs."
+    own_only: true  # tokens somebody else creates do not count
     patterns:
       enabler: ['\bcreates? [^.\n]*?\btreasure\b']
       payoff: ['\bwhenever you sacrifice (?:a|one or more) treasure', '\bfor each treasure\b']
@@ -183,6 +187,7 @@ keywords:
     definition: Makes or uses Food tokens.
     enabler_description: "Cards that make Food, such as Gilded Goose or Tireless Provisioner."
     payoff_description: "Cards that reward Food, artifacts, lifegain or sacrifice."
+    own_only: true  # tokens somebody else creates do not count
     patterns:
       enabler: ['\bcreates? [^.\n]*?\bfood\b']
       payoff: ['\bsacrifice (?:a|an|one|two|three|x) food\b', '\bwhenever you sacrifice (?:a|one or more) food\b']
@@ -199,6 +204,7 @@ keywords:
     definition: Makes Clue tokens or rewards you for investigating.
     enabler_description: "Cards that make Clues or investigate, such as Tireless Tracker."
     payoff_description: "Cards that reward Clues, artifacts or sacrifice."
+    own_only: true  # tokens somebody else creates do not count
     patterns:
       enabler: ['\binvestigate\b', '\bcreates? [^.\n]*?\bclue\b']
       payoff: ['\bwhenever you (?:sacrifice a clue|investigate)\b']
@@ -215,6 +221,7 @@ keywords:
     definition: Creates artifact tokens other than Treasure, Food and Clues.
     enabler_description: "Cards that make other artifact tokens, such as Servos, Thopters or Powerstones."
     payoff_description: "Artifact and token payoffs."
+    own_only: true  # tokens somebody else creates do not count
     patterns:
       enabler: ['\bcreates? [^.\n]*?\bartifact (?:creature )?tokens?\b']
       payoff: []

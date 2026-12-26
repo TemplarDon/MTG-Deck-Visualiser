@@ -44,7 +44,7 @@ test("cards to cut are a separate list, not tied to a card to add", async ({ pag
   await expect(section.getByRole("article")).toHaveCount(data.cuts.length);
   await expect(section.getByRole("article").first()).toContainText(cut.reason);
   // Cutting alone works: nothing has to be added for it.
-  await tile(page, cut.name).getByRole("button").click();
+  await tile(page, cut.name).getByRole("button", { name: /on the trial list$/ }).click();
   await expect(trial(page)).toContainText("Cut (1)");
   await expect(trial(page)).not.toContainText("Add (");
   await expect(trial(page)).toContainText("The deck has 99 cards");
@@ -53,10 +53,10 @@ test("cards to cut are a separate list, not tied to a card to add", async ({ pag
 test("the trial list shows before and after, copies the changes and survives a reload", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   const [first, second] = gap.cards;
-  await tile(page, first.name).getByRole("button").click();
-  await tile(page, second.name).getByRole("button").click();
+  await tile(page, first.name).getByRole("button", { name: /on the trial list$/ }).click();
+  await tile(page, second.name).getByRole("button", { name: /on the trial list$/ }).click();
   await page.getByRole("button", { name: "Cards to cut" }).click();
-  await tile(page, cut.name).getByRole("button").click();
+  await tile(page, cut.name).getByRole("button", { name: /on the trial list$/ }).click();
 
   const cards = trial(page).getByRole("row", { name: /^Cards \d/ });
   await expect(cards).toHaveText(/Cards100101/);
@@ -81,9 +81,66 @@ test("any deck card can be cut, but not the commander", async ({ page }) => {
   await expect(trial(page)).toContainText("Cut (1)");
 });
 
-test("the page links to the commander on EDHREC and offers no AI controls", async ({ page }) => {
+test("the page links to the commander on EDHREC", async ({ page }) => {
   await expect(page.getByRole("link", { name: /EDHREC/ })).toHaveAttribute("href", /^https:\/\/edhrec\.com\/route\/\?cc=Korvold/);
+});
+
+test("the AI explains one card when asked, and the answer is still there after a reload", async ({ page }) => {
+  const asked: string[] = [];
+  page.on("request", (r) => { if (r.method() === "POST" && r.url().endsWith("/suggestions/reasons")) asked.push(r.postData() ?? ""); });
+  await page.getByRole("button", { name: "Cards to cut" }).click();
+  await expect(page.getByText(/^AI explanations left today: \d+ of 50/)).toBeVisible();
+  expect(asked).toEqual([]);
+  const card = tile(page, cut.name);
+  await card.getByRole("button", { name: `Explain ${cut.name} with AI` }).click();
+  await expect(card).toContainText("The AI is writing…");
+  await expect(card).toContainText(`${cut.name} does little for the deck's plan.`, { timeout: 15_000 });
+  await expect(card).toContainText(cut.reason);
+  expect(asked).toHaveLength(1);
+  await page.reload();
+  await page.getByRole("button", { name: "Cards to cut" }).click();
+  await expect(card).toContainText("does little for the deck's plan.");
+  await expect(tile(page, data.cuts[1].name)).not.toContainText("does little");
+});
+
+test("no AI is shown when it is off or can't be reached", async ({ page }) => {
+  const ai = page.locator("main").getByRole("button", { name: /\bAI\b/ });
+  await expect(ai.first()).toBeVisible();
+  for (const answer of [
+    { status: 200, json: { status: "off", message: "AI is off.", daily_limit: 50, left: 0, reasons: [] } },
+    { status: 503, json: { error: { code: "service_unavailable", message: "Down." } } },
+  ]) {
+    await page.route("**/suggestions/reasons", (r) => r.fulfill(answer));
+    const loaded = page.waitForResponse("**/suggestions/reasons");
+    await page.reload();
+    await loaded;
+    await expect(page.getByRole("region", { name: gap.title, exact: true })).toBeVisible();
+    await expect(ai).toHaveCount(0);
+    await expect(page.locator("main")).not.toContainText("AI explanations");
+    await page.unroute("**/suggestions/reasons");
+  }
+});
+
+test("at the daily limit the page says so and stops offering to ask", async ({ page }) => {
+  const message = "All 50 AI explanations for today are used. The count starts again at midnight UTC.";
+  await page.route("**/suggestions/reasons", (r) => r.fulfill({ json: { status: "on", message, daily_limit: 50, left: 0,
+    reasons: [{ oracle_id: gap.cards[0].oracle_id, side: "add", status: "ready", text: "Already written." }] } }));
+  await page.reload();
+  await expect(page.getByText(message)).toBeVisible();
+  await expect(tile(page, gap.cards[0].name)).toContainText("Already written.");
   await expect(page.locator("main").getByRole("button", { name: /\bAI\b/ })).toHaveCount(0);
+});
+
+test("a failed explanation can be asked for again", async ({ page }) => {
+  await page.route("**/suggestions/reasons", (r) => r.request().method() === "POST"
+    ? r.fulfill({ status: 503, json: { error: { code: "service_unavailable", message: "The AI service isn't responding." } } })
+    : r.fallback());
+  const card = tile(page, gap.cards[1].name);
+  await card.getByRole("button", { name: /with AI$/ }).click();
+  await expect(card.getByRole("alert")).toHaveText("The AI service isn't responding.");
+  await page.unroute("**/suggestions/reasons");
+  await card.getByRole("button", { name: /with AI$/ }).click();
+  await expect(card).toContainText("helps the deck's plan.", { timeout: 15_000 });
 });
 
 test("a failed load says so and can be tried again", async ({ page }) => {
@@ -97,7 +154,7 @@ test("a failed load says so and can be tried again", async ({ page }) => {
 
 test("the page does not scroll sideways at 375 px wide", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
-  await tile(page, gap.cards[0].name).getByRole("button").click();
+  await tile(page, gap.cards[0].name).getByRole("button", { name: /on the trial list$/ }).click();
   await expect(trial(page)).toContainText("Add (1)");
   // The cards stay on top; the button jumps to the trial list below them.
   await page.getByRole("link", { name: "Trial list (1)" }).click();

@@ -40,6 +40,8 @@ export type DeckNotes = S["DeckNotes"];
 export type CardPartner = S["CardPartner"];
 export type Suggestions = operations["getSuggestions"]["responses"][200]["content"]["application/json"];
 export type SuggestedCard = Suggestions["gaps"][number]["cards"][number];
+export type SuggestionReasons = operations["getSuggestionReasons"]["responses"][200]["content"]["application/json"];
+export type SuggestionReason = SuggestionReasons["reasons"][number];
 export type WhatIfResult = operations["whatIf"]["responses"][200]["content"]["application/json"];
 export type DeckMeasures = WhatIfResult["before"];
 
@@ -98,6 +100,11 @@ export const api = {
     ),
   /** Cards to add and, as a separate list, cards to consider cutting. */
   getSuggestions: (id: number) => request<Suggestions>("GET", `/decks/${id}/suggestions`),
+  /** The AI explanations asked for so far. Asks the AI nothing. */
+  getSuggestionReasons: (id: number) => request<SuggestionReasons>("GET", `/decks/${id}/suggestions/reasons`),
+  /** Asks the AI to explain one suggested card. Counts toward the daily limit unless it is already written. */
+  askSuggestionReason: (id: number, body: { oracle_id: string; side: "add" | "cut" }) =>
+    request<SuggestionReasons>("POST", `/decks/${id}/suggestions/reasons`, body),
   /** The deck before and after some changes. Nothing is saved. */
   whatIf: (id: number, body: { add: string[]; cut: string[] }) => request<WhatIfResult>("POST", `/decks/${id}/what-if`, body),
   listImportSources: () => request<{ sources: SiteInfo[] }>("GET", "/import/sources"),

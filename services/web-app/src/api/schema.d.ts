@@ -152,6 +152,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/decks/{deck_id}/suggestions/reasons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deck_id: number;
+            };
+            cookie?: never;
+        };
+        /** @description The AI explanations asked for so far on the current version. Asks the AI nothing; poll while one is queued. */
+        get: operations["getSuggestionReasons"];
+        put?: never;
+        /** @description Ask the AI to explain one card that is on the deck's suggestions now. Counts toward the daily limit unless it is already written. */
+        post: operations["askSuggestionReason"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/decks/{deck_id}/notes": {
         parameters: {
             query?: never;
@@ -1036,6 +1056,34 @@ export interface components {
             before: components["schemas"]["DeckMeasures"];
             after: components["schemas"]["DeckMeasures"];
         };
+        /**
+         * @description Whether the card is one to add or one to cut.
+         * @enum {string}
+         */
+        SuggestionSide: "add" | "cut";
+        SuggestionReason: {
+            oracle_id: string;
+            side: components["schemas"]["SuggestionSide"];
+            /** @enum {string} */
+            status: "queued" | "ready" | "failed";
+            /** @description Set when ready. */
+            text?: string;
+        };
+        /** @description The AI explanations asked for so far on one decklist. One is only written when the user asks. */
+        SuggestionReasons: {
+            /**
+             * @description off = the AI is not set up (message says what is missing).
+             * @enum {string}
+             */
+            status: "on" | "off";
+            /** @description A plain sentence for the UI when off or when today's limit is reached. */
+            message?: string;
+            /** @description Explanations everyone together can ask for per UTC day. */
+            daily_limit: number;
+            /** @description How many of those are left today. */
+            left: number;
+            reasons: components["schemas"]["SuggestionReason"][];
+        };
         /** @description What each card does in this deck, written by the AI from its general card note, the decklist, the deck summary and its top partners. */
         DeckNotes: {
             /**
@@ -1426,6 +1474,62 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WhatIfResult"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Invalid"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    getSuggestionReasons: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deck_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The explanations so far */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuggestionReasons"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    askSuggestionReason: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deck_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    oracle_id: string;
+                    side: components["schemas"]["SuggestionSide"];
+                };
+            };
+        };
+        responses: {
+            /** @description The explanations so far */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuggestionReasons"];
                 };
             };
             404: components["responses"]["NotFound"];

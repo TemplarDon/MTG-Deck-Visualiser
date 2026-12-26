@@ -1,8 +1,8 @@
 # MVP4 plan: card suggestions, then chat
 
-Dec 26, 2026. Steps 1 to 3 are built on the `mvp4-suggestions` branch; the rest is not started.
+Dec 26, 2026. Steps 1 to 3 and 5 are built on the `mvp4-suggestions` branch; step 6 is not started. Step 4, the EDHREC list, was dropped.
 
-The approach is Donovan's (2026-12-26): two kinds of suggestion, **Engine** and **EDHREC**. It replaces the scoring idea in [tech-design.md](tech-design.md) section 4.1. The screens are the v5 Suggestions and Chat [mockups](mockups/v5/README.md).
+The approach is Donovan's (2026-12-26): suggestions from the deck's own **Engine**. It replaces the scoring idea in [tech-design.md](tech-design.md) section 4.1. The screens are the v5 Suggestions and Chat [mockups](mockups/v5/README.md).
 
 ## Engine suggestions
 
@@ -31,19 +31,9 @@ The numbers in step 2 are general starting values. They were not fitted to any d
 - At most 6 gaps with 10 cards each, and a card is listed once, under the first gap it fills.
 - Without a target bracket, a card must keep the deck in its estimated bracket.
 
-## EDHREC suggestions
+## Dropped: the EDHREC list
 
-The cards EDHREC recommends for the commander, minus those already in the deck, shown as their own list and labelled EDHREC. A card on both lists is marked, since two methods agree on it.
-
-**Open problem: getting the data.** EDHREC appears to have no official API. Other tools read undocumented addresses that its own site uses, and those can change without notice. Its terms could not be read automatically, so whether that use is allowed is unverified.
-
-| Option | What you get | Catch |
-| --- | --- | --- |
-| Ask EDHREC for permission | The real picks | Waiting for an answer |
-| Stand-in from Scryfall's EDHREC rank | Popular cards in the deck's colours | Overall popularity, not picks for this commander |
-| Link to the commander's EDHREC page | No data use at all | Nothing is mixed into the app |
-
-Recommended: build the Engine list first, link to EDHREC beside it, and ask EDHREC for permission meanwhile. The list is added once the answer is yes.
+Dropped by Donovan on Dec 26, 2026. A second list was going to show the cards EDHREC recommends for the commander. It would need EDHREC's permission, which we are unlikely to get. The page keeps a plain link to the commander's EDHREC page, which uses none of their data. The popularity rank used in the ranking comes with the Scryfall data, so it is not affected.
 
 ## Trial of the Engine method
 
@@ -82,8 +72,10 @@ A counterspell is good, but one that plays into the deck's themes is better: car
 
 **Decided (Donovan, Dec 26, 2026):**
 
-- No places are kept for staples in the Engine lists. Staples are the EDHREC list's job.
+- No places are kept for staples in the Engine lists. For those, the page links to EDHREC.
 - Suggestions judge each card on its own. Colour fixing and the mana base belong to another system, so lands are ranked by theme like any other card.
+
+**Tokens given away do not count.** "Its controller creates a 1/1" makes no token for the deck, so removal such as Beast Within is no longer a token maker (`own_only` in `config/rules/keywords.yaml`). "Each player" and "target player" still count, and so do cards people tagged on Scryfall as repeatable token makers.
 
 **Known limit:** a payoff tag does not say what it needs. "Whenever a Dragon enters" counts as a payoff for any creatures entering, so a few suggestions miss the point.
 
@@ -110,8 +102,21 @@ Built Dec 26, 2026: a Suggestions tab on every deck (`services/web-app/src/compo
 - **Cards to add** and **Cards to cut** are separate lists. Cards to add can be shown by engine gap or by category. A gap's heading says what to add; the wording is `gap_words` in `config/rules/suggestions.yaml`, so changing it does not analyse the decks again.
 - Any card can go on the **trial list**, which shows the deck now and after. The user can also cut a deck card that is not listed. The trial is kept in the browser, per deck.
 - **Copy the changes** copies an Add list and a Cut list as text. The app changes nothing.
-- EDHREC is a link to the commander's page until step 4.
-- No AI is called by anything on the page.
+- EDHREC is only a link to the commander's page.
+- The engine picks every card. The AI is only called by the button in the next section.
+
+## AI explanations
+
+Built Dec 26, 2026 (step 5). Each suggested card and each cut has an **Explain with AI** button. It asks for one or two sentences on that card in this deck, shown under the engine's own reason.
+
+- **Only on request.** Opening the page reads stored answers and sends nothing to the AI.
+- **One daily limit for everyone:** `suggestion_reasons.daily_limit` in `config/rules/llm.yaml`, 50 to start with, counted per UTC day. It counts AI calls, so a retry after a bad answer uses one too, and deleting a deck does not reset it. Changing it needs a restart of `ai-gateway-service`.
+- **Stored per decklist** in `llm.suggestion_reasons`, so asking again is free until the deck changes. Everyone sees the same answer.
+- **It explains, never picks.** The hub refuses a card that is not on the deck's lists now. The AI gets the engine's reasons, the card's text and up to 12 related deck cards. An answer naming a card outside the deck and the suggestions is refused and asked again, up to three tries. Only names of two or more words are checked, since one-word names are often ordinary words.
+- **It uses the summary model.** In a trial on six cards, the cheaper card model misread costs and what an ability can do; the summary model did not.
+- With the AI off or unreachable, the page looks and works as before.
+
+An answer can still be wrong, so it is labelled AI and the engine's reason always stays.
 
 ## Build order
 
@@ -119,9 +124,9 @@ Built Dec 26, 2026: a Suggestions tab on every deck (`services/web-app/src/compo
 | --- | --- | --- | --- |
 | 1 (built) | Engine gaps, search and ranking in `deck-analysis-service`, plus a command for the hidden-card test | Each suggestion is legal, in colour, and names its gap | M |
 | 2 (built) | Cuts and what-if: analyse a changed list without saving it | Bracket, power and synergy show before and after | M |
-| 3 (built) | Suggestions page: Engine and EDHREC sections, a separate cut list, trial list with before and after, "Copy the changes" | Works fully with AI switched off | M |
-| 4 | EDHREC list | Permission is settled | S |
-| 5 | AI writes a clearer reason per suggested card or cut, on a button press, with a daily limit | It can only name cards already suggested | S |
+| 3 (built) | Suggestions page: cards to add, a separate cut list, trial list with before and after, "Copy the changes" | Works fully with AI switched off | M |
+| 4 (dropped) | EDHREC list | Not being built, see above | - |
+| 5 (built) | AI writes a clearer reason per suggested card or cut, on a button press, with a daily limit | It can only name cards already suggested or in the deck | S |
 | 6 | Chat, planned separately | See [mvp3-mvp4-plan.md](mvp3-mvp4-plan.md) | L |
 
 The page never edits a saved deck or Archidekt. Prices are approximate US dollars from the Scryfall data.

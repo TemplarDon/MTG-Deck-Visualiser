@@ -51,6 +51,8 @@ class Settings:
     reasoning_effort: str | None = None    # LLM_REASONING_EFFORT; None -> not sent
     missing: list[str] = field(default_factory=list)   # required variables that are not set (or invalid)
     note_prompt_version: str = "note-v1"
+    reason_prompt_version: str = "reason-v1"
+    reason_daily_limit: int = 50
 
     @property
     def enabled(self) -> bool:
@@ -88,4 +90,6 @@ def load(path: Path | str | None = None) -> Settings:
         reasoning_effort=env["LLM_REASONING_EFFORT"] or None,
         missing=missing,
         note_prompt_version=y["deck_notes"]["prompt_version"],
+        reason_prompt_version=y["suggestion_reasons"]["prompt_version"],
+        reason_daily_limit=int(y["suggestion_reasons"]["daily_limit"]),
     )

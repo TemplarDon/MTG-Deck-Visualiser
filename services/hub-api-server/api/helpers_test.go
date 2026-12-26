@@ -396,6 +396,7 @@ type llmStub struct {
 	cardPassJobs []llmapi.QueueCardPassJSONBody // queued card passes
 	reviewJobs   []llmapi.QueueReviewJSONBody   // queued reviews (cached answers are not recorded)
 	purges       []llmapi.PurgeDeckDataJSONBody // purge requests received
+	reasonJobs   []llmapi.QueueSuggestionReasonJSONBody
 	reviews      map[string]map[string]any      // "hash|level" -> DeckReview JSON
 	cardsAI      map[string]map[string]any      // oracle id -> CardAITags JSON; absent means no AI result
 	status       commonapi.AIStatus             // what GET /status answers
@@ -447,6 +448,22 @@ func newLLMStub(t *testing.T) *llmStub {
 		platform.WriteJSON(w, http.StatusAccepted, map[string]any{
 			"status": "ready", "notes": []map[string]any{{"oracle_id": "main-001", "note": "Feeds the plan."}},
 		})
+	})
+	reasons := func() map[string]any {
+		return map[string]any{"status": "on", "daily_limit": 50, "left": 49, "reasons": []map[string]any{
+			{"oracle_id": "main-001", "side": "cut", "status": "ready", "text": "It does little here."},
+		}}
+	}
+	mux.HandleFunc("POST /jobs/suggestion-reason", func(w http.ResponseWriter, r *http.Request) {
+		var body llmapi.QueueSuggestionReasonJSONBody
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		st.mu.Lock()
+		st.reasonJobs = append(st.reasonJobs, body)
+		st.mu.Unlock()
+		platform.WriteJSON(w, http.StatusAccepted, reasons())
+	})
+	mux.HandleFunc("GET /suggestion-reasons/{hash}", func(w http.ResponseWriter, _ *http.Request) {
+		platform.WriteJSON(w, http.StatusOK, reasons())
 	})
 	mux.HandleFunc("GET /reviews/{hash}", func(w http.ResponseWriter, r *http.Request) {
 		key := r.PathValue("hash") + "|" + r.URL.Query().Get("level")

@@ -16,6 +16,7 @@ import psycopg
 from psycopg.types.json import Jsonb
 
 from llm.types import CardInput
+from llm.usage import day_start
 
 JOB_COLUMNS = "id, kind, deck_version_id, status, payload, attempts, error, created_at"
 FINAL_JOB_STATES = ("done", "failed")
@@ -163,7 +164,85 @@ class DbRepo:
                 "DELETE FROM llm.deck_reviews WHERE decklist_hash = ANY(%s)", (list(decklist_hashes),)
             ).rowcount
             conn.execute("DELETE FROM llm.deck_notes WHERE decklist_hash = ANY(%s)", (list(decklist_hashes),))
+            conn.execute("DELETE FROM llm.suggestion_reasons WHERE decklist_hash = ANY(%s)", (list(decklist_hashes),))
         return jobs, reviews
+
+    # Suggestion reasons
+
+    def suggestion_reasons(self, decklist_hash: str, prompt_version: str) -> list[dict[str, str]]:
+        """Every explanation asked for on one decklist: the stored ones, and the state of the others."""
+        with self._conn_factory() as conn:
+            stored = conn.execute(
+                "SELECT oracle_id, side, reason FROM llm.suggestion_reasons "
+                "WHERE decklist_hash = %s AND prompt_version = %s ORDER BY created_at, oracle_id",
+                (decklist_hash, prompt_version),
+            ).fetchall()
+            jobs = conn.execute(
+                "SELECT DISTINCT ON (payload->>'side', payload->>'oracle_id') payload->>'oracle_id', payload->>'side', status "
+                "FROM llm.jobs WHERE kind = 'suggestion_reason' AND payload->>'decklist_hash' = %s "
+                "ORDER BY payload->>'side', payload->>'oracle_id', id DESC",
+                (decklist_hash,),
+            ).fetchall()
+        out = [{"oracle_id": i, "side": side, "status": "ready", "text": text} for i, side, text in stored]
+        written = {(r["oracle_id"], r["side"]) for r in out}
+        states = {"queued": "queued", "running": "queued", "failed": "failed"}
+        return out + [{"oracle_id": i, "side": side, "status": states[status]} for i, side, status in jobs
+                      if (i, side) not in written and status in states]
+
+    def reasons_used_today(self) -> int:
+        with self._conn_factory() as conn:
+            return self._reasons_used_today(conn)
+
+    @staticmethod
+    def _reasons_used_today(conn) -> int:
+        """AI calls made today plus the ones waiting. Counted from the usage log, which outlives a deleted deck."""
+        return conn.execute(
+            "SELECT (SELECT count(*) FROM llm.usage WHERE purpose = 'reason' AND at >= %s) + "
+            "(SELECT count(*) FROM llm.jobs WHERE kind = 'suggestion_reason' AND status IN ('queued', 'running'))",
+            (day_start(),),
+        ).fetchone()[0]
+
+    def enqueue_reason(self, deck_version_id: int, payload: dict[str, Any], prompt_version: str, limit: int) -> bool:
+        """Queue one explanation unless it is stored or waiting. False when today's limit stops it."""
+        key = (payload["decklist_hash"], payload["side"], payload["oracle_id"])
+        with self._conn_factory() as conn, conn.transaction():
+            conn.execute("SELECT pg_advisory_xact_lock(hashtext('suggestion_reason'))")  # so the limit holds
+            known = conn.execute(
+                "SELECT EXISTS (SELECT 1 FROM llm.suggestion_reasons WHERE (decklist_hash, side, oracle_id) = (%s, %s, %s) "
+                "AND prompt_version = %s) OR EXISTS (SELECT 1 FROM llm.jobs WHERE kind = 'suggestion_reason' "
+                "AND status IN ('queued', 'running') AND payload->>'decklist_hash' = %s AND payload->>'side' = %s "
+                "AND payload->>'oracle_id' = %s)",
+                (*key, prompt_version, *key),
+            ).fetchone()[0]
+            if known:
+                return True
+            if self._reasons_used_today(conn) >= limit:
+                return False
+            conn.execute(
+                "INSERT INTO llm.jobs (kind, deck_version_id, payload, status) VALUES ('suggestion_reason', %s, %s, 'queued')",
+                (deck_version_id, Jsonb(payload)),
+            )
+        return True
+
+    def save_reason(self, decklist_hash: str, side: str, oracle_id: str, prompt_version: str, model: str,
+                    reason: str) -> None:
+        with self._conn_factory() as conn:
+            conn.execute(
+                "INSERT INTO llm.suggestion_reasons (decklist_hash, side, oracle_id, prompt_version, model, reason) "
+                "VALUES (%s, %s, %s, %s, %s, %s) ON CONFLICT (decklist_hash, side, oracle_id, prompt_version) "
+                "DO UPDATE SET model = EXCLUDED.model, reason = EXCLUDED.reason, created_at = now()",
+                (decklist_hash, side, oracle_id, prompt_version, model, reason),
+            )
+
+    def card_names_in(self, text: str) -> list[str]:
+        """Card names of two words or more that appear in the text, as written on the card."""
+        with self._conn_factory() as conn:
+            rows = conn.execute(
+                "SELECT DISTINCT face FROM card.cards, unnest(string_to_array(name, ' // ')) AS face "
+                "WHERE face LIKE '%% %%' AND strpos(%s, face) > 0 ORDER BY face",
+                (text,),
+            ).fetchall()
+        return [row[0] for row in rows]
 
     # Deck notes
 

@@ -82,6 +82,39 @@ paths:
                 analysis: { $ref: './common.yaml#/components/schemas/DeckAnalysis' }
       responses:
         "202": { description: The notes so far, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/DeckNotes' } } } }
+  /jobs/suggestion-reason:
+    post:
+      operationId: queueSuggestionReason
+      description: |
+        Ask for the explanation of one suggested card, and return every explanation of the decklist so far. A stored
+        or waiting one is not asked again. Nothing is queued once today's limit (llm.yaml) is reached; message says so.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [deck_version_id, decklist_hash, deck_name, side, oracle_id, main_themes, facts, suggested, analysis]
+              properties:
+                deck_version_id: { type: integer, format: int64 }
+                decklist_hash: { type: string }
+                deck_name: { type: string }
+                side: { $ref: './common.yaml#/components/schemas/SuggestionSide' }
+                oracle_id: { type: string }
+                main_themes: { type: array, items: { type: string } }
+                facts: { type: array, items: { type: string }, description: Why the engine lists the card. }
+                suggested: { type: array, items: { type: string }, description: 'Names of the cards suggested to add, which the answer may name besides the deck.' }
+                analysis: { $ref: './common.yaml#/components/schemas/DeckAnalysis' }
+      responses:
+        "202": { description: The explanations so far, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/SuggestionReasons' } } } }
+  /suggestion-reasons/{decklist_hash}:
+    get:
+      operationId: getSuggestionReasons
+      description: The explanations asked for so far. Never queues anything.
+      parameters:
+        - { name: decklist_hash, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: The explanations so far, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/SuggestionReasons' } } } }
   /reviews/{decklist_hash}:
     get:
       operationId: getReview

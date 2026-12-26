@@ -599,6 +599,31 @@ components:
               note: { type: string }
               model: { type: string }
 
+    SuggestionReasons:
+      type: object
+      description: 'The AI explanations asked for so far on one decklist. One is only written when the user asks.'
+      required: [status, daily_limit, left, reasons]
+      properties:
+        status: { type: string, enum: ['on', 'off'], description: 'off = the AI is not set up (message says what is missing).' }
+        message: { type: string, description: A plain sentence for the UI when off or when today's limit is reached. }
+        daily_limit: { type: integer, description: Explanations everyone together can ask for per UTC day. }
+        left: { type: integer, description: How many of those are left today. }
+        reasons: { type: array, items: { $ref: '#/components/schemas/SuggestionReason' } }
+
+    SuggestionReason:
+      type: object
+      required: [oracle_id, side, status]
+      properties:
+        oracle_id: { type: string }
+        side: { $ref: '#/components/schemas/SuggestionSide' }
+        status: { type: string, enum: [queued, ready, failed] }
+        text: { type: string, description: Set when ready. }
+
+    SuggestionSide:
+      type: string
+      enum: [add, cut]
+      description: Whether the card is one to add or one to cut.
+
     ReviewSection:
       type: object
       required: [heading, body]

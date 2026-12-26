@@ -141,6 +141,34 @@ paths:
         "422": { $ref: '#/components/responses/Invalid' }
         "503": { $ref: '#/components/responses/Unavailable' }
 
+  /decks/{deck_id}/suggestions/reasons:
+    parameters:
+      - { name: deck_id, in: path, required: true, schema: { type: integer, format: int64 } }
+    get:
+      operationId: getSuggestionReasons
+      description: 'The AI explanations asked for so far on the current version. Asks the AI nothing; poll while one is queued.'
+      responses:
+        "200": { description: The explanations so far, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/SuggestionReasons' } } } }
+        "404": { $ref: '#/components/responses/NotFound' }
+        "503": { $ref: '#/components/responses/Unavailable' }
+    post:
+      operationId: askSuggestionReason
+      description: 'Ask the AI to explain one card that is on the deck''s suggestions now. Counts toward the daily limit unless it is already written.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [oracle_id, side]
+              properties:
+                oracle_id: { type: string }
+                side: { $ref: './common.yaml#/components/schemas/SuggestionSide' }
+      responses:
+        "202": { description: The explanations so far, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/SuggestionReasons' } } } }
+        "404": { $ref: '#/components/responses/NotFound' }
+        "422": { $ref: '#/components/responses/Invalid' }
+        "503": { $ref: '#/components/responses/Unavailable' }
   /decks/{deck_id}/notes:
     parameters:
       - { name: deck_id, in: path, required: true, schema: { type: integer, format: int64 } }

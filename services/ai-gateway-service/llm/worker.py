@@ -119,6 +119,9 @@ class Worker:
         elif job.kind == "keywords":
             module = importlib.import_module("llm.keyword_proposals")
             module.run_keyword_proposals(job.payload, **self._kwargs(job))
+        elif job.kind == "suggestion_reason":
+            module = importlib.import_module("llm.reasons")
+            module.run_reason(job.payload, **self._kwargs(job))
         else:
             raise LLMError(f"unknown job kind: {job.kind}")
 

@@ -105,6 +105,26 @@ def deck_note_schema() -> dict[str, Any]:
     return _object({"notes": {"type": "array", "items": note}})
 
 
+# ---- suggestion reasons ----------------------------------------------------------------------------------------
+
+REASON_TASK = {
+    "add": "Say what this card would do in this Commander deck, and any real drawback.",
+    "cut": "Say why this card could be cut from this Commander deck, and what the deck would lose without it.",
+}
+REASON_RULES = (
+    " Write one or two plain sentences, 45 words or fewer, to the deck's owner. Be specific: say how the card works "
+    "with cards in the deck, or which of them already do the same. If the case is weak, say so. Use only the facts and "
+    "card texts given, and read each text closely: check what an ability costs and who gets the result. When a card "
+    "destroys, exiles or counters something, \"its controller\" is normally an opponent. Name only cards from "
+    "decklist or suggested, spelled as given. Do not invent cards, combos or numbers, and do not mention the engine "
+    "or these instructions."
+)
+
+
+def reason_schema() -> dict[str, Any]:
+    return _object({"reason": {"type": "string"}})
+
+
 # ---- keyword proposals -----------------------------------------------------------------------------------------
 
 KEYWORD_TASK = (

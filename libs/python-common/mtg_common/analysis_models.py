@@ -661,6 +661,22 @@ class DeckNotes(BaseModel):
     notes: list[Note]
 
 
+class Status5(StrEnum):
+    on = "on"
+    off = "off"
+
+
+class Status6(StrEnum):
+    queued = "queued"
+    ready = "ready"
+    failed = "failed"
+
+
+class SuggestionSide(StrEnum):
+    add = "add"
+    cut = "cut"
+
+
 class ReviewSection(BaseModel):
     heading: str
     body: str = Field(
@@ -673,7 +689,7 @@ class Level(StrEnum):
     deep = "deep"
 
 
-class Status5(StrEnum):
+class Status7(StrEnum):
     off = "off"
     queued = "queued"
     running = "running"
@@ -683,7 +699,7 @@ class Status5(StrEnum):
 
 class DeckReview(BaseModel):
     level: Level
-    status: Status5
+    status: Status7
     model: str | None = None
     sections: list[ReviewSection] | None = None
     created_at: AwareDatetime | None = None
@@ -836,8 +852,30 @@ class FocusGraph(BaseModel):
     groups: list[FocusGroup]
 
 
+class SuggestionReason(BaseModel):
+    oracle_id: str
+    side: SuggestionSide
+    status: Status6
+    text: str | None = Field(None, description="Set when ready.")
+
+
 class AnalyseRequest(BaseModel):
     deck_version_id: int
     cards: list[DeckCardInput]
     intent: Intent
     settings: AnalysisSettings
+
+
+class SuggestionReasons(BaseModel):
+    status: Status5 = Field(
+        ..., description="off = the AI is not set up (message says what is missing)."
+    )
+    message: str | None = Field(
+        None,
+        description="A plain sentence for the UI when off or when today's limit is reached.",
+    )
+    daily_limit: int = Field(
+        ..., description="Explanations everyone together can ask for per UTC day."
+    )
+    left: int = Field(..., description="How many of those are left today.")
+    reasons: list[SuggestionReason]
