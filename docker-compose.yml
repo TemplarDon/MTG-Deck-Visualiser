@@ -1,6 +1,7 @@
 name: mtg-deck-visualiser
 # MTG Deck Visualiser, MVP1. Start everything with:  docker compose up -d --build
 # Only web-app (3000), hub-api-server (8000) and db (5432) are published, and only on 127.0.0.1.
+# The optional cloudflared service (profile "tunnel") puts web-app on your own subdomain; see docs/developer-guide.md section 6.
 
 x-go-service: &go-service
   restart: unless-stopped
@@ -146,6 +147,7 @@ services:
       ANALYSIS_URL: http://deck-analysis-service:8004
       INGEST_URL: http://card-data-ingest-service:8001
       LLM_URL: http://ai-gateway-service:8005
+      PUBLIC_HOSTNAME: ${PUBLIC_HOSTNAME:-}
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:
@@ -161,10 +163,25 @@ services:
     restart: unless-stopped
     environment:
       API_URL: http://hub-api-server:8000
+      PUBLIC_HOSTNAME: ${PUBLIC_HOSTNAME:-}
     ports:
       - "127.0.0.1:3000:3000"
+    networks: [default, tunnel]
     depends_on:
       - hub-api-server
+
+  # Cloudflare Tunnel: only starts with COMPOSE_PROFILES=tunnel in .env. It makes outbound connections only, and its
+  # network holds web-app and nothing else, so it can't reach the database or the other services.
+  cloudflared:
+    image: cloudflare/cloudflared:2026.12.2
+    profiles: [tunnel]
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    networks: [tunnel]
+    depends_on:
+      - web-app
 
   # A dump of your own data (decks, intent answers, AI results) in data/backups, once a day while the
   # stack runs. Card data is left out: it can be downloaded again. Old dumps are kept.
@@ -192,6 +209,9 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
+
+networks:
+  tunnel:
 
 volumes:
   pgdata:

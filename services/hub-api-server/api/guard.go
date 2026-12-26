@@ -1,14 +1,16 @@
 package api
 
-// Guard: the app has no login and listens on this computer only, so the risk is another website using the
-// owner's browser to call it. Unknown Host names (DNS rebinding), foreign origins and writes that a browser
-// would send cross-site without asking first are refused.
+// Guard: the app has no login of its own. It listens on this computer only, and PUBLIC_HOSTNAME (optional) is the one
+// outside name it answers to, behind Cloudflare's login. The risk is another website using a visitor's browser to
+// call it. Unknown Host names (DNS rebinding), foreign origins and writes that a browser would send cross-site
+// without asking first are refused.
 
 import (
 	"mime"
 	"net"
 	"net/http"
 	"net/url"
+	"strings"
 
 	"mtgviz/libs/go-platform"
 )
@@ -16,16 +18,20 @@ import (
 // allowedHosts are the names this service is reached by: from the computer itself, and from the other containers.
 var allowedHosts = map[string]bool{"localhost": true, "127.0.0.1": true, "::1": true, "hub-api-server": true}
 
-// Guard wraps the API with the checks above.
-func Guard(next http.Handler) http.Handler {
+// Guard wraps the API with the checks above. publicHostname is allowed as well as the local names; empty means local only.
+func Guard(next http.Handler, publicHostname string) http.Handler {
+	public := strings.ToLower(strings.TrimSpace(publicHostname))
+	allowed := func(name string) bool {
+		return allowedHosts[name] || (public != "" && strings.ToLower(name) == public)
+	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !allowedHosts[hostName(r.Host)] {
+		if !allowed(hostName(r.Host)) {
 			platform.WriteError(w, http.StatusForbidden, "forbidden", "Unknown host.")
 			return
 		}
 		if origin := r.Header.Get("Origin"); origin != "" {
 			u, err := url.Parse(origin)
-			if err != nil || !allowedHosts[u.Hostname()] {
+			if err != nil || !allowed(u.Hostname()) {
 				platform.WriteError(w, http.StatusForbidden, "forbidden", "Requests from other websites are refused.")
 				return
 			}

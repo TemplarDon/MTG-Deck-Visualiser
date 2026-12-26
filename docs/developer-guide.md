@@ -23,7 +23,7 @@ flowchart LR
 
 Rules of the house:
 
-- **The web app only talks to the hub.** The browser calls `/api/...` on port 3000; `services/web-app/next.config.ts` rewrites that to the hub. Nothing else is published (all ports bind to 127.0.0.1).
+- **The web app only talks to the hub.** The browser calls `/api/...` on port 3000; `services/web-app/next.config.ts` rewrites that to the hub. Nothing else is published (all ports bind to 127.0.0.1). An optional Cloudflare Tunnel can put the web app on a subdomain (section 6).
 - **Contracts first.** Every service has an OpenAPI file in `contracts/`. Go clients/servers, Python Pydantic models and the web app's TypeScript types are generated from them (`scripts/gen.sh`). Change the contract, regenerate, then change the code.
 - **One Postgres, one schema and role per service** (`card`, `ingest`, `importer`, `analysis`, `app`, `llm`). Schemas are created by `db/migrations/*.sql` (goose), run by the `migrate` container before anything else starts. Roles and their grants are in `00001` and `00006`.
 - **Rules are data.** Keywords, synergy pairs, bracket signals, power weights and limits live in `config/rules/*.yaml`, mounted read-only into the Python services.
@@ -73,7 +73,7 @@ All of this is in `services/deck-analysis-service/analysis/` and is **pure Pytho
 | Power | `power.py` | Six sub-scores (speed, consistency, interaction, win power, mana base, resilience) → weighted average using `power-weights.yaml` → clamped to the bracket's band. It looks up `ramp`, `tutor`, `draw`, `removal`, `wipe`, `recursion` **by keyword id**, so the service refuses to start if one is renamed. |
 | LLM gateway | `ai-gateway-service/llm/` | `config.py` (env only, no defaults), `client.py` (OpenAI-compatible HTTP), `prompts.py`, `card_pass.py`, `review.py`, `worker.py` (polls `llm.jobs`), `store.py` (repo), `usage.py` (token log). |
 
-Local API protection: `hub-api-server/api/guard.go` accepts only local `Host` names, refuses foreign `Origin`s and requires JSON on writes; `web-app/src/proxy.ts` does the same host check and blocks `/api/v1/internal*`. Failed AI jobs are retried up to 3 times (`llm/store.py`, `llm/worker.py`).
+Local API protection: `hub-api-server/api/guard.go` accepts only local `Host` names plus the optional `PUBLIC_HOSTNAME`, refuses foreign `Origin`s and requires JSON on writes; `web-app/src/proxy.ts` does the same host check and blocks `/api/v1/internal*`. Failed AI jobs are retried up to 3 times (`llm/store.py`, `llm/worker.py`).
 
 Hub-side extras: `api/insight.go` builds Card insight (partners from edges, combos, bracket notes, AI tags); `api/system.go` has system status, import sources, ingest trigger and settings.
 
@@ -127,11 +127,22 @@ docker compose exec backup pg_restore -h db -U postgres -d mtg_restored //backup
 
 (`//backups` is for Git Bash; use `/backups` in PowerShell.) Restoring over the live `mtg` database has not been tried.
 
+**Access from outside (optional).** The `cloudflared` container connects the web app to a subdomain through a Cloudflare Tunnel. It is off unless `COMPOSE_PROFILES=tunnel` is set, no inbound port is opened, and it shares a network with `web-app` only. The app has no login of its own, so set it up in this order (checked against Cloudflare's docs on 2026-12-26):
+
+1. In Zero Trust, add **One-time PIN** as an identity provider (Integrations > Identity providers).
+2. Create a **self-hosted application** (Access controls > Applications) for the subdomain, with an Allow policy listing the invited emails. Everyone else is denied.
+3. Create a tunnel (Networking > Tunnels). Copy only the token from the install command; don't run the command.
+4. In `.env`, set `PUBLIC_HOSTNAME` (the bare name, such as `mtg.example.com`), `TUNNEL_TOKEN` and `COMPOSE_PROFILES=tunnel`, then run `docker compose up -d --build`. `docker compose logs cloudflared` should show registered connections.
+5. Only now add the tunnel's route (Routes > Add route > Published application): the subdomain, with service URL `http://web-app:3000`.
+6. In a private window, check that the login page appears, that an email not on the list gets no code, and that importing a deck works.
+
+Everyone who is let in shares the same decks and can edit or delete them, and opening or importing a deck can start paid AI calls. To turn outside access off, delete the route, then run `docker compose stop cloudflared` and blank the three settings.
+
 ## 7. Configuration
 
 | Where | What |
 | --- | --- |
-| `.env` (from `.env.example`) | Postgres and per-service DB passwords, `TZ`, and the AI settings: `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_CARD_MODEL`, `LLM_ESCALATION_MODEL`, `LLM_SUMMARY_MODEL`, `LLM_DEEP_MODEL` (all required, **no defaults**; if any is empty the AI stays off and the app says which), optional `LLM_MAX_OUTPUT_TOKENS`, `LLM_REASONING_EFFORT`. Any OpenAI-compatible endpoint works. |
+| `.env` (from `.env.example`) | Postgres and per-service DB passwords, `TZ`, and the AI settings: `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_CARD_MODEL`, `LLM_ESCALATION_MODEL`, `LLM_SUMMARY_MODEL`, `LLM_DEEP_MODEL` (all required, **no defaults**; if any is empty the AI stays off and the app says which), optional `LLM_MAX_OUTPUT_TOKENS`, `LLM_REASONING_EFFORT`. Outside access (optional): `PUBLIC_HOSTNAME`, `TUNNEL_TOKEN`, `COMPOSE_PROFILES`. Any OpenAI-compatible endpoint works. |
 | `config/rules/keywords.yaml` | The fixed keyword list: 70 keywords, 98 weighted relations (1–3), bracket signals. Per keyword: regex patterns per role, Oracle Tag slugs, type words, `engine` flag, info-popup texts. Header comment documents the matching order. Human-readable list: `docs/keyword-list.md`. |
 | `config/rules/power-weights.yaml` | Sub-score weights, per-card inputs, bracket bands. Backend-only by design (no UI). |
 | `config/rules/thresholds.yaml` | Health check minimums, land ranges, theme minimum, Game Changer and fast mana limits. |
