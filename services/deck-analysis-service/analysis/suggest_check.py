@@ -82,7 +82,7 @@ def check(conn, label: str, inputs: list[tuple[str, int, str]], rules) -> None:
     mains = ", ".join(f"{t['name']} {t['percent']}%" for t in suggest.main_themes(ready.themes, config))
     print(f"\n== {label} ({seconds:.1f} s)\n   main themes: {mains}")
     for gap, items in ranked:
-        print(f"   [{gap.theme}] {suggest.reason(gap, config)}\n      " + "; ".join(i.card.name for i in items[:6]))
+        print(f"   [{gap.theme}] {suggest.title(gap, config)}. {suggest.reason(gap, config)}\n      " + "; ".join(i.card.name for i in items[:6]))
     if not ranked:
         print("   no gaps")
     for category, items in categories:
@@ -91,11 +91,12 @@ def check(conn, label: str, inputs: list[tuple[str, int, str]], rules) -> None:
     if ranks:
         print(f"   {len(ranks['suggestions'])} hidden cards, typical position: "
               + ", ".join(f"{name} top {statistics.median(v):.1f}%" for name, v in ranks.items()))
-    over, short = suggest.sides(gaps)
     edges = strength.annotate(ready.deck, synergy.edges(ready.deck, ready.rules), ready.rules, combos)
     worst = max((x.edhrec_rank or 0 for x in ready.listings.values()), default=0)
     keep = suggest.keep_values(ready.deck, edges, ready.deck_ranks, worst, ready.themes, ready.theme_config, config)
-    print("   Cuts: " + "; ".join(c.name for c in cuts.rank_cuts(ready.deck, combos, keep, set(), over, short, config)))
+    print("   Jobs: " + ", ".join(f"{job} {n}" for job, n in suggest.job_counts(ready.deck, config).items()))
+    factors = suggest.gap_factors(gaps, config)
+    print("   Cuts: " + "; ".join(c.name for c in cuts.rank_cuts(ready.deck, combos, keep, set(), factors, config)))
     strangers = stranger_positions(ready, combos, config)
     print(f"   {len(strangers)} random cards, typical place in the cut order: first {statistics.median(strangers):.0f}%")
 

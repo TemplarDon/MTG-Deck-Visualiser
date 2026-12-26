@@ -130,11 +130,9 @@ function Loaded({ deckId, deck, data }: { deckId: number; deck: DeckDetail; data
                 </section>
               ) : data.gaps.length ? (
                 data.gaps.map((gap) => (
-                  <section key={gap.keyword} aria-label={gap.name} className={s.gap}>
-                    <h2 className={s.gapTitle}>
-                      {gap.name} <span className={s.short}>Short of {gap.missing === "payoff" ? "payoffs" : "enablers"}</span>
-                    </h2>
-                    <p className={s.note}>{gap.reason.replace(`${gap.name}: `, "")}</p>
+                  <section key={gap.keyword} aria-label={gap.title} className={s.gap}>
+                    <h2 className={s.gapTitle}>{gap.title}</h2>
+                    <p className={s.note}>{gap.reason}</p>
                     <div className={s.grid}>{gap.cards.map(addTile)}</div>
                   </section>
                 ))

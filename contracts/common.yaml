@@ -373,10 +373,11 @@ components:
     EngineGap:
       type: object
       description: A keyword whose payoffs and enablers are out of balance, and cards for the missing side.
-      required: [keyword, name, theme, missing, payoffs, enablers, reason, payoff_ids, enabler_ids, cards]
+      required: [keyword, name, title, theme, missing, payoffs, enablers, reason, payoff_ids, enabler_ids, cards]
       properties:
         keyword: { type: string, description: The keyword that pays off. }
         name: { type: string }
+        title: { type: string, description: 'What to do about it, e.g. "Add more cards that reward artifacts".' }
         theme: { type: string }
         missing: { type: string, enum: [enabler, payoff] }
         payoffs: { type: integer }

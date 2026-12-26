@@ -30,8 +30,7 @@
 
 .note { margin: 0 0 12px; max-width: 75ch; color: var(--text-muted); }
 .gap { margin-bottom: 32px; }
-.gapTitle { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-bottom: 4px; font-size: 18px; }
-.short { padding: 2px 10px; border: 1px solid var(--warn-border); border-radius: 999px; color: var(--warn-text); font: 400 12px var(--font-body); }
+.gapTitle { margin-bottom: 4px; font-size: 18px; overflow-wrap: anywhere; }
 
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 20px 16px; }
 .tile { display: flex; flex-direction: column; gap: 4px; min-width: 0; max-width: 230px; }

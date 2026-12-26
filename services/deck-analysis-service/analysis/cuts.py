@@ -13,12 +13,12 @@ from analysis.types import DeckCard, DeckCombo
 
 
 def rank_cuts(cards: list[DeckCard], combos: list[DeckCombo], keep: dict[str, float], first: set[str],
-              over: set[str], short: set[str], config: dict) -> list[DeckCard]:
+              factors: dict[str, float], config: dict) -> list[DeckCard]:
     """The cards to consider cutting, best first.
 
     keep: oracle_id -> how much the card is worth keeping. first: cards that break the target bracket or a deck
-    rule, which go before any other. over, short: the cards on the oversupplied and the missing side of the
-    deck's gaps.
+    rule, which go before any other. factors: oracle_id -> what the worth of a card in one of the deck's gaps is
+    multiplied by (see suggest.gap_factors).
     """
     limits = load_thresholds()["health"]
     spells = deck.synergy_cards(cards)
@@ -26,11 +26,7 @@ def rank_cuts(cards: list[DeckCard], combos: list[DeckCombo], keep: dict[str, fl
     in_combo = {i for c in combos for i in c.oracle_ids}
 
     def order(card: DeckCard):
-        value = keep[card.oracle_id]
-        if card.oracle_id in over - short:
-            value *= config["oversupplied_factor"]
-        elif card.oracle_id in short - over:
-            value /= config["oversupplied_factor"]
+        value = keep[card.oracle_id] * factors.get(card.oracle_id, 1.0)
         return (card.oracle_id not in first, value, -card.cmc, card.name)
 
     out: list[DeckCard] = []

@@ -46,6 +46,7 @@ class Gap:
     payoff_ids: tuple[str, ...]
     enabler_ids: tuple[str, ...]
     feeders: frozenset[str]          # the keywords whose enablers feed it
+    balance: float                   # how much of the missing side the deck has: near 1 is a small gap, near 0 a big one
 
 
 @dataclass(frozen=True)
@@ -115,7 +116,7 @@ def find_gaps(cards: list[DeckCard], rules: Rules, theme_config: dict, themes: l
             continue
         theme = theme_of[keyword.id]
         found.append((-percent[theme], -size, keyword.id,
-                      Gap(keyword.id, keyword.name, theme, missing, tuple(payoffs), tuple(have), feeding)))
+                      Gap(keyword.id, keyword.name, theme, missing, tuple(payoffs), tuple(have), feeding, 1 / size)))
     return [gap for *_, gap in sorted(found, key=lambda row: row[:3])]
 
 
@@ -222,6 +223,7 @@ def keep_values(cards: list[DeckCard], edges: list[SynergyEdge], ranks: dict[str
                 themes: list[dict], theme_config: dict, config: dict) -> dict[str, float]:
     """oracle_id -> how much a deck card is worth keeping: the same score as a suggestion with its job counted
     as a theme, plus how well it works with the rest of the deck and with the commander."""
+    counts = job_counts(cards, config)
     synergies = synergy.scores(synergy.link_counts(cards, edges), cards, edges)
     partners = strength.partner_strengths(edges)
     commanders = [c.oracle_id for c in cards if c.board == "commander"]
@@ -229,8 +231,9 @@ def keep_values(cards: list[DeckCard], edges: list[SynergyEdge], ranks: dict[str
     out = {}
     for card in cards:
         support = theme_support(card, themes, theme_config)
-        if any(t.keyword in jobs and t.role == ENABLER for t in card.tags):
-            support["(job)"] = config["job_support"]
+        done = {t.keyword for t in card.tags if t.keyword in jobs and t.role == ENABLER}
+        if done:
+            support["(job)"] = config["job_support"] * max(job_need(job, counts, config) for job in done)
         with_commander = max((partners.get(c, {}).get(card.oracle_id, 0) for c in commanders), default=0)
         out[card.oracle_id] = (score(support, ranks.get(card.oracle_id), worst, config)
                                + config["synergy_support"] * synergies.get(card.oracle_id, 0) / 100
@@ -238,42 +241,89 @@ def keep_values(cards: list[DeckCard], edges: list[SynergyEdge], ranks: dict[str
     return out
 
 
-def sides(gaps: list[Gap]) -> tuple[set[str], set[str]]:
-    """The deck cards on the oversupplied side of any gap, and those on the missing side."""
-    over: set[str] = set()
+def job_minimums(config: dict) -> dict[str, int]:
+    """Job -> the fewest cards a deck wants doing it: the health check minimums, plus those in suggestions.yaml."""
+    health = rules_module.load_thresholds()["health"]
+    return {**{job: health[f"{job}_min"] for job in ("ramp", "draw", "removal")}, **config["job_minimums"]}
+
+
+def job_counts(cards: list[DeckCard], config: dict) -> dict[str, int]:
+    """Job -> how many of the deck's non-land cards do it, for the jobs with a minimum."""
+    spells = [c for c in deck_cards(cards) if not c.is_land]
+    return {job: sum(job in c.keywords() for c in spells) for job in job_minimums(config)}
+
+
+def job_need(job: str, counts: dict[str, int], config: dict) -> float:
+    """How much more (or less) than usual a job is worth: most at the minimum, usual at twice it, less beyond."""
+    if job not in counts:
+        return 1.0
+    low, high = config["job_need_range"]
+    return min(high, max(low, 2 * job_minimums(config)[job] / max(1, counts[job])))
+
+
+def gap_factors(gaps: list[Gap], config: dict) -> dict[str, float]:
+    """oracle_id -> what a deck card's worth is multiplied by for the gaps it is in. On the oversupplied side it falls
+    with the size of the gap, to config["oversupplied_factor"] at most. On the missing side it rises by that factor in
+    full, however small the gap: the page asks for more of those cards, so it should not offer them to cut."""
+    most = config["oversupplied_factor"]
+    over: dict[str, float] = {}
     short: set[str] = set()
     for gap in gaps:
-        payoffs, enablers = gap.payoff_ids, gap.enabler_ids
-        over.update(enablers if gap.missing == PAYOFF else payoffs)
-        short.update(payoffs if gap.missing == PAYOFF else enablers)
-    return over, short
+        plenty, few = (gap.enabler_ids, gap.payoff_ids) if gap.missing == PAYOFF else (gap.payoff_ids, gap.enabler_ids)
+        short.update(few)
+        for i in plenty:
+            over[i] = min(max(most, gap.balance), over.get(i, 1.0))
+    return {i: over.get(i, 1.0) / (most if i in short else 1.0) for i in over.keys() | short}
 
 
-def cut_reason(card: DeckCard, supported: list[str], gaps: list[Gap], over_bracket: int | None) -> str:
+def gap_words(gap: Gap, config: dict) -> tuple[str, str]:
+    """What to call the cards that feed the gap's keyword and the cards that pay it off, in plain words."""
+    if words := config["gap_words"].get(gap.keyword):
+        return words["feeds"], words["pays"]
+    if gap.keyword.startswith(typal.KEYWORD_PREFIX):
+        kind = gap.name.removesuffix(" typal")
+        return f"{kind} cards", f"cards that reward {kind} cards"
+    return f'cards that feed "{gap.name}"', f'payoffs for "{gap.name}"'
+
+
+def cut_reason(card: DeckCard, supported: list[str], gaps: list[Gap], over_bracket: int | None,
+               counts: dict[str, int], config: dict) -> str:
     """Why a deck card is on offer to cut, in a sentence or two."""
     if not card.legal_commander:
         return "It is not legal in Commander."
     if over_bracket:
         return f"It pushes the deck above Bracket {over_bracket}."
-    if supported:
-        text = f"It only supports {' and '.join(supported)}." if len(supported) < 3 else "Other cards support the main themes more."
-    else:
+    if not supported:
         text = "It supports none of the main themes."
+    elif len(supported) < 3:
+        text = f"It only supports {' and '.join(supported)}."
+    else:
+        text = "Other cards support the main themes more."
+    minimums = job_minimums(config)
+    for job, words in config["job_words"].items():
+        if job in card.keywords() and counts[job] > minimums[job]:
+            return f"{text} The deck has {counts[job]} {words}; about {minimums[job]} is the minimum."
     for gap in gaps:
-        ids, verb = (gap.enabler_ids, "It feeds") if gap.missing == PAYOFF else (gap.payoff_ids, "It is a payoff for")
-        if card.oracle_id in ids:
-            return f"{text} {verb} \"{gap.name}\", and the deck has more of those than it needs."
+        feeds, pays = gap_words(gap, config)
+        ids, words = (gap.enabler_ids, feeds) if gap.missing == PAYOFF else (gap.payoff_ids, pays)
+        if card.oracle_id in ids and gap.balance <= config["clear_gap"]:
+            return f"{text} The deck has more {words} than it can use."
     return text
 
 
+def title(gap: Gap, config: dict) -> str:
+    feeds, pays = gap_words(gap, config)
+    return f"Add more {pays if gap.missing == PAYOFF else feeds}"
+
+
 def reason(gap: Gap, config: dict) -> str:
+    """The numbers behind the title, which it is read after."""
     payoffs, enablers = len(gap.payoff_ids), len(gap.enabler_ids)
-    pay = f"{payoffs or 'none'} {'pays' if payoffs == 1 else 'pay'} it off"
-    feed = f"{enablers or 'none'} {'feeds' if enablers == 1 else 'feed'} it"
+    feeds, pays = gap_words(gap, config)
     if gap.missing == PAYOFF:
-        return f"{gap.name}: {enablers} cards feed it, but {'only ' if payoffs else ''}{pay}."
+        return f"The deck has {f'only {payoffs}' if payoffs else 'none'}, for {enablers} {feeds}."
     wanted = payoffs * config["short_of_enablers"]["enablers_per_payoff"]
-    return f"{gap.name}: {payoffs} cards pay it off, which takes about {wanted} that feed it. The deck has {enablers}."
+    return f"The deck has {enablers or 'none'}. Its {payoffs} {pays} could use about {wanted}."
 
 
 # ---- database ---------------------------------------------------------------------------------------------------
@@ -374,18 +424,18 @@ def engine_suggestions(conn, analysis: DeckAnalysis, combos: list[DeckCombo], ru
     worst = max((x.edhrec_rank or 0 for x in ready.listings.values()), default=0)
     too_high = set(bracket.estimate(ready.deck, combos, Intent(target_bracket=target_bracket), settings).cards_to_cut)
     illegal = {c.oracle_id for c in ready.deck if not c.legal_commander}
-    over, short = sides(gaps)
+    counts = job_counts(ready.deck, config)
     cut_cards = cuts.rank_cuts(
         ready.deck, combos,
         keep_values(ready.deck, analysis.edges, ready.deck_ranks, worst, ready.themes, ready.theme_config, config),
-        too_high | illegal, over, short, config)
+        too_high | illegal, gap_factors(gaps, config), config)
 
     def cut_model(card: DeckCard) -> CutCard:
         support = theme_support(card, ready.themes, ready.theme_config)
         supported = [t["name"] for t in main_themes(ready.themes, config) if t["name"] in support]
         above = target_bracket if card.oracle_id in too_high else None
         return CutCard(oracle_id=card.oracle_id, name=card.name, themes=supported,
-                       reason=cut_reason(card, supported, gaps, above))
+                       reason=cut_reason(card, supported, gaps, above, counts, config))
 
     def model(item: Suggestion) -> SuggestedCard:
         card, listing = item.card, ready.listings[item.card.oracle_id]
@@ -402,7 +452,7 @@ def engine_suggestions(conn, analysis: DeckAnalysis, combos: list[DeckCombo], ru
         deck_version_id=analysis.deck_version_id,
         main_themes=[DeckTheme(**t) for t in main_themes(ready.themes, config)],
         gaps=[EngineGap(
-            keyword=gap.keyword, name=gap.name, theme=gap.theme, missing=gap.missing,
+            keyword=gap.keyword, name=gap.name, title=title(gap, config), theme=gap.theme, missing=gap.missing,
             payoffs=len(gap.payoff_ids), enablers=len(gap.enabler_ids), reason=reason(gap, config),
             payoff_ids=list(gap.payoff_ids), enabler_ids=list(gap.enabler_ids), cards=[model(i) for i in items],
         ) for gap, items in rank_gaps(gaps, scored, config, allowed)],

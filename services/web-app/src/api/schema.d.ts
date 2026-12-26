@@ -975,6 +975,8 @@ export interface components {
             /** @description The keyword that pays off. */
             keyword: string;
             name: string;
+            /** @description What to do about it, e.g. "Add more cards that reward artifacts". */
+            title: string;
             theme: string;
             /** @enum {string} */
             missing: "enabler" | "payoff";

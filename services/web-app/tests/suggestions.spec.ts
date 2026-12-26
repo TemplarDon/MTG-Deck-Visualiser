@@ -5,7 +5,7 @@ import { expect, test, type Page } from "@playwright/test";
 // Expected values come from the same mock file the mock API serves for /decks/1/suggestions.
 type Card = { oracle_id: string; name: string; themes: string[] };
 const data: {
-  gaps: { name: string; missing: string; cards: Card[] }[];
+  gaps: { title: string; reason: string; cards: Card[] }[];
   categories: { id: string; name: string; cards: Card[] }[];
   cuts: { oracle_id: string; name: string; reason: string }[];
 } = JSON.parse(readFileSync(path.join(__dirname, "../mock/data/suggestions.json"), "utf8"));
@@ -22,8 +22,9 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("the gaps say what is short and list cards to add", async ({ page }) => {
-  const section = page.getByRole("region", { name: gap.name, exact: true });
-  await expect(section).toContainText(gap.missing === "payoff" ? "Short of payoffs" : "Short of enablers");
+  const section = page.getByRole("region", { name: gap.title, exact: true });
+  await expect(section.getByRole("heading", { name: gap.title })).toBeVisible();
+  await expect(section).toContainText(gap.reason);
   await expect(section.getByRole("article")).toHaveCount(gap.cards.length);
   await expect(section.getByRole("article").first()).toContainText(gap.cards[0].name);
 });
@@ -34,7 +35,7 @@ test("a category shows its own cards with the themes they support", async ({ pag
   const section = page.getByRole("region", { name: "Removal", exact: true });
   await expect(section.getByRole("article")).toHaveCount(removal.cards.length);
   await expect(section.getByRole("article").first()).toContainText(removal.cards[0].themes.join(" · "));
-  await expect(page.getByRole("region", { name: gap.name, exact: true })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: gap.title, exact: true })).toHaveCount(0);
 });
 
 test("cards to cut are a separate list, not tied to a card to add", async ({ page }) => {
@@ -91,7 +92,7 @@ test("a failed load says so and can be tried again", async ({ page }) => {
   await expect(page.locator("main").getByRole("alert")).toContainText("The analysis service isn't answering.");
   await page.unroute("**/api/v1/decks/1/suggestions");
   await page.getByRole("button", { name: "Try again" }).click();
-  await expect(page.getByRole("region", { name: gap.name, exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: gap.title, exact: true })).toBeVisible();
 });
 
 test("the page does not scroll sideways at 375 px wide", async ({ page }) => {

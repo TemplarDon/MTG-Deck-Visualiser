@@ -29,13 +29,53 @@ cards_per_category: 10
 # Cuts (analysis/cuts.py), a list of its own beside the suggested cards: what a deck card is worth keeping for. Doing one of the jobs below (a category with
 # `keywords`) counts like supporting a theme of this size, so a plain Sol Ring outlasts a card that does nothing.
 job_support: 10
+# That is its worth when the deck has twice the minimum for the job. With fewer cards doing it the job is worth
+# more, with more of them less, within this range. The minimums for ramp, draw and removal are the health ones in
+# thresholds.yaml; the others are here. A job with no minimum always has its usual worth.
+job_need_range: [0.5, 2]
+job_minimums: { wipe: 2 }
+# The jobs a cut's reason mentions, with what to call the cards.
+job_words: { wipe: board wipes, removal: removal cards, ramp: ramp cards, draw: cards that draw }
 # Added on top, for a card that works with the rest of the deck (its synergy score) and with the commander (the
 # strength of that pair), both 0-100. They keep cards the commander wants outside the main themes.
 synergy_support: 20
 commander_support: 20
-# A card on the oversupplied side of one of the deck's gaps is this much easier to cut, one on the short side harder.
+# A card on the oversupplied side of one of the deck's gaps is easier to cut: its worth is multiplied by how much of
+# the missing side the deck has, and never by less than this. One on the short side is harder to cut: its worth is
+# divided by this, whatever the size of the gap.
 oversupplied_factor: 0.5
-max_cuts: 15
+# Only a gap this big or bigger (the deck has at most this share of the missing side) is given as a reason to cut.
+clear_gap: 0.67
+max_cuts: 10
+# What to call the cards on each side of a keyword's gap: `feeds` for the enablers of its related keywords, `pays`
+# for its payoffs. Kept here and not in keywords.yaml, where a change would analyse every deck again.
+# Creature types and keywords without an entry get general wording.
+gap_words:
+  artifact_payoff: { feeds: artifacts and cards that make them, pays: cards that reward artifacts }
+  attack_payoff: { feeds: cards that help you attack, pays: cards that reward attacking }
+  counters_payoff: { feeds: cards that add counters, pays: cards that reward counters }
+  creaturefall: { feeds: cards that make creatures enter, pays: cards that reward creatures entering }
+  dies_trigger: { feeds: "sacrifice outlets, tokens and creatures worth losing", pays: cards that reward creatures dying }
+  drain: { feeds: death triggers and lifegain, pays: cards that drain opponents }
+  draw_payoff: { feeds: cards that draw, pays: cards that reward drawing }
+  enchantment_payoff: { feeds: enchantments, pays: cards that reward enchantments }
+  energy: { feeds: cards that give energy, pays: cards that spend energy }
+  etb_value: { feeds: "cards that blink, copy or return creatures", pays: creatures with enter abilities }
+  goad: { feeds: cards that goad, pays: cards that reward goading }
+  graveyard_payoff: { feeds: cards that fill the graveyard, pays: cards that use a full graveyard }
+  landfall: { feeds: cards that play or sacrifice extra lands, pays: cards that reward playing lands }
+  legends: { feeds: legendary cards, pays: cards that reward legends }
+  lifegain_payoff: { feeds: cards that gain life, pays: cards that reward gaining life }
+  mill_opponents: { feeds: cards that mill opponents, pays: "cards that use opponents' graveyards" }
+  poison: { feeds: poison and proliferate cards, pays: cards that reward poison }
+  sac_trigger: { feeds: sacrifice outlets and tokens to sacrifice, pays: cards that reward sacrificing }
+  spell_copy: { feeds: spells and ways to copy them, pays: cards that reward copying spells }
+  spellslinger: { feeds: instants and sorceries, pays: cards that reward instants and sorceries }
+  tap_ability: { feeds: untappers, pays: cards with tap abilities }
+  tap_fuel: { feeds: token makers and untappers, pays: cards that tap your team for value }
+  theft: { feeds: "cards that take opponents' cards, or sacrifice them", pays: "cards that reward using opponents' cards" }
+  token_payoff: { feeds: token makers, pays: cards that reward tokens }
+  voltron_payoff: { feeds: Equipment and Auras, pays: cards that reward Equipment and Auras }
 categories:
   - { id: creatures, name: Creatures, types: [Creature] }
   - { id: instants, name: Instants, types: [Instant] }

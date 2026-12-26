@@ -157,9 +157,21 @@ def test_unranked_cards_score_lowest_but_still_count():
 
 def test_the_reason_reads_as_a_sentence(live):
     [gap] = _gaps(_many("e", 7, {"theft": ENABLER}) + [_card("p", {"theft": PAYOFF})], live, "Theft")
-    assert suggest.reason(gap, CONFIG).endswith(": 7 cards feed it, but only 1 pays it off.")
+    assert suggest.title(gap, CONFIG) == "Add more cards that reward using opponents' cards"
+    assert suggest.reason(gap, CONFIG) == "The deck has only 1, for 7 cards that take opponents' cards, or sacrifice them."
+    assert gap.balance == pytest.approx(3 / 7)
     [gap] = _gaps(_many("p", 4, {"theft": PAYOFF}) + [_card("e", {"theft": ENABLER})], live, "Theft")
-    assert suggest.reason(gap, CONFIG).endswith(": 4 cards pay it off, which takes about 8 that feed it. The deck has 1.")
+    assert suggest.title(gap, CONFIG) == "Add more cards that take opponents' cards, or sacrifice them"
+    assert suggest.reason(gap, CONFIG) == "The deck has 1. Its 4 cards that reward using opponents' cards could use about 8."
+    assert gap.balance == pytest.approx(1 / 8)
+
+
+def test_keywords_made_for_one_deck_get_general_wording():
+    def words(keyword, name):
+        return suggest.gap_words(suggest.Gap(keyword, name, name, PAYOFF, (), (), frozenset(), 0.5), CONFIG)
+
+    assert words(f"{suggest.typal.KEYWORD_PREFIX}demon", "Demon typal") == ("Demon cards", "cards that reward Demon cards")
+    assert words("ai_island", "Island count") == ('cards that feed "Island count"', 'payoffs for "Island count"')
 
 
 class _NoCombos:
@@ -190,6 +202,8 @@ def test_the_shipped_settings_name_real_keywords(live):
     ids = set(live.keyword_ids())
     for keyword, others in CONFIG["ignore_payoffs"].items():
         assert {keyword, *others} <= ids
+    assert set(CONFIG["gap_words"]) | set(CONFIG["job_minimums"]) | set(CONFIG["job_words"]) <= ids
+    assert set(CONFIG["job_words"]) <= set(suggest.job_minimums(CONFIG))
     categories = CONFIG["categories"]
     assert len({c["id"] for c in categories}) == len(categories)
     assert {k for c in categories for k in c.get("keywords", ())} <= ids

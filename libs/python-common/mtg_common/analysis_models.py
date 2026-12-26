@@ -421,6 +421,10 @@ class Missing(StrEnum):
 class EngineGap(BaseModel):
     keyword: str = Field(..., description="The keyword that pays off.")
     name: str
+    title: str = Field(
+        ...,
+        description='What to do about it, e.g. "Add more cards that reward artifacts".',
+    )
     theme: str
     missing: Missing
     payoffs: int

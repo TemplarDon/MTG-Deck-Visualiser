@@ -19,9 +19,9 @@ def _deck(*cards):
     return [_card("boss", {}, board="commander"), *cards]
 
 
-def _cuts(cards, keep=None, combos=(), first=(), over=(), short=(), config=CONFIG):
+def _cuts(cards, keep=None, combos=(), first=(), factors=None, config=CONFIG):
     keep = {c.oracle_id: 1.0 for c in cards} | (keep or {})
-    return [c.oracle_id for c in cuts.rank_cuts(cards, list(combos), keep, set(first), set(over), set(short), config)]
+    return [c.oracle_id for c in cuts.rank_cuts(cards, list(combos), keep, set(first), factors or {}, config)]
 
 
 def test_the_least_useful_card_goes_first_and_never_the_commander():
@@ -36,7 +36,31 @@ def test_combo_pieces_lands_and_the_maybeboard_are_left_out():
 
 def test_the_oversupplied_side_is_easier_to_cut_and_the_short_side_harder():
     cards = _deck(_card("a", {}), _card("b", {}), _card("c", {}))
-    assert _cuts(cards, {"a": 4, "b": 5, "c": 3}, over=["b"], short=["c"]) == ["b", "a", "c"]
+    assert _cuts(cards, {"a": 4, "b": 5, "c": 3}, factors={"b": 0.5, "c": 2}) == ["b", "a", "c"]
+
+
+def _gap(balance, missing=PAYOFF, payoffs=(), enablers=("a",)):
+    return suggest.Gap("theft", "Theft", "Theft", missing, payoffs, enablers, frozenset(("theft",)), balance)
+
+
+def test_a_small_gap_makes_cards_less_easy_to_cut_but_protects_the_short_side_in_full():
+    floor = CONFIG["oversupplied_factor"]
+    assert suggest.gap_factors([_gap(0.9, payoffs=("p",))], CONFIG) == {"a": 0.9, "p": 1 / floor}
+    assert suggest.gap_factors([_gap(0.1)], CONFIG) == {"a": floor}
+    # The worst gap counts, and a card on both sides of big gaps is neither easier nor harder to cut.
+    assert suggest.gap_factors([_gap(0.9), _gap(0.7)], CONFIG) == {"a": 0.7}
+    assert suggest.gap_factors([_gap(0.1, payoffs=("a",))], CONFIG) == {"a": 1}
+
+
+def test_a_job_is_worth_more_when_few_cards_do_it():
+    def need(count):
+        cards = _deck(*(_card(f"r{i}", {"removal": ENABLER}) for i in range(count)))
+        return suggest.job_need("removal", suggest.job_counts(cards, CONFIG), CONFIG)
+
+    least = suggest.job_minimums(CONFIG)["removal"]
+    low, high = CONFIG["job_need_range"]
+    assert (need(1), need(least), need(2 * least), need(20 * least)) == (high, 2, 1, low)
+    assert suggest.job_need("tutor", {}, CONFIG) == 1
 
 
 def test_cards_that_break_the_bracket_go_first():
@@ -66,11 +90,19 @@ def test_what_a_card_is_worth_keeping_for():
 
 
 def test_the_cut_reason():
-    gap = suggest.Gap("theft", "Theft", "Theft", PAYOFF, (), ("a",), frozenset(("theft",)))
-    assert suggest.cut_reason(_card("b", {}), [], [gap], None) == "It supports none of the main themes."
-    assert suggest.cut_reason(_card("a", {}), ["Theft"], [gap], None) == (
-        'It only supports Theft. It feeds "Theft", and the deck has more of those than it needs.')
-    assert suggest.cut_reason(_card("b", {}), [], [], 2) == "It pushes the deck above Bracket 2."
+    def reason(card, supported=(), gaps=(), bracket=None, removal=0):
+        counts = {**dict.fromkeys(suggest.job_minimums(CONFIG), 0), "removal": removal}
+        return suggest.cut_reason(card, list(supported), list(gaps), bracket, counts, CONFIG)
+
+    none = "It supports none of the main themes."
+    assert reason(_card("b", {}), gaps=[_gap(0.1)]) == none
+    assert reason(_card("a", {}), ["Theft"], [_gap(0.1)]) == (
+        "It only supports Theft. The deck has more cards that take opponents' cards, or sacrifice them than it can use.")
+    assert reason(_card("a", {}), ["Theft"], [_gap(0.9)]) == "It only supports Theft."  # too small a gap to blame
+    removal = _card("r", {"removal": ENABLER})
+    assert reason(removal, removal=9) == f"{none} The deck has 9 removal cards; about 5 is the minimum."
+    assert reason(removal, removal=5) == none
+    assert reason(_card("b", {}), bracket=2) == "It pushes the deck above Bracket 2."
 
 
 # ---- the endpoints ------------------------------------------------------------------------------------------------

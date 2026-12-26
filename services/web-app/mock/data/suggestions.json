@@ -24,11 +24,12 @@
   {
    "keyword": "landfall",
    "name": "Landfall",
+   "title": "Add more cards that reward playing lands",
    "theme": "Landfall",
    "missing": "payoff",
    "payoffs": 6,
    "enablers": 36,
-   "reason": "Landfall: 36 cards feed it, but only 6 pay it off.",
+   "reason": "The deck has only 6, for 36 cards that play or sacrifice extra lands.",
    "payoff_ids": [
     "2d3e6549-6cc6-434f-a189-ba3b55e64c34",
     "ab8d5f5c-1976-4f77-8ed2-8d28ee666741",
@@ -215,11 +216,12 @@
   {
    "keyword": "dies_trigger",
    "name": "Death trigger",
+   "title": "Add more cards that reward creatures dying",
    "theme": "Aristocrats",
    "missing": "payoff",
    "payoffs": 2,
    "enablers": 20,
-   "reason": "Death trigger: 20 cards feed it, but only 2 pay it off.",
+   "reason": "The deck has only 2, for 20 sacrifice outlets, tokens and creatures worth losing.",
    "payoff_ids": [
     "1816eede-c5bd-49df-958f-a3af64cb2932",
     "d0ade00d-a496-441d-9b7e-7dc033d3292c"

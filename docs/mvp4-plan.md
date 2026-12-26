@@ -91,13 +91,13 @@ A counterspell is good, but one that plays into the deck's themes is better: car
 
 **Decided (Donovan, Dec 26, 2026):** recommended cards and cards to cut are two separate lists. A recommended card does not come with a card to cut. This differs from the v5 mockup, which shows swaps.
 
-**Cards to cut** (`analysis/cuts.py`, `cuts` in the suggestions response): up to 15 deck cards, least useful first, each with a reason. A card is worth keeping for:
+**Cards to cut** (`analysis/cuts.py`, `cuts` in the suggestions response): up to 10 deck cards, least useful first, each with a reason. A card is worth keeping for:
 
 - the main and smaller themes it supports, and its popularity, as for a suggestion
-- doing a job, such as ramp or removal
+- doing a job, such as ramp or removal: worth more when few cards in the deck do it, less when many do
 - how well it works with the rest of the deck (its synergy score) and with the commander
 
-A card on the oversupplied side of a gap is easier to cut, and one on the short side harder. With a target bracket, cards that push the deck above it come first. The commander, lands and parts of a complete combo are never listed, and cutting the whole list keeps ramp, card draw and removal at their health minimums.
+A card on the oversupplied side of a gap is easier to cut, in proportion to the size of the gap. One on the short side is always much harder to cut, since the page asks for more of them. Only a big gap is given as a reason. With a target bracket, cards that push the deck above it come first. The commander, lands and parts of a complete combo are never listed, and cutting the whole list keeps ramp, card draw and removal at their health minimums.
 
 **Before and after** (`analysis/what_if.py`, `POST /analysis/{deck_version_id}/what-if`): takes any cards to add and any to cut, in any numbers, and returns bracket, Game Changers, power, synergy, health checks and themes for both. Nothing is stored and no AI is called. Synergy uses the scale of the deck as it is; on its own scale, adding one very strong card would lower the average. An added card that the AI has never looked at has only its rule and Scryfall tags, so its synergy can come out a little low.
 
@@ -107,7 +107,7 @@ A card on the oversupplied side of a gap is easier to cut, and one on the short 
 
 Built Dec 26, 2026: a Suggestions tab on every deck (`services/web-app/src/components/suggestions`), served by `GET /decks/{id}/suggestions` and `POST /decks/{id}/what-if` on the hub, which add the deck's saved intent and settings.
 
-- **Cards to add** and **Cards to cut** are separate lists. Cards to add can be shown by engine gap or by category.
+- **Cards to add** and **Cards to cut** are separate lists. Cards to add can be shown by engine gap or by category. A gap's heading says what to add; the wording is `gap_words` in `config/rules/suggestions.yaml`, so changing it does not analyse the decks again.
 - Any card can go on the **trial list**, which shows the deck now and after. The user can also cut a deck card that is not listed. The trial is kept in the browser, per deck.
 - **Copy the changes** copies an Add list and a Cut list as text. The app changes nothing.
 - EDHREC is a link to the commander's page until step 4.
