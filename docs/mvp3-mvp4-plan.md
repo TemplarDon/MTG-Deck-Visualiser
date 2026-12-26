@@ -38,6 +38,23 @@ Build in this order. Effort: S is about a day, M a few days, L a week or more. T
 
 MVP4 needs a card search endpoint, a second AI job lane and streaming replies. Check that your AI provider supports tool calling before building chat.
 
+## MVP5: accounts
+
+Added 2026-12-26. Not built.
+
+| # | Feature | Done when | Effort |
+| --- | --- | --- | --- |
+| 5.1 | Login system using [Ory Kratos](https://www.ory.sh/kratos/), self-hosted in the Docker stack | You can sign up, log in, log out and recover an account. Signed-out visitors can't use the app or its API, and each user sees and edits only their own decks. | L |
+
+What 5.1 involves:
+
+- **Kratos** runs as its own container, with its own schema and role in the existing Postgres. Its admin API is never published.
+- **Web app** gets the login, sign-up, recovery and account screens. Kratos supplies the flows, not the pages.
+- **Hub** checks the Kratos session on every request, on top of the existing host and origin checks in `guard.go`.
+- **Decks** get an owner. Decks saved before this need to be assigned to your account.
+
+To decide before building: open sign-up or invite only, which login methods (password, email code, passkey, social), which email provider sends codes and recovery mail, and whether Cloudflare Access stays in front of the optional tunnel.
+
 ## Decisions for you
 
 | Question | Recommendation |
