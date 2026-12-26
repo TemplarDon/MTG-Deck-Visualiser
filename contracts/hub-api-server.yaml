@@ -109,6 +109,38 @@ paths:
         "404": { $ref: '#/components/responses/NotFound' }
         "503": { $ref: '#/components/responses/Unavailable' }
 
+  /decks/{deck_id}/suggestions:
+    parameters:
+      - { name: deck_id, in: path, required: true, schema: { type: integer, format: int64 } }
+    get:
+      operationId: getSuggestions
+      description: 'Cards to add and, as a separate list, cards to consider cutting. Kept within the target bracket, or the estimated one without a target. No AI is used.'
+      responses:
+        "200": { description: The suggestions, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/EngineSuggestions' } } } }
+        "404": { $ref: '#/components/responses/NotFound' }
+        "503": { $ref: '#/components/responses/Unavailable' }
+  /decks/{deck_id}/what-if:
+    parameters:
+      - { name: deck_id, in: path, required: true, schema: { type: integer, format: int64 } }
+    post:
+      operationId: whatIf
+      description: 'The deck before and after adding and cutting cards, with its saved intent. Nothing is saved.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [add, cut]
+              properties:
+                add: { type: array, maxItems: 100, items: { type: string }, description: oracle_ids to add. }
+                cut: { type: array, maxItems: 100, items: { type: string }, description: 'oracle_ids to cut, one copy each time an id is listed.' }
+      responses:
+        "200": { description: Before and after, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/WhatIfResult' } } } }
+        "404": { $ref: '#/components/responses/NotFound' }
+        "422": { $ref: '#/components/responses/Invalid' }
+        "503": { $ref: '#/components/responses/Unavailable' }
+
   /decks/{deck_id}/notes:
     parameters:
       - { name: deck_id, in: path, required: true, schema: { type: integer, format: int64 } }

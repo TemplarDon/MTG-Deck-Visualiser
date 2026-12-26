@@ -82,7 +82,7 @@ def check(conn, label: str, inputs: list[tuple[str, int, str]], rules) -> None:
     mains = ", ".join(f"{t['name']} {t['percent']}%" for t in suggest.main_themes(ready.themes, config))
     print(f"\n== {label} ({seconds:.1f} s)\n   main themes: {mains}")
     for gap, items in ranked:
-        print(f"   [{gap.theme}] {suggest.reason(gap)}\n      " + "; ".join(i.card.name for i in items[:6]))
+        print(f"   [{gap.theme}] {suggest.reason(gap, config)}\n      " + "; ".join(i.card.name for i in items[:6]))
     if not ranked:
         print("   no gaps")
     for category, items in categories:

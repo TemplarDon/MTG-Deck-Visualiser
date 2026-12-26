@@ -1,6 +1,6 @@
 # MVP4 plan: card suggestions, then chat
 
-Dec 26, 2026. Steps 1 and 2 are built on the `mvp4-suggestions` branch; the rest is not started.
+Dec 26, 2026. Steps 1 to 3 are built on the `mvp4-suggestions` branch; the rest is not started.
 
 The approach is Donovan's (2026-12-26): two kinds of suggestion, **Engine** and **EDHREC**. It replaces the scoring idea in [tech-design.md](tech-design.md) section 4.1. The screens are the v5 Suggestions and Chat [mockups](mockups/v5/README.md).
 
@@ -103,13 +103,23 @@ A card on the oversupplied side of a gap is easier to cut, and one on the short 
 
 **Check:** `scripts/check-suggestions` also slips 25 random cards into each stored deck, one at a time, and shows where they land in the cut order. 50% would be chance.
 
+## Suggestions page
+
+Built Dec 26, 2026: a Suggestions tab on every deck (`services/web-app/src/components/suggestions`), served by `GET /decks/{id}/suggestions` and `POST /decks/{id}/what-if` on the hub, which add the deck's saved intent and settings.
+
+- **Cards to add** and **Cards to cut** are separate lists. Cards to add can be shown by engine gap or by category.
+- Any card can go on the **trial list**, which shows the deck now and after. The user can also cut a deck card that is not listed. The trial is kept in the browser, per deck.
+- **Copy the changes** copies an Add list and a Cut list as text. The app changes nothing.
+- EDHREC is a link to the commander's page until step 4.
+- No AI is called by anything on the page.
+
 ## Build order
 
 | Step | What | Done when | Effort |
 | --- | --- | --- | --- |
 | 1 (built) | Engine gaps, search and ranking in `deck-analysis-service`, plus a command for the hidden-card test | Each suggestion is legal, in colour, and names its gap | M |
 | 2 (built) | Cuts and what-if: analyse a changed list without saving it | Bracket, power and synergy show before and after | M |
-| 3 | Suggestions page: Engine and EDHREC sections, a separate cut list, trial list with before and after, "Copy the changes" | Works fully with AI switched off | M |
+| 3 (built) | Suggestions page: Engine and EDHREC sections, a separate cut list, trial list with before and after, "Copy the changes" | Works fully with AI switched off | M |
 | 4 | EDHREC list | Permission is settled | S |
 | 5 | AI writes a clearer reason per suggested card or cut, on a button press, with a daily limit | It can only name cards already suggested | S |
 | 6 | Chat, planned separately | See [mvp3-mvp4-plan.md](mvp3-mvp4-plan.md) | L |

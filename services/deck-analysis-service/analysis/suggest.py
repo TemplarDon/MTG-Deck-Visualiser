@@ -266,13 +266,14 @@ def cut_reason(card: DeckCard, supported: list[str], gaps: list[Gap], over_brack
     return text
 
 
-def reason(gap: Gap) -> str:
+def reason(gap: Gap, config: dict) -> str:
     payoffs, enablers = len(gap.payoff_ids), len(gap.enabler_ids)
     pay = f"{payoffs or 'none'} {'pays' if payoffs == 1 else 'pay'} it off"
     feed = f"{enablers or 'none'} {'feeds' if enablers == 1 else 'feed'} it"
     if gap.missing == PAYOFF:
         return f"{gap.name}: {enablers} cards feed it, but {'only ' if payoffs else ''}{pay}."
-    return f"{gap.name}: {payoffs} cards pay it off, but {'only ' if enablers else ''}{feed}."
+    wanted = payoffs * config["short_of_enablers"]["enablers_per_payoff"]
+    return f"{gap.name}: {payoffs} cards pay it off, which takes about {wanted} that feed it. The deck has {enablers}."
 
 
 # ---- database ---------------------------------------------------------------------------------------------------
@@ -402,7 +403,7 @@ def engine_suggestions(conn, analysis: DeckAnalysis, combos: list[DeckCombo], ru
         main_themes=[DeckTheme(**t) for t in main_themes(ready.themes, config)],
         gaps=[EngineGap(
             keyword=gap.keyword, name=gap.name, theme=gap.theme, missing=gap.missing,
-            payoffs=len(gap.payoff_ids), enablers=len(gap.enabler_ids), reason=reason(gap),
+            payoffs=len(gap.payoff_ids), enablers=len(gap.enabler_ids), reason=reason(gap, config),
             payoff_ids=list(gap.payoff_ids), enabler_ids=list(gap.enabler_ids), cards=[model(i) for i in items],
         ) for gap, items in rank_gaps(gaps, scored, config, allowed)],
         categories=[SuggestionCategory(id=c["id"], name=c["name"], cards=[model(i) for i in items])

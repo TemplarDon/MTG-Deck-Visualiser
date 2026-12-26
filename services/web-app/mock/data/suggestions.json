@@ -1,0 +1,2413 @@
+{
+ "deck_version_id": 1,
+ "main_themes": [
+  {
+   "name": "Landfall",
+   "percent": 24,
+   "points": 88.5,
+   "card_count": 41
+  },
+  {
+   "name": "Aristocrats",
+   "percent": 17,
+   "points": 62.5,
+   "card_count": 23
+  },
+  {
+   "name": "Tap and untap",
+   "percent": 8,
+   "points": 28.0,
+   "card_count": 10
+  }
+ ],
+ "gaps": [
+  {
+   "keyword": "landfall",
+   "name": "Landfall",
+   "theme": "Landfall",
+   "missing": "payoff",
+   "payoffs": 6,
+   "enablers": 36,
+   "reason": "Landfall: 36 cards feed it, but only 6 pay it off.",
+   "payoff_ids": [
+    "2d3e6549-6cc6-434f-a189-ba3b55e64c34",
+    "ab8d5f5c-1976-4f77-8ed2-8d28ee666741",
+    "1816eede-c5bd-49df-958f-a3af64cb2932",
+    "e6555cca-e608-4c87-b835-9cd47fd1f543",
+    "6288c0cb-cf32-4ae9-abf0-104ec71654fa",
+    "003d9c17-5d5c-469f-ad87-d78faf55e025"
+   ],
+   "enabler_ids": [
+    "2d73a3bd-f052-4f48-9a72-12db03e27249",
+    "4050e5b3-07c2-461c-9852-a2c081c0198d",
+    "8539f295-5d58-4436-a73a-b9277c4c7795",
+    "374e54d8-8e73-4268-9dde-c28c77bbbf32",
+    "c6d89c4a-351f-4d63-ba57-b978a695191e",
+    "4ce2357f-93e6-40ca-beca-8f4e15adc464",
+    "376c9d3f-21d3-4251-bb6a-026fa9e1b0e1",
+    "8973bd99-20f8-4867-90ef-50392147ee1b",
+    "cf3165bf-1d59-4e63-8650-bbda119e6335",
+    "65d63518-3261-40b5-87b8-19c152b29ee3",
+    "a5e54d2b-aad8-4ddd-af4b-13668913762b",
+    "1593ea18-2f2f-4ab4-83fb-6ccc0bec8a90",
+    "6c5b02eb-7829-436a-8555-fea200e4b67f",
+    "4f819ba4-52ef-4fdd-8e4c-5ae3b2f44db5",
+    "db4907f3-4071-47c4-9329-96b4813435be",
+    "3c075bb6-1831-4521-bd8d-4ed2825ae796",
+    "788a4896-3414-40bf-b391-d2efea2fb5f9",
+    "ed14be15-8f8d-4fe3-a147-f5da8ed873bf",
+    "8a83ecee-092b-456c-803f-a9aaa17c4da9",
+    "3b6ef144-bb98-4686-9718-204f1c3cf020",
+    "8d6f82d9-5c5b-4c41-8857-c0936f2d894c",
+    "1f3c3365-7dc8-47e1-b304-2a09aa229292",
+    "793b0c73-601c-41dc-b49a-45fee4970d52",
+    "13fe5e46-77a6-45d8-ac0b-c3d740eccf86",
+    "e8d20361-d9b7-4f9c-8ec5-3ac7c460dcb2",
+    "dba3dcc1-2177-4a8c-8cf3-7d4fb83c7a16",
+    "8b755881-a72d-4e21-a369-d2924eb4585a",
+    "d0ade00d-a496-441d-9b7e-7dc033d3292c",
+    "003d9c17-5d5c-469f-ad87-d78faf55e025",
+    "951a0e34-e610-477f-b441-6680df55a29b",
+    "78de77ef-c325-4342-869f-042921229577",
+    "bbe740f8-6e7c-4cfd-9134-9bf8d5f48cf5",
+    "e0445c80-fa53-4c3e-881e-940e9fce7f57",
+    "705509e9-a034-4a5a-9c65-66f58748b8a2",
+    "27a3aa64-1de7-4b0c-af23-52886e7d258a",
+    "d85aa59b-c6aa-4b2f-885c-59d6e5e6e8b9"
+   ],
+   "cards": [
+    {
+     "oracle_id": "4ba5b3f6-503b-43e6-b66e-4f8c55cffed7",
+     "name": "Avenger of Zendikar",
+     "type_line": "Creature — Elemental",
+     "mana_cost": "{5}{G}{G}",
+     "cmc": 7.0,
+     "color_identity": [
+      "G"
+     ],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/c/6/c6f1e60f-a195-4590-80b0-86767de6c423.jpg?1783904552",
+      "normal": "https://cards.scryfall.io/normal/front/c/6/c6f1e60f-a195-4590-80b0-86767de6c423.jpg?1783904552",
+      "large": "https://cards.scryfall.io/large/front/c/6/c6f1e60f-a195-4590-80b0-86767de6c423.jpg?1783904552",
+      "png": "https://cards.scryfall.io/png/front/c/6/c6f1e60f-a195-4590-80b0-86767de6c423.png?1783904552",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/c/6/c6f1e60f-a195-4590-80b0-86767de6c423.jpg?1783904552"
+     },
+     "game_changer": false,
+     "edhrec_rank": 307,
+     "price_usd": 0.68,
+     "score": 21.4,
+     "keywords": [
+      "landfall"
+     ],
+     "gaps": [
+      "landfall"
+     ],
+     "categories": [
+      "creatures"
+     ],
+     "themes": [
+      "Landfall"
+     ]
+    },
+    {
+     "oracle_id": "0acc9372-58b4-43bf-ab82-1f95831c81d4",
+     "name": "Nesting Dragon",
+     "type_line": "Creature — Dragon",
+     "mana_cost": "{3}{R}{R}",
+     "cmc": 5.0,
+     "color_identity": [
+      "R"
+     ],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/6/2/626db678-2dec-4026-af5a-83e834692ba0.jpg?1783907063",
+      "normal": "https://cards.scryfall.io/normal/front/6/2/626db678-2dec-4026-af5a-83e834692ba0.jpg?1783907063",
+      "large": "https://cards.scryfall.io/large/front/6/2/626db678-2dec-4026-af5a-83e834692ba0.jpg?1783907063",
+      "png": "https://cards.scryfall.io/png/front/6/2/626db678-2dec-4026-af5a-83e834692ba0.png?1783907063",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/6/2/626db678-2dec-4026-af5a-83e834692ba0.jpg?1783907063"
+     },
+     "game_changer": false,
+     "edhrec_rank": 3605,
+     "price_usd": 0.33,
+     "score": 20.5,
+     "keywords": [
+      "landfall"
+     ],
+     "gaps": [
+      "landfall",
+      "dies_trigger"
+     ],
+     "categories": [
+      "creatures"
+     ],
+     "themes": [
+      "Landfall",
+      "Aristocrats"
+     ]
+    },
+    {
+     "oracle_id": "f633c16d-d943-421c-ad18-af35db9ec9fc",
+     "name": "Primeval Bounty",
+     "type_line": "Enchantment",
+     "mana_cost": "{5}{G}",
+     "cmc": 6.0,
+     "color_identity": [
+      "G"
+     ],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/3/3/332c9742-dc3b-48e5-8736-7724fae1b4c4.jpg?1783908916",
+      "normal": "https://cards.scryfall.io/normal/front/3/3/332c9742-dc3b-48e5-8736-7724fae1b4c4.jpg?1783908916",
+      "large": "https://cards.scryfall.io/large/front/3/3/332c9742-dc3b-48e5-8736-7724fae1b4c4.jpg?1783908916",
+      "png": "https://cards.scryfall.io/png/front/3/3/332c9742-dc3b-48e5-8736-7724fae1b4c4.png?1783908916",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/3/3/332c9742-dc3b-48e5-8736-7724fae1b4c4.jpg?1783908916"
+     },
+     "game_changer": false,
+     "edhrec_rank": 2234,
+     "price_usd": 0.42,
+     "score": 19.8,
+     "keywords": [
+      "landfall"
+     ],
+     "gaps": [
+      "landfall"
+     ],
+     "categories": [
+      "enchantments"
+     ],
+     "themes": [
+      "Landfall"
+     ]
+    },
+    {
+     "oracle_id": "aa854d50-444c-49d9-bfb1-5476b33c1c0b",
+     "name": "Scute Swarm",
+     "type_line": "Creature — Insect",
+     "mana_cost": "{2}{G}",
+     "cmc": 3.0,
+     "color_identity": [
+      "G"
+     ],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/e/a/ea630ba1-22f9-4a10-bdc6-0d03128214f4.jpg?1783909601",
+      "normal": "https://cards.scryfall.io/normal/front/e/a/ea630ba1-22f9-4a10-bdc6-0d03128214f4.jpg?1783909601",
+      "large": "https://cards.scryfall.io/large/front/e/a/ea630ba1-22f9-4a10-bdc6-0d03128214f4.jpg?1783909601",
+      "png": "https://cards.scryfall.io/png/front/e/a/ea630ba1-22f9-4a10-bdc6-0d03128214f4.png?1783909601",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/e/a/ea630ba1-22f9-4a10-bdc6-0d03128214f4.jpg?1783909601"
+     },
+     "game_changer": false,
+     "edhrec_rank": 243,
+     "price_usd": 6.89,
+     "score": 19.7,
+     "keywords": [
+      "landfall"
+     ],
+     "gaps": [
+      "landfall"
+     ],
+     "categories": [
+      "creatures"
+     ],
+     "themes": [
+      "Landfall"
+     ]
+    }
+   ]
+  },
+  {
+   "keyword": "dies_trigger",
+   "name": "Death trigger",
+   "theme": "Aristocrats",
+   "missing": "payoff",
+   "payoffs": 2,
+   "enablers": 20,
+   "reason": "Death trigger: 20 cards feed it, but only 2 pay it off.",
+   "payoff_ids": [
+    "1816eede-c5bd-49df-958f-a3af64cb2932",
+    "d0ade00d-a496-441d-9b7e-7dc033d3292c"
+   ],
+   "enabler_ids": [
+    "9ae669dd-7e60-4649-b96e-35da28be641a",
+    "2d3e6549-6cc6-434f-a189-ba3b55e64c34",
+    "3364bad6-6d0a-4141-b410-86e3d9e1916e",
+    "374e54d8-8e73-4268-9dde-c28c77bbbf32",
+    "1816eede-c5bd-49df-958f-a3af64cb2932",
+    "7735eeba-693b-47e2-bd51-414379cf1016",
+    "a5e54d2b-aad8-4ddd-af4b-13668913762b",
+    "3c075bb6-1831-4521-bd8d-4ed2825ae796",
+    "8a83ecee-092b-456c-803f-a9aaa17c4da9",
+    "8d6f82d9-5c5b-4c41-8857-c0936f2d894c",
+    "dba3dcc1-2177-4a8c-8cf3-7d4fb83c7a16",
+    "d0ade00d-a496-441d-9b7e-7dc033d3292c",
+    "183891b0-b5ec-47f4-8d09-b9d3cfc4e7f1",
+    "bbe740f8-6e7c-4cfd-9134-9bf8d5f48cf5",
+    "e0445c80-fa53-4c3e-881e-940e9fce7f57",
+    "705509e9-a034-4a5a-9c65-66f58748b8a2",
+    "8fa0fe02-2452-4386-8e0c-165757b0f0a3",
+    "a7dc2e62-1c50-4ed7-b71f-2d782a447a5e",
+    "2bd111bb-ce02-414c-b5b7-e0e037d8d96b",
+    "d85aa59b-c6aa-4b2f-885c-59d6e5e6e8b9"
+   ],
+   "cards": [
+    {
+     "oracle_id": "726d9d2c-736a-4852-9938-a0f50d8fd89f",
+     "name": "Marionette Apprentice",
+     "type_line": "Creature — Human Artificer",
+     "mana_cost": "{1}{B}",
+     "cmc": 2.0,
+     "color_identity": [
+      "B"
+     ],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/d/1/d16f8670-f038-400a-83e7-a53a7f8c47ac.jpg?1783911278",
+      "normal": "https://cards.scryfall.io/normal/front/d/1/d16f8670-f038-400a-83e7-a53a7f8c47ac.jpg?1783911278",
+      "large": "https://cards.scryfall.io/large/front/d/1/d16f8670-f038-400a-83e7-a53a7f8c47ac.jpg?1783911278",
+      "png": "https://cards.scryfall.io/png/front/d/1/d16f8670-f038-400a-83e7-a53a7f8c47ac.png?1783911278",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/d/1/d16f8670-f038-400a-83e7-a53a7f8c47ac.jpg?1783911278"
+     },
+     "game_changer": false,
+     "edhrec_rank": 570,
+     "price_usd": 1.42,
+     "score": 19.6,
+     "keywords": [
+      "dies_trigger"
+     ],
+     "gaps": [
+      "dies_trigger"
+     ],
+     "categories": [
+      "creatures"
+     ],
+     "themes": [
+      "Aristocrats"
+     ]
+    },
+    {
+     "oracle_id": "14c3ff84-1e82-4606-a433-869fc52cc382",
+     "name": "Syr Konrad, the Grim",
+     "type_line": "Legendary Creature — Human Knight",
+     "mana_cost": "{3}{B}{B}",
+     "cmc": 5.0,
+     "color_identity": [
+      "B"
+     ],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/4/4/443a4eac-f972-4027-aed4-552d4edc2ce1.jpg?1783909613",
+      "normal": "https://cards.scryfall.io/normal/front/4/4/443a4eac-f972-4027-aed4-552d4edc2ce1.jpg?1783909613",
+      "large": "https://cards.scryfall.io/large/front/4/4/443a4eac-f972-4027-aed4-552d4edc2ce1.jpg?1783909613",
+      "png": "https://cards.scryfall.io/png/front/4/4/443a4eac-f972-4027-aed4-552d4edc2ce1.png?1783909613",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/4/4/443a4eac-f972-4027-aed4-552d4edc2ce1.jpg?1783909613"
+     },
+     "game_changer": false,
+     "edhrec_rank": 272,
+     "price_usd": 1.49,
+     "score": 18.0,
+     "keywords": [
+      "dies_trigger"
+     ],
+     "gaps": [
+      "dies_trigger"
+     ],
+     "categories": [
+      "creatures"
+     ],
+     "themes": [
+      "Aristocrats"
+     ]
+    },
+    {
+     "oracle_id": "c7f33cea-2ec8-4081-9208-a5b1d86721b3",
+     "name": "Bastion of Remembrance",
+     "type_line": "Enchantment",
+     "mana_cost": "{2}{B}",
+     "cmc": 3.0,
+     "color_identity": [
+      "B"
+     ],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/6/f/6fe6ccad-e303-48f9-9dfa-0db7c1878031.jpg?1783904806",
+      "normal": "https://cards.scryfall.io/normal/front/6/f/6fe6ccad-e303-48f9-9dfa-0db7c1878031.jpg?1783904806",
+      "large": "https://cards.scryfall.io/large/front/6/f/6fe6ccad-e303-48f9-9dfa-0db7c1878031.jpg?1783904806",
+      "png": "https://cards.scryfall.io/png/front/6/f/6fe6ccad-e303-48f9-9dfa-0db7c1878031.png?1783904806",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/6/f/6fe6ccad-e303-48f9-9dfa-0db7c1878031.jpg?1783904806"
+     },
+     "game_changer": false,
+     "edhrec_rank": 324,
+     "price_usd": 0.3,
+     "score": 17.8,
+     "keywords": [
+      "dies_trigger"
+     ],
+     "gaps": [
+      "dies_trigger"
+     ],
+     "categories": [
+      "enchantments"
+     ],
+     "themes": [
+      "Aristocrats"
+     ]
+    },
+    {
+     "oracle_id": "25712827-626a-484d-bc52-f3bd6087857f",
+     "name": "Crowded Crypt",
+     "type_line": "Artifact",
+     "mana_cost": "{2}{B}",
+     "cmc": 3.0,
+     "color_identity": [
+      "B"
+     ],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/3/d/3d6114bd-d5d3-441a-80a5-67eb7a355506.jpg?1783925378",
+      "normal": "https://cards.scryfall.io/normal/front/3/d/3d6114bd-d5d3-441a-80a5-67eb7a355506.jpg?1783925378",
+      "large": "https://cards.scryfall.io/large/front/3/d/3d6114bd-d5d3-441a-80a5-67eb7a355506.jpg?1783925378",
+      "png": "https://cards.scryfall.io/png/front/3/d/3d6114bd-d5d3-441a-80a5-67eb7a355506.png?1783925378",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/3/d/3d6114bd-d5d3-441a-80a5-67eb7a355506.jpg?1783925378"
+     },
+     "game_changer": false,
+     "edhrec_rank": 2451,
+     "price_usd": 0.62,
+     "score": 17.3,
+     "keywords": [
+      "dies_trigger"
+     ],
+     "gaps": [
+      "dies_trigger"
+     ],
+     "categories": [
+      "artifacts",
+      "ramp"
+     ],
+     "themes": [
+      "Aristocrats",
+      "Tap and untap"
+     ]
+    }
+   ]
+  }
+ ],
+ "categories": [
+  {
+   "id": "creatures",
+   "name": "Creatures",
+   "cards": [
+    {
+     "oracle_id": "00c0543c-2a1f-4425-8283-4062d74a1637",
+     "name": "Solemn Simulacrum",
+     "type_line": "Artifact Creature — Golem",
+     "mana_cost": "{4}",
+     "cmc": 4.0,
+     "color_identity": [],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/d/a/daafd816-f7c1-4630-9e5c-a1e5db570a35.jpg?1783903212",
+      "normal": "https://cards.scryfall.io/normal/front/d/a/daafd816-f7c1-4630-9e5c-a1e5db570a35.jpg?1783903212",
+      "large": "https://cards.scryfall.io/large/front/d/a/daafd816-f7c1-4630-9e5c-a1e5db570a35.jpg?1783903212",
+      "png": "https://cards.scryfall.io/png/front/d/a/daafd816-f7c1-4630-9e5c-a1e5db570a35.png?1783903212",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/d/a/daafd816-f7c1-4630-9e5c-a1e5db570a35.jpg?1783903212"
+     },
+     "game_changer": false,
+     "edhrec_rank": 45,
+     "price_usd": 0.31,
+     "score": 25.3,
+     "keywords": [
+      "death_value",
+      "extra_lands"
+     ],
+     "gaps": [],
+     "categories": [
+      "creatures",
+      "artifacts",
+      "ramp",
+      "card_advantage"
+     ],
+     "themes": [
+      "Landfall",
+      "Aristocrats"
+     ]
+    },
+    {
+     "oracle_id": "4507df69-6bf7-43d6-a609-c032b61835d5",
+     "name": "Wight of the Reliquary",
+     "type_line": "Creature — Zombie Knight",
+     "mana_cost": "{B}{G}",
+     "cmc": 2.0,
+     "color_identity": [
+      "B",
+      "G"
+     ],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/a/8/a8c6ee26-fa74-4859-9a94-89b476d218d2.jpg?1783903742",
+      "normal": "https://cards.scryfall.io/normal/front/a/8/a8c6ee26-fa74-4859-9a94-89b476d218d2.jpg?1783903742",
+      "large": "https://cards.scryfall.io/large/front/a/8/a8c6ee26-fa74-4859-9a94-89b476d218d2.jpg?1783903742",
+      "png": "https://cards.scryfall.io/png/front/a/8/a8c6ee26-fa74-4859-9a94-89b476d218d2.png?1783903742",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/a/8/a8c6ee26-fa74-4859-9a94-89b476d218d2.jpg?1783903742"
+     },
+     "game_changer": false,
+     "edhrec_rank": 1285,
+     "price_usd": 0.58,
+     "score": 22.1,
+     "keywords": [
+      "extra_lands",
+      "sac_outlet",
+      "tap_ability"
+     ],
+     "gaps": [],
+     "categories": [
+      "creatures",
+      "ramp"
+     ],
+     "themes": [
+      "Landfall",
+      "Aristocrats",
+      "Tap and untap"
+     ]
+    },
+    {
+     "oracle_id": "e3afc704-220f-498f-9eaa-0821b17dc24c",
+     "name": "Sakura-Tribe Elder",
+     "type_line": "Creature — Snake Shaman",
+     "mana_cost": "{1}{G}",
+     "cmc": 2.0,
+     "color_identity": [
+      "G"
+     ],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/7/a/7a8b1c49-8594-426d-b585-41140235bb0e.jpg?1783903761",
+      "normal": "https://cards.scryfall.io/normal/front/7/a/7a8b1c49-8594-426d-b585-41140235bb0e.jpg?1783903761",
+      "large": "https://cards.scryfall.io/large/front/7/a/7a8b1c49-8594-426d-b585-41140235bb0e.jpg?1783903761",
+      "png": "https://cards.scryfall.io/png/front/7/a/7a8b1c49-8594-426d-b585-41140235bb0e.png?1783903761",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/7/a/7a8b1c49-8594-426d-b585-41140235bb0e.jpg?1783903761"
+     },
+     "game_changer": false,
+     "edhrec_rank": 119,
+     "price_usd": 0.41,
+     "score": 21.6,
+     "keywords": [
+      "death_value",
+      "extra_lands"
+     ],
+     "gaps": [],
+     "categories": [
+      "creatures",
+      "ramp"
+     ],
+     "themes": [
+      "Landfall",
+      "Aristocrats"
+     ]
+    },
+    {
+     "oracle_id": "4ba5b3f6-503b-43e6-b66e-4f8c55cffed7",
+     "name": "Avenger of Zendikar",
+     "type_line": "Creature — Elemental",
+     "mana_cost": "{5}{G}{G}",
+     "cmc": 7.0,
+     "color_identity": [
+      "G"
+     ],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/c/6/c6f1e60f-a195-4590-80b0-86767de6c423.jpg?1783904552",
+      "normal": "https://cards.scryfall.io/normal/front/c/6/c6f1e60f-a195-4590-80b0-86767de6c423.jpg?1783904552",
+      "large": "https://cards.scryfall.io/large/front/c/6/c6f1e60f-a195-4590-80b0-86767de6c423.jpg?1783904552",
+      "png": "https://cards.scryfall.io/png/front/c/6/c6f1e60f-a195-4590-80b0-86767de6c423.png?1783904552",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/c/6/c6f1e60f-a195-4590-80b0-86767de6c423.jpg?1783904552"
+     },
+     "game_changer": false,
+     "edhrec_rank": 307,
+     "price_usd": 0.68,
+     "score": 21.4,
+     "keywords": [
+      "landfall"
+     ],
+     "gaps": [
+      "landfall"
+     ],
+     "categories": [
+      "creatures"
+     ],
+     "themes": [
+      "Landfall"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "instants",
+   "name": "Instants",
+   "cards": [
+    {
+     "oracle_id": "c850a29e-dc40-4ab6-89f1-d501a1a350d1",
+     "name": "Constant Mists",
+     "type_line": "Instant",
+     "mana_cost": "{1}{G}",
+     "cmc": 2.0,
+     "color_identity": [
+      "G"
+     ],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/9/7/97a8a5fe-0391-489b-9556-0a1bf7e1900d.jpg?1783946551",
+      "normal": "https://cards.scryfall.io/normal/front/9/7/97a8a5fe-0391-489b-9556-0a1bf7e1900d.jpg?1783946551",
+      "large": "https://cards.scryfall.io/large/front/9/7/97a8a5fe-0391-489b-9556-0a1bf7e1900d.jpg?1783946551",
+      "png": "https://cards.scryfall.io/png/front/9/7/97a8a5fe-0391-489b-9556-0a1bf7e1900d.png?1783946551",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/9/7/97a8a5fe-0391-489b-9556-0a1bf7e1900d.jpg?1783946551"
+     },
+     "game_changer": false,
+     "edhrec_rank": 2322,
+     "price_usd": 18.37,
+     "score": 15.3,
+     "keywords": [
+      "land_sacrifice",
+      "sac_outlet"
+     ],
+     "gaps": [],
+     "categories": [
+      "instants"
+     ],
+     "themes": [
+      "Landfall",
+      "Aristocrats"
+     ]
+    },
+    {
+     "oracle_id": "457af74a-02b3-4659-846d-63e482667f34",
+     "name": "Deadly Dispute",
+     "type_line": "Instant",
+     "mana_cost": "{1}{B}",
+     "cmc": 2.0,
+     "color_identity": [
+      "B"
+     ],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/d/8/d86fa72c-25c1-43ef-9cb0-fe76f7568ed3.jpg?1783903013",
+      "normal": "https://cards.scryfall.io/normal/front/d/8/d86fa72c-25c1-43ef-9cb0-fe76f7568ed3.jpg?1783903013",
+      "large": "https://cards.scryfall.io/large/front/d/8/d86fa72c-25c1-43ef-9cb0-fe76f7568ed3.jpg?1783903013",
+      "png": "https://cards.scryfall.io/png/front/d/8/d86fa72c-25c1-43ef-9cb0-fe76f7568ed3.png?1783903013",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/d/8/d86fa72c-25c1-43ef-9cb0-fe76f7568ed3.jpg?1783903013"
+     },
+     "game_changer": false,
+     "edhrec_rank": 130,
+     "price_usd": 0.36,
+     "score": 14.1,
+     "keywords": [
+      "sac_outlet"
+     ],
+     "gaps": [],
+     "categories": [
+      "instants",
+      "ramp",
+      "card_advantage"
+     ],
+     "themes": [
+      "Aristocrats"
+     ]
+    },
+    {
+     "oracle_id": "a731e87b-8d99-4b64-8ee3-8e540d652366",
+     "name": "Malakir Rebirth // Malakir Mire",
+     "type_line": "Instant // Land",
+     "mana_cost": "{B}",
+     "cmc": 1.0,
+     "color_identity": [
+      "B"
+     ],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/6/0/609d3ecf-f88d-4268-a8d3-4bf2bcf5df60.jpg?1783929378",
+      "normal": "https://cards.scryfall.io/normal/front/6/0/609d3ecf-f88d-4268-a8d3-4bf2bcf5df60.jpg?1783929378",
+      "large": "https://cards.scryfall.io/large/front/6/0/609d3ecf-f88d-4268-a8d3-4bf2bcf5df60.jpg?1783929378",
+      "png": "https://cards.scryfall.io/png/front/6/0/609d3ecf-f88d-4268-a8d3-4bf2bcf5df60.png?1783929378",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/6/0/609d3ecf-f88d-4268-a8d3-4bf2bcf5df60.jpg?1783929378"
+     },
+     "game_changer": false,
+     "edhrec_rank": 231,
+     "price_usd": 12.07,
+     "score": 13.8,
+     "keywords": [
+      "dies_trigger"
+     ],
+     "gaps": [
+      "dies_trigger"
+     ],
+     "categories": [
+      "instants",
+      "protection"
+     ],
+     "themes": [
+      "Aristocrats"
+     ]
+    },
+    {
+     "oracle_id": "3c1ef404-e2c6-486d-a5a2-d5779c71d498",
+     "name": "Archdruid's Charm",
+     "type_line": "Instant",
+     "mana_cost": "{G}{G}{G}",
+     "cmc": 3.0,
+     "color_identity": [
+      "G"
+     ],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/5/c/5caae5ae-845f-42c2-b1ae-956df2739433.jpg?1783912870",
+      "normal": "https://cards.scryfall.io/normal/front/5/c/5caae5ae-845f-42c2-b1ae-956df2739433.jpg?1783912870",
+      "large": "https://cards.scryfall.io/large/front/5/c/5caae5ae-845f-42c2-b1ae-956df2739433.jpg?1783912870",
+      "png": "https://cards.scryfall.io/png/front/5/c/5caae5ae-845f-42c2-b1ae-956df2739433.png?1783912870",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/5/c/5caae5ae-845f-42c2-b1ae-956df2739433.jpg?1783912870"
+     },
+     "game_changer": false,
+     "edhrec_rank": 634,
+     "price_usd": 9.91,
+     "score": 13.4,
+     "keywords": [
+      "extra_lands"
+     ],
+     "gaps": [],
+     "categories": [
+      "instants",
+      "ramp",
+      "removal",
+      "tutors"
+     ],
+     "themes": [
+      "Landfall"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sorceries",
+   "name": "Sorceries",
+   "cards": [
+    {
+     "oracle_id": "495e52e6-4c2b-4574-9474-eadbdcc8b4ac",
+     "name": "Farseek",
+     "type_line": "Sorcery",
+     "mana_cost": "{1}{G}",
+     "cmc": 2.0,
+     "color_identity": [
+      "G"
+     ],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/c/1/c1aac0f5-1d01-4673-b8d3-878d9a1d423c.jpg?1783903231",
+      "normal": "https://cards.scryfall.io/normal/front/c/1/c1aac0f5-1d01-4673-b8d3-878d9a1d423c.jpg?1783903231",
+      "large": "https://cards.scryfall.io/large/front/c/1/c1aac0f5-1d01-4673-b8d3-878d9a1d423c.jpg?1783903231",
+      "png": "https://cards.scryfall.io/png/front/c/1/c1aac0f5-1d01-4673-b8d3-878d9a1d423c.png?1783903231",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/c/1/c1aac0f5-1d01-4673-b8d3-878d9a1d423c.jpg?1783903231"
+     },
+     "game_changer": false,
+     "edhrec_rank": 23,
+     "price_usd": 0.45,
+     "score": 17.1,
+     "keywords": [
+      "extra_lands"
+     ],
+     "gaps": [],
+     "categories": [
+      "sorceries",
+      "ramp"
+     ],
+     "themes": [
+      "Landfall"
+     ]
+    },
+    {
+     "oracle_id": "78826359-fe63-44ad-adc4-a17ffcd710e4",
+     "name": "Nature's Lore",
+     "type_line": "Sorcery",
+     "mana_cost": "{1}{G}",
+     "cmc": 2.0,
+     "color_identity": [
+      "G"
+     ],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/7/a/7afc4a15-5ff8-457a-aa62-803b2d78d912.jpg?1783903228",
+      "normal": "https://cards.scryfall.io/normal/front/7/a/7afc4a15-5ff8-457a-aa62-803b2d78d912.jpg?1783903228",
+      "large": "https://cards.scryfall.io/large/front/7/a/7afc4a15-5ff8-457a-aa62-803b2d78d912.jpg?1783903228",
+      "png": "https://cards.scryfall.io/png/front/7/a/7afc4a15-5ff8-457a-aa62-803b2d78d912.png?1783903228",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/7/a/7afc4a15-5ff8-457a-aa62-803b2d78d912.jpg?1783903228"
+     },
+     "game_changer": false,
+     "edhrec_rank": 26,
+     "price_usd": 2.84,
+     "score": 16.9,
+     "keywords": [
+      "extra_lands"
+     ],
+     "gaps": [],
+     "categories": [
+      "sorceries",
+      "ramp"
+     ],
+     "themes": [
+      "Landfall"
+     ]
+    },
+    {
+     "oracle_id": "1b882a0e-0ede-4d1a-bd1a-9b7cffbcde8e",
+     "name": "Three Visits",
+     "type_line": "Sorcery",
+     "mana_cost": "{1}{G}",
+     "cmc": 2.0,
+     "color_identity": [
+      "G"
+     ],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/9/9/99bf792f-963e-4509-8d3c-7db129c6a77f.jpg?1783903227",
+      "normal": "https://cards.scryfall.io/normal/front/9/9/99bf792f-963e-4509-8d3c-7db129c6a77f.jpg?1783903227",
+      "large": "https://cards.scryfall.io/large/front/9/9/99bf792f-963e-4509-8d3c-7db129c6a77f.jpg?1783903227",
+      "png": "https://cards.scryfall.io/png/front/9/9/99bf792f-963e-4509-8d3c-7db129c6a77f.png?1783903227",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/9/9/99bf792f-963e-4509-8d3c-7db129c6a77f.jpg?1783903227"
+     },
+     "game_changer": false,
+     "edhrec_rank": 40,
+     "price_usd": 5.13,
+     "score": 16.1,
+     "keywords": [
+      "extra_lands"
+     ],
+     "gaps": [],
+     "categories": [
+      "sorceries",
+      "ramp"
+     ],
+     "themes": [
+      "Landfall"
+     ]
+    },
+    {
+     "oracle_id": "3c86541c-3601-4a38-8872-39705e41303a",
+     "name": "Rise of the Witch-king",
+     "type_line": "Sorcery",
+     "mana_cost": "{2}{B}{G}",
+     "cmc": 4.0,
+     "color_identity": [
+      "B",
+      "G"
+     ],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/3/f/3f440fa1-5387-41d6-a80f-5b19dbb21514.jpg?1783916247",
+      "normal": "https://cards.scryfall.io/normal/front/3/f/3f440fa1-5387-41d6-a80f-5b19dbb21514.jpg?1783916247",
+      "large": "https://cards.scryfall.io/large/front/3/f/3f440fa1-5387-41d6-a80f-5b19dbb21514.jpg?1783916247",
+      "png": "https://cards.scryfall.io/png/front/3/f/3f440fa1-5387-41d6-a80f-5b19dbb21514.png?1783916247",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/3/f/3f440fa1-5387-41d6-a80f-5b19dbb21514.jpg?1783916247"
+     },
+     "game_changer": false,
+     "edhrec_rank": 2038,
+     "price_usd": 0.43,
+     "score": 15.2,
+     "keywords": [
+      "extra_lands",
+      "sac_outlet"
+     ],
+     "gaps": [],
+     "categories": [
+      "sorceries",
+      "ramp",
+      "removal"
+     ],
+     "themes": [
+      "Landfall",
+      "Aristocrats"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "artifacts",
+   "name": "Artifacts",
+   "cards": [
+    {
+     "oracle_id": "00c0543c-2a1f-4425-8283-4062d74a1637",
+     "name": "Solemn Simulacrum",
+     "type_line": "Artifact Creature — Golem",
+     "mana_cost": "{4}",
+     "cmc": 4.0,
+     "color_identity": [],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/d/a/daafd816-f7c1-4630-9e5c-a1e5db570a35.jpg?1783903212",
+      "normal": "https://cards.scryfall.io/normal/front/d/a/daafd816-f7c1-4630-9e5c-a1e5db570a35.jpg?1783903212",
+      "large": "https://cards.scryfall.io/large/front/d/a/daafd816-f7c1-4630-9e5c-a1e5db570a35.jpg?1783903212",
+      "png": "https://cards.scryfall.io/png/front/d/a/daafd816-f7c1-4630-9e5c-a1e5db570a35.png?1783903212",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/d/a/daafd816-f7c1-4630-9e5c-a1e5db570a35.jpg?1783903212"
+     },
+     "game_changer": false,
+     "edhrec_rank": 45,
+     "price_usd": 0.31,
+     "score": 25.3,
+     "keywords": [
+      "death_value",
+      "extra_lands"
+     ],
+     "gaps": [],
+     "categories": [
+      "creatures",
+      "artifacts",
+      "ramp",
+      "card_advantage"
+     ],
+     "themes": [
+      "Landfall",
+      "Aristocrats"
+     ]
+    },
+    {
+     "oracle_id": "31f15274-301b-47c5-ba19-0ced04520878",
+     "name": "Wayfarer's Bauble",
+     "type_line": "Artifact",
+     "mana_cost": "{1}",
+     "cmc": 1.0,
+     "color_identity": [],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/a/0/a0eac775-5652-406e-9a06-8d20d693098c.jpg?1793497492",
+      "normal": "https://cards.scryfall.io/normal/front/a/0/a0eac775-5652-406e-9a06-8d20d693098c.jpg?1793497492",
+      "large": "https://cards.scryfall.io/large/front/a/0/a0eac775-5652-406e-9a06-8d20d693098c.jpg?1793497492",
+      "png": "https://cards.scryfall.io/png/front/a/0/a0eac775-5652-406e-9a06-8d20d693098c.png?1793497492",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/a/0/a0eac775-5652-406e-9a06-8d20d693098c.jpg?1793497492"
+     },
+     "game_changer": false,
+     "edhrec_rank": 131,
+     "price_usd": 0.32,
+     "score": 19.8,
+     "keywords": [
+      "extra_lands",
+      "tap_ability"
+     ],
+     "gaps": [],
+     "categories": [
+      "artifacts",
+      "ramp"
+     ],
+     "themes": [
+      "Landfall",
+      "Tap and untap"
+     ]
+    },
+    {
+     "oracle_id": "893fed41-c144-433f-af88-bc7d419b7fb3",
+     "name": "Burnished Hart",
+     "type_line": "Artifact Creature — Elk",
+     "mana_cost": "{3}",
+     "cmc": 3.0,
+     "color_identity": [],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/6/5/65ebbff0-fbe6-4310-a33f-e00bb2534979.jpg?1783909049",
+      "normal": "https://cards.scryfall.io/normal/front/6/5/65ebbff0-fbe6-4310-a33f-e00bb2534979.jpg?1783909049",
+      "large": "https://cards.scryfall.io/large/front/6/5/65ebbff0-fbe6-4310-a33f-e00bb2534979.jpg?1783909049",
+      "png": "https://cards.scryfall.io/png/front/6/5/65ebbff0-fbe6-4310-a33f-e00bb2534979.png?1783909049",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/6/5/65ebbff0-fbe6-4310-a33f-e00bb2534979.jpg?1783909049"
+     },
+     "game_changer": false,
+     "edhrec_rank": 549,
+     "price_usd": 0.3,
+     "score": 18.4,
+     "keywords": [
+      "death_value",
+      "extra_lands"
+     ],
+     "gaps": [],
+     "categories": [
+      "creatures",
+      "artifacts",
+      "ramp"
+     ],
+     "themes": [
+      "Landfall",
+      "Aristocrats"
+     ]
+    },
+    {
+     "oracle_id": "08cb8a30-9cb4-4517-bee5-8848aa60d1a2",
+     "name": "Zuran Orb",
+     "type_line": "Artifact",
+     "mana_cost": "{0}",
+     "cmc": 0.0,
+     "color_identity": [],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/6/1/618c8ecc-686d-41de-b9b1-1a7ee9cc7c14.jpg?1783926775",
+      "normal": "https://cards.scryfall.io/normal/front/6/1/618c8ecc-686d-41de-b9b1-1a7ee9cc7c14.jpg?1783926775",
+      "large": "https://cards.scryfall.io/large/front/6/1/618c8ecc-686d-41de-b9b1-1a7ee9cc7c14.jpg?1783926775",
+      "png": "https://cards.scryfall.io/png/front/6/1/618c8ecc-686d-41de-b9b1-1a7ee9cc7c14.png?1783926775",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/6/1/618c8ecc-686d-41de-b9b1-1a7ee9cc7c14.jpg?1783926775"
+     },
+     "game_changer": false,
+     "edhrec_rank": 879,
+     "price_usd": 1.76,
+     "score": 18.3,
+     "keywords": [
+      "land_sacrifice",
+      "sac_outlet"
+     ],
+     "gaps": [],
+     "categories": [
+      "artifacts"
+     ],
+     "themes": [
+      "Landfall",
+      "Aristocrats"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "enchantments",
+   "name": "Enchantments",
+   "cards": [
+    {
+     "oracle_id": "f633c16d-d943-421c-ad18-af35db9ec9fc",
+     "name": "Primeval Bounty",
+     "type_line": "Enchantment",
+     "mana_cost": "{5}{G}",
+     "cmc": 6.0,
+     "color_identity": [
+      "G"
+     ],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/3/3/332c9742-dc3b-48e5-8736-7724fae1b4c4.jpg?1783908916",
+      "normal": "https://cards.scryfall.io/normal/front/3/3/332c9742-dc3b-48e5-8736-7724fae1b4c4.jpg?1783908916",
+      "large": "https://cards.scryfall.io/large/front/3/3/332c9742-dc3b-48e5-8736-7724fae1b4c4.jpg?1783908916",
+      "png": "https://cards.scryfall.io/png/front/3/3/332c9742-dc3b-48e5-8736-7724fae1b4c4.png?1783908916",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/3/3/332c9742-dc3b-48e5-8736-7724fae1b4c4.jpg?1783908916"
+     },
+     "game_changer": false,
+     "edhrec_rank": 2234,
+     "price_usd": 0.42,
+     "score": 19.8,
+     "keywords": [
+      "landfall"
+     ],
+     "gaps": [
+      "landfall"
+     ],
+     "categories": [
+      "enchantments"
+     ],
+     "themes": [
+      "Landfall"
+     ]
+    },
+    {
+     "oracle_id": "c7f33cea-2ec8-4081-9208-a5b1d86721b3",
+     "name": "Bastion of Remembrance",
+     "type_line": "Enchantment",
+     "mana_cost": "{2}{B}",
+     "cmc": 3.0,
+     "color_identity": [
+      "B"
+     ],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/6/f/6fe6ccad-e303-48f9-9dfa-0db7c1878031.jpg?1783904806",
+      "normal": "https://cards.scryfall.io/normal/front/6/f/6fe6ccad-e303-48f9-9dfa-0db7c1878031.jpg?1783904806",
+      "large": "https://cards.scryfall.io/large/front/6/f/6fe6ccad-e303-48f9-9dfa-0db7c1878031.jpg?1783904806",
+      "png": "https://cards.scryfall.io/png/front/6/f/6fe6ccad-e303-48f9-9dfa-0db7c1878031.png?1783904806",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/6/f/6fe6ccad-e303-48f9-9dfa-0db7c1878031.jpg?1783904806"
+     },
+     "game_changer": false,
+     "edhrec_rank": 324,
+     "price_usd": 0.3,
+     "score": 17.8,
+     "keywords": [
+      "dies_trigger"
+     ],
+     "gaps": [
+      "dies_trigger"
+     ],
+     "categories": [
+      "enchantments"
+     ],
+     "themes": [
+      "Aristocrats"
+     ]
+    },
+    {
+     "oracle_id": "212d058b-69c6-4dc2-8c93-bdfe26dc2ffe",
+     "name": "Hammer of Purphoros",
+     "type_line": "Legendary Enchantment Artifact",
+     "mana_cost": "{1}{R}{R}",
+     "cmc": 3.0,
+     "color_identity": [
+      "R"
+     ],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/9/0/900de725-741b-4b25-8e40-78ed7575a83f.jpg?1783906038",
+      "normal": "https://cards.scryfall.io/normal/front/9/0/900de725-741b-4b25-8e40-78ed7575a83f.jpg?1783906038",
+      "large": "https://cards.scryfall.io/large/front/9/0/900de725-741b-4b25-8e40-78ed7575a83f.jpg?1783906038",
+      "png": "https://cards.scryfall.io/png/front/9/0/900de725-741b-4b25-8e40-78ed7575a83f.png?1783906038",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/9/0/900de725-741b-4b25-8e40-78ed7575a83f.jpg?1783906038"
+     },
+     "game_changer": false,
+     "edhrec_rank": 3022,
+     "price_usd": 0.37,
+     "score": 16.9,
+     "keywords": [
+      "land_sacrifice",
+      "sac_outlet"
+     ],
+     "gaps": [],
+     "categories": [
+      "artifacts",
+      "enchantments"
+     ],
+     "themes": [
+      "Landfall",
+      "Aristocrats"
+     ]
+    },
+    {
+     "oracle_id": "127de52b-df75-4342-95a0-20d84c5bf916",
+     "name": "The Meathook Massacre",
+     "type_line": "Legendary Enchantment",
+     "mana_cost": "{X}{B}{B}",
+     "cmc": 2.0,
+     "color_identity": [
+      "B"
+     ],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/7/0/70d0540f-93c6-4af5-ab2d-65e6c03001c7.jpg?1783908137",
+      "normal": "https://cards.scryfall.io/normal/front/7/0/70d0540f-93c6-4af5-ab2d-65e6c03001c7.jpg?1783908137",
+      "large": "https://cards.scryfall.io/large/front/7/0/70d0540f-93c6-4af5-ab2d-65e6c03001c7.jpg?1783908137",
+      "png": "https://cards.scryfall.io/png/front/7/0/70d0540f-93c6-4af5-ab2d-65e6c03001c7.png?1783908137",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/7/0/70d0540f-93c6-4af5-ab2d-65e6c03001c7.jpg?1783908137"
+     },
+     "game_changer": false,
+     "edhrec_rank": 520,
+     "price_usd": 26.29,
+     "score": 16.2,
+     "keywords": [
+      "dies_trigger"
+     ],
+     "gaps": [
+      "dies_trigger"
+     ],
+     "categories": [
+      "enchantments",
+      "board_wipes"
+     ],
+     "themes": [
+      "Aristocrats"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "planeswalkers",
+   "name": "Planeswalkers",
+   "cards": [
+    {
+     "oracle_id": "15e3e226-0dd1-4c9b-a7ec-af67509cbfc5",
+     "name": "Nissa of Shadowed Boughs",
+     "type_line": "Legendary Planeswalker — Nissa",
+     "mana_cost": "{2}{B}{G}",
+     "cmc": 4.0,
+     "color_identity": [
+      "B",
+      "G"
+     ],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/6/d/6d69f943-d474-47c0-bc6b-1b247a5dd6f3.jpg?1783929321",
+      "normal": "https://cards.scryfall.io/normal/front/6/d/6d69f943-d474-47c0-bc6b-1b247a5dd6f3.jpg?1783929321",
+      "large": "https://cards.scryfall.io/large/front/6/d/6d69f943-d474-47c0-bc6b-1b247a5dd6f3.jpg?1783929321",
+      "png": "https://cards.scryfall.io/png/front/6/d/6d69f943-d474-47c0-bc6b-1b247a5dd6f3.png?1783929321",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/6/d/6d69f943-d474-47c0-bc6b-1b247a5dd6f3.jpg?1783929321"
+     },
+     "game_changer": false,
+     "edhrec_rank": 6070,
+     "price_usd": 1.58,
+     "score": 14.6,
+     "keywords": [
+      "landfall",
+      "untap"
+     ],
+     "gaps": [
+      "landfall",
+      "tap_ability"
+     ],
+     "categories": [
+      "planeswalkers",
+      "ramp"
+     ],
+     "themes": [
+      "Landfall",
+      "Tap and untap"
+     ]
+    },
+    {
+     "oracle_id": "31d4d8ce-36ba-4297-8c7a-34a83ba25255",
+     "name": "Nissa, Vital Force",
+     "type_line": "Legendary Planeswalker — Nissa",
+     "mana_cost": "{3}{G}{G}",
+     "cmc": 5.0,
+     "color_identity": [
+      "G"
+     ],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/b/b/bbaaa98a-ec40-4ff1-8762-a719cf1c475d.jpg?1783937176",
+      "normal": "https://cards.scryfall.io/normal/front/b/b/bbaaa98a-ec40-4ff1-8762-a719cf1c475d.jpg?1783937176",
+      "large": "https://cards.scryfall.io/large/front/b/b/bbaaa98a-ec40-4ff1-8762-a719cf1c475d.jpg?1783937176",
+      "png": "https://cards.scryfall.io/png/front/b/b/bbaaa98a-ec40-4ff1-8762-a719cf1c475d.png?1783937176",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/b/b/bbaaa98a-ec40-4ff1-8762-a719cf1c475d.jpg?1783937176"
+     },
+     "game_changer": false,
+     "edhrec_rank": 5137,
+     "price_usd": 3.05,
+     "score": 14.6,
+     "keywords": [
+      "landfall",
+      "untap"
+     ],
+     "gaps": [
+      "landfall",
+      "tap_ability"
+     ],
+     "categories": [
+      "planeswalkers",
+      "ramp",
+      "card_advantage"
+     ],
+     "themes": [
+      "Landfall",
+      "Tap and untap"
+     ]
+    },
+    {
+     "oracle_id": "5aa3abf1-d56b-4f42-8c84-7e5a2c15ee0f",
+     "name": "Nissa, Who Shakes the World",
+     "type_line": "Legendary Planeswalker — Nissa",
+     "mana_cost": "{3}{G}{G}",
+     "cmc": 5.0,
+     "color_identity": [
+      "G"
+     ],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/f/8/f857bbe4-5619-4733-a0c7-69700f2ef4f3.jpg?1783933410",
+      "normal": "https://cards.scryfall.io/normal/front/f/8/f857bbe4-5619-4733-a0c7-69700f2ef4f3.jpg?1783933410",
+      "large": "https://cards.scryfall.io/large/front/f/8/f857bbe4-5619-4733-a0c7-69700f2ef4f3.jpg?1783933410",
+      "png": "https://cards.scryfall.io/png/front/f/8/f857bbe4-5619-4733-a0c7-69700f2ef4f3.png?1783933410",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/f/8/f857bbe4-5619-4733-a0c7-69700f2ef4f3.jpg?1783933410"
+     },
+     "game_changer": false,
+     "edhrec_rank": 1744,
+     "price_usd": 3.5,
+     "score": 14.2,
+     "keywords": [
+      "extra_lands",
+      "untap"
+     ],
+     "gaps": [
+      "tap_ability"
+     ],
+     "categories": [
+      "planeswalkers",
+      "protection"
+     ],
+     "themes": [
+      "Landfall",
+      "Tap and untap"
+     ]
+    },
+    {
+     "oracle_id": "ea9f4de3-fc35-435a-8dff-a5657d14a9bd",
+     "name": "Daretti, Scrap Savant",
+     "type_line": "Legendary Planeswalker — Daretti",
+     "mana_cost": "{3}{R}",
+     "cmc": 4.0,
+     "color_identity": [
+      "R"
+     ],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/7/c/7cb9d4a0-66bd-454d-b676-80192a96c723.jpg?1783915656",
+      "normal": "https://cards.scryfall.io/normal/front/7/c/7cb9d4a0-66bd-454d-b676-80192a96c723.jpg?1783915656",
+      "large": "https://cards.scryfall.io/large/front/7/c/7cb9d4a0-66bd-454d-b676-80192a96c723.jpg?1783915656",
+      "png": "https://cards.scryfall.io/png/front/7/c/7cb9d4a0-66bd-454d-b676-80192a96c723.png?1783915656",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/7/c/7cb9d4a0-66bd-454d-b676-80192a96c723.jpg?1783915656"
+     },
+     "game_changer": false,
+     "edhrec_rank": 2120,
+     "price_usd": 1.27,
+     "score": 13.9,
+     "keywords": [
+      "dies_trigger",
+      "sac_outlet"
+     ],
+     "gaps": [
+      "dies_trigger"
+     ],
+     "categories": [
+      "planeswalkers",
+      "card_advantage"
+     ],
+     "themes": [
+      "Aristocrats"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lands",
+   "name": "Lands",
+   "cards": [
+    {
+     "oracle_id": "5ece7d03-9ee7-4953-a06e-9d8e41874903",
+     "name": "Scavenger Grounds",
+     "type_line": "Land — Desert",
+     "mana_cost": null,
+     "cmc": 0.0,
+     "color_identity": [],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/9/f/9fbe68ba-ffe5-4fe0-ac0a-0b3221e4f395.jpg?1783903197",
+      "normal": "https://cards.scryfall.io/normal/front/9/f/9fbe68ba-ffe5-4fe0-ac0a-0b3221e4f395.jpg?1783903197",
+      "large": "https://cards.scryfall.io/large/front/9/f/9fbe68ba-ffe5-4fe0-ac0a-0b3221e4f395.jpg?1783903197",
+      "png": "https://cards.scryfall.io/png/front/9/f/9fbe68ba-ffe5-4fe0-ac0a-0b3221e4f395.png?1783903197",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/9/f/9fbe68ba-ffe5-4fe0-ac0a-0b3221e4f395.jpg?1783903197"
+     },
+     "game_changer": false,
+     "edhrec_rank": 290,
+     "price_usd": 0.3,
+     "score": 19.3,
+     "keywords": [
+      "land_sacrifice",
+      "sac_outlet"
+     ],
+     "gaps": [],
+     "categories": [
+      "lands"
+     ],
+     "themes": [
+      "Landfall",
+      "Aristocrats"
+     ]
+    },
+    {
+     "oracle_id": "3644f316-f9a3-46c9-9b1e-747f86cf4ead",
+     "name": "Buried Ruin",
+     "type_line": "Land",
+     "mana_cost": null,
+     "cmc": 0.0,
+     "color_identity": [],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/7/a/7ab1a074-9d92-4125-9200-84cd035f8f53.jpg?1783906016",
+      "normal": "https://cards.scryfall.io/normal/front/7/a/7ab1a074-9d92-4125-9200-84cd035f8f53.jpg?1783906016",
+      "large": "https://cards.scryfall.io/large/front/7/a/7ab1a074-9d92-4125-9200-84cd035f8f53.jpg?1783906016",
+      "png": "https://cards.scryfall.io/png/front/7/a/7ab1a074-9d92-4125-9200-84cd035f8f53.png?1783906016",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/7/a/7ab1a074-9d92-4125-9200-84cd035f8f53.jpg?1783906016"
+     },
+     "game_changer": false,
+     "edhrec_rank": 192,
+     "price_usd": 0.4,
+     "score": 16.9,
+     "keywords": [
+      "land_sacrifice"
+     ],
+     "gaps": [],
+     "categories": [
+      "lands"
+     ],
+     "themes": [
+      "Landfall"
+     ]
+    },
+    {
+     "oracle_id": "0d2fa39a-9cac-4a1f-bb1e-b6162e6d5169",
+     "name": "Lazotep Quarry",
+     "type_line": "Land — Desert",
+     "mana_cost": null,
+     "cmc": 0.0,
+     "color_identity": [],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/2/2/22bf056b-24bb-4f32-93af-088817f42ce8.jpg?1793497842",
+      "normal": "https://cards.scryfall.io/normal/front/2/2/22bf056b-24bb-4f32-93af-088817f42ce8.jpg?1793497842",
+      "large": "https://cards.scryfall.io/large/front/2/2/22bf056b-24bb-4f32-93af-088817f42ce8.jpg?1793497842",
+      "png": "https://cards.scryfall.io/png/front/2/2/22bf056b-24bb-4f32-93af-088817f42ce8.png?1793497842",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/2/2/22bf056b-24bb-4f32-93af-088817f42ce8.jpg?1793497842"
+     },
+     "game_changer": false,
+     "edhrec_rank": 1845,
+     "price_usd": 4.91,
+     "score": 16.5,
+     "keywords": [
+      "land_sacrifice",
+      "sac_outlet"
+     ],
+     "gaps": [],
+     "categories": [
+      "lands",
+      "removal"
+     ],
+     "themes": [
+      "Landfall",
+      "Aristocrats"
+     ]
+    },
+    {
+     "oracle_id": "4fa826ca-d361-4391-ad0d-989ebcfa4a91",
+     "name": "Kavaron, Memorial World",
+     "type_line": "Land — Planet",
+     "mana_cost": null,
+     "cmc": 0.0,
+     "color_identity": [
+      "R"
+     ],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/6/0/60f3ca25-9dcc-4781-bf7b-ab6736d8db29.jpg?1783905915",
+      "normal": "https://cards.scryfall.io/normal/front/6/0/60f3ca25-9dcc-4781-bf7b-ab6736d8db29.jpg?1783905915",
+      "large": "https://cards.scryfall.io/large/front/6/0/60f3ca25-9dcc-4781-bf7b-ab6736d8db29.jpg?1783905915",
+      "png": "https://cards.scryfall.io/png/front/6/0/60f3ca25-9dcc-4781-bf7b-ab6736d8db29.png?1783905915",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/6/0/60f3ca25-9dcc-4781-bf7b-ab6736d8db29.jpg?1783905915"
+     },
+     "game_changer": false,
+     "edhrec_rank": 6001,
+     "price_usd": 1.5,
+     "score": 14.5,
+     "keywords": [
+      "land_sacrifice",
+      "sac_outlet"
+     ],
+     "gaps": [],
+     "categories": [
+      "lands"
+     ],
+     "themes": [
+      "Landfall",
+      "Aristocrats"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ramp",
+   "name": "Ramp",
+   "cards": [
+    {
+     "oracle_id": "00c0543c-2a1f-4425-8283-4062d74a1637",
+     "name": "Solemn Simulacrum",
+     "type_line": "Artifact Creature — Golem",
+     "mana_cost": "{4}",
+     "cmc": 4.0,
+     "color_identity": [],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/d/a/daafd816-f7c1-4630-9e5c-a1e5db570a35.jpg?1783903212",
+      "normal": "https://cards.scryfall.io/normal/front/d/a/daafd816-f7c1-4630-9e5c-a1e5db570a35.jpg?1783903212",
+      "large": "https://cards.scryfall.io/large/front/d/a/daafd816-f7c1-4630-9e5c-a1e5db570a35.jpg?1783903212",
+      "png": "https://cards.scryfall.io/png/front/d/a/daafd816-f7c1-4630-9e5c-a1e5db570a35.png?1783903212",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/d/a/daafd816-f7c1-4630-9e5c-a1e5db570a35.jpg?1783903212"
+     },
+     "game_changer": false,
+     "edhrec_rank": 45,
+     "price_usd": 0.31,
+     "score": 25.3,
+     "keywords": [
+      "death_value",
+      "extra_lands"
+     ],
+     "gaps": [],
+     "categories": [
+      "creatures",
+      "artifacts",
+      "ramp",
+      "card_advantage"
+     ],
+     "themes": [
+      "Landfall",
+      "Aristocrats"
+     ]
+    },
+    {
+     "oracle_id": "4507df69-6bf7-43d6-a609-c032b61835d5",
+     "name": "Wight of the Reliquary",
+     "type_line": "Creature — Zombie Knight",
+     "mana_cost": "{B}{G}",
+     "cmc": 2.0,
+     "color_identity": [
+      "B",
+      "G"
+     ],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/a/8/a8c6ee26-fa74-4859-9a94-89b476d218d2.jpg?1783903742",
+      "normal": "https://cards.scryfall.io/normal/front/a/8/a8c6ee26-fa74-4859-9a94-89b476d218d2.jpg?1783903742",
+      "large": "https://cards.scryfall.io/large/front/a/8/a8c6ee26-fa74-4859-9a94-89b476d218d2.jpg?1783903742",
+      "png": "https://cards.scryfall.io/png/front/a/8/a8c6ee26-fa74-4859-9a94-89b476d218d2.png?1783903742",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/a/8/a8c6ee26-fa74-4859-9a94-89b476d218d2.jpg?1783903742"
+     },
+     "game_changer": false,
+     "edhrec_rank": 1285,
+     "price_usd": 0.58,
+     "score": 22.1,
+     "keywords": [
+      "extra_lands",
+      "sac_outlet",
+      "tap_ability"
+     ],
+     "gaps": [],
+     "categories": [
+      "creatures",
+      "ramp"
+     ],
+     "themes": [
+      "Landfall",
+      "Aristocrats",
+      "Tap and untap"
+     ]
+    },
+    {
+     "oracle_id": "e3afc704-220f-498f-9eaa-0821b17dc24c",
+     "name": "Sakura-Tribe Elder",
+     "type_line": "Creature — Snake Shaman",
+     "mana_cost": "{1}{G}",
+     "cmc": 2.0,
+     "color_identity": [
+      "G"
+     ],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/7/a/7a8b1c49-8594-426d-b585-41140235bb0e.jpg?1783903761",
+      "normal": "https://cards.scryfall.io/normal/front/7/a/7a8b1c49-8594-426d-b585-41140235bb0e.jpg?1783903761",
+      "large": "https://cards.scryfall.io/large/front/7/a/7a8b1c49-8594-426d-b585-41140235bb0e.jpg?1783903761",
+      "png": "https://cards.scryfall.io/png/front/7/a/7a8b1c49-8594-426d-b585-41140235bb0e.png?1783903761",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/7/a/7a8b1c49-8594-426d-b585-41140235bb0e.jpg?1783903761"
+     },
+     "game_changer": false,
+     "edhrec_rank": 119,
+     "price_usd": 0.41,
+     "score": 21.6,
+     "keywords": [
+      "death_value",
+      "extra_lands"
+     ],
+     "gaps": [],
+     "categories": [
+      "creatures",
+      "ramp"
+     ],
+     "themes": [
+      "Landfall",
+      "Aristocrats"
+     ]
+    },
+    {
+     "oracle_id": "fcdfe9d5-2743-4d3e-ab57-bf0f96beaa15",
+     "name": "Aclazotz, Deepest Betrayal // Temple of the Dead",
+     "type_line": "Legendary Creature — Bat God // Land",
+     "mana_cost": "{3}{B}{B}",
+     "cmc": 5.0,
+     "color_identity": [
+      "B"
+     ],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/6/2/627c392c-4d18-4eb2-a4e8-c668f61f5487.jpg?1783913789",
+      "normal": "https://cards.scryfall.io/normal/front/6/2/627c392c-4d18-4eb2-a4e8-c668f61f5487.jpg?1783913789",
+      "large": "https://cards.scryfall.io/large/front/6/2/627c392c-4d18-4eb2-a4e8-c668f61f5487.jpg?1783913789",
+      "png": "https://cards.scryfall.io/png/front/6/2/627c392c-4d18-4eb2-a4e8-c668f61f5487.png?1783913789",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/6/2/627c392c-4d18-4eb2-a4e8-c668f61f5487.jpg?1783913789"
+     },
+     "game_changer": false,
+     "edhrec_rank": 2657,
+     "price_usd": 8.74,
+     "score": 19.8,
+     "keywords": [
+      "death_value",
+      "extra_lands"
+     ],
+     "gaps": [],
+     "categories": [
+      "creatures",
+      "ramp",
+      "card_advantage"
+     ],
+     "themes": [
+      "Landfall",
+      "Aristocrats"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "card_advantage",
+   "name": "Card advantage",
+   "cards": [
+    {
+     "oracle_id": "00c0543c-2a1f-4425-8283-4062d74a1637",
+     "name": "Solemn Simulacrum",
+     "type_line": "Artifact Creature — Golem",
+     "mana_cost": "{4}",
+     "cmc": 4.0,
+     "color_identity": [],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/d/a/daafd816-f7c1-4630-9e5c-a1e5db570a35.jpg?1783903212",
+      "normal": "https://cards.scryfall.io/normal/front/d/a/daafd816-f7c1-4630-9e5c-a1e5db570a35.jpg?1783903212",
+      "large": "https://cards.scryfall.io/large/front/d/a/daafd816-f7c1-4630-9e5c-a1e5db570a35.jpg?1783903212",
+      "png": "https://cards.scryfall.io/png/front/d/a/daafd816-f7c1-4630-9e5c-a1e5db570a35.png?1783903212",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/d/a/daafd816-f7c1-4630-9e5c-a1e5db570a35.jpg?1783903212"
+     },
+     "game_changer": false,
+     "edhrec_rank": 45,
+     "price_usd": 0.31,
+     "score": 25.3,
+     "keywords": [
+      "death_value",
+      "extra_lands"
+     ],
+     "gaps": [],
+     "categories": [
+      "creatures",
+      "artifacts",
+      "ramp",
+      "card_advantage"
+     ],
+     "themes": [
+      "Landfall",
+      "Aristocrats"
+     ]
+    },
+    {
+     "oracle_id": "fcdfe9d5-2743-4d3e-ab57-bf0f96beaa15",
+     "name": "Aclazotz, Deepest Betrayal // Temple of the Dead",
+     "type_line": "Legendary Creature — Bat God // Land",
+     "mana_cost": "{3}{B}{B}",
+     "cmc": 5.0,
+     "color_identity": [
+      "B"
+     ],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/6/2/627c392c-4d18-4eb2-a4e8-c668f61f5487.jpg?1783913789",
+      "normal": "https://cards.scryfall.io/normal/front/6/2/627c392c-4d18-4eb2-a4e8-c668f61f5487.jpg?1783913789",
+      "large": "https://cards.scryfall.io/large/front/6/2/627c392c-4d18-4eb2-a4e8-c668f61f5487.jpg?1783913789",
+      "png": "https://cards.scryfall.io/png/front/6/2/627c392c-4d18-4eb2-a4e8-c668f61f5487.png?1783913789",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/6/2/627c392c-4d18-4eb2-a4e8-c668f61f5487.jpg?1783913789"
+     },
+     "game_changer": false,
+     "edhrec_rank": 2657,
+     "price_usd": 8.74,
+     "score": 19.8,
+     "keywords": [
+      "death_value",
+      "extra_lands"
+     ],
+     "gaps": [],
+     "categories": [
+      "creatures",
+      "ramp",
+      "card_advantage"
+     ],
+     "themes": [
+      "Landfall",
+      "Aristocrats"
+     ]
+    },
+    {
+     "oracle_id": "795bc0b0-4b0a-49d6-ac8e-a52a10a93be8",
+     "name": "Evendo Brushrazer",
+     "type_line": "Creature — Insect Warrior",
+     "mana_cost": "{2}{R}",
+     "cmc": 3.0,
+     "color_identity": [
+      "R"
+     ],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/8/b/8b9001a4-953c-4a32-b51a-c6bec7e74f9e.jpg?1783906065",
+      "normal": "https://cards.scryfall.io/normal/front/8/b/8b9001a4-953c-4a32-b51a-c6bec7e74f9e.jpg?1783906065",
+      "large": "https://cards.scryfall.io/large/front/8/b/8b9001a4-953c-4a32-b51a-c6bec7e74f9e.jpg?1783906065",
+      "png": "https://cards.scryfall.io/png/front/8/b/8b9001a4-953c-4a32-b51a-c6bec7e74f9e.png?1783906065",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/8/b/8b9001a4-953c-4a32-b51a-c6bec7e74f9e.jpg?1783906065"
+     },
+     "game_changer": false,
+     "edhrec_rank": 3871,
+     "price_usd": 0.24,
+     "score": 18.7,
+     "keywords": [
+      "land_sacrifice",
+      "sac_outlet",
+      "sac_trigger",
+      "tap_ability"
+     ],
+     "gaps": [],
+     "categories": [
+      "creatures",
+      "ramp",
+      "card_advantage"
+     ],
+     "themes": [
+      "Landfall",
+      "Aristocrats",
+      "Tap and untap"
+     ]
+    },
+    {
+     "oracle_id": "d8e6294d-51cc-44ff-8bc6-b0a168e4f423",
+     "name": "Faldorn, Dread Wolf Herald",
+     "type_line": "Legendary Creature — Human Druid",
+     "mana_cost": "{1}{R}{G}",
+     "cmc": 3.0,
+     "color_identity": [
+      "G",
+      "R"
+     ],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/2/1/213e530e-33a9-4358-b43b-4a276a7e7190.jpg?1783922519",
+      "normal": "https://cards.scryfall.io/normal/front/2/1/213e530e-33a9-4358-b43b-4a276a7e7190.jpg?1783922519",
+      "large": "https://cards.scryfall.io/large/front/2/1/213e530e-33a9-4358-b43b-4a276a7e7190.jpg?1783922519",
+      "png": "https://cards.scryfall.io/png/front/2/1/213e530e-33a9-4358-b43b-4a276a7e7190.png?1783922519",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/2/1/213e530e-33a9-4358-b43b-4a276a7e7190.jpg?1783922519"
+     },
+     "game_changer": false,
+     "edhrec_rank": 4245,
+     "price_usd": null,
+     "score": 17.1,
+     "keywords": [
+      "landfall",
+      "tap_ability"
+     ],
+     "gaps": [
+      "landfall"
+     ],
+     "categories": [
+      "creatures",
+      "card_advantage"
+     ],
+     "themes": [
+      "Landfall",
+      "Tap and untap"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "removal",
+   "name": "Removal",
+   "cards": [
+    {
+     "oracle_id": "b11187ab-f8a8-422b-b550-4495f96de0f2",
+     "name": "It That Betrays",
+     "type_line": "Creature — Eldrazi",
+     "mana_cost": "{12}",
+     "cmc": 12.0,
+     "color_identity": [],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/c/a/ca08b369-783d-4fe4-8fc8-9cd595638550.jpg?1783915458",
+      "normal": "https://cards.scryfall.io/normal/front/c/a/ca08b369-783d-4fe4-8fc8-9cd595638550.jpg?1783915458",
+      "large": "https://cards.scryfall.io/large/front/c/a/ca08b369-783d-4fe4-8fc8-9cd595638550.jpg?1783915458",
+      "png": "https://cards.scryfall.io/png/front/c/a/ca08b369-783d-4fe4-8fc8-9cd595638550.png?1783915458",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/c/a/ca08b369-783d-4fe4-8fc8-9cd595638550.jpg?1783915458"
+     },
+     "game_changer": false,
+     "edhrec_rank": 1568,
+     "price_usd": 17.03,
+     "score": 20.1,
+     "keywords": [
+      "extra_lands",
+      "sac_trigger"
+     ],
+     "gaps": [],
+     "categories": [
+      "creatures",
+      "removal"
+     ],
+     "themes": [
+      "Landfall",
+      "Aristocrats"
+     ]
+    },
+    {
+     "oracle_id": "0d2fa39a-9cac-4a1f-bb1e-b6162e6d5169",
+     "name": "Lazotep Quarry",
+     "type_line": "Land — Desert",
+     "mana_cost": null,
+     "cmc": 0.0,
+     "color_identity": [],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/2/2/22bf056b-24bb-4f32-93af-088817f42ce8.jpg?1793497842",
+      "normal": "https://cards.scryfall.io/normal/front/2/2/22bf056b-24bb-4f32-93af-088817f42ce8.jpg?1793497842",
+      "large": "https://cards.scryfall.io/large/front/2/2/22bf056b-24bb-4f32-93af-088817f42ce8.jpg?1793497842",
+      "png": "https://cards.scryfall.io/png/front/2/2/22bf056b-24bb-4f32-93af-088817f42ce8.png?1793497842",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/2/2/22bf056b-24bb-4f32-93af-088817f42ce8.jpg?1793497842"
+     },
+     "game_changer": false,
+     "edhrec_rank": 1845,
+     "price_usd": 4.91,
+     "score": 16.5,
+     "keywords": [
+      "land_sacrifice",
+      "sac_outlet"
+     ],
+     "gaps": [],
+     "categories": [
+      "lands",
+      "removal"
+     ],
+     "themes": [
+      "Landfall",
+      "Aristocrats"
+     ]
+    },
+    {
+     "oracle_id": "dae4815e-9025-4993-ab46-52a3f1a7219e",
+     "name": "Thornbite Staff",
+     "type_line": "Kindred Artifact — Shaman Equipment",
+     "mana_cost": "{2}",
+     "cmc": 2.0,
+     "color_identity": [],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/c/1/c1ab3225-64a9-411e-b22b-1869e958b8e5.jpg?1783942774",
+      "normal": "https://cards.scryfall.io/normal/front/c/1/c1ab3225-64a9-411e-b22b-1869e958b8e5.jpg?1783942774",
+      "large": "https://cards.scryfall.io/large/front/c/1/c1ab3225-64a9-411e-b22b-1869e958b8e5.jpg?1783942774",
+      "png": "https://cards.scryfall.io/png/front/c/1/c1ab3225-64a9-411e-b22b-1869e958b8e5.png?1783942774",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/c/1/c1ab3225-64a9-411e-b22b-1869e958b8e5.jpg?1783942774"
+     },
+     "game_changer": false,
+     "edhrec_rank": 2638,
+     "price_usd": 20.12,
+     "score": 16.1,
+     "keywords": [
+      "dies_trigger",
+      "tap_ability",
+      "tap_fuel",
+      "untap"
+     ],
+     "gaps": [
+      "dies_trigger",
+      "tap_ability",
+      "tap_fuel"
+     ],
+     "categories": [
+      "artifacts",
+      "removal"
+     ],
+     "themes": [
+      "Aristocrats",
+      "Tap and untap"
+     ]
+    },
+    {
+     "oracle_id": "0b9be4fa-5238-4afd-a9f6-f9022e67e5ab",
+     "name": "Kibo, Uktabi Prince",
+     "type_line": "Legendary Creature — Monkey Noble",
+     "mana_cost": "{2}{G}",
+     "cmc": 3.0,
+     "color_identity": [
+      "G",
+      "R"
+     ],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/d/c/dcf7a304-4a45-42ed-9b1e-d36ae1963b66.jpg?1788258683",
+      "normal": "https://cards.scryfall.io/normal/front/d/c/dcf7a304-4a45-42ed-9b1e-d36ae1963b66.jpg?1788258683",
+      "large": "https://cards.scryfall.io/large/front/d/c/dcf7a304-4a45-42ed-9b1e-d36ae1963b66.jpg?1788258683",
+      "png": "https://cards.scryfall.io/png/front/d/c/dcf7a304-4a45-42ed-9b1e-d36ae1963b66.png?1788258683",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/d/c/dcf7a304-4a45-42ed-9b1e-d36ae1963b66.jpg?1788258683"
+     },
+     "game_changer": false,
+     "edhrec_rank": 6959,
+     "price_usd": 4.86,
+     "score": 15.4,
+     "keywords": [
+      "dies_trigger",
+      "tap_ability"
+     ],
+     "gaps": [
+      "dies_trigger"
+     ],
+     "categories": [
+      "creatures",
+      "ramp",
+      "removal"
+     ],
+     "themes": [
+      "Aristocrats",
+      "Tap and untap"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "board_wipes",
+   "name": "Board wipes",
+   "cards": [
+    {
+     "oracle_id": "127de52b-df75-4342-95a0-20d84c5bf916",
+     "name": "The Meathook Massacre",
+     "type_line": "Legendary Enchantment",
+     "mana_cost": "{X}{B}{B}",
+     "cmc": 2.0,
+     "color_identity": [
+      "B"
+     ],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/7/0/70d0540f-93c6-4af5-ab2d-65e6c03001c7.jpg?1783908137",
+      "normal": "https://cards.scryfall.io/normal/front/7/0/70d0540f-93c6-4af5-ab2d-65e6c03001c7.jpg?1783908137",
+      "large": "https://cards.scryfall.io/large/front/7/0/70d0540f-93c6-4af5-ab2d-65e6c03001c7.jpg?1783908137",
+      "png": "https://cards.scryfall.io/png/front/7/0/70d0540f-93c6-4af5-ab2d-65e6c03001c7.png?1783908137",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/7/0/70d0540f-93c6-4af5-ab2d-65e6c03001c7.jpg?1783908137"
+     },
+     "game_changer": false,
+     "edhrec_rank": 520,
+     "price_usd": 26.29,
+     "score": 16.2,
+     "keywords": [
+      "dies_trigger"
+     ],
+     "gaps": [
+      "dies_trigger"
+     ],
+     "categories": [
+      "enchantments",
+      "board_wipes"
+     ],
+     "themes": [
+      "Aristocrats"
+     ]
+    },
+    {
+     "oracle_id": "995c8dac-fd27-468a-abd4-02372cf0c850",
+     "name": "Mount Doom",
+     "type_line": "Legendary Land",
+     "mana_cost": null,
+     "cmc": 0.0,
+     "color_identity": [
+      "B",
+      "R"
+     ],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/b/5/b5bc71a1-2344-4bc6-aa60-658cec19d0d6.jpg?1783916235",
+      "normal": "https://cards.scryfall.io/normal/front/b/5/b5bc71a1-2344-4bc6-aa60-658cec19d0d6.jpg?1783916235",
+      "large": "https://cards.scryfall.io/large/front/b/5/b5bc71a1-2344-4bc6-aa60-658cec19d0d6.jpg?1783916235",
+      "png": "https://cards.scryfall.io/png/front/b/5/b5bc71a1-2344-4bc6-aa60-658cec19d0d6.png?1783916235",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/b/5/b5bc71a1-2344-4bc6-aa60-658cec19d0d6.jpg?1783916235"
+     },
+     "game_changer": false,
+     "edhrec_rank": 1227,
+     "price_usd": 6.67,
+     "score": 12.3,
+     "keywords": [
+      "sac_outlet"
+     ],
+     "gaps": [],
+     "categories": [
+      "lands",
+      "removal",
+      "board_wipes"
+     ],
+     "themes": [
+      "Aristocrats"
+     ]
+    },
+    {
+     "oracle_id": "6742c4b9-8fa6-439f-844d-04a09fa20c45",
+     "name": "Ib Halfheart, Goblin Tactician",
+     "type_line": "Legendary Creature — Goblin Advisor",
+     "mana_cost": "{3}{R}",
+     "cmc": 4.0,
+     "color_identity": [
+      "R"
+     ],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/e/9/e950415c-2abe-4afe-9ef4-6d63eba2c833.jpg?1783938766",
+      "normal": "https://cards.scryfall.io/normal/front/e/9/e950415c-2abe-4afe-9ef4-6d63eba2c833.jpg?1783938766",
+      "large": "https://cards.scryfall.io/large/front/e/9/e950415c-2abe-4afe-9ef4-6d63eba2c833.jpg?1783938766",
+      "png": "https://cards.scryfall.io/png/front/e/9/e950415c-2abe-4afe-9ef4-6d63eba2c833.png?1783938766",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/e/9/e950415c-2abe-4afe-9ef4-6d63eba2c833.jpg?1783938766"
+     },
+     "game_changer": false,
+     "edhrec_rank": 13284,
+     "price_usd": 0.91,
+     "score": 10.9,
+     "keywords": [
+      "land_sacrifice",
+      "sac_outlet"
+     ],
+     "gaps": [],
+     "categories": [
+      "creatures",
+      "removal",
+      "board_wipes"
+     ],
+     "themes": [
+      "Landfall",
+      "Aristocrats"
+     ]
+    },
+    {
+     "oracle_id": "eecb3047-a563-441a-9175-200421981ac3",
+     "name": "Ugin, the Spirit Dragon",
+     "type_line": "Legendary Planeswalker — Ugin",
+     "mana_cost": "{8}",
+     "cmc": 8.0,
+     "color_identity": [],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/9/c/9c017fa9-7021-417a-9c2e-3df409644fcf.jpg?1783930748",
+      "normal": "https://cards.scryfall.io/normal/front/9/c/9c017fa9-7021-417a-9c2e-3df409644fcf.jpg?1783930748",
+      "large": "https://cards.scryfall.io/large/front/9/c/9c017fa9-7021-417a-9c2e-3df409644fcf.jpg?1783930748",
+      "png": "https://cards.scryfall.io/png/front/9/c/9c017fa9-7021-417a-9c2e-3df409644fcf.png?1783930748",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/9/c/9c017fa9-7021-417a-9c2e-3df409644fcf.jpg?1783930748"
+     },
+     "game_changer": false,
+     "edhrec_rank": 1574,
+     "price_usd": 13.9,
+     "score": 10.8,
+     "keywords": [
+      "extra_lands"
+     ],
+     "gaps": [],
+     "categories": [
+      "planeswalkers",
+      "card_advantage",
+      "removal",
+      "board_wipes"
+     ],
+     "themes": [
+      "Landfall"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "counterspells",
+   "name": "Counterspells",
+   "cards": [
+    {
+     "oracle_id": "6f885041-3e57-4a69-84f2-fd207ff9f31b",
+     "name": "Null Brooch",
+     "type_line": "Artifact",
+     "mana_cost": "{4}",
+     "cmc": 4.0,
+     "color_identity": [],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/d/5/d5d5a0c6-916c-428a-ae66-8adc8844e56e.jpg?1783946499",
+      "normal": "https://cards.scryfall.io/normal/front/d/5/d5d5a0c6-916c-428a-ae66-8adc8844e56e.jpg?1783946499",
+      "large": "https://cards.scryfall.io/large/front/d/5/d5d5a0c6-916c-428a-ae66-8adc8844e56e.jpg?1783946499",
+      "png": "https://cards.scryfall.io/png/front/d/5/d5d5a0c6-916c-428a-ae66-8adc8844e56e.png?1783946499",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/d/5/d5d5a0c6-916c-428a-ae66-8adc8844e56e.jpg?1783946499"
+     },
+     "game_changer": false,
+     "edhrec_rank": 14769,
+     "price_usd": 6.72,
+     "score": 3.5,
+     "keywords": [
+      "tap_ability"
+     ],
+     "gaps": [],
+     "categories": [
+      "artifacts",
+      "counterspells"
+     ],
+     "themes": [
+      "Tap and untap"
+     ]
+    },
+    {
+     "oracle_id": "396b943c-b45d-4e5b-a9c1-f70bc603ee9f",
+     "name": "Jester's Scepter",
+     "type_line": "Artifact",
+     "mana_cost": "{3}",
+     "cmc": 3.0,
+     "color_identity": [],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/7/1/7118c2e0-04d6-4a71-8ffd-b9365b154050.jpg?1783943319",
+      "normal": "https://cards.scryfall.io/normal/front/7/1/7118c2e0-04d6-4a71-8ffd-b9365b154050.jpg?1783943319",
+      "large": "https://cards.scryfall.io/large/front/7/1/7118c2e0-04d6-4a71-8ffd-b9365b154050.jpg?1783943319",
+      "png": "https://cards.scryfall.io/png/front/7/1/7118c2e0-04d6-4a71-8ffd-b9365b154050.png?1783943319",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/7/1/7118c2e0-04d6-4a71-8ffd-b9365b154050.jpg?1783943319"
+     },
+     "game_changer": false,
+     "edhrec_rank": 22106,
+     "price_usd": 0.5,
+     "score": 2.7,
+     "keywords": [
+      "tap_ability"
+     ],
+     "gaps": [],
+     "categories": [
+      "artifacts",
+      "counterspells"
+     ],
+     "themes": [
+      "Tap and untap"
+     ]
+    },
+    {
+     "oracle_id": "9ac20f38-adc4-40a9-95c9-bbdc689b928b",
+     "name": "Brazen Bluff",
+     "type_line": "Instant",
+     "mana_cost": "{R}{R}",
+     "cmc": 2.0,
+     "color_identity": [
+      "R"
+     ],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/5/b/5b306901-1bba-488b-866e-83aa162dab5a.jpg?1793274251",
+      "normal": "https://cards.scryfall.io/normal/front/5/b/5b306901-1bba-488b-866e-83aa162dab5a.jpg?1793274251",
+      "large": "https://cards.scryfall.io/large/front/5/b/5b306901-1bba-488b-866e-83aa162dab5a.jpg?1793274251",
+      "png": "https://cards.scryfall.io/png/front/5/b/5b306901-1bba-488b-866e-83aa162dab5a.png?1793274251",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/5/b/5b306901-1bba-488b-866e-83aa162dab5a.jpg?1793274251"
+     },
+     "game_changer": false,
+     "edhrec_rank": 11525,
+     "price_usd": 2.49,
+     "score": 2.1,
+     "keywords": [],
+     "gaps": [],
+     "categories": [
+      "instants",
+      "counterspells"
+     ],
+     "themes": []
+    },
+    {
+     "oracle_id": "4c1c1537-e519-4e2f-9bc2-d34b289d4487",
+     "name": "Kozilek, the Great Distortion",
+     "type_line": "Legendary Creature — Eldrazi",
+     "mana_cost": "{8}{C}{C}",
+     "cmc": 10.0,
+     "color_identity": [],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/c/4/c41554e7-2a07-4cc7-b01b-44deed08e588.jpg?1783915732",
+      "normal": "https://cards.scryfall.io/normal/front/c/4/c41554e7-2a07-4cc7-b01b-44deed08e588.jpg?1783915732",
+      "large": "https://cards.scryfall.io/large/front/c/4/c41554e7-2a07-4cc7-b01b-44deed08e588.jpg?1783915732",
+      "png": "https://cards.scryfall.io/png/front/c/4/c41554e7-2a07-4cc7-b01b-44deed08e588.png?1783915732",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/c/4/c41554e7-2a07-4cc7-b01b-44deed08e588.jpg?1783915732"
+     },
+     "game_changer": false,
+     "edhrec_rank": 1576,
+     "price_usd": 5.2,
+     "score": 1.6,
+     "keywords": [],
+     "gaps": [],
+     "categories": [
+      "creatures",
+      "card_advantage",
+      "counterspells"
+     ],
+     "themes": []
+    }
+   ]
+  },
+  {
+   "id": "protection",
+   "name": "Protection",
+   "cards": [
+    {
+     "oracle_id": "bddf8f4a-3149-4dd6-a9e5-7747e7e45a1c",
+     "name": "Sylvan Safekeeper",
+     "type_line": "Creature — Human Wizard",
+     "mana_cost": "{G}",
+     "cmc": 1.0,
+     "color_identity": [
+      "G"
+     ],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/8/3/83036e21-21ea-4324-aa07-11757f80c417.jpg?1783911211",
+      "normal": "https://cards.scryfall.io/normal/front/8/3/83036e21-21ea-4324-aa07-11757f80c417.jpg?1783911211",
+      "large": "https://cards.scryfall.io/large/front/8/3/83036e21-21ea-4324-aa07-11757f80c417.jpg?1783911211",
+      "png": "https://cards.scryfall.io/png/front/8/3/83036e21-21ea-4324-aa07-11757f80c417.png?1783911211",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/8/3/83036e21-21ea-4324-aa07-11757f80c417.jpg?1783911211"
+     },
+     "game_changer": false,
+     "edhrec_rank": 770,
+     "price_usd": 6.61,
+     "score": 16.7,
+     "keywords": [
+      "land_sacrifice",
+      "sac_outlet"
+     ],
+     "gaps": [],
+     "categories": [
+      "creatures",
+      "protection"
+     ],
+     "themes": [
+      "Landfall",
+      "Aristocrats"
+     ]
+    },
+    {
+     "oracle_id": "7d6ccd0b-df16-40b2-930b-bcde0b6ef73f",
+     "name": "Journey to Eternity // Atzal, Cave of Eternity",
+     "type_line": "Legendary Enchantment — Aura // Legendary Land",
+     "mana_cost": "{1}{B}{G}",
+     "cmc": 3.0,
+     "color_identity": [
+      "B",
+      "G"
+     ],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/d/8/d81c4b3f-81c2-403b-8a5d-c9415f73a1f9.jpg?1783935280",
+      "normal": "https://cards.scryfall.io/normal/front/d/8/d81c4b3f-81c2-403b-8a5d-c9415f73a1f9.jpg?1783935280",
+      "large": "https://cards.scryfall.io/large/front/d/8/d81c4b3f-81c2-403b-8a5d-c9415f73a1f9.jpg?1783935280",
+      "png": "https://cards.scryfall.io/png/front/d/8/d81c4b3f-81c2-403b-8a5d-c9415f73a1f9.png?1783935280",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/d/8/d81c4b3f-81c2-403b-8a5d-c9415f73a1f9.jpg?1783935280"
+     },
+     "game_changer": false,
+     "edhrec_rank": 4244,
+     "price_usd": 4.31,
+     "score": 15.9,
+     "keywords": [
+      "death_value",
+      "dies_trigger",
+      "extra_lands"
+     ],
+     "gaps": [
+      "dies_trigger"
+     ],
+     "categories": [
+      "enchantments",
+      "ramp",
+      "protection"
+     ],
+     "themes": [
+      "Landfall",
+      "Aristocrats"
+     ]
+    },
+    {
+     "oracle_id": "5d27c63e-d1ef-48af-b51d-01ebc6daeac9",
+     "name": "Mikaeus, the Unhallowed",
+     "type_line": "Legendary Creature — Zombie Cleric",
+     "mana_cost": "{3}{B}{B}{B}",
+     "cmc": 6.0,
+     "color_identity": [
+      "B"
+     ],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/b/c/bc1f42a2-fe11-45da-9552-069803b4068a.jpg?1783915670",
+      "normal": "https://cards.scryfall.io/normal/front/b/c/bc1f42a2-fe11-45da-9552-069803b4068a.jpg?1783915670",
+      "large": "https://cards.scryfall.io/large/front/b/c/bc1f42a2-fe11-45da-9552-069803b4068a.jpg?1783915670",
+      "png": "https://cards.scryfall.io/png/front/b/c/bc1f42a2-fe11-45da-9552-069803b4068a.png?1783915670",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/b/c/bc1f42a2-fe11-45da-9552-069803b4068a.jpg?1783915670"
+     },
+     "game_changer": false,
+     "edhrec_rank": 1338,
+     "price_usd": 22.3,
+     "score": 15.1,
+     "keywords": [
+      "dies_trigger"
+     ],
+     "gaps": [
+      "dies_trigger"
+     ],
+     "categories": [
+      "creatures",
+      "removal",
+      "protection"
+     ],
+     "themes": [
+      "Aristocrats"
+     ]
+    },
+    {
+     "oracle_id": "5aa3abf1-d56b-4f42-8c84-7e5a2c15ee0f",
+     "name": "Nissa, Who Shakes the World",
+     "type_line": "Legendary Planeswalker — Nissa",
+     "mana_cost": "{3}{G}{G}",
+     "cmc": 5.0,
+     "color_identity": [
+      "G"
+     ],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/f/8/f857bbe4-5619-4733-a0c7-69700f2ef4f3.jpg?1783933410",
+      "normal": "https://cards.scryfall.io/normal/front/f/8/f857bbe4-5619-4733-a0c7-69700f2ef4f3.jpg?1783933410",
+      "large": "https://cards.scryfall.io/large/front/f/8/f857bbe4-5619-4733-a0c7-69700f2ef4f3.jpg?1783933410",
+      "png": "https://cards.scryfall.io/png/front/f/8/f857bbe4-5619-4733-a0c7-69700f2ef4f3.png?1783933410",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/f/8/f857bbe4-5619-4733-a0c7-69700f2ef4f3.jpg?1783933410"
+     },
+     "game_changer": false,
+     "edhrec_rank": 1744,
+     "price_usd": 3.5,
+     "score": 14.2,
+     "keywords": [
+      "extra_lands",
+      "untap"
+     ],
+     "gaps": [
+      "tap_ability"
+     ],
+     "categories": [
+      "planeswalkers",
+      "protection"
+     ],
+     "themes": [
+      "Landfall",
+      "Tap and untap"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "tutors",
+   "name": "Tutors",
+   "cards": [
+    {
+     "oracle_id": "bb52b3c3-09f0-4506-b7c0-250ab0b91866",
+     "name": "Troop of Ponies",
+     "type_line": "Creature — Horse",
+     "mana_cost": "{2}",
+     "cmc": 2.0,
+     "color_identity": [],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/0/b/0b4b1c59-bcec-4779-9e27-0e6f9feb4e11.jpg?1785639568",
+      "normal": "https://cards.scryfall.io/normal/front/0/b/0b4b1c59-bcec-4779-9e27-0e6f9feb4e11.jpg?1785639568",
+      "large": "https://cards.scryfall.io/large/front/0/b/0b4b1c59-bcec-4779-9e27-0e6f9feb4e11.jpg?1785639568",
+      "png": "https://cards.scryfall.io/png/front/0/b/0b4b1c59-bcec-4779-9e27-0e6f9feb4e11.png?1785639568",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/0/b/0b4b1c59-bcec-4779-9e27-0e6f9feb4e11.jpg?1785639568"
+     },
+     "game_changer": false,
+     "edhrec_rank": 4007,
+     "price_usd": 0.31,
+     "score": 16.0,
+     "keywords": [
+      "death_value",
+      "extra_lands",
+      "tap_ability"
+     ],
+     "gaps": [],
+     "categories": [
+      "creatures",
+      "ramp",
+      "tutors"
+     ],
+     "themes": [
+      "Landfall",
+      "Aristocrats",
+      "Tap and untap"
+     ]
+    },
+    {
+     "oracle_id": "3d268e48-3004-4384-bf52-e63243fb5e02",
+     "name": "Magda, Brazen Outlaw",
+     "type_line": "Legendary Creature — Dwarf Berserker",
+     "mana_cost": "{1}{R}",
+     "cmc": 2.0,
+     "color_identity": [
+      "R"
+     ],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/0/7/079e6263-e54c-4899-a336-5315909b9322.jpg?1783928229",
+      "normal": "https://cards.scryfall.io/normal/front/0/7/079e6263-e54c-4899-a336-5315909b9322.jpg?1783928229",
+      "large": "https://cards.scryfall.io/large/front/0/7/079e6263-e54c-4899-a336-5315909b9322.jpg?1783928229",
+      "png": "https://cards.scryfall.io/png/front/0/7/079e6263-e54c-4899-a336-5315909b9322.png?1783928229",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/0/7/079e6263-e54c-4899-a336-5315909b9322.jpg?1783928229"
+     },
+     "game_changer": false,
+     "edhrec_rank": 1210,
+     "price_usd": 6.13,
+     "score": 15.1,
+     "keywords": [
+      "sac_outlet",
+      "tap_ability"
+     ],
+     "gaps": [],
+     "categories": [
+      "creatures",
+      "ramp",
+      "tutors"
+     ],
+     "themes": [
+      "Aristocrats",
+      "Tap and untap"
+     ]
+    },
+    {
+     "oracle_id": "1766f1f4-0924-4436-8379-94030adcccc5",
+     "name": "Flare of Cultivation",
+     "type_line": "Sorcery",
+     "mana_cost": "{1}{G}{G}",
+     "cmc": 3.0,
+     "color_identity": [
+      "G"
+     ],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/b/d/bda2fa87-81c0-41ac-8831-556ce392c058.jpg?1783911261",
+      "normal": "https://cards.scryfall.io/normal/front/b/d/bda2fa87-81c0-41ac-8831-556ce392c058.jpg?1783911261",
+      "large": "https://cards.scryfall.io/large/front/b/d/bda2fa87-81c0-41ac-8831-556ce392c058.jpg?1783911261",
+      "png": "https://cards.scryfall.io/png/front/b/d/bda2fa87-81c0-41ac-8831-556ce392c058.png?1783911261",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/b/d/bda2fa87-81c0-41ac-8831-556ce392c058.jpg?1783911261"
+     },
+     "game_changer": false,
+     "edhrec_rank": 2294,
+     "price_usd": 0.6,
+     "score": 14.8,
+     "keywords": [
+      "extra_lands",
+      "sac_outlet"
+     ],
+     "gaps": [],
+     "categories": [
+      "sorceries",
+      "ramp",
+      "tutors"
+     ],
+     "themes": [
+      "Landfall",
+      "Aristocrats"
+     ]
+    },
+    {
+     "oracle_id": "b0871e12-b156-4fa6-b01c-acaae222b3a5",
+     "name": "Sprouting Goblin",
+     "type_line": "Creature — Goblin Druid",
+     "mana_cost": "{1}{R}",
+     "cmc": 2.0,
+     "color_identity": [
+      "G",
+      "R"
+     ],
+     "image_uris": {
+      "small": "https://cards.scryfall.io/small/front/f/5/f5555845-0424-4cb6-b373-57a722444a4a.jpg?1783906037",
+      "normal": "https://cards.scryfall.io/normal/front/f/5/f5555845-0424-4cb6-b373-57a722444a4a.jpg?1783906037",
+      "large": "https://cards.scryfall.io/large/front/f/5/f5555845-0424-4cb6-b373-57a722444a4a.jpg?1783906037",
+      "png": "https://cards.scryfall.io/png/front/f/5/f5555845-0424-4cb6-b373-57a722444a4a.png?1783906037",
+      "art_crop": "https://cards.scryfall.io/art_crop/front/f/5/f5555845-0424-4cb6-b373-57a722444a4a.jpg?1783906037"
+     },
+     "game_changer": false,
+     "edhrec_rank": 6727,
+     "price_usd": 0.26,
+     "score": 14.2,
+     "keywords": [
+      "land_sacrifice",
+      "sac_outlet",
+      "tap_ability"
+     ],
+     "gaps": [],
+     "categories": [
+      "creatures",
+      "ramp",
+      "card_advantage",
+      "tutors"
+     ],
+     "themes": [
+      "Landfall",
+      "Aristocrats",
+      "Tap and untap"
+     ]
+    }
+   ]
+  }
+ ],
+ "cuts": [
+  {
+   "oracle_id": "981b0e21-e5e6-4a1e-bfde-679d56623f7f",
+   "name": "Ad Nauseam",
+   "themes": [],
+   "reason": "It supports none of the main themes."
+  },
+  {
+   "oracle_id": "b7ee76bf-d15a-489e-8f05-414788f8f649",
+   "name": "Super Shredder",
+   "themes": [],
+   "reason": "It supports none of the main themes."
+  },
+  {
+   "oracle_id": "de1ca6ed-b275-4f62-ba05-f31b3659b352",
+   "name": "Windgrace's Judgment",
+   "themes": [],
+   "reason": "It supports none of the main themes."
+  },
+  {
+   "oracle_id": "103d9ad0-d655-4bd5-a899-e9f8869e333d",
+   "name": "Gaze of Granite",
+   "themes": [],
+   "reason": "It supports none of the main themes."
+  },
+  {
+   "oracle_id": "e90f298f-c54b-4fe8-82db-5b9153a57712",
+   "name": "Zoyowa Lava-Tongue",
+   "themes": [],
+   "reason": "It supports none of the main themes."
+  },
+  {
+   "oracle_id": "a4e5693f-12a0-451e-818d-d6efc7b4ed25",
+   "name": "Decimate",
+   "themes": [],
+   "reason": "It supports none of the main themes."
+  }
+ ]
+}

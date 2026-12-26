@@ -15,6 +15,8 @@
 //                  anything else                  -> 422 invalid_url
 //   POST /imports/:id/answers                     -> 200 done, deck_id 1
 //   PUT  /decks/:id/intent                        -> deck with that intent; bracket target/over_by updated
+//   GET  /decks/:id/suggestions                  -> data/suggestions.json (real output for the sample deck, shortened)
+//   POST /decks/:id/what-if {add, cut}            -> made-up before and after figures
 //   POST /decks/:id/ai-recheck                    -> 202 queued; deck ai is ready again about 2 s later
 //   POST /decks/:id/cards/:oracle/ai-recheck      -> same, for one card (404 for a card not in the deck)
 import { createServer } from "node:http";
@@ -110,6 +112,23 @@ function insight(oracleId) {
   };
 }
 
+// Before and after for the trial list: made-up figures that move with the number of cards.
+const suggestions = load("suggestions.json");
+function whatIf({ add, cut }) {
+  const a = deck.analysis;
+  const side = (plus, minus) => {
+    const total = a.stats.total_cards + plus - minus;
+    return {
+      total_cards: total, lands: a.stats.lands, avg_mana_value: a.stats.avg_mana_value, bracket: a.bracket.estimate,
+      bracket_name: a.bracket.estimate_name, game_changers: 4, power: a.power.score, synergy: 50 + plus * 1.5 + minus * 0.5,
+      engine_cards: 49 + plus, combos: a.bracket.combos.length, deck_themes: a.deck_themes,
+      health: a.health.map((h) => (h.id === "card_count" && total !== 100
+        ? { ...h, status: "fail", message: `The deck has ${total} cards; Commander decks have exactly 100.` } : h)),
+    };
+  };
+  return { deck_version_id: deck.version_id, before: side(0, 0), after: side(add.length, cut.length) };
+}
+
 function send(res, status, body) {
   res.writeHead(status, { "Content-Type": "application/json" });
   res.end(body === undefined ? "" : JSON.stringify(body));
@@ -187,6 +206,8 @@ const server = createServer(async (req, res) => {
       const f = focus(url.searchParams.get("oracle_id"));
       return f ? send(res, 200, f) : error(res, 404, "not_found", "That card isn't in this deck's synergy graph.");
     }
+    if (req.method === "GET" && m(/^\/decks\/\d+\/suggestions$/)) return send(res, 200, suggestions);
+    if (req.method === "POST" && m(/^\/decks\/\d+\/what-if$/)) return send(res, 200, whatIf(await readBody(req)));
     // Re-check: the card pass goes queued, then ready about 2 s later (the deck's ai status shows both).
     if (req.method === "POST" && m(/^\/decks\/\d+\/ai-recheck$/)) return recheckPass(res);
     if (req.method === "POST" && m(/^\/decks\/\d+\/cards\/[^/]+\/ai-recheck$/)) {

@@ -157,7 +157,9 @@ def test_unranked_cards_score_lowest_but_still_count():
 
 def test_the_reason_reads_as_a_sentence(live):
     [gap] = _gaps(_many("e", 7, {"theft": ENABLER}) + [_card("p", {"theft": PAYOFF})], live, "Theft")
-    assert suggest.reason(gap).endswith(": 7 cards feed it, but only 1 pays it off.")
+    assert suggest.reason(gap, CONFIG).endswith(": 7 cards feed it, but only 1 pays it off.")
+    [gap] = _gaps(_many("p", 4, {"theft": PAYOFF}) + [_card("e", {"theft": ENABLER})], live, "Theft")
+    assert suggest.reason(gap, CONFIG).endswith(": 4 cards pay it off, which takes about 8 that feed it. The deck has 1.")
 
 
 class _NoCombos:

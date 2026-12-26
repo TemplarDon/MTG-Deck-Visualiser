@@ -13,6 +13,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"slices"
 	"strconv"
 	"sync"
 	"testing"
@@ -253,6 +254,8 @@ type analysisStub struct {
 	dataVersion string
 	estimate    int
 	power       float64
+	lastTarget  string // target_bracket of the last suggestions request
+	lastWhatIf  commonapi.WhatIfRequest
 	override    map[string]any // keys replace the fake analysis's keys (the insight tests set cards, edges, bracket)
 }
 
@@ -313,6 +316,40 @@ func newAnalysisStub(t *testing.T) *analysisStub {
 			"center": oracle, "rank": 1,
 			"nodes": []commonapi.FocusNode{{OracleId: oracle, Name: "Focus card", Depth: 0, Score: 10}},
 			"edges": []commonapi.SynergyEdge{}, "groups": []commonapi.FocusGroup{},
+		})
+	})
+	mux.HandleFunc("GET /analysis/{id}/suggestions/engine", func(w http.ResponseWriter, r *http.Request) {
+		id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
+		st.mu.Lock()
+		ok := st.analysed[id]
+		st.lastTarget = r.URL.Query().Get("target_bracket")
+		st.mu.Unlock()
+		if !ok {
+			writeStubError(w, http.StatusNotFound, "not_found", "Version not analysed.")
+			return
+		}
+		platform.WriteJSON(w, http.StatusOK, commonapi.EngineSuggestions{
+			DeckVersionId: id, MainThemes: []commonapi.DeckTheme{}, Gaps: []commonapi.EngineGap{},
+			Categories: []commonapi.SuggestionCategory{},
+			Cuts:       []commonapi.CutCard{{OracleId: "main-001", Name: "Card", Themes: []string{}, Reason: "Why."}},
+		})
+	})
+	mux.HandleFunc("POST /analysis/{id}/what-if", func(w http.ResponseWriter, r *http.Request) {
+		var body commonapi.WhatIfRequest
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		st.mu.Lock()
+		st.lastWhatIf = body
+		st.mu.Unlock()
+		if slices.Contains(body.Cut, "missing") {
+			writeStubError(w, http.StatusUnprocessableEntity, "validation_failed", "A card to cut isn't in the deck: missing.")
+			return
+		}
+		side := func(cards int) commonapi.DeckMeasures {
+			return commonapi.DeckMeasures{TotalCards: cards, Bracket: 2, BracketName: "Battlecruiser",
+				Health: []commonapi.HealthCheck{}, DeckThemes: []commonapi.DeckTheme{}}
+		}
+		platform.WriteJSON(w, http.StatusOK, commonapi.WhatIfResult{
+			Before: side(100), After: side(100 + len(body.Add) - len(body.Cut)),
 		})
 	})
 	mux.HandleFunc("GET /health", platform.HealthHandler)

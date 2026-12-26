@@ -6,7 +6,7 @@
  *   const deck = await api.getDeck(12);
  *   try { ... } catch (e) { if (e instanceof ApiError) show(e.message) }
  */
-import type { components } from "./schema";
+import type { components, operations } from "./schema";
 
 type S = components["schemas"];
 
@@ -38,6 +38,10 @@ export type DeckReview = ReviewShape;
 export type CardInsight = S["CardInsight"];
 export type DeckNotes = S["DeckNotes"];
 export type CardPartner = S["CardPartner"];
+export type Suggestions = operations["getSuggestions"]["responses"][200]["content"]["application/json"];
+export type SuggestedCard = Suggestions["gaps"][number]["cards"][number];
+export type WhatIfResult = operations["whatIf"]["responses"][200]["content"]["application/json"];
+export type DeckMeasures = WhatIfResult["before"];
 
 /** Error thrown for any non-2xx answer. `code` is the API's error.code, e.g. "unsupported_site". */
 export class ApiError extends Error {
@@ -92,6 +96,10 @@ export const api = {
       "GET",
       `/decks/${id}/synergy/focus?oracle_id=${encodeURIComponent(oracleId)}&depth=${depth}`,
     ),
+  /** Cards to add and, as a separate list, cards to consider cutting. */
+  getSuggestions: (id: number) => request<Suggestions>("GET", `/decks/${id}/suggestions`),
+  /** The deck before and after some changes. Nothing is saved. */
+  whatIf: (id: number, body: { add: string[]; cut: string[] }) => request<WhatIfResult>("POST", `/decks/${id}/what-if`, body),
   listImportSources: () => request<{ sources: SiteInfo[] }>("GET", "/import/sources"),
   createImport: (url: string) => request<Import>("POST", "/imports", { url }),
   /** A pasted decklist or CSV. `name` is the optional deck name. */

@@ -114,6 +114,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/decks/{deck_id}/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deck_id: number;
+            };
+            cookie?: never;
+        };
+        /** @description Cards to add and, as a separate list, cards to consider cutting. Kept within the target bracket, or the estimated one without a target. No AI is used. */
+        get: operations["getSuggestions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/decks/{deck_id}/what-if": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deck_id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description The deck before and after adding and cutting cards, with its saved intent. Nothing is saved. */
+        post: operations["whatIf"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/decks/{deck_id}/notes": {
         parameters: {
             query?: never;
@@ -908,6 +946,94 @@ export interface components {
             edges: components["schemas"]["SynergyEdge"][];
             groups: components["schemas"]["FocusGroup"][];
         };
+        SuggestedCard: {
+            oracle_id: string;
+            name: string;
+            type_line: string;
+            mana_cost?: string | null;
+            cmc: number;
+            color_identity: string[];
+            image_uris?: components["schemas"]["ImageUris"];
+            game_changer: boolean;
+            /** @description Overall popularity on EDHREC, from the Scryfall data. 1 is the most played. */
+            edhrec_rank?: number | null;
+            /** @description Approximate price from the Scryfall data. */
+            price_usd?: number | null;
+            /** @description Theme support x popularity. Only comparable within one deck. */
+            score: number;
+            /** @description Keyword ids behind the suggestion: those that fill the gap, or in a category those of the main themes. */
+            keywords: string[];
+            /** @description Keyword ids of the deck gaps the card fills. */
+            gaps: string[];
+            /** @description Ids of every category the card is in. */
+            categories: string[];
+            /** @description Main themes of the deck the card supports, biggest first. Empty for a plain card. */
+            themes: string[];
+        };
+        /** @description A keyword whose payoffs and enablers are out of balance, and cards for the missing side. */
+        EngineGap: {
+            /** @description The keyword that pays off. */
+            keyword: string;
+            name: string;
+            theme: string;
+            /** @enum {string} */
+            missing: "enabler" | "payoff";
+            payoffs: number;
+            enablers: number;
+            reason: string;
+            payoff_ids: string[];
+            enabler_ids: string[];
+            /** @description Best first. Short when few cards fit. */
+            cards: components["schemas"]["SuggestedCard"][];
+        };
+        /** @description Cards of one type or job. Those that support a main theme come first, then plain ones if there is room. */
+        SuggestionCategory: {
+            id: string;
+            name: string;
+            /** @description Best first. */
+            cards: components["schemas"]["SuggestedCard"][];
+        };
+        /** @description A deck card to consider cutting. Not tied to any suggested card. */
+        CutCard: {
+            oracle_id: string;
+            name: string;
+            /** @description Main themes of the deck it supports, biggest first. */
+            themes: string[];
+            reason: string;
+        };
+        EngineSuggestions: {
+            /** Format: int64 */
+            deck_version_id: number;
+            main_themes: components["schemas"]["DeckTheme"][];
+            /** @description Biggest theme first. A card is listed once, under the first gap it fills. */
+            gaps: components["schemas"]["EngineGap"][];
+            /** @description In a fixed order, empty ones left out. A card is in every category that fits. */
+            categories: components["schemas"]["SuggestionCategory"][];
+            /** @description Deck cards to consider cutting, best first. Separate from the suggested cards. */
+            cuts: components["schemas"]["CutCard"][];
+        };
+        DeckMeasures: {
+            total_cards: number;
+            lands: number;
+            avg_mana_value: number;
+            bracket: number;
+            bracket_name: string;
+            game_changers: number;
+            power: number;
+            /** @description Average synergy score of the non-land cards. Both sides use the scale of the deck as it is, so it can go above 100. */
+            synergy: number;
+            /** @description Non-land cards linked to at least one other card. */
+            engine_cards: number;
+            combos: number;
+            health: components["schemas"]["HealthCheck"][];
+            deck_themes: components["schemas"]["DeckTheme"][];
+        };
+        WhatIfResult: {
+            /** Format: int64 */
+            deck_version_id: number;
+            before: components["schemas"]["DeckMeasures"];
+            after: components["schemas"]["DeckMeasures"];
+        };
         /** @description What each card does in this deck, written by the AI from its general card note, the decklist, the deck summary and its top partners. */
         DeckNotes: {
             /**
@@ -1244,6 +1370,64 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    getSuggestions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deck_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The suggestions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EngineSuggestions"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    whatIf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deck_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description oracle_ids to add. */
+                    add: string[];
+                    /** @description oracle_ids to cut, one copy each time an id is listed. */
+                    cut: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Before and after */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatIfResult"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Invalid"];
             503: components["responses"]["Unavailable"];
         };
     };
