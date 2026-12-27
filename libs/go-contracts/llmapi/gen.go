@@ -67,6 +67,26 @@ func (e GetReviewParamsLevel) Valid() bool {
 	}
 }
 
+// ChatQuestion defines model for ChatQuestion.
+type ChatQuestion struct {
+	DeckName           string `json:"deck_name"`
+	DeckVersionId      int64  `json:"deck_version_id"`
+	DecklistHash       string `json:"decklist_hash"`
+	ExtraTurnThreshold int    `json:"extra_turn_threshold"`
+
+	// Intent The owner's answers. Every field may be null (= not answered).
+	Intent externalRef0.Intent `json:"intent"`
+
+	// Question Up to 2,000 characters.
+	Question string `json:"question"`
+
+	// TrialAdd oracle_ids on the user's trial list to add.
+	TrialAdd []string `json:"trial_add"`
+
+	// TrialCut oracle_ids on the user's trial list to cut.
+	TrialCut []string `json:"trial_cut"`
+}
+
 // Health defines model for Health.
 type Health struct {
 	Status HealthStatus `json:"status"`
@@ -151,6 +171,7 @@ type QueueSuggestionReasonJSONBody struct {
 
 // PurgeDeckDataJSONBody defines body for PurgeDeckData for application/json ContentType.
 type PurgeDeckDataJSONBody struct {
+	DeckIds        *[]int64 `json:"deck_ids,omitempty"`
 	DeckVersionIds []int64  `json:"deck_version_ids"`
 	DecklistHashes []string `json:"decklist_hashes"`
 }
@@ -165,6 +186,12 @@ type GetReviewParamsLevel string
 
 // GetCardsAIJSONRequestBody defines body for GetCardsAI for application/json ContentType.
 type GetCardsAIJSONRequestBody GetCardsAIJSONBody
+
+// StartChatJSONRequestBody defines body for StartChat for application/json ContentType.
+type StartChatJSONRequestBody = ChatQuestion
+
+// SendChatMessageJSONRequestBody defines body for SendChatMessage for application/json ContentType.
+type SendChatMessageJSONRequestBody = ChatQuestion
 
 // QueueCardPassJSONRequestBody defines body for QueueCardPass for application/json ContentType.
 type QueueCardPassJSONRequestBody QueueCardPassJSONBody
@@ -267,6 +294,48 @@ type ClientInterface interface {
 	// Current AI results for these cards (missing ids are left out).
 	GetCardsAI(ctx context.Context, body GetCardsAIJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ListChats performs a GET /decks/{deck_id}/chats (the `ListChats` operationId) request.
+	//
+	// The deck's conversations and how many messages are left. Asks the AI nothing.
+	ListChats(ctx context.Context, deckId int64, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// StartChatWithBody performs a POST /decks/{deck_id}/chats (the `StartChat` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Start a conversation with its first question. The answer is written in the background: poll the conversation.
+	StartChatWithBody(ctx context.Context, deckId int64, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// StartChat performs a POST /decks/{deck_id}/chats (the `StartChat` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Start a conversation with its first question. The answer is written in the background: poll the conversation.
+	StartChat(ctx context.Context, deckId int64, body StartChatJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DeleteChat performs a DELETE /decks/{deck_id}/chats/{chat_id} (the `DeleteChat` operationId) request.
+	//
+	// Delete a conversation. This gives no messages back.
+	DeleteChat(ctx context.Context, deckId int64, chatId int64, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetChat performs a GET /decks/{deck_id}/chats/{chat_id} (the `GetChat` operationId) request.
+	GetChat(ctx context.Context, deckId int64, chatId int64, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SendChatMessageWithBody performs a POST /decks/{deck_id}/chats/{chat_id}/messages (the `SendChatMessage` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Ask the next question, always about the deck as it is now.
+	SendChatMessageWithBody(ctx context.Context, deckId int64, chatId int64, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SendChatMessage performs a POST /decks/{deck_id}/chats/{chat_id}/messages (the `SendChatMessage` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Ask the next question, always about the deck as it is now.
+	SendChatMessage(ctx context.Context, deckId int64, chatId int64, body SendChatMessageJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// StopChat performs a POST /decks/{deck_id}/chats/{chat_id}/stop (the `StopChat` operationId) request.
+	//
+	// Stop the question in progress, if there is one. A running one ends at its next step.
+	StopChat(ctx context.Context, deckId int64, chatId int64, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// Health performs a GET /health (the `Health` operationId) request.
 	Health(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -337,7 +406,7 @@ type ClientInterface interface {
 	//
 	// Delete the data of deleted deck versions: their jobs, and the stored reviews of the given decklist hashes.
 	// The caller only sends a hash that no remaining deck version uses, because reviews are shared by
-	// identical lists. Per-card results (llm.card_llm_tags) are shared across decks and are never deleted.
+	// identical lists. deck_ids deletes all conversations of those decks. Per-card results (llm.card_llm_tags) are shared across decks and are never deleted.
 	PurgeDeckDataWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// PurgeDeckData performs a POST /purge (the `PurgeDeckData` operationId) request.
@@ -345,7 +414,7 @@ type ClientInterface interface {
 	//
 	// Delete the data of deleted deck versions: their jobs, and the stored reviews of the given decklist hashes.
 	// The caller only sends a hash that no remaining deck version uses, because reviews are shared by
-	// identical lists. Per-card results (llm.card_llm_tags) are shared across decks and are never deleted.
+	// identical lists. deck_ids deletes all conversations of those decks. Per-card results (llm.card_llm_tags) are shared across decks and are never deleted.
 	PurgeDeckData(ctx context.Context, body PurgeDeckDataJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetReview performs a GET /reviews/{decklist_hash} (the `GetReview` operationId) request.
@@ -385,6 +454,128 @@ func (c *Client) GetCardsAIWithBody(ctx context.Context, contentType string, bod
 // Current AI results for these cards (missing ids are left out).
 func (c *Client) GetCardsAI(ctx context.Context, body GetCardsAIJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetCardsAIRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListChats performs a GET /decks/{deck_id}/chats (the `ListChats` operationId) request.
+//
+// The deck's conversations and how many messages are left. Asks the AI nothing.
+func (c *Client) ListChats(ctx context.Context, deckId int64, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListChatsRequest(c.Server, deckId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// StartChatWithBody performs a POST /decks/{deck_id}/chats (the `StartChat` operationId) request,
+// with any type of body and a specified content type.
+//
+// Start a conversation with its first question. The answer is written in the background: poll the conversation.
+func (c *Client) StartChatWithBody(ctx context.Context, deckId int64, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewStartChatRequestWithBody(c.Server, deckId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// StartChat performs a POST /decks/{deck_id}/chats (the `StartChat` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Start a conversation with its first question. The answer is written in the background: poll the conversation.
+func (c *Client) StartChat(ctx context.Context, deckId int64, body StartChatJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewStartChatRequest(c.Server, deckId, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DeleteChat performs a DELETE /decks/{deck_id}/chats/{chat_id} (the `DeleteChat` operationId) request.
+//
+// Delete a conversation. This gives no messages back.
+func (c *Client) DeleteChat(ctx context.Context, deckId int64, chatId int64, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteChatRequest(c.Server, deckId, chatId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetChat performs a GET /decks/{deck_id}/chats/{chat_id} (the `GetChat` operationId) request.
+func (c *Client) GetChat(ctx context.Context, deckId int64, chatId int64, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetChatRequest(c.Server, deckId, chatId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SendChatMessageWithBody performs a POST /decks/{deck_id}/chats/{chat_id}/messages (the `SendChatMessage` operationId) request,
+// with any type of body and a specified content type.
+//
+// Ask the next question, always about the deck as it is now.
+func (c *Client) SendChatMessageWithBody(ctx context.Context, deckId int64, chatId int64, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSendChatMessageRequestWithBody(c.Server, deckId, chatId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SendChatMessage performs a POST /decks/{deck_id}/chats/{chat_id}/messages (the `SendChatMessage` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Ask the next question, always about the deck as it is now.
+func (c *Client) SendChatMessage(ctx context.Context, deckId int64, chatId int64, body SendChatMessageJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSendChatMessageRequest(c.Server, deckId, chatId, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// StopChat performs a POST /decks/{deck_id}/chats/{chat_id}/stop (the `StopChat` operationId) request.
+//
+// Stop the question in progress, if there is one. A running one ends at its next step.
+func (c *Client) StopChat(ctx context.Context, deckId int64, chatId int64, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewStopChatRequest(c.Server, deckId, chatId)
 	if err != nil {
 		return nil, err
 	}
@@ -555,7 +746,7 @@ func (c *Client) QueueSuggestionReason(ctx context.Context, body QueueSuggestion
 //
 // Delete the data of deleted deck versions: their jobs, and the stored reviews of the given decklist hashes.
 // The caller only sends a hash that no remaining deck version uses, because reviews are shared by
-// identical lists. Per-card results (llm.card_llm_tags) are shared across decks and are never deleted.
+// identical lists. deck_ids deletes all conversations of those decks. Per-card results (llm.card_llm_tags) are shared across decks and are never deleted.
 func (c *Client) PurgeDeckDataWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewPurgeDeckDataRequestWithBody(c.Server, contentType, body)
 	if err != nil {
@@ -573,7 +764,7 @@ func (c *Client) PurgeDeckDataWithBody(ctx context.Context, contentType string, 
 //
 // Delete the data of deleted deck versions: their jobs, and the stored reviews of the given decklist hashes.
 // The caller only sends a hash that no remaining deck version uses, because reviews are shared by
-// identical lists. Per-card results (llm.card_llm_tags) are shared across decks and are never deleted.
+// identical lists. deck_ids deletes all conversations of those decks. Per-card results (llm.card_llm_tags) are shared across decks and are never deleted.
 func (c *Client) PurgeDeckData(ctx context.Context, body PurgeDeckDataJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewPurgeDeckDataRequest(c.Server, body)
 	if err != nil {
@@ -676,6 +867,264 @@ func NewGetCardsAIRequestWithBody(server string, contentType string, body io.Rea
 	}
 
 	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewListChatsRequest constructs an http.Request for the ListChats method
+func NewListChatsRequest(server string, deckId int64) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "deck_id", deckId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "integer", Format: "int64"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/decks/" + pathParam0 + "/chats"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewStartChatRequest calls the generic StartChat builder with application/json body
+func NewStartChatRequest(server string, deckId int64, body StartChatJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewStartChatRequestWithBody(server, deckId, "application/json", bodyReader)
+}
+
+// NewStartChatRequestWithBody constructs an http.Request for the StartChat method, with any body, and a specified content type
+func NewStartChatRequestWithBody(server string, deckId int64, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "deck_id", deckId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "integer", Format: "int64"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/decks/" + pathParam0 + "/chats"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewDeleteChatRequest constructs an http.Request for the DeleteChat method
+func NewDeleteChatRequest(server string, deckId int64, chatId int64) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "deck_id", deckId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "integer", Format: "int64"})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "chat_id", chatId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "integer", Format: "int64"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/decks/" + pathParam0 + "/chats/" + pathParam1
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetChatRequest constructs an http.Request for the GetChat method
+func NewGetChatRequest(server string, deckId int64, chatId int64) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "deck_id", deckId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "integer", Format: "int64"})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "chat_id", chatId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "integer", Format: "int64"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/decks/" + pathParam0 + "/chats/" + pathParam1
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewSendChatMessageRequest calls the generic SendChatMessage builder with application/json body
+func NewSendChatMessageRequest(server string, deckId int64, chatId int64, body SendChatMessageJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSendChatMessageRequestWithBody(server, deckId, chatId, "application/json", bodyReader)
+}
+
+// NewSendChatMessageRequestWithBody constructs an http.Request for the SendChatMessage method, with any body, and a specified content type
+func NewSendChatMessageRequestWithBody(server string, deckId int64, chatId int64, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "deck_id", deckId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "integer", Format: "int64"})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "chat_id", chatId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "integer", Format: "int64"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/decks/" + pathParam0 + "/chats/" + pathParam1 + "/messages"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewStopChatRequest constructs an http.Request for the StopChat method
+func NewStopChatRequest(server string, deckId int64, chatId int64) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "deck_id", deckId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "integer", Format: "int64"})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "chat_id", chatId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "integer", Format: "int64"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/decks/" + pathParam0 + "/chats/" + pathParam1 + "/stop"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
 
 	return req, nil
 }
@@ -1117,6 +1566,60 @@ type ClientWithResponsesInterface interface {
 	// Current AI results for these cards (missing ids are left out).
 	GetCardsAIWithResponse(ctx context.Context, body GetCardsAIJSONRequestBody, reqEditors ...RequestEditorFn) (*GetCardsAIResponse, error)
 
+	// ListChatsWithResponse performs a GET /decks/{deck_id}/chats (the `ListChats` operationId) request.
+	//
+	// The deck's conversations and how many messages are left. Asks the AI nothing.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ListChatsWithResponse(ctx context.Context, deckId int64, reqEditors ...RequestEditorFn) (*ListChatsResponse, error)
+
+	// StartChatWithBodyWithResponse performs a POST /decks/{deck_id}/chats (the `StartChat` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Start a conversation with its first question. The answer is written in the background: poll the conversation.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	StartChatWithBodyWithResponse(ctx context.Context, deckId int64, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*StartChatResponse, error)
+
+	// StartChatWithResponse performs a POST /decks/{deck_id}/chats (the `StartChat` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Start a conversation with its first question. The answer is written in the background: poll the conversation.
+	StartChatWithResponse(ctx context.Context, deckId int64, body StartChatJSONRequestBody, reqEditors ...RequestEditorFn) (*StartChatResponse, error)
+
+	// DeleteChatWithResponse performs a DELETE /decks/{deck_id}/chats/{chat_id} (the `DeleteChat` operationId) request.
+	//
+	// Delete a conversation. This gives no messages back.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	DeleteChatWithResponse(ctx context.Context, deckId int64, chatId int64, reqEditors ...RequestEditorFn) (*DeleteChatResponse, error)
+
+	// GetChatWithResponse performs a GET /decks/{deck_id}/chats/{chat_id} (the `GetChat` operationId) request.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetChatWithResponse(ctx context.Context, deckId int64, chatId int64, reqEditors ...RequestEditorFn) (*GetChatResponse, error)
+
+	// SendChatMessageWithBodyWithResponse performs a POST /decks/{deck_id}/chats/{chat_id}/messages (the `SendChatMessage` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Ask the next question, always about the deck as it is now.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	SendChatMessageWithBodyWithResponse(ctx context.Context, deckId int64, chatId int64, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SendChatMessageResponse, error)
+
+	// SendChatMessageWithResponse performs a POST /decks/{deck_id}/chats/{chat_id}/messages (the `SendChatMessage` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Ask the next question, always about the deck as it is now.
+	SendChatMessageWithResponse(ctx context.Context, deckId int64, chatId int64, body SendChatMessageJSONRequestBody, reqEditors ...RequestEditorFn) (*SendChatMessageResponse, error)
+
+	// StopChatWithResponse performs a POST /decks/{deck_id}/chats/{chat_id}/stop (the `StopChat` operationId) request.
+	//
+	// Stop the question in progress, if there is one. A running one ends at its next step.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	StopChatWithResponse(ctx context.Context, deckId int64, chatId int64, reqEditors ...RequestEditorFn) (*StopChatResponse, error)
+
 	// HealthWithResponse performs a GET /health (the `Health` operationId) request.
 	//
 	// Returns a wrapper object for the known response body format(s).
@@ -1197,7 +1700,7 @@ type ClientWithResponsesInterface interface {
 	//
 	// Delete the data of deleted deck versions: their jobs, and the stored reviews of the given decklist hashes.
 	// The caller only sends a hash that no remaining deck version uses, because reviews are shared by
-	// identical lists. Per-card results (llm.card_llm_tags) are shared across decks and are never deleted.
+	// identical lists. deck_ids deletes all conversations of those decks. Per-card results (llm.card_llm_tags) are shared across decks and are never deleted.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	PurgeDeckDataWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PurgeDeckDataResponse, error)
@@ -1207,7 +1710,7 @@ type ClientWithResponsesInterface interface {
 	//
 	// Delete the data of deleted deck versions: their jobs, and the stored reviews of the given decklist hashes.
 	// The caller only sends a hash that no remaining deck version uses, because reviews are shared by
-	// identical lists. Per-card results (llm.card_llm_tags) are shared across decks and are never deleted.
+	// identical lists. deck_ids deletes all conversations of those decks. Per-card results (llm.card_llm_tags) are shared across decks and are never deleted.
 	PurgeDeckDataWithResponse(ctx context.Context, body PurgeDeckDataJSONRequestBody, reqEditors ...RequestEditorFn) (*PurgeDeckDataResponse, error)
 
 	// GetReviewWithResponse performs a GET /reviews/{decklist_hash} (the `GetReview` operationId) request.
@@ -1272,6 +1775,315 @@ func (r GetCardsAIResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetCardsAIResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListChatsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *externalRef0.ChatList
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListChatsResponse) GetJSON200() *externalRef0.ChatList {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r ListChatsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListChatsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListChatsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListChatsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type StartChatResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *externalRef0.Chat
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *externalRef0.Error
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *externalRef0.Error
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *externalRef0.Error
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r StartChatResponse) GetJSON202() *externalRef0.Chat {
+	return r.JSON202
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r StartChatResponse) GetJSON409() *externalRef0.Error {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r StartChatResponse) GetJSON422() *externalRef0.Error {
+	return r.JSON422
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r StartChatResponse) GetJSON429() *externalRef0.Error {
+	return r.JSON429
+}
+
+// GetBody returns the raw response body bytes
+func (r StartChatResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r StartChatResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r StartChatResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r StartChatResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type DeleteChatResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *externalRef0.Error
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r DeleteChatResponse) GetJSON404() *externalRef0.Error {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r DeleteChatResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DeleteChatResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeleteChatResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DeleteChatResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetChatResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *externalRef0.Chat
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *externalRef0.Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetChatResponse) GetJSON200() *externalRef0.Chat {
+	return r.JSON200
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetChatResponse) GetJSON404() *externalRef0.Error {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r GetChatResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetChatResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetChatResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetChatResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SendChatMessageResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *externalRef0.Chat
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *externalRef0.Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *externalRef0.Error
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *externalRef0.Error
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *externalRef0.Error
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r SendChatMessageResponse) GetJSON202() *externalRef0.Chat {
+	return r.JSON202
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r SendChatMessageResponse) GetJSON404() *externalRef0.Error {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r SendChatMessageResponse) GetJSON409() *externalRef0.Error {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r SendChatMessageResponse) GetJSON422() *externalRef0.Error {
+	return r.JSON422
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r SendChatMessageResponse) GetJSON429() *externalRef0.Error {
+	return r.JSON429
+}
+
+// GetBody returns the raw response body bytes
+func (r SendChatMessageResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SendChatMessageResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SendChatMessageResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SendChatMessageResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type StopChatResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *externalRef0.Chat
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *externalRef0.Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r StopChatResponse) GetJSON200() *externalRef0.Chat {
+	return r.JSON200
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r StopChatResponse) GetJSON404() *externalRef0.Error {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r StopChatResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r StopChatResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r StopChatResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r StopChatResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -1488,6 +2300,7 @@ type PurgeDeckDataResponse struct {
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *struct {
+		ChatsDeleted   int `json:"chats_deleted"`
 		JobsDeleted    int `json:"jobs_deleted"`
 		ReviewsDeleted int `json:"reviews_deleted"`
 	}
@@ -1495,6 +2308,7 @@ type PurgeDeckDataResponse struct {
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
 func (r PurgeDeckDataResponse) GetJSON200() *struct {
+	ChatsDeleted   int `json:"chats_deleted"`
 	JobsDeleted    int `json:"jobs_deleted"`
 	ReviewsDeleted int `json:"reviews_deleted"`
 } {
@@ -1727,6 +2541,108 @@ func (c *ClientWithResponses) GetCardsAIWithResponse(ctx context.Context, body G
 	return ParseGetCardsAIResponse(rsp)
 }
 
+// ListChatsWithResponse performs a GET /decks/{deck_id}/chats (the `ListChats` operationId) request.
+//
+// The deck's conversations and how many messages are left. Asks the AI nothing.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ListChatsWithResponse(ctx context.Context, deckId int64, reqEditors ...RequestEditorFn) (*ListChatsResponse, error) {
+	rsp, err := c.ListChats(ctx, deckId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListChatsResponse(rsp)
+}
+
+// StartChatWithBodyWithResponse performs a POST /decks/{deck_id}/chats (the `StartChat` operationId) request,
+// with any type of body and a specified content type.
+//
+// Start a conversation with its first question. The answer is written in the background: poll the conversation.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) StartChatWithBodyWithResponse(ctx context.Context, deckId int64, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*StartChatResponse, error) {
+	rsp, err := c.StartChatWithBody(ctx, deckId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseStartChatResponse(rsp)
+}
+
+// StartChatWithResponse performs a POST /decks/{deck_id}/chats (the `StartChat` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Start a conversation with its first question. The answer is written in the background: poll the conversation.
+func (c *ClientWithResponses) StartChatWithResponse(ctx context.Context, deckId int64, body StartChatJSONRequestBody, reqEditors ...RequestEditorFn) (*StartChatResponse, error) {
+	rsp, err := c.StartChat(ctx, deckId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseStartChatResponse(rsp)
+}
+
+// DeleteChatWithResponse performs a DELETE /decks/{deck_id}/chats/{chat_id} (the `DeleteChat` operationId) request.
+//
+// Delete a conversation. This gives no messages back.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) DeleteChatWithResponse(ctx context.Context, deckId int64, chatId int64, reqEditors ...RequestEditorFn) (*DeleteChatResponse, error) {
+	rsp, err := c.DeleteChat(ctx, deckId, chatId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteChatResponse(rsp)
+}
+
+// GetChatWithResponse performs a GET /decks/{deck_id}/chats/{chat_id} (the `GetChat` operationId) request.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetChatWithResponse(ctx context.Context, deckId int64, chatId int64, reqEditors ...RequestEditorFn) (*GetChatResponse, error) {
+	rsp, err := c.GetChat(ctx, deckId, chatId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetChatResponse(rsp)
+}
+
+// SendChatMessageWithBodyWithResponse performs a POST /decks/{deck_id}/chats/{chat_id}/messages (the `SendChatMessage` operationId) request,
+// with any type of body and a specified content type.
+//
+// Ask the next question, always about the deck as it is now.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) SendChatMessageWithBodyWithResponse(ctx context.Context, deckId int64, chatId int64, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SendChatMessageResponse, error) {
+	rsp, err := c.SendChatMessageWithBody(ctx, deckId, chatId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSendChatMessageResponse(rsp)
+}
+
+// SendChatMessageWithResponse performs a POST /decks/{deck_id}/chats/{chat_id}/messages (the `SendChatMessage` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Ask the next question, always about the deck as it is now.
+func (c *ClientWithResponses) SendChatMessageWithResponse(ctx context.Context, deckId int64, chatId int64, body SendChatMessageJSONRequestBody, reqEditors ...RequestEditorFn) (*SendChatMessageResponse, error) {
+	rsp, err := c.SendChatMessage(ctx, deckId, chatId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSendChatMessageResponse(rsp)
+}
+
+// StopChatWithResponse performs a POST /decks/{deck_id}/chats/{chat_id}/stop (the `StopChat` operationId) request.
+//
+// Stop the question in progress, if there is one. A running one ends at its next step.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) StopChatWithResponse(ctx context.Context, deckId int64, chatId int64, reqEditors ...RequestEditorFn) (*StopChatResponse, error) {
+	rsp, err := c.StopChat(ctx, deckId, chatId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseStopChatResponse(rsp)
+}
+
 // HealthWithResponse performs a GET /health (the `Health` operationId) request.
 //
 // Returns a wrapper object for the known response body format(s).
@@ -1861,7 +2777,7 @@ func (c *ClientWithResponses) QueueSuggestionReasonWithResponse(ctx context.Cont
 //
 // Delete the data of deleted deck versions: their jobs, and the stored reviews of the given decklist hashes.
 // The caller only sends a hash that no remaining deck version uses, because reviews are shared by
-// identical lists. Per-card results (llm.card_llm_tags) are shared across decks and are never deleted.
+// identical lists. deck_ids deletes all conversations of those decks. Per-card results (llm.card_llm_tags) are shared across decks and are never deleted.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) PurgeDeckDataWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PurgeDeckDataResponse, error) {
@@ -1877,7 +2793,7 @@ func (c *ClientWithResponses) PurgeDeckDataWithBodyWithResponse(ctx context.Cont
 //
 // Delete the data of deleted deck versions: their jobs, and the stored reviews of the given decklist hashes.
 // The caller only sends a hash that no remaining deck version uses, because reviews are shared by
-// identical lists. Per-card results (llm.card_llm_tags) are shared across decks and are never deleted.
+// identical lists. deck_ids deletes all conversations of those decks. Per-card results (llm.card_llm_tags) are shared across decks and are never deleted.
 func (c *ClientWithResponses) PurgeDeckDataWithResponse(ctx context.Context, body PurgeDeckDataJSONRequestBody, reqEditors ...RequestEditorFn) (*PurgeDeckDataResponse, error) {
 	rsp, err := c.PurgeDeckData(ctx, body, reqEditors...)
 	if err != nil {
@@ -1954,6 +2870,228 @@ func ParseGetCardsAIResponse(rsp *http.Response) (*GetCardsAIResponse, error) {
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListChatsResponse parses an HTTP response from a ListChatsWithResponse call
+func ParseListChatsResponse(rsp *http.Response) (*ListChatsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListChatsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest externalRef0.ChatList
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseStartChatResponse parses an HTTP response from a StartChatWithResponse call
+func ParseStartChatResponse(rsp *http.Response) (*StartChatResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &StartChatResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest externalRef0.Chat
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest externalRef0.Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest externalRef0.Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest externalRef0.Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseDeleteChatResponse parses an HTTP response from a DeleteChatWithResponse call
+func ParseDeleteChatResponse(rsp *http.Response) (*DeleteChatResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeleteChatResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest externalRef0.Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetChatResponse parses an HTTP response from a GetChatWithResponse call
+func ParseGetChatResponse(rsp *http.Response) (*GetChatResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetChatResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest externalRef0.Chat
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest externalRef0.Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSendChatMessageResponse parses an HTTP response from a SendChatMessageWithResponse call
+func ParseSendChatMessageResponse(rsp *http.Response) (*SendChatMessageResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SendChatMessageResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest externalRef0.Chat
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest externalRef0.Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest externalRef0.Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest externalRef0.Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest externalRef0.Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseStopChatResponse parses an HTTP response from a StopChatWithResponse call
+func ParseStopChatResponse(rsp *http.Response) (*StopChatResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &StopChatResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest externalRef0.Chat
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest externalRef0.Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
 
 	}
 
@@ -2106,6 +3244,7 @@ func ParsePurgeDeckDataResponse(rsp *http.Response) (*PurgeDeckDataResponse, err
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest struct {
+			ChatsDeleted   int `json:"chats_deleted"`
 			JobsDeleted    int `json:"jobs_deleted"`
 			ReviewsDeleted int `json:"reviews_deleted"`
 		}

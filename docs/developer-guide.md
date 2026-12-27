@@ -83,9 +83,10 @@ Hub-side extras: `api/insight.go` builds Card insight (partners from edges, comb
 
 Next.js App Router, CSS modules, `@xyflow/react` (React Flow) for graphs, `d3-force` physics, `motion` for animation, `react-force-graph-2d` for the Graph lab. Package manager pnpm, Node 24 (pinned in `package.json`).
 
-Routes (`src/app`): `/` My decks, `/import`, `/decks/[id]` Deck overview, `/decks/[id]/suggestions` (cards to add, cards to cut and a trial list; no AI), `/decks/[id]/synergy` (tabs by `?view=map|themes|focus|lab&kw=&card=`), `/decks/[id]/cards/[oracleId]` Card insight. Pages are thin; the code is in `src/components/`:
+Routes (`src/app`): `/` My decks, `/import`, `/decks/[id]` Deck overview, `/decks/[id]/suggestions` (cards to add, cards to cut and a trial list; no AI), `/decks/[id]/chat` (conversations with the AI about the deck), `/decks/[id]/synergy` (tabs by `?view=map|themes|focus|lab&kw=&card=`), `/decks/[id]/cards/[oracleId]` Card insight. Pages are thin; the code is in `src/components/`:
 
 - `deck/`: `model.ts` (pure grouping and sums, every number on the page is computed here), `CardStacks.tsx` (piled stacks, commander section, maybeboard section), `SummaryTiles`, `BracketPanel`, `PowerPanel`, `HealthChecks`, `AIReview`, `useDeckView` (list/cards, S/M/L, stored locally).
+- `chat/`: `ChatPage` (layout, message box), `useChat` (asks for news every second while a question is in progress), `Message`, `ChatSide` (What if, memory), `words.ts` (steps and starter questions in plain words). Shares `useTrial` and `Measures` with `suggestions/`.
 - `synergy/`: `SynergyPage` (tabs + context bar), `FocusView` + `focus/`, `ThemesView` + `themes/`, `KeywordMapView` + `keywordmap/`, `lab/` (experimental force graph), `strength.ts` (strength → line width/opacity), `model.ts` (derived lookups), `query.ts` (URL state).
 - `graph/`: shared canvas, `useForcePhysics` (d3-force), camera ease, ripple.
 - `import/`, `home/`, `insight/`, `ui/` (shared: `TiltCard` hover tilt, `CardPreview` full-card popup driven by `cardRegistry`, `KeywordInfo`, `index.tsx` helpers like `useAsync`).

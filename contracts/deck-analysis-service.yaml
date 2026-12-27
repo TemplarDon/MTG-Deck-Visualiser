@@ -73,6 +73,21 @@ paths:
         "200": { description: Before and after, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/WhatIfResult' } } } }
         "404": { description: Version not analysed yet, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/Error' } } } }
         "422": { description: 'A change the deck can''t make', content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/Error' } } } }
+  /analysis/{deck_version_id}/search:
+    post:
+      operationId: searchCards
+      description: |
+        Legal cards in the deck's colours that are not in it, ranked like the suggestions: support for the deck's themes, then
+        popularity; or by popularity alone. Nothing is stored and no AI is called.
+      parameters:
+        - { name: deck_version_id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/CardSearchRequest' } } }
+      responses:
+        "200": { description: Matching cards, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/CardSearchResult' } } } }
+        "404": { description: Version not analysed yet, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/Error' } } } }
+        "422": { description: No such job or theme, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/Error' } } } }
   /purge:
     post:
       operationId: purgeAnalyses

@@ -22,7 +22,8 @@ components:
               type: string
               description: |
                 Machine-readable. Known codes: unsupported_site, invalid_url, deck_not_public,
-                fetch_failed, fetch_timeout, not_found, validation_failed, service_unavailable, internal.
+                fetch_failed, fetch_timeout, not_found, validation_failed, service_unavailable, internal,
+                chat_off, chat_busy, chat_limit.
             message: { type: string, description: Plain sentence shown to the user. }
             service: { type: string, description: 'Set when a downstream service failed, e.g. importer.' }
             site: { type: string, description: 'Set with unsupported_site, e.g. moxfield.' }
@@ -422,6 +423,45 @@ components:
         combos: { type: integer }
         health: { type: array, items: { $ref: '#/components/schemas/HealthCheck' } }
         deck_themes: { type: array, items: { $ref: '#/components/schemas/DeckTheme' } }
+        bracket_reasons: { type: array, items: { type: string }, description: 'The rules that raise the bracket, as sentences. Empty when none does.' }
+
+    CardSearchRequest:
+      type: object
+      description: Every filter is optional, and a card must match all that are given.
+      properties:
+        text: { type: string, maxLength: 200, description: Words that must all be in the name or rules text. }
+        job: { type: string, description: 'Id of a suggestion category (config/rules/suggestions.yaml), e.g. ramp or board_wipes.' }
+        theme: { type: string, description: 'Name of a deck theme or keyword, whether or not the deck has it.' }
+        card_type: { type: string, maxLength: 60, description: 'Words that must all be in the type line, e.g. "Artifact Creature".' }
+        min_mana_value: { type: number, minimum: 0 }
+        max_mana_value: { type: number, minimum: 0 }
+        most_played_first: { type: boolean, default: false, description: 'Rank by popularity alone instead of by fit with the deck''s themes.' }
+        limit: { type: integer, minimum: 1, maximum: 50, default: 15 }
+        target_bracket: { type: integer, minimum: 1, maximum: 5 }
+        extra_turn_threshold: { type: integer, minimum: 1 }
+
+    FoundCard:
+      type: object
+      required: [oracle_id, name, type_line, oracle_text, cmc, game_changer, over_bracket, themes]
+      properties:
+        oracle_id: { type: string }
+        name: { type: string }
+        type_line: { type: string }
+        oracle_text: { type: string }
+        mana_cost: { type: string }
+        cmc: { type: number }
+        game_changer: { type: boolean }
+        over_bracket: { type: boolean, description: 'Adding it alone would take the deck above its target bracket, or its estimated one without a target.' }
+        themes: { type: array, items: { type: string }, description: 'Main themes of the deck it supports, biggest first.' }
+        edhrec_rank: { type: integer, description: 1 is the most played. }
+        price_usd: { type: number }
+
+    CardSearchResult:
+      type: object
+      required: [total, cards]
+      properties:
+        total: { type: integer, description: How many cards match in all. }
+        cards: { type: array, items: { $ref: '#/components/schemas/FoundCard' }, description: 'Best fit first, or most played first when asked.' }
 
     WhatIfRequest:
       type: object
@@ -598,6 +638,136 @@ components:
               oracle_id: { type: string }
               note: { type: string }
               model: { type: string }
+
+    # ---------- deck chat ----------
+
+    ChatList:
+      type: object
+      description: 'A deck''s conversations, latest first, and whether a question can be asked now.'
+      required: [status, daily_limit, left, chats]
+      properties:
+        status: { type: string, enum: ['on', 'off'], description: 'off = no questions can be asked (message says why). Old conversations can still be read.' }
+        message: { type: string, description: A plain sentence for the UI when off or when the limit is reached. }
+        daily_limit: { type: integer, description: Messages everyone together can send per UTC day. There is a monthly limit too. }
+        left: { type: integer, description: Messages left now under both limits. }
+        chats: { type: array, items: { $ref: '#/components/schemas/ChatSummary' } }
+
+    ChatSummary:
+      type: object
+      required: [id, title, messages, in_progress, created_at, updated_at]
+      properties:
+        id: { type: integer, format: int64 }
+        title: { type: string, description: From the first question. }
+        messages: { type: integer }
+        in_progress: { type: boolean, description: 'A question here is waiting or being answered. A deck has at most one, over all its conversations.' }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    Chat:
+      type: object
+      description: 'One conversation. Poll it while its last message is queued or running; the answer is written in the background, also when nobody is looking.'
+      required: [id, title, created_at, updated_at, messages]
+      properties:
+        id: { type: integer, format: int64 }
+        title: { type: string }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        memory: { $ref: '#/components/schemas/ChatMemory' }
+        messages: { type: array, items: { $ref: '#/components/schemas/ChatMessage' }, description: Oldest first. }
+
+    ChatMemory:
+      type: object
+      description: The AI's notes on the older turns of a long conversation. Absent while there are none.
+      required: [goals, rules, decisions, open_ideas, understanding]
+      properties:
+        goals: { type: array, items: { type: string } }
+        rules: { type: array, items: { type: string }, description: The owner's own wishes and limits. }
+        decisions: { type: array, items: { type: string } }
+        open_ideas: { type: array, items: { type: string } }
+        understanding: { type: array, items: { type: string } }
+
+    ChatMessage:
+      type: object
+      description: One question and its answer.
+      required: [id, question, status, steps, cards, deck_version_id, created_at]
+      properties:
+        id: { type: integer, format: int64 }
+        question: { type: string }
+        status: { type: string, enum: [queued, running, done, failed, stopped] }
+        deck_version_id: { type: integer, format: int64, description: The deck version it was asked about. }
+        deck_change: { $ref: '#/components/schemas/ChatDeckChange' }
+        steps: { type: array, items: { $ref: '#/components/schemas/ChatStep' }, description: 'What the AI looked up, in order. Grows while running.' }
+        answer: { type: string, description: 'Set when done, after its cards were checked.' }
+        cards: { type: array, items: { $ref: '#/components/schemas/ChatCard' }, description: 'The cards of the answer, best first. Cards to add and to cut are separate, not pairs.' }
+        changes: { $ref: '#/components/schemas/ChatChanges' }
+        error: { type: string, description: A plain sentence. Set when failed. }
+        model: { type: string }
+        created_at: { type: string, format: date-time }
+        finished_at: { type: string, format: date-time }
+
+    ChatStep:
+      type: object
+      required: [tool, inputs, outcome]
+      properties:
+        tool: { type: string, description: 'e.g. search_cards or try_changes.' }
+        inputs: { type: object, additionalProperties: true, description: What the AI asked for. }
+        outcome: { type: string, description: 'running, ok, or an error code.' }
+        seconds: { type: number, description: Absent while running. }
+
+    ChatCard:
+      type: object
+      required: [name, role, in_deck, game_changer, checked]
+      properties:
+        name: { type: string }
+        role: { type: string, enum: [add, cut, keep, mention] }
+        reason: { type: string }
+        oracle_id: { type: string, description: Absent when no card has this name. }
+        image_uris: { $ref: '#/components/schemas/ImageUris' }
+        in_deck: { type: boolean }
+        legal: { type: boolean, description: Legal in Commander. }
+        fits_colours: { type: boolean, description: Absent when the deck has no commander. }
+        game_changer: { type: boolean }
+        checked: { type: boolean, description: The AI was given the card's text before it wrote about the card. }
+        problem: { type: string, enum: [unknown, not_legal, off_colour, in_deck, not_in_deck, commander], description: Why the card can't be used in this role. }
+
+    ChatChanges:
+      type: object
+      description: The last set of changes the AI tried for this answer. Nothing was saved in the deck.
+      required: [add, cut, before, after, matches_answer]
+      properties:
+        add: { type: array, items: { $ref: '#/components/schemas/ChatCardName' } }
+        cut: { type: array, items: { $ref: '#/components/schemas/ChatCardName' } }
+        before: { $ref: '#/components/schemas/DeckMeasures' }
+        after: { $ref: '#/components/schemas/DeckMeasures' }
+        matches_answer: { type: boolean, description: 'false = the answer''s cards to add and cut are not exactly these.' }
+
+    ChatCardName:
+      type: object
+      required: [oracle_id, name]
+      properties:
+        oracle_id: { type: string }
+        name: { type: string }
+        qty: { type: integer }
+
+    ChatDeckChange:
+      type: object
+      description: 'How the deck''s list changed since the question before, shown above this one. Absent when it did not.'
+      required: [added, removed, before, after]
+      properties:
+        added: { type: array, items: { $ref: '#/components/schemas/ChatCardName' } }
+        removed: { type: array, items: { $ref: '#/components/schemas/ChatCardName' } }
+        commanders: { type: array, items: { type: string }, description: The commanders now. Set when they changed. }
+        before: { $ref: '#/components/schemas/ChatDeckFigures' }
+        after: { $ref: '#/components/schemas/ChatDeckFigures' }
+
+    ChatDeckFigures:
+      type: object
+      required: [cards, bracket, power, synergy]
+      properties:
+        cards: { type: integer }
+        bracket: { type: integer }
+        power: { type: number }
+        synergy: { type: number }
 
     SuggestionReasons:
       type: object

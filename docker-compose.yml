@@ -126,6 +126,9 @@ services:
       # Optional; left out of the request when blank.
       LLM_MAX_OUTPUT_TOKENS: ${LLM_MAX_OUTPUT_TOKENS:-}
       LLM_REASONING_EFFORT: ${LLM_REASONING_EFFORT:-}
+      # Deck chat: where it reads the deck, and its model (LLM_DEEP_MODEL when blank).
+      ANALYSIS_URL: http://deck-analysis-service:8004
+      LLM_CHAT_MODEL: ${LLM_CHAT_MODEL:-}
     volumes:
       - ./services/ai-gateway-service/llm:/app/llm
       - ./libs/python-common:/app/common

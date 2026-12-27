@@ -36,7 +36,7 @@ func TestSuggestionReasons(t *testing.T) {
 	if len(h.llm.reasonJobs) != 1 {
 		t.Fatalf("jobs = %d, want 1", len(h.llm.reasonJobs))
 	}
-	if job := h.llm.reasonJobs[0]; job.Side != commonapi.Cut || !reflect.DeepEqual(job.Facts, []string{"Why."}) || job.DecklistHash == "" {
+	if job := h.llm.reasonJobs[0]; job.Side != commonapi.SuggestionSideCut || !reflect.DeepEqual(job.Facts, []string{"Why."}) || job.DecklistHash == "" {
 		t.Errorf("job = side %s, facts %v, hash %q", job.Side, job.Facts, job.DecklistHash)
 	}
 	if status, _ := h.call(http.MethodGet, "/api/v1/decks/9999/suggestions/reasons", nil); status != http.StatusNotFound {
@@ -52,10 +52,10 @@ func TestSuggestionFacts(t *testing.T) {
 		Categories: []commonapi.SuggestionCategory{{Name: "Artifacts", Cards: []commonapi.SuggestedCard{card}}},
 	}
 	want := []string{"Add more untappers. The deck has only 1.", "Listed under Artifacts.", "Supports the main theme Artifacts."}
-	if got := suggestionFacts(list, commonapi.Add, "a"); !reflect.DeepEqual(got, want) {
+	if got := suggestionFacts(list, commonapi.SuggestionSideAdd, "a"); !reflect.DeepEqual(got, want) {
 		t.Errorf("facts = %q, want %q", got, want)
 	}
-	if got := suggestionFacts(list, commonapi.Cut, "a"); len(got) != 0 {
+	if got := suggestionFacts(list, commonapi.SuggestionSideCut, "a"); len(got) != 0 {
 		t.Errorf("facts as a cut = %q, want none", got)
 	}
 	if got := suggestedNames(list); !reflect.DeepEqual(got, []string{"Card A"}) {

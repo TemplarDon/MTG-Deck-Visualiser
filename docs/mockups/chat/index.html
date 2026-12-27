@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Chat mockup: a tab on every deck</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Colours and shapes copied from services/web-app/src/styles/tokens.css */
+:root{color-scheme:dark;--bg:#111318;--head:#15181e;--surface:#1a1d24;--hover:#1f232b;--raised:#232733;--active:#2a2f3b;--border:#2e3340;--strong:#4a5060;--text:#ece9e2;--soft:#c9ccd3;--muted:#a3a8b4;--accent:#f0a04b;--ink:#1a1206;--warnbg:#3a2a18;--warn:#f0c089;--ok:#9ed3ae;--bad:#e8697a;--display:"Space Grotesk",sans-serif;--mono:"IBM Plex Mono",monospace}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--text);font:14px/1.5 "IBM Plex Sans",sans-serif;display:flex;flex-direction:column;overflow:hidden;min-width:1180px}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0}
+a{color:var(--accent)}h1,h2,h3,p{margin:0}h1,h2,h3{font-family:var(--display)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* the bar that is not part of the app */
+.mock{display:flex;gap:28px;align-items:center;padding:8px 20px;background:#e9e6df;color:#24262c;font-size:13px}
+.mock b{margin-right:8px}.mock div{display:flex;align-items:center;gap:4px}
+.mock button{padding:4px 10px;border-radius:6px;color:#24262c}.mock button[aria-pressed=true]{background:#24262c;color:#fff}
+/* app shell */
+.top{display:flex;align-items:center;gap:24px;padding:10px 32px;background:var(--head);border-bottom:1px solid var(--border)}
+.brand{display:flex;gap:10px;align-items:center;font:700 18px var(--display)}
+.nav{display:flex;gap:4px;flex:1}.nav span,.nav button{padding:9px 14px;border-radius:8px;color:var(--muted)}.nav .on{background:var(--raised);color:var(--text)}
+.deckbar{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;padding:10px 32px 0;background:var(--surface);border-bottom:1px solid var(--border)}
+.deckid{display:flex;align-items:center;gap:12px;padding-bottom:10px}.deckid strong{font:700 18px var(--display);display:block;white-space:nowrap}
+.small{font-size:12px;color:var(--muted)}
+.sw{flex:none;width:32px;height:45px;border-radius:5px;border:2px solid #d6af57;background:linear-gradient(#b8913a 0 22%,#3b3226 22% 68%,#f4eedf 68%)}
+.tabs{display:flex;gap:4px}.tabs span{padding:11px 14px;border-radius:8px 8px 0 0;color:var(--muted);border-bottom:3px solid transparent;white-space:nowrap}.tabs .on{background:var(--raised);color:var(--text);border-color:var(--accent);font-weight:600}
+.body{flex:1;display:flex;min-height:0}
+/* chat */
+.chat{display:flex;flex-direction:column;min-height:0;background:var(--surface)}
+.chead{display:flex;align-items:center;gap:8px;padding:10px 12px 10px 16px;border-bottom:1px solid var(--border)}
+.chead h2{font-size:16px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.icon{min-width:36px;height:36px;border-radius:8px;color:var(--soft)}.icon:hover,.ghost:hover,.conv:hover{background:var(--raised)}
+.msgs{flex:1;overflow:auto;padding:18px 16px;display:flex;flex-direction:column;gap:18px}
+.me{align-self:flex-end;max-width:85%;background:var(--active);border-radius:14px 14px 4px 14px;padding:10px 14px}
+.ai p+p,.ai p+.cards,.ai .cards+p{margin-top:10px}.ai{line-height:1.6}
+details.steps{margin-bottom:10px;color:var(--muted);font-size:13px}details.steps summary{cursor:pointer}details.steps li{margin:4px 0}details.steps ul{margin:6px 0 0;padding-left:20px}
+.live{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px;color:var(--muted)}.live .now{color:var(--text)}
+.live i{display:inline-block;width:18px;font-style:normal;color:var(--ok)}.live .now i{color:var(--accent)}
+.name{color:var(--text);text-decoration:underline dotted var(--accent);text-underline-offset:3px}
+.change{border:1px solid var(--strong);border-radius:12px;padding:14px;margin-top:14px;background:var(--head)}
+.change h3{font-size:14px;margin-bottom:10px}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}.two .small{margin-bottom:2px}
+table{width:100%;border-collapse:collapse}th,td{padding:6px 0;border-top:1px solid var(--border);text-align:right;font:600 13px var(--mono)}th{font:400 13px "IBM Plex Sans",sans-serif;color:var(--soft)}th:first-child{text-align:left}td.diff{color:var(--ok)}
+.main{min-height:42px;padding:0 18px;border-radius:10px;background:var(--accent);color:var(--ink);font-weight:700}.main:disabled{background:var(--active);color:var(--muted);cursor:default}
+.line{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--strong)}
+.starters{display:flex;flex-direction:column;gap:8px;align-items:flex-start}.ghost{padding:9px 14px;border:1px solid var(--border);border-radius:10px;color:var(--soft);text-align:left}
+.foot{padding:12px 16px 14px;border-top:1px solid var(--border)}
+.box{display:flex;gap:8px;align-items:flex-end}.box textarea{flex:1;min-width:0;height:44px;padding:11px 14px;border-radius:10px;border:1px solid var(--strong);background:var(--bg);resize:none;overflow:hidden}
+.box textarea::placeholder{color:var(--muted)}.foot .small{margin-top:8px}
+.note{padding:12px 14px;border-radius:10px;background:var(--warnbg);color:var(--warn)}.note .line{color:var(--text);margin-top:10px}
+.rule{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px}.rule:before,.rule:after{content:"";flex:1;height:1px;background:var(--border)}
+/* the three columns */
+.full{flex:1;display:grid;grid-template-columns:250px minmax(0,1fr) 340px;min-height:0}
+.side{padding:18px 14px;overflow:auto;border-right:1px solid var(--border)}.side.r{border:0;border-left:1px solid var(--border);padding:18px}
+.side .line{width:100%;border-color:var(--accent);color:var(--accent);font-weight:600;margin-bottom:16px}.side>h3{font:600 12px "IBM Plex Sans",sans-serif;color:var(--muted);margin:14px 10px 4px}
+.conv{display:block;width:100%;text-align:left;padding:9px 10px;border-radius:8px}.conv.on{background:var(--active);font-weight:600}
+.full .msgs,.full .foot{padding-left:max(24px,calc(50% - 370px));padding-right:max(24px,calc(50% - 370px))}
+.side.r h2{font-size:16px;margin-bottom:12px}.side.r .change{margin:0 0 20px}
+</style>
+</head>
+<body>
+<div class="mock" role="toolbar" aria-label="Mockup controls, not part of the app"><div id="states"><b>Situation</b></div></div>
+<div id="app" style="flex:1;display:flex;flex-direction:column;min-height:0"></div>
+<script>
+const STATES={answer:"Answer",working:"Working",fresh:"New conversation",reimport:"Deck re-imported",error:"No answer",limit:"Limit reached"};
+let state=location.hash.slice(1);state=STATES[state]?state:"answer";
+const card=n=>`<span class="name">${n}</span>`;
+const change=`<section class="change" aria-label="Before and after"><h3>Tried on a copy of the deck</h3><div class="two"><div><div class="small">Add</div>${card("Diabolic Intent")}</div><div><div class="small">Cut</div>${card("Vampiric Tutor")}</div></div>
+<table><thead><tr><th>Measure</th><th>Now</th><th>After</th></tr></thead><tbody><tr><th>Bracket</th><td>4</td><td class="diff">3</td></tr><tr><th>Game Changers</th><td>4</td><td class="diff">3</td></tr><tr><th>Power</th><td>7.0</td><td class="diff">6.7</td></tr><tr><th>Synergy</th><td>49.0</td><td class="diff">50.0</td></tr></tbody></table>
+<button class="main" style="width:100%;margin-top:12px">Add to my trial list</button><p class="small" style="margin-top:8px">Your saved deck is not changed.</p></section>`;
+const ask=`<div class="me">I want this at Bracket 3 without losing the sacrifice engine. What should go?</div>`;
+const answer=`<div class="ai"><details class="steps"><summary>Looked at 3 things</summary><ul><li>Read the bracket rules for this deck</li><li>Searched for tutors in black, red and green</li><li>Tried 1 add and 1 cut</li></ul></details><p>One Game Changer has to go: the deck has 4 and Bracket 3 allows 3. I would cut ${card("Vampiric Tutor")}. ${card("Demonic Tutor")} still finds your pieces, and ${card("Gaea's Cradle")} does more for the engine than a second tutor.</p><p>If you want another tutor in its place, ${card("Diabolic Intent")} is not a Game Changer. Its cost is sacrificing a creature, which Korvold rewards.</p></div>`;
+function messages(){
+ if(state==="fresh")return `<div class="ai"><p>Ask anything about this deck, or about cards that could go in it.</p></div><div class="starters">${["How do I get this to Bracket 3?","What is this deck short of?","Which cards do the least here?"].map(x=>`<button class="ghost">${x}</button>`).join("")}</div>`;
+ if(state==="working")return ask+`<ul class="live" aria-live="polite"><li><i>✓</i>Read the bracket rules for this deck</li><li><i>✓</i>Searched for tutors in black, red and green</li><li class="now"><i>●</i>Trying 1 add and 1 cut…</li></ul>`;
+ if(state==="error")return ask+`<ul class="live"><li><i>✓</i>Read the bracket rules for this deck</li></ul><div class="note">The AI didn't answer in time. Your question is saved.<br><button class="line">Try again</button></div>`;
+ if(state==="reimport")return ask+answer+`<div class="rule">Deck re-imported today: 1 card added, 1 cut</div><p class="small" style="text-align:center">New answers use the new list.</p>`;
+ return ask+answer+(state==="limit"?`<div class="note">Today's shared messages are used up. They start again at midnight UTC. You can still read your conversations.</div>`:"");
+}
+function foot(){const stop=state==="limit";return `<div class="foot"><div class="box"><textarea aria-label="Message" ${stop?"disabled":""} placeholder="${stop?"Back at midnight UTC":"Ask about this deck"}"></textarea>${state==="working"?`<button class="line" style="min-height:44px">Stop</button>`:`<button class="main" style="min-height:44px" ${stop?"disabled":""}>Send</button>`}</div><p class="small">AI answers can be wrong, most of all about rulings. ${stop?"0":"23"} of 30 messages left today, shared by everyone.</p></div>`}
+function draw(){
+ history.replaceState(null,"","#"+state);
+ const el=document.getElementById("states");el.querySelectorAll("button").forEach(b=>b.remove());
+ for(const k in STATES){const b=document.createElement("button");b.textContent=STATES[k];b.setAttribute("aria-pressed",k===state);b.onclick=()=>{state=k;draw()};el.append(b)}
+ const fresh=state==="fresh",after=state==="reimport",has=state==="answer"||state==="limit";
+ const top=`<header class="top"><span class="brand"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="#F0A04B" stroke-width="2" aria-hidden="true"><rect x="3" y="6" width="12" height="17" rx="2"/><rect x="9" y="3" width="12" height="17" rx="2" fill="#15181E"/></svg>Deck Visualiser</span><nav class="nav"><span>My decks</span><span>Import</span></nav></header>
+ <div class="deckbar"><div class="deckid"><span class="sw"></span><span><strong>Korvold Food &amp; Sacrifice <span style="color:var(--accent)">▾</span></strong><span class="small">${after?"Bracket 3 · Power 6.7":"Bracket 4 · Power 7.0"} · 100 cards</span></span></div><nav class="tabs"><span>Deck</span><span>Synergy</span><span>Suggestions</span><span class="on">Chat</span></nav></div>`;
+ const conv=(n,w,on)=>`<button class="conv ${on?"on":""}" ${on?'aria-current="true"':""}>${n}<span class="small" style="display:block;font-weight:400">${w}</span></button>`;
+ const list=(fresh?conv("New conversation","Now",1):"")+conv("Getting to Bracket 3","Today",!fresh)+conv("Is the combo worth it?","2 days ago")+conv("Surviving board wipes","Last week");
+ document.getElementById("app").innerHTML=top+`<div class="body"><div class="full"><aside class="side"><button class="line">New conversation</button><h3>This deck's conversations</h3>${list}</aside>
+ <section class="chat" aria-label="Chat"><div class="chead"><h2>${fresh?"New conversation":"Getting to Bracket 3"}</h2><span class="small">Sees this deck only. It can't change it.</span>${fresh?"":`<button class="icon" style="padding:0 10px">Delete</button>`}</div><div class="msgs">${messages()}</div>${foot()}</section>
+ <aside class="side r"><h2>What if</h2>${has?change:`<p class="small">${after?"These changes were tried on the old list. Ask again to compare with the new one.":"When the AI tries changes on a copy of the deck, the before and after shows here."}</p>`}</aside></div></div>`;
+}
+draw();
+</script>
+</body>
+</html>

@@ -80,6 +80,7 @@ def _measures(analysis: DeckAnalysis, raw: dict[str, int], top: int) -> DeckMeas
         combos=len(analysis.bracket.combos),
         health=analysis.health,
         deck_themes=analysis.deck_themes or [],
+        bracket_reasons=[f"{r.name}: {r.detail}" for r in analysis.bracket.rules if r.floor is not None],
     )
 
 

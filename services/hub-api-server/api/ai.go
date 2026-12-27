@@ -102,7 +102,8 @@ func (s *Server) purgeDeckData(ctx context.Context, deckID int64, gone deletedVe
 	if hashes == nil {
 		hashes = []string{}
 	}
-	if resp, err := s.llm.PurgeDeckDataWithResponse(qctx, llmapi.PurgeDeckDataJSONRequestBody{DeckVersionIds: gone.versionIDs, DecklistHashes: hashes}); err != nil {
+	decks := []int64{deckID} // conversations belong to the deck, not to a version
+	if resp, err := s.llm.PurgeDeckDataWithResponse(qctx, llmapi.PurgeDeckDataJSONRequestBody{DeckVersionIds: gone.versionIDs, DecklistHashes: hashes, DeckIds: &decks}); err != nil {
 		slog.WarnContext(ctx, "AI data of a deleted deck not cleared: llm unavailable", "deck_id", deckID, "err", err)
 	} else if resp.StatusCode() != http.StatusOK {
 		slog.WarnContext(ctx, "AI data of a deleted deck not cleared: llm refused", "deck_id", deckID, "status", resp.StatusCode())

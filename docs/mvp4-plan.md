@@ -127,7 +127,7 @@ An answer can still be wrong, so it is labelled AI and the engine's reason alway
 | 3 (built) | Suggestions page: cards to add, a separate cut list, trial list with before and after, "Copy the changes" | Works fully with AI switched off | M |
 | 4 (dropped) | EDHREC list | Not being built, see above | - |
 | 5 (built) | AI writes a clearer reason per suggested card or cut, on a button press, with a daily limit | It can only name cards already suggested or in the deck | S |
-| 6 | Chat, planned separately | See [mvp3-mvp4-plan.md](mvp3-mvp4-plan.md) | L |
+| 6 | Chat | See [mvp4-chat-plan.md](mvp4-chat-plan.md) | L |
 
 The page never edits a saved deck or Archidekt. Prices are approximate US dollars from the Scryfall data.
 

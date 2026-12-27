@@ -3,17 +3,886 @@
 
 from __future__ import annotations
 
+from datetime import date
 from enum import StrEnum
+from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import AwareDatetime, BaseModel, Field
+
+
+class WinTurn(StrEnum):
+    by_4 = "by_4"
+    field_5_6 = "5_6"
+    field_7_8 = "7_8"
+    field_9_plus = "9_plus"
+
+
+class ComboTiming(StrEnum):
+    early = "early"
+    late = "late"
+    none = "none"
+
+
+class Intent(BaseModel):
+    target_bracket: int | None = Field(None, ge=1, le=5)
+    win_turn: WinTurn | None = None
+    is_cedh: bool | None = None
+    combo_timing: ComboTiming | None = None
+
+
+class Error1(BaseModel):
+    code: str = Field(
+        ...,
+        description="Machine-readable. Known codes: unsupported_site, invalid_url, deck_not_public,\nfetch_failed, fetch_timeout, not_found, validation_failed, service_unavailable, internal,\nchat_off, chat_busy, chat_limit.\n",
+    )
+    message: str = Field(..., description="Plain sentence shown to the user.")
+    service: str | None = Field(
+        None, description="Set when a downstream service failed, e.g. importer."
+    )
+    site: str | None = Field(
+        None, description="Set with unsupported_site, e.g. moxfield."
+    )
+
+
+class Error(BaseModel):
+    error: Error1
+
+
+class Board(StrEnum):
+    commander = "commander"
+    main = "main"
+    maybe = "maybe"
+
+
+class ImageUris(BaseModel):
+    small: str | None = None
+    normal: str | None = None
+    large: str | None = None
+    png: str | None = None
+    art_crop: str | None = None
+
+
+class CardRef(BaseModel):
+    qty: int = Field(..., ge=1)
+    name: str
+    board: Board
+    set: str | None = Field(None, description="Lower-case set code.")
+    collector_number: str | None = None
+    scryfall_id: str | None = Field(
+        None, description="Printing id, when the site gives one."
+    )
+    oracle_id: str | None = Field(
+        None, description="Oracle id, when the site gives one."
+    )
+    site_tags: list[str] | None = Field(None, description="The site's own categories.")
+
+
+class Source(StrEnum):
+    archidekt = "archidekt"
+    text = "text"
+
+
+class NormalisedDeck(BaseModel):
+    source: Source
+    source_url: str = Field(
+        ..., description="The link the user pasted. Empty for a text list."
+    )
+    source_deck_id: str | None = None
+    name: str
+    edh_bracket: int | None = Field(
+        None, description="The owner's bracket on the site, if set.", ge=1, le=5
+    )
+    cards: list[CardRef]
+
+
+class CardFace(BaseModel):
+    name: str | None = None
+    mana_cost: str | None = None
+    type_line: str | None = None
+    oracle_text: str | None = None
+    image_uris: ImageUris | None = None
+
+
+class Card(BaseModel):
+    oracle_id: str
+    name: str
+    layout: str | None = None
+    mana_cost: str | None = None
+    cmc: float
+    type_line: str
+    oracle_text: str | None = None
+    colors: list[str] | None = None
+    color_identity: list[str]
+    keywords: list[str] | None = None
+    legal_commander: bool
+    game_changer: bool
+    edhrec_rank: int | None = None
+    image_uris: ImageUris | None = None
+    faces: list[CardFace] | None = None
+    oracle_tags: list[str] | None = Field(
+        None, description="Scryfall Oracle Tag slugs."
+    )
+
+
+class Printing(BaseModel):
+    scryfall_id: str
+    oracle_id: str
+    name: str
+    set_code: str
+    collector_number: str
+    lang: str | None = None
+    rarity: str | None = None
+    released_at: date | None = None
+    image_uris: ImageUris | None = None
+
+
+class CardCandidate(BaseModel):
+    oracle_id: str
+    name: str
+    type_line: str | None = None
+    image_uris: ImageUris | None = None
 
 
 class Status(StrEnum):
+    resolved = "resolved"
+    ambiguous = "ambiguous"
+    not_found = "not_found"
+
+
+class MatchedBy(StrEnum):
+    scryfall_id = "scryfall_id"
+    oracle_id = "oracle_id"
+    set_number = "set_number"
+    exact_name = "exact_name"
+    face_name = "face_name"
+
+
+class ResolvedRef(BaseModel):
+    index: int = Field(..., description="Position of the ref in the request.")
+    status: Status
+    matched_by: MatchedBy | None = None
+    oracle_id: str | None = None
+    scryfall_id: str | None = Field(
+        None, description="The printing, when one was matched."
+    )
+    name: str | None = Field(None, description="Our full card name.")
+    candidates: list[CardCandidate] | None = None
+
+
+class Combo(BaseModel):
+    id: str
+    card_count: int
+    bracket_tag: str | None = None
+    produces: list[str]
+    description: str | None = None
+    mana_needed: str | None = None
+    oracle_ids: list[str]
+
+
+class DataVersion(BaseModel):
+    source: str
+    bulk_updated_at: str | None = None
+    records: int | None = None
+    loaded_at: AwareDatetime
+
+
+class AnalysisSettings(BaseModel):
+    extra_turn_threshold: int = Field(..., ge=1)
+
+
+class Role(StrEnum):
+    enabler = "enabler"
+    payoff = "payoff"
+
+
+class Source1(StrEnum):
+    regex = "regex"
+    oracle_tag = "oracle_tag"
+    type = "type"
+    ai = "ai"
+
+
+class Tag(BaseModel):
+    keyword: str = Field(..., description="Keyword id from config/rules/keywords.yaml.")
+    role: Role
+    source: Source1
+    reason: str | None = Field(
+        None, description="Short reason, only for source ai (15 words or fewer)."
+    )
+
+
+class KeywordDef(BaseModel):
+    id: str
+    name: str
+    abbr: str
+    color: str
+    engine: bool
+    definition: str = Field(..., description="What the keyword means.")
+    enabler_description: str | None = Field(
+        None,
+        description="What an enabler of this keyword is (from config/rules/keywords.yaml; null when not written yet).",
+    )
+    payoff_description: str | None = Field(
+        None,
+        description="What a payoff of this keyword is (null when not written yet).",
+    )
+    ai_generated: bool | None = Field(
+        None, description="True for a keyword the AI proposed."
+    )
+
+
+class Badge(StrEnum):
+    GC = "GC"
+    COMBO = "COMBO"
+    MLD = "MLD"
+    XT = "XT"
+
+
+class Group(StrEnum):
+    Commander = "Commander"
+    Creature = "Creature"
+    Planeswalker = "Planeswalker"
+    Battle = "Battle"
+    Artifact = "Artifact"
+    Enchantment = "Enchantment"
+    Instant = "Instant"
+    Sorcery = "Sorcery"
+    Land = "Land"
+    Other = "Other"
+
+
+class CurvePoint(BaseModel):
+    mv: int = Field(..., description="0..7, where 7 means 7 or more.")
+    count: int
+
+
+class Pips(BaseModel):
+    W: int
+    U: int
+    B: int
+    R: int
+    G: int
+    C: int
+
+
+class DeckStats(BaseModel):
+    total_cards: int = Field(..., description="Sum of qty over commander + main.")
+    lands: int
+    nonlands: int
+    avg_mana_value: float = Field(
+        ...,
+        description="Mean cmc of non-land cards in commander + main, weighted by qty, 2 decimals.",
+    )
+    curve: list[CurvePoint]
+    pips: Pips = Field(
+        ...,
+        description="Count of each coloured mana symbol in mana costs of commander + main (weighted by qty). Hybrid counts for both.",
+    )
+    color_identity: list[str] = Field(
+        ..., description="Commander colour identity, WUBRG order."
+    )
+
+
+class Direction(StrEnum):
+    a_to_b = "a_to_b"
+    b_to_a = "b_to_a"
+    none = "none"
+
+
+class LinkBreakdown(BaseModel):
+    relation_weight: int = Field(..., description="1 to 3, from the keyword relation.")
+    role_fit: float = Field(
+        ..., description="1.0 when one card enables and the other pays off, else 0.6."
+    )
+    engine_a: float = Field(
+        ..., description="1.0 when card a is an engine, 0.35 when one-shot."
+    )
+    engine_b: float
+    cost_a: float = Field(
+        ..., description="1.0 for the commander and mana value 2 or less, down to 0.6."
+    )
+    cost_b: float
+    value: float = Field(..., description="The product, 0 to 1.")
+
+
+class DecidedBy(StrEnum):
+    card_type = "card_type"
+    oracle_tag = "oracle_tag"
+    rules_text = "rules_text"
+
+
+class EngineReason(BaseModel):
+    decided_by: DecidedBy = Field(..., description="Which kind of rule decided.")
+    label: str = Field(..., description="A short plain sentence.")
+    match: str | None = Field(
+        None, description="The Oracle Tag, type or line of rules text that matched."
+    )
+
+
+class KeywordStat(BaseModel):
+    keyword: str
+    count: int = Field(
+        ..., description="Cards (commander + main) carrying the keyword."
+    )
+    enabler_count: int
+    payoff_count: int
+    oracle_ids: list[str]
+    in_rule: bool = Field(..., description="False when the keyword is in no relation.")
+
+
+class KeywordPair(BaseModel):
+    a: str = Field(..., description="Keyword id.")
+    b: str = Field(..., description="Keyword id.")
+    weight: int = Field(
+        ..., description="Number of linked card pairs through this relation."
+    )
+    a_ids: list[str]
+    b_ids: list[str]
+
+
+class KeywordMap(BaseModel):
+    keywords: list[KeywordStat]
+    pairs: list[KeywordPair]
+
+
+class ThemeGap(BaseModel):
+    keyword: str
+    have: int
+    need: int
+
+
+class Theme(BaseModel):
+    keyword: str
+    card_count: int
+    strength: int = Field(..., ge=0, le=100)
+    core_ids: list[str] = Field(
+        ..., description="Cards whose only engine keyword is this one."
+    )
+    bridge_ids: list[str] = Field(
+        ..., description="Cards with this and at least one other engine keyword."
+    )
+    gaps: list[ThemeGap]
+
+
+class DeckTheme(BaseModel):
+    name: str
+    percent: int = Field(..., ge=0, le=100)
+    points: float
+    card_count: int
+
+
+class SuggestedCard(BaseModel):
+    oracle_id: str
+    name: str
+    type_line: str
+    mana_cost: str | None = None
+    cmc: float
+    color_identity: list[str]
+    image_uris: ImageUris | None = None
+    game_changer: bool
+    edhrec_rank: int | None = Field(
+        None,
+        description="Overall popularity on EDHREC, from the Scryfall data. 1 is the most played.",
+    )
+    price_usd: float | None = Field(
+        None, description="Approximate price from the Scryfall data."
+    )
+    score: float = Field(
+        ..., description="Theme support x popularity. Only comparable within one deck."
+    )
+    keywords: list[str] = Field(
+        ...,
+        description="Keyword ids behind the suggestion: those that fill the gap, or in a category those of the main themes.",
+    )
+    gaps: list[str] = Field(
+        ..., description="Keyword ids of the deck gaps the card fills."
+    )
+    categories: list[str] = Field(
+        ..., description="Ids of every category the card is in."
+    )
+    themes: list[str] = Field(
+        ...,
+        description="Main themes of the deck the card supports, biggest first. Empty for a plain card.",
+    )
+
+
+class Missing(StrEnum):
+    enabler = "enabler"
+    payoff = "payoff"
+
+
+class EngineGap(BaseModel):
+    keyword: str = Field(..., description="The keyword that pays off.")
+    name: str
+    title: str = Field(
+        ...,
+        description='What to do about it, e.g. "Add more cards that reward artifacts".',
+    )
+    theme: str
+    missing: Missing
+    payoffs: int
+    enablers: int
+    reason: str
+    payoff_ids: list[str]
+    enabler_ids: list[str]
+    cards: list[SuggestedCard] = Field(
+        ..., description="Best first. Short when few cards fit."
+    )
+
+
+class SuggestionCategory(BaseModel):
+    id: str
+    name: str
+    cards: list[SuggestedCard] = Field(..., description="Best first.")
+
+
+class CutCard(BaseModel):
+    oracle_id: str
+    name: str
+    themes: list[str] = Field(
+        ..., description="Main themes of the deck it supports, biggest first."
+    )
+    reason: str
+
+
+class CardSearchRequest(BaseModel):
+    text: str | None = Field(
+        None,
+        description="Words that must all be in the name or rules text.",
+        max_length=200,
+    )
+    job: str | None = Field(
+        None,
+        description="Id of a suggestion category (config/rules/suggestions.yaml), e.g. ramp or board_wipes.",
+    )
+    theme: str | None = Field(
+        None,
+        description="Name of a deck theme or keyword, whether or not the deck has it.",
+    )
+    card_type: str | None = Field(
+        None,
+        description='Words that must all be in the type line, e.g. "Artifact Creature".',
+        max_length=60,
+    )
+    min_mana_value: float | None = Field(None, ge=0.0)
+    max_mana_value: float | None = Field(None, ge=0.0)
+    most_played_first: bool | None = Field(
+        False,
+        description="Rank by popularity alone instead of by fit with the deck's themes.",
+    )
+    limit: int | None = Field(15, ge=1, le=50)
+    target_bracket: int | None = Field(None, ge=1, le=5)
+    extra_turn_threshold: int | None = Field(None, ge=1)
+
+
+class FoundCard(BaseModel):
+    oracle_id: str
+    name: str
+    type_line: str
+    oracle_text: str
+    mana_cost: str | None = None
+    cmc: float
+    game_changer: bool
+    over_bracket: bool = Field(
+        ...,
+        description="Adding it alone would take the deck above its target bracket, or its estimated one without a target.",
+    )
+    themes: list[str] = Field(
+        ..., description="Main themes of the deck it supports, biggest first."
+    )
+    edhrec_rank: int | None = Field(None, description="1 is the most played.")
+    price_usd: float | None = None
+
+
+class CardSearchResult(BaseModel):
+    total: int = Field(..., description="How many cards match in all.")
+    cards: list[FoundCard] = Field(
+        ..., description="Best fit first, or most played first when asked."
+    )
+
+
+class WhatIfRequest(BaseModel):
+    add: list[str] = Field(..., description="oracle_ids to add.", max_length=100)
+    cut: list[str] = Field(
+        ...,
+        description="oracle_ids to cut, one copy each time an id is listed.",
+        max_length=100,
+    )
+    intent: Intent
+    settings: AnalysisSettings
+
+
+class EngineSuggestions(BaseModel):
+    deck_version_id: int
+    main_themes: list[DeckTheme]
+    gaps: list[EngineGap] = Field(
+        ...,
+        description="Biggest theme first. A card is listed once, under the first gap it fills.",
+    )
+    categories: list[SuggestionCategory] = Field(
+        ...,
+        description="In a fixed order, empty ones left out. A card is in every category that fits.",
+    )
+    cuts: list[CutCard] = Field(
+        ...,
+        description="Deck cards to consider cutting, best first. Separate from the suggested cards.",
+    )
+
+
+class Themes(BaseModel):
+    themes: list[Theme]
+    outside_count: int = Field(
+        ..., description="Non-land cards with no engine keyword."
+    )
+
+
+class Id(StrEnum):
+    card_count = "card_count"
+    land_count = "land_count"
+    color_identity = "color_identity"
+    ramp = "ramp"
+    draw = "draw"
+    removal = "removal"
+    legality = "legality"
+
+
+class Status1(StrEnum):
+    pass_ = "pass"
+    warn = "warn"
+    fail = "fail"
+
+
+class HealthCheck(BaseModel):
+    id: Id
+    label: str
+    status: Status1
+    message: str
+    oracle_ids: list[str]
+
+
+class Id1(StrEnum):
+    game_changers = "game_changers"
+    fast_mana = "fast_mana"
+    mass_land_denial = "mass_land_denial"
+    extra_turns = "extra_turns"
+    two_card_combos = "two_card_combos"
+    legality = "legality"
+
+
+class Status2(StrEnum):
+    clear = "clear"
+    raises = "raises"
+    fail = "fail"
+
+
+class BracketRule(BaseModel):
+    id: Id1
+    name: str
+    value: str = Field(..., description='Short, e.g. "4 cards".')
+    status: Status2
+    floor: int | None = Field(
+        None, description="Lowest bracket this rule allows; null when it sets none."
+    )
+    detail: str
+    oracle_ids: list[str]
+
+
+class EstimateName(StrEnum):
+    Exhibition = "Exhibition"
+    Battlecruiser = "Battlecruiser"
+    Clash = "Clash"
+    High_Power = "High-Power"
+    Unlimited = "Unlimited"
+
+
+class Source2(StrEnum):
+    rules = "rules"
+
+
+class Bracket(BaseModel):
+    estimate: int = Field(..., ge=1, le=5)
+    estimate_name: EstimateName
+    target: int | None = Field(None, ge=1, le=5)
+    over_by: int = Field(
+        ..., description="max(0, estimate - target); 0 when no target."
+    )
+    cards_to_cut: list[str] = Field(
+        ..., description="oracle_ids that push the estimate above the target."
+    )
+    rules: list[BracketRule]
+    combos: list[Combo] = Field(..., description="Matched combos.")
+    unknowns: list[str] = Field(
+        ..., description="Things the list can't show, as sentences."
+    )
+    source: Source2
+
+
+class Id2(StrEnum):
+    speed = "speed"
+    consistency = "consistency"
+    interaction = "interaction"
+    win_power = "win_power"
+    mana_base = "mana_base"
+    resilience = "resilience"
+
+
+class PowerSubscore(BaseModel):
+    id: Id2
+    name: str
+    value: float = Field(..., description="0-10, one decimal.")
+    weight: float
+    drivers: list[str] = Field(
+        ..., description="Up to 5 oracle_ids that raised this score most."
+    )
+
+
+class Band(BaseModel):
+    min: float
+    max: float
+
+
+class Power(BaseModel):
+    score: float = Field(..., description="Final score, one decimal, inside the band.")
+    raw_score: float = Field(..., description="Weighted average before clamping.")
+    band: Band
+    subscores: list[PowerSubscore]
+    source: Source2
+
+
+class FocusNode(BaseModel):
+    oracle_id: str
+    name: str
+    depth: int = Field(..., description="0 for the centre card.")
+    score: int
+
+
+class FocusGroup(BaseModel):
+    keyword: str = Field(
+        ..., description="The centre card's keyword that links it to these cards."
+    )
+    oracle_ids: list[str]
+
+
+class State(StrEnum):
+    off = "off"
+    queued = "queued"
+    running = "running"
+    ready = "ready"
+    failed = "failed"
+
+
+class AIStatus(BaseModel):
+    state: State = Field(
+        ..., description="off = a required LLM_ variable is missing (message names it)."
+    )
+    cards_total: int = Field(
+        ..., description="Distinct commander + main cards in the version."
+    )
+    cards_done: int = Field(
+        ..., description="Of those, cards that have a current AI result."
+    )
+    message: str | None = Field(
+        None, description="Plain sentence for the UI when failed or off."
+    )
+
+
+class Status3(StrEnum):
+    off = "off"
+    queued = "queued"
+    ready = "ready"
+    failed = "failed"
+
+
+class Note(BaseModel):
+    oracle_id: str
+    note: str
+    model: str | None = None
+
+
+class DeckNotes(BaseModel):
+    status: Status3 = Field(
+        ...,
+        description="queued = some notes are still being written; off = the AI is not set up (message says what is missing).",
+    )
+    message: str | None = Field(
+        None, description="A plain sentence for the UI when failed or off."
+    )
+    notes: list[Note]
+
+
+class Status4(StrEnum):
+    on = "on"
+    off = "off"
+
+
+class ChatSummary(BaseModel):
+    id: int
+    title: str = Field(..., description="From the first question.")
+    messages: int
+    in_progress: bool = Field(
+        ...,
+        description="A question here is waiting or being answered. A deck has at most one, over all its conversations.",
+    )
+    created_at: AwareDatetime
+    updated_at: AwareDatetime
+
+
+class ChatMemory(BaseModel):
+    goals: list[str]
+    rules: list[str] = Field(..., description="The owner's own wishes and limits.")
+    decisions: list[str]
+    open_ideas: list[str]
+    understanding: list[str]
+
+
+class Status5(StrEnum):
+    queued = "queued"
+    running = "running"
+    done = "done"
+    failed = "failed"
+    stopped = "stopped"
+
+
+class ChatStep(BaseModel):
+    tool: str = Field(..., description="e.g. search_cards or try_changes.")
+    inputs: dict[str, Any] = Field(..., description="What the AI asked for.")
+    outcome: str = Field(..., description="running, ok, or an error code.")
+    seconds: float | None = Field(None, description="Absent while running.")
+
+
+class Role1(StrEnum):
+    add = "add"
+    cut = "cut"
+    keep = "keep"
+    mention = "mention"
+
+
+class Problem(StrEnum):
+    unknown = "unknown"
+    not_legal = "not_legal"
+    off_colour = "off_colour"
+    in_deck = "in_deck"
+    not_in_deck = "not_in_deck"
+    commander = "commander"
+
+
+class ChatCard(BaseModel):
+    name: str
+    role: Role1
+    reason: str | None = None
+    oracle_id: str | None = Field(
+        None, description="Absent when no card has this name."
+    )
+    image_uris: ImageUris | None = None
+    in_deck: bool
+    legal: bool | None = Field(None, description="Legal in Commander.")
+    fits_colours: bool | None = Field(
+        None, description="Absent when the deck has no commander."
+    )
+    game_changer: bool
+    checked: bool = Field(
+        ...,
+        description="The AI was given the card's text before it wrote about the card.",
+    )
+    problem: Problem | None = Field(
+        None, description="Why the card can't be used in this role."
+    )
+
+
+class ChatCardName(BaseModel):
+    oracle_id: str
+    name: str
+    qty: int | None = None
+
+
+class ChatDeckFigures(BaseModel):
+    cards: int
+    bracket: int
+    power: float
+    synergy: float
+
+
+class Status6(StrEnum):
+    on = "on"
+    off = "off"
+
+
+class Status7(StrEnum):
+    queued = "queued"
+    ready = "ready"
+    failed = "failed"
+
+
+class SuggestionSide(StrEnum):
+    add = "add"
+    cut = "cut"
+
+
+class ReviewSection(BaseModel):
+    heading: str
+    body: str = Field(
+        ..., description='Plain text, short paragraphs; may contain "- " bullet lines.'
+    )
+
+
+class Level(StrEnum):
+    summary = "summary"
+    deep = "deep"
+
+
+class Status8(StrEnum):
+    off = "off"
+    queued = "queued"
+    running = "running"
+    ready = "ready"
+    failed = "failed"
+
+
+class DeckReview(BaseModel):
+    level: Level
+    status: Status8
+    model: str | None = None
+    sections: list[ReviewSection] | None = None
+    created_at: AwareDatetime | None = None
+    message: str | None = None
+
+
+class Role2(StrEnum):
+    enabler = "enabler"
+    payoff = "payoff"
+
+
+class AddItem(BaseModel):
+    keyword: str
+    role: Role2
+    reason: str
+
+
+class Confidence(StrEnum):
+    high = "high"
+    low = "low"
+
+
+class CardAITags(BaseModel):
+    oracle_id: str
+    model: str
+    prompt_version: str
+    confirm: list[str] = Field(..., description="Keyword ids the AI agrees with.")
+    remove: list[str] = Field(..., description="Keyword ids the AI says are wrong.")
+    add: list[AddItem]
+    note: str | None = Field(
+        None, description="One-sentence plain note on what the card does in Commander."
+    )
+    confidence: Confidence
+    created_at: AwareDatetime | None = None
+
+
+class Status9(StrEnum):
     ok = "ok"
 
 
 class Health(BaseModel):
-    status: Status
+    status: Status9
 
 
 class Usage(BaseModel):
@@ -27,3 +896,231 @@ class Usage(BaseModel):
     models: dict[str, str] | None = Field(
         None, description="Task to model id: card, escalation, summary, deep."
     )
+
+
+class ChatQuestion(BaseModel):
+    question: str = Field(..., description="Up to 2,000 characters.")
+    trial_add: list[str] = Field(
+        ..., description="oracle_ids on the user's trial list to add.", max_length=100
+    )
+    trial_cut: list[str] = Field(
+        ..., description="oracle_ids on the user's trial list to cut.", max_length=100
+    )
+    deck_version_id: int
+    decklist_hash: str
+    deck_name: str
+    intent: Intent
+    extra_turn_threshold: int = Field(..., ge=1)
+
+
+class AnalysedCard(BaseModel):
+    oracle_id: str
+    name: str
+    qty: int
+    board: Board
+    type_line: str
+    mana_cost: str | None = None
+    cmc: float
+    color_identity: list[str]
+    image_uris: ImageUris | None = None
+    game_changer: bool
+    group: Group = Field(
+        ..., description="Type group for stacks. First match in this order."
+    )
+    tags: list[Tag]
+    links: int = Field(
+        ..., description="Number of other deck cards this card is linked to."
+    )
+    score: int = Field(
+        ...,
+        description="Synergy score: the sum of the strengths of its 5 strongest partners, relative to the best synergy card in the deck (0-100). Lands score 0.",
+        ge=0,
+        le=100,
+    )
+    engine: bool | None = Field(
+        None,
+        description="True when the card works repeatedly (a permanent with a trigger, activated or static ability); false for one-shot cards such as instants, sorceries and enters-only permanents. Rules-based.",
+    )
+    engine_reason: EngineReason | None = None
+    badges: list[Badge]
+    categories: list[str] | None = Field(
+        None,
+        description="The source site's categories for this card, primary first. Added by the hub API when a deck is read.",
+    )
+
+
+class SynergyEdge(BaseModel):
+    a: str = Field(..., description="oracle_id of the card holding keyword_a.")
+    b: str = Field(..., description="oracle_id of the card holding keyword_b.")
+    keyword_a: str
+    keyword_b: str
+    strength: int | None = Field(
+        None,
+        description="How strongly the two cards work together (the same on every edge of the pair): relation weight, enabler-to-payoff fit, whether each card is an engine, mana value, and stacked links. 100 means a Commander Spellbook combo; other pairs top out at 90.",
+        ge=0,
+        le=100,
+    )
+    direction: Direction | None = Field(
+        None,
+        description="a_to_b when card a enables keyword_a and card b pays off keyword_b (b_to_a the reverse); none when the roles do not say.",
+    )
+    combo: bool | None = Field(
+        None,
+        description="True when both cards are in a Commander Spellbook combo matched in the deck.",
+    )
+    breakdown: LinkBreakdown | None = None
+
+
+class DeckMeasures(BaseModel):
+    total_cards: int
+    lands: int
+    avg_mana_value: float
+    bracket: int = Field(..., ge=1, le=5)
+    bracket_name: str
+    game_changers: int
+    power: float
+    synergy: float = Field(
+        ...,
+        description="Average synergy score of the non-land cards. Both sides use the scale of the deck as it is, so it can go above 100.",
+    )
+    engine_cards: int = Field(
+        ..., description="Non-land cards linked to at least one other card."
+    )
+    combos: int
+    health: list[HealthCheck]
+    deck_themes: list[DeckTheme]
+    bracket_reasons: list[str] | None = Field(
+        None,
+        description="The rules that raise the bracket, as sentences. Empty when none does.",
+    )
+
+
+class WhatIfResult(BaseModel):
+    deck_version_id: int
+    before: DeckMeasures
+    after: DeckMeasures
+
+
+class DeckAnalysis(BaseModel):
+    deck_version_id: int
+    rules_version: str
+    data_version: str
+    computed_at: AwareDatetime
+    keywords: list[KeywordDef]
+    cards: list[AnalysedCard] = Field(
+        ...,
+        description="Commander, main and maybe cards. Only commander + main count in stats and synergy.",
+    )
+    stats: DeckStats
+    edges: list[SynergyEdge]
+    keyword_map: KeywordMap
+    themes: Themes
+    deck_themes: list[DeckTheme] | None = Field(
+        None,
+        description="Biggest first, percentages add up to 100. From config/rules/themes.yaml.",
+    )
+    health: list[HealthCheck]
+    bracket: Bracket
+    power: Power
+
+
+class FocusGraph(BaseModel):
+    center: str = Field(..., description="oracle_id.")
+    rank: int = Field(..., description="1 = most-linked card among non-land cards.")
+    nodes: list[FocusNode]
+    edges: list[SynergyEdge]
+    groups: list[FocusGroup]
+
+
+class ChatList(BaseModel):
+    status: Status4 = Field(
+        ...,
+        description="off = no questions can be asked (message says why). Old conversations can still be read.",
+    )
+    message: str | None = Field(
+        None,
+        description="A plain sentence for the UI when off or when the limit is reached.",
+    )
+    daily_limit: int = Field(
+        ...,
+        description="Messages everyone together can send per UTC day. There is a monthly limit too.",
+    )
+    left: int = Field(..., description="Messages left now under both limits.")
+    chats: list[ChatSummary]
+
+
+class ChatChanges(BaseModel):
+    add: list[ChatCardName]
+    cut: list[ChatCardName]
+    before: DeckMeasures
+    after: DeckMeasures
+    matches_answer: bool = Field(
+        ...,
+        description="false = the answer's cards to add and cut are not exactly these.",
+    )
+
+
+class ChatDeckChange(BaseModel):
+    added: list[ChatCardName]
+    removed: list[ChatCardName]
+    commanders: list[str] | None = Field(
+        None, description="The commanders now. Set when they changed."
+    )
+    before: ChatDeckFigures
+    after: ChatDeckFigures
+
+
+class SuggestionReason(BaseModel):
+    oracle_id: str
+    side: SuggestionSide
+    status: Status7
+    text: str | None = Field(None, description="Set when ready.")
+
+
+class ChatMessage(BaseModel):
+    id: int
+    question: str
+    status: Status5
+    deck_version_id: int = Field(
+        ..., description="The deck version it was asked about."
+    )
+    deck_change: ChatDeckChange | None = None
+    steps: list[ChatStep] = Field(
+        ..., description="What the AI looked up, in order. Grows while running."
+    )
+    answer: str | None = Field(
+        None, description="Set when done, after its cards were checked."
+    )
+    cards: list[ChatCard] = Field(
+        ...,
+        description="The cards of the answer, best first. Cards to add and to cut are separate, not pairs.",
+    )
+    changes: ChatChanges | None = None
+    error: str | None = Field(None, description="A plain sentence. Set when failed.")
+    model: str | None = None
+    created_at: AwareDatetime
+    finished_at: AwareDatetime | None = None
+
+
+class SuggestionReasons(BaseModel):
+    status: Status6 = Field(
+        ..., description="off = the AI is not set up (message says what is missing)."
+    )
+    message: str | None = Field(
+        None,
+        description="A plain sentence for the UI when off or when today's limit is reached.",
+    )
+    daily_limit: int = Field(
+        ..., description="Explanations everyone together can ask for per UTC day."
+    )
+    left: int = Field(..., description="How many of those are left today.")
+    reasons: list[SuggestionReason]
+
+
+class Chat(BaseModel):
+    id: int
+    title: str
+    created_at: AwareDatetime
+    updated_at: AwareDatetime
+    memory: ChatMemory | None = None
+    messages: list[ChatMessage] = Field(..., description="Oldest first.")

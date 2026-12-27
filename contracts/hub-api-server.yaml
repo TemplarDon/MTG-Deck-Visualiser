@@ -169,6 +169,74 @@ paths:
         "404": { $ref: '#/components/responses/NotFound' }
         "422": { $ref: '#/components/responses/Invalid' }
         "503": { $ref: '#/components/responses/Unavailable' }
+  /decks/{deck_id}/chats:
+    parameters:
+      - { name: deck_id, in: path, required: true, schema: { type: integer, format: int64 } }
+    get:
+      operationId: listChats
+      description: 'The deck''s conversations and how many messages are left. Asks the AI nothing.'
+      responses:
+        "200": { description: Conversations, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/ChatList' } } } }
+        "404": { $ref: '#/components/responses/NotFound' }
+        "503": { $ref: '#/components/responses/Unavailable' }
+    post:
+      operationId: startChat
+      description: 'Start a conversation with its first question. The answer is written in the background: poll the conversation.'
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ChatQuestion' } } }
+      responses:
+        "202": { description: The new conversation, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/Chat' } } } }
+        "404": { $ref: '#/components/responses/NotFound' }
+        "409": { description: 'chat_busy = the deck has a question in progress; chat_off = the chat is off', content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/Error' } } } }
+        "429": { description: 'chat_limit = the messages of the day or month are used', content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/Error' } } } }
+        "422": { $ref: '#/components/responses/Invalid' }
+        "503": { $ref: '#/components/responses/Unavailable' }
+  /decks/{deck_id}/chats/{chat_id}:
+    parameters:
+      - { name: deck_id, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: chat_id, in: path, required: true, schema: { type: integer, format: int64 } }
+    get:
+      operationId: getChat
+      responses:
+        "200": { description: The conversation, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/Chat' } } } }
+        "404": { $ref: '#/components/responses/NotFound' }
+        "503": { $ref: '#/components/responses/Unavailable' }
+    delete:
+      operationId: deleteChat
+      description: 'Delete a conversation. This gives no messages back.'
+      responses:
+        "204": { description: Deleted }
+        "404": { $ref: '#/components/responses/NotFound' }
+        "503": { $ref: '#/components/responses/Unavailable' }
+  /decks/{deck_id}/chats/{chat_id}/messages:
+    parameters:
+      - { name: deck_id, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: chat_id, in: path, required: true, schema: { type: integer, format: int64 } }
+    post:
+      operationId: sendChatMessage
+      description: 'Ask the next question, always about the deck as it is now.'
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ChatQuestion' } } }
+      responses:
+        "202": { description: The conversation with the new question, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/Chat' } } } }
+        "404": { $ref: '#/components/responses/NotFound' }
+        "409": { description: 'chat_busy = the deck has a question in progress; chat_off = the chat is off', content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/Error' } } } }
+        "429": { description: 'chat_limit = the messages of the day or month are used', content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/Error' } } } }
+        "422": { $ref: '#/components/responses/Invalid' }
+        "503": { $ref: '#/components/responses/Unavailable' }
+  /decks/{deck_id}/chats/{chat_id}/stop:
+    parameters:
+      - { name: deck_id, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: chat_id, in: path, required: true, schema: { type: integer, format: int64 } }
+    post:
+      operationId: stopChat
+      description: 'Stop the question in progress, if there is one. A running one ends at its next step.'
+      responses:
+        "200": { description: The conversation, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/Chat' } } } }
+        "404": { $ref: '#/components/responses/NotFound' }
+        "503": { $ref: '#/components/responses/Unavailable' }
   /decks/{deck_id}/notes:
     parameters:
       - { name: deck_id, in: path, required: true, schema: { type: integer, format: int64 } }
@@ -377,6 +445,14 @@ components:
       required: [status]
       properties:
         status: { type: string, enum: [ok] }
+
+    ChatQuestion:
+      type: object
+      required: [question]
+      properties:
+        question: { type: string, description: 'Up to 2,000 characters.' }
+        trial_add: { type: array, maxItems: 100, items: { type: string }, description: oracle_ids on the user's trial list to add. }
+        trial_cut: { type: array, maxItems: 100, items: { type: string }, description: oracle_ids on the user's trial list to cut. }
 
     DeckSummary:
       type: object

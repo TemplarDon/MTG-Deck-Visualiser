@@ -22,6 +22,7 @@ from mtg_common import db as mtg_db
 from mtg_common.analysis_models import AIStatus, CardAITags, DeckAnalysis, DeckReview
 from mtg_common.llm_models import Usage as UsageModel
 
+from llm.agent import api as chat_api
 from llm import config, deck_notes, keyword_proposals, reasons
 from llm.usage import DbUsageLog, month_start
 from llm.client import OpenAICompatClient
@@ -80,6 +81,7 @@ class CardsRequest(BaseModel):
 class PurgeRequest(BaseModel):
     deck_version_ids: list[int]
     decklist_hashes: list[str]
+    deck_ids: list[int] = []      # decks that are gone: their conversations go too
 
 
 def error_response(status: int, code: str, message: str) -> JSONResponse:
@@ -93,6 +95,7 @@ def create_app(settings: Settings | None = None,
     connect = conn_factory or (lambda: mtg_db.connect())
     repo = DbRepo(connect)
     usage_log = DbUsageLog(connect)
+    chats = chat_api.Chats(settings, connect)
     stop = threading.Event()
 
     @asynccontextmanager
@@ -104,6 +107,7 @@ def create_app(settings: Settings | None = None,
         if settings.enabled:
             worker = Worker(settings, repo, usage_log, OpenAICompatClient(settings))
             threading.Thread(target=worker.run_forever, args=(stop,), daemon=True, name="llm-worker").start()
+        chats.start(stop)
         yield
         stop.set()
 
@@ -122,6 +126,8 @@ def create_app(settings: Settings | None = None,
             where = ".".join(str(p) for p in err["loc"] if p not in ("body", "query", "path"))
             parts.append(f"{where}: {err['msg']}" if where else err["msg"])
         return error_response(422, "validation_failed", "; ".join(parts) or "Invalid request.")
+
+    chat_api.add_to(app, chats)
 
     def card_counts(oracle_ids: list[str]) -> tuple[int, int]:
         """(cards in the request, of those the ones with a current AI result)."""
@@ -229,7 +235,7 @@ def create_app(settings: Settings | None = None,
     @app.post("/purge")
     def purge_deck_data(body: PurgeRequest) -> dict:
         jobs, reviews = repo.purge_deck_data(body.deck_version_ids, body.decklist_hashes)
-        return {"jobs_deleted": jobs, "reviews_deleted": reviews}
+        return {"jobs_deleted": jobs, "reviews_deleted": reviews, "chats_deleted": chats.delete_decks(body.deck_ids)}
 
     @app.get("/usage")
     def get_usage() -> dict:

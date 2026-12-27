@@ -13,3 +13,19 @@ deck_notes:
 suggestion_reasons:
   prompt_version: reason-v1
   daily_limit: 50              # explanations everyone together can ask for per UTC day; each is one AI call
+chat:
+  # Messages everyone together can send per UTC day and month. A message can cost a few cents.
+  daily_messages: 30
+  monthly_messages: 300
+  # The AI gets the latest turns in full. At compact_at_turns the older ones are folded into notes, all but recent_turns.
+  recent_turns: 5
+  compact_at_turns: 10
+  # Limits for one message (llm/agent). When the AI calls, tool calls or tokens run out, the tools are taken away
+  # and the AI answers with what it has.
+  ai_calls: 8
+  tool_calls: 10
+  input_tokens: 60000
+  output_tokens: 2500          # per AI call, thinking included
+  tool_seconds: 10
+  message_seconds: 90
+  result_characters: 8000      # per tool result, about 2,000 tokens

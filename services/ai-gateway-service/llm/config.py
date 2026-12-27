@@ -30,6 +30,9 @@ REQUIRED = (
     "LLM_BASE_URL", "LLM_API_KEY",
     "LLM_CARD_MODEL", "LLM_ESCALATION_MODEL", "LLM_SUMMARY_MODEL", "LLM_DEEP_MODEL",
 )
+# For the deck chat only. Without ANALYSIS_URL the chat is off and everything else works.
+#   ANALYSIS_URL            deck-analysis-service, set in docker-compose.yml
+#   LLM_CHAT_MODEL          model for the chat; LLM_DEEP_MODEL when blank
 OPTIONAL = ("LLM_MAX_OUTPUT_TOKENS", "LLM_REASONING_EFFORT")
 
 
@@ -53,6 +56,8 @@ class Settings:
     note_prompt_version: str = "note-v1"
     reason_prompt_version: str = "reason-v1"
     reason_daily_limit: int = 50
+    analysis_url: str = ""
+    chat_model: str = ""
 
     @property
     def enabled(self) -> bool:
@@ -92,4 +97,6 @@ def load(path: Path | str | None = None) -> Settings:
         note_prompt_version=y["deck_notes"]["prompt_version"],
         reason_prompt_version=y["suggestion_reasons"]["prompt_version"],
         reason_daily_limit=int(y["suggestion_reasons"]["daily_limit"]),
+        analysis_url=(os.environ.get("ANALYSIS_URL") or "").strip().rstrip("/"),
+        chat_model=(os.environ.get("LLM_CHAT_MODEL") or "").strip() or env["LLM_DEEP_MODEL"],
     )

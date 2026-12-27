@@ -1,0 +1,359 @@
+"""The chat's eight tools: good, bad and missing input, a full and an unfinished deck, and staying on one deck."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import time
+
+import httpx
+import pytest
+
+from llm.agent import catalogue, gate
+from llm.agent.names import CardIndex, NameCache
+from llm.agent.tools import TOOLS, cards as card_tools
+from llm.tests.chat_fakes import DATA, DECK_ID, make_run
+
+BY_NAME = {t.name: t for t in TOOLS}
+FULL = DATA["full"]["analysis"]
+SPELL = next(c["name"] for c in FULL["cards"] if c["group"] == "Creature" and c["board"] == "main")
+COMMANDER = next(c["name"] for c in FULL["cards"] if c["board"] == "commander")
+
+
+@pytest.fixture
+def full(conn_factory):
+    return make_run("full", conn_factory)
+
+
+@pytest.fixture
+def unfinished(conn_factory):
+    return make_run("unfinished", conn_factory)
+
+
+def call(run, tool, /, **args):
+    return json.loads(asyncio.run(gate.run_tool(run, BY_NAME[tool], args)))
+
+
+def outside(conn_factory, deck, where):
+    """Names of cards that are not in the deck."""
+    ids = [c["oracle_id"] for c in DATA[deck]["analysis"]["cards"]]
+    with conn_factory() as conn:
+        return [r[0] for r in conn.execute(
+            f"SELECT name FROM card.cards WHERE NOT oracle_id = ANY(%s) AND {where} ORDER BY name LIMIT 5", (ids,))]
+
+
+FITS = "legal_commander AND color_identity <@ '{B,R,G}'::text[]"
+
+
+# ---- every tool -------------------------------------------------------------------------------------------------
+
+def test_there_are_eight_tools_and_none_takes_a_number_for_a_deck():
+    assert sorted(BY_NAME) == ["find_combos", "get_card_role", "get_cards", "get_deck_cards", "get_deck_report",
+                               "get_suggestions", "search_cards", "try_changes"]
+    for tool in TOOLS:
+        fields = tool.inputs.model_json_schema()["properties"]
+        assert not [f for f in fields if any(w in f for w in ("id", "version", "deck", "chat"))], tool.name
+
+
+def test_the_jobs_named_to_the_ai_are_the_apps_jobs():
+    assert set(card_tools.JOBS.split(", ")) == set(catalogue.load().jobs)
+
+
+@pytest.mark.parametrize("tool", sorted(BY_NAME))
+def test_no_input_reaches_another_deck(full, tool):
+    run, service = full
+    for extra in ({"deck_id": 57}, {"deck_version_id": 57}):
+        assert call(run, tool, **extra)["error"] == "bad_input"
+    assert service.requests == []
+
+
+@pytest.mark.parametrize("tool,args", [
+    ("search_cards", {"words": "/../../57"}), ("get_suggestions", {"kind": "add"}),
+    ("try_changes", {"add": [], "cut": [SPELL]})])
+def test_every_request_is_for_this_deck_version(full, tool, args):
+    run, service = full
+    call(run, tool, **args)
+    assert service.requests and all(p.startswith(f"/analysis/{FULL['deck_version_id']}/") for _, p, _ in service.requests)
+
+
+@pytest.mark.parametrize("deck", ["full", "unfinished"])
+def test_results_hold_no_deck_or_version_number(conn_factory, deck):
+    run, _ = make_run(deck, conn_factory, limit={"tool_calls": 99})
+    calls = [("get_deck_report", {"section": s}) for s in ("bracket", "power", "synergy", "themes", "health", "mana", "combos")]
+    calls += [("get_suggestions", {"kind": "add"}), ("get_suggestions", {"kind": "cut"}), ("search_cards", {"job": "ramp"}),
+              ("get_deck_cards", {}), ("get_card_role", {"name": COMMANDER}), ("get_cards", {"names": [COMMANDER]}),
+              ("find_combos", {"names": [COMMANDER]})]
+    for name, args in calls:
+        result = call(run, name, **args)
+        assert "error" not in result, (name, args, result)
+        assert str(run.scope.deck_version_id) not in json.dumps(result) and str(DECK_ID) not in json.dumps(result)
+
+
+@pytest.mark.parametrize("problem", [httpx.ConnectError("down"), (500, "secret internals"), (404, "gone")])
+def test_a_broken_service_is_unavailable(full, problem):
+    run, service = full
+    service.break_with = problem
+    result = call(run, "search_cards", job="ramp")
+    assert result["error"] == "unavailable" and "secret" not in json.dumps(result)
+
+
+def test_a_slow_tool_is_unavailable_and_changes_nothing_later(conn_factory, monkeypatch):
+    run, service = make_run("full", conn_factory, limit={"tool_seconds": 0.05})
+    monkeypatch.setattr(run.client, "suggestions", lambda: time.sleep(0.3))
+    assert call(run, "get_suggestions", kind="add")["error"] == "unavailable"
+    assert run.steps[-1]["outcome"] == "unavailable" and run.changes is None
+
+
+# ---- search_cards, get_cards, find_combos ------------------------------------------------------------------------
+
+def test_search_sends_the_filters_and_the_target_bracket(full):
+    run, service = full
+    result = call(run, "search_cards", words="sacrifice", job="Board wipes", max_mana_value=3)
+    assert service.requests[0][2] == {"text": "sacrifice", "job": "board_wipes", "max_mana_value": 3, "limit": 15, "most_played_first": False,
+                                      "target_bracket": 3, "extra_turn_threshold": 2}
+    assert result["cards"][0]["text"] and result["total"] >= len(result["cards"])
+    assert {c["oracle_id"] for c in DATA["full"]["search"]["cards"]} == run.texts_given
+
+
+def test_search_refusals_reach_the_ai(full):
+    run, service = full
+    for args in ({}, {"words": " "}, {"most_played_first": True}, {"min_mana_value": -1}, {"max_mana_value": "three"}):
+        assert call(run, "search_cards", **args)["error"] == "bad_input"
+    assert service.requests == []
+    service.break_with = (422, "No theme has that name. Themes: Aristocrats.")
+    assert "Aristocrats" in call(run, "search_cards", theme="Nope")["message"]
+
+
+def test_get_cards(full, conn_factory):
+    run, _ = full
+    new = outside(conn_factory, "full", FITS)[0]
+    off = outside(conn_factory, "full", "'U' = ANY(color_identity)")[0]
+    result = call(run, "get_cards", names=[SPELL.upper(), new, off, "Zzzz Qqqq"])
+    found = {c["name"]: c for c in result["cards"]}
+    assert found[SPELL]["in_deck"] and not found[new]["in_deck"]
+    assert found[new]["fits_deck_colours"] and not found[off]["fits_deck_colours"]
+    assert result["not_found"] == [{"name": "Zzzz Qqqq", "did_you_mean": []}] and len(run.texts_given) == 3
+    assert {"text", "rulings", "legal_in_commander", "game_changer", "popularity_rank", "approx_price_usd"} <= set(found[new])
+
+
+def test_get_cards_bad_input(full):
+    run, _ = full
+    wrong = call(run, "get_cards", names=[SPELL[:-1] + "x"])
+    assert wrong["error"] == "not_found" and SPELL in wrong["not_found"][0]["did_you_mean"]
+    for args in ({}, {"names": []}, {"names": ["a"] * 6}, {"names": "Sol Ring"}):
+        assert call(run, "get_cards", **args)["error"] == "bad_input"
+
+
+def test_find_combos(conn_factory):
+    with conn_factory() as conn:      # rolled back by the read below using its own data: insert and clean up here
+        ids = [c["oracle_id"] for c in FULL["cards"] if c["board"] == "main"][:2]
+        new, blue = (conn.execute(f"SELECT oracle_id FROM card.cards WHERE NOT oracle_id = ANY(%s) AND {w} ORDER BY name LIMIT 1",
+                                  ([c["oracle_id"] for c in FULL["cards"]],)).fetchone()[0]
+                     for w in (FITS, "'U' = ANY(color_identity)"))
+        combos = {"t-have": ids, "t-lack": [ids[0], new], "t-blue": [ids[0], blue], "t-other": [ids[1], new]}
+        for combo, pieces in combos.items():
+            conn.execute("INSERT INTO card.combos (id, card_count, produces, popularity) VALUES (%s, 2, '{Infinite mana}', 999999999)", (combo,))
+            for i in pieces:
+                conn.execute("INSERT INTO card.combo_cards (combo_id, oracle_id) VALUES (%s, %s)", (combo, i))
+    try:
+        run, _ = make_run("full", conn_factory)
+        name = run.index.names
+        result = call(run, "find_combos", names=[name[ids[0]]])
+        mine = [c for c in result["combos"] if c["makes"] == ["Infinite mana"] and len(c["in_deck"] + c["missing"]) == 2]
+        assert result["combos"][0]["missing"] == [] and any(c["missing"] == [name[new]] for c in mine)
+        assert name[blue] not in json.dumps(result) and result["left_out_illegal_or_off_colour"] >= 1
+        both = call(run, "find_combos", names=[name[ids[0]], name[new]])
+        assert both["total"] == 1 and both["combos"][0]["two_card_combo"]
+        only_blue = call(run, "find_combos", names=[name[ids[0]], name[blue]])
+        assert only_blue["total"] == 0 and only_blue["left_out_illegal_or_off_colour"] == 1
+        assert not run.texts_given
+    finally:
+        with conn_factory() as conn:
+            conn.execute("DELETE FROM card.combos WHERE id LIKE 't-%'")
+
+
+def test_find_combos_bad_input(full):
+    run, _ = full
+    assert call(run, "find_combos", names=["Zzzz Qqqq"])["error"] == "not_found"
+    for args in ({}, {"names": []}, {"names": ["a"] * 4}):
+        assert call(run, "find_combos", **args)["error"] == "bad_input"
+
+
+# ---- the deck's own tools ----------------------------------------------------------------------------------------
+
+def test_get_deck_cards_filters(full):
+    run, _ = full
+    ramp = call(run, "get_deck_cards", job="ramp", max_mana_value=2)
+    assert ramp["cards"] and all("ramp" in c["jobs"] for c in ramp["cards"]) and all(c["text"] for c in ramp["cards"])
+    lands = call(run, "get_deck_cards", card_type="basic land")
+    assert lands["cards"] and all("Basic Land" in c["type"] for c in lands["cards"])
+    theme = call(run, "get_deck_cards", theme=FULL["deck_themes"][0]["name"].lower())
+    assert 0 < theme["total"] < len(FULL["cards"])
+    assert call(run, "get_deck_cards", board="maybe")["total"] == sum(c["board"] == "maybe" for c in FULL["cards"])
+    assert call(run, "get_deck_cards", min_mana_value=50) == {"total": 0, "cards": []}
+
+
+def test_get_deck_cards_bad_input(full):
+    run, _ = full
+    assert "board_wipes" in call(run, "get_deck_cards", job="nope")["message"]
+    assert FULL["deck_themes"][0]["name"] in call(run, "get_deck_cards", theme="nope")["message"]
+    assert call(run, "get_deck_cards", board="sideboard")["error"] == "bad_input"
+
+
+def test_a_long_result_drops_whole_cards_and_only_counts_what_is_left(full):
+    run, _ = full
+    result = call(run, "get_deck_cards")
+    assert 0 < len(result["cards"]) < result["total"] and "did not fit" in result["left_out"]
+    assert len(run.texts_given) == len(result["cards"])
+
+
+def test_report_sections(full):
+    run, _ = full
+    assert call(run, "get_deck_report", section="bracket")["target"] == 3
+    synergy = call(run, "get_deck_report", section="synergy")
+    assert not {c["card"] for c in synergy["highest"]} & {c["card"] for c in synergy["lowest"]}
+    assert any("exactly 100" in c["message"] or "100 cards" in c["message"] for c in call(run, "get_deck_report", section="health")["checks"])
+    for args in ({}, {"section": "secrets"}):
+        assert call(run, "get_deck_report", **args)["error"] == "bad_input"
+
+
+def test_the_ai_summary_is_read_and_never_started(conn_factory):
+    run, service = make_run("full", conn_factory)
+    assert call(run, "get_deck_report", section="ai_summary")["error"] == "not_found" and not service.requests
+    run, _ = make_run("full", conn_factory, summary=lambda: [{"title": "Plan", "text": "Sacrifice."}])
+    assert call(run, "get_deck_report", section="ai_summary")["sections"][0]["text"] == "Sacrifice."
+
+
+def test_get_card_role(conn_factory):
+    ids = {c["name"]: c["oracle_id"] for c in FULL["cards"]}
+    run, _ = make_run("full", conn_factory, notes=lambda: {ids[COMMANDER]: "The engine."})
+    role = call(run, "get_card_role", name=COMMANDER)
+    assert role["commander"] and role["ai_note"] == "The engine." and role["text"]
+    strengths = [p["strength"] for p in role["best_partners"]]
+    assert strengths and strengths == sorted(strengths, reverse=True) and COMMANDER not in [p["card"] for p in role["best_partners"]]
+    assert run.texts_given == {ids[COMMANDER]}
+
+
+def test_get_card_role_bad_input(full, conn_factory):
+    run, _ = full
+    assert "not in the deck" in call(run, "get_card_role", name=outside(conn_factory, "full", FITS)[0])["message"]
+    assert call(run, "get_card_role", name="Zzzz Qqqq")["error"] == "not_found"
+    assert call(run, "get_card_role")["error"] == "bad_input"
+
+
+def test_get_suggestions(full):
+    run, _ = full
+    overview = call(run, "get_suggestions", kind="add")
+    assert overview["gaps"] and "ramp" in overview["categories"]
+    gap = call(run, "get_suggestions", kind="add", gap=overview["gaps"][0]["gap"])
+    assert [c["name"] for c in gap["cards"]][:5] == overview["gaps"][0]["best_cards"]
+    assert call(run, "get_suggestions", kind="add", category="board wipes")["category"] == "board_wipes"
+    cuts = call(run, "get_suggestions", kind="cut")["cards"]
+    assert cuts and all(c["reason"] for c in cuts)
+    assert not run.texts_given                     # names and figures only
+
+
+def test_get_suggestions_bad_input(full):
+    run, _ = full
+    for args in ({}, {"kind": "swap"}, {"kind": "cut", "category": "ramp"}, {"kind": "add", "gap": "a", "category": "ramp"},
+                 {"kind": "add", "category": "nope"}):
+        assert call(run, "get_suggestions", **args)["error"] == "bad_input"
+
+
+def test_try_changes(full, conn_factory):
+    run, service = full
+    new = outside(conn_factory, "full", FITS)[0]
+    result = call(run, "try_changes", add=[new], cut=[SPELL])
+    assert result["add"] == [new] and result["cut"] == [SPELL] and result["target_bracket"] == 3
+    assert "bracket_reasons" in result["after"] and "open_slots" not in result["after"]
+    body = service.requests[0][2]
+    assert body["add"] == [c["oracle_id"] for c in run.changes["add"]] and run.changes["add"][0]["name"] == new
+    assert body["intent"]["target_bracket"] == 3
+    assert run.changes["after"]["bracket"] == result["after"]["bracket"]
+
+
+def test_try_changes_names_the_combos_a_card_completes(conn_factory):
+    kept, cut = [c["oracle_id"] for c in FULL["cards"] if c["board"] == "main"][:2]
+    with conn_factory() as conn:
+        new = conn.execute(f"SELECT oracle_id FROM card.cards WHERE NOT oracle_id = ANY(%s) AND {FITS} ORDER BY name LIMIT 1",
+                           ([c["oracle_id"] for c in FULL["cards"]],)).fetchone()[0]
+        for combo, pieces in {"t-whole": [new, kept], "t-broken": [new, cut]}.items():
+            conn.execute("INSERT INTO card.combos (id, card_count, produces, popularity) VALUES (%s, 2, '{Infinite mana}', 999999999)", (combo,))
+            for i in pieces:
+                conn.execute("INSERT INTO card.combo_cards (combo_id, oracle_id) VALUES (%s, %s)", (combo, i))
+    try:
+        run, service = make_run("full", conn_factory)
+        name = run.index.names
+        assert "combos_completed" not in call(run, "try_changes", add=[name[new]], cut=[name[cut]])    # the count did not go up
+        what_if = json.loads(json.dumps(service.data["what_if"]))
+        what_if["after"]["combos"] = what_if["before"]["combos"] + 1
+        service.data = {**service.data, "what_if": what_if}
+        result = call(run, "try_changes", add=[name[new]], cut=[name[cut]])
+        assert result["combos_completed"] == [
+            {"card": name[new], "combos": 1, "for_example": {"with": [name[kept]], "makes": ["Infinite mana"]}}]
+    finally:
+        with conn_factory() as conn:
+            conn.execute("DELETE FROM card.combos WHERE id LIKE 't-%'")
+
+
+def test_try_changes_refuses_what_the_deck_cannot_do(full, conn_factory):
+    run, service = full
+    new = outside(conn_factory, "full", FITS)[0]
+    off = outside(conn_factory, "full", "legal_commander AND 'U' = ANY(color_identity)")[0]
+    cases = [({"add": [SPELL], "cut": []}, "already in the deck"), ({"add": [off], "cut": []}, "outside the deck's colours"),
+             ({"add": [], "cut": [new]}, "not in the deck"), ({"add": [], "cut": [COMMANDER]}, "commander"),
+             ({"add": [new, new], "cut": []}, "only be added once"), ({"add": [], "cut": [SPELL, SPELL]}, "only 1"),
+             ({"add": [], "cut": []}, "1 to 40"), ({"add": ["a"] * 41, "cut": []}, "1 to 40")]
+    illegal = outside(conn_factory, "full", "NOT legal_commander")
+    if illegal:
+        cases.append(({"add": [illegal[0]], "cut": []}, "not legal"))
+    run.limits = make_run("full", conn_factory, limit={"tool_calls": 99})[0].limits
+    for args, says in cases:
+        result = call(run, "try_changes", **args)
+        assert result["error"] == "bad_input" and says in result["message"], args
+    assert call(run, "try_changes", add=["Zzzz Qqqq"], cut=[])["error"] == "not_found"
+    assert call(run, "try_changes", add=[new])["error"] == "bad_input"
+    assert service.requests == [] and run.changes is None
+
+
+# ---- an unfinished deck ------------------------------------------------------------------------------------------
+
+def test_unfinished_deck_reports_open_slots_and_not_a_failed_card_count(unfinished, conn_factory):
+    run, _ = unfinished
+    health = call(run, "get_deck_report", section="health")
+    assert "40 slots are open" in health["unfinished"]
+    assert health["checks"] and "exactly 100" not in json.dumps(health)
+    tried = call(run, "try_changes", add=outside(conn_factory, "unfinished", FITS)[:1], cut=[])
+    assert tried["before"]["open_slots"] == 40 and "exactly 100" not in json.dumps(tried)
+
+
+def test_without_a_commander_no_card_is_called_off_colour(unfinished):
+    run, _ = unfinished
+    for card in run.analysis.cards:
+        card.board = type(card.board).main
+    run.analysis.stats.color_identity = []
+    run.__post_init__()
+    assert call(run, "get_cards", names=[SPELL])["cards"][0]["fits_deck_colours"] is None
+    assert "no commander" in call(run, "search_cards", job="ramp")["note"]
+    assert "error" not in call(run, "find_combos", names=[SPELL])
+
+
+# ---- names -------------------------------------------------------------------------------------------------------
+
+def test_names_faces_accents_and_order():
+    index = CardIndex([("1", "Fire // Ice"), ("2", "Lórien Revealed"), ("3", "Ice"), ("4", "Urza's Saga"), ("5", "Urza's Saga")])
+    assert [index.find(n) for n in ("fire", "Ice", " lorien  revealed ", "Urza\u2019s Saga", "")] == ["1", "3", "2", "4", None]
+    assert index.close("Lorien Reveled") == ["Lórien Revealed"]
+
+
+def test_names_are_read_again_when_the_card_data_changes(conn_factory):
+    cache = NameCache(conn_factory)
+    first = cache.get()
+    assert cache.get() is first
+    with conn_factory() as conn:
+        conn.execute("INSERT INTO card.data_versions (source, loaded_at) VALUES ('chat-test', now() + interval '1 day')")
+    try:
+        assert cache.get() is not first
+    finally:
+        with conn_factory() as conn:
+            conn.execute("DELETE FROM card.data_versions WHERE source = 'chat-test'")

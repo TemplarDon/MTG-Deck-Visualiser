@@ -423,6 +423,9 @@ func TestDeleteClearsDeckData(t *testing.T) {
 	if len(p.DeckVersionIds) != 1 || p.DeckVersionIds[0] != versionID || len(p.DecklistHashes) != 1 || p.DecklistHashes[0] != hash {
 		t.Errorf("llm purge = %+v, want version %d and hash %s", p, versionID, hash)
 	}
+	if p.DeckIds == nil || len(*p.DeckIds) != 1 || (*p.DeckIds)[0] != deckID {
+		t.Errorf("llm purge names decks %v, want %d so its conversations go too", p.DeckIds, deckID)
+	}
 
 	// A second deck with the same list keeps its review: the hash is not sent.
 	deckID = importAndSave(t, h)

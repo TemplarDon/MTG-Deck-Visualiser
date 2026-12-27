@@ -46,6 +46,11 @@ export function useTrial(deckId: number, cards: AnalysedCard[]) {
       const on = rest.length === trial[side].length;
       save({ ...trial, [side]: on ? [...rest, { oracle_id: card.oracle_id, name: card.name }] : rest });
     },
+    /** Puts all of these on the list and leaves what is there already. */
+    addAll(cards: Trial) {
+      const join = (side: TrialSide) => [...new Map([...trial[side], ...cards[side]].map((c) => [c.oracle_id, { oracle_id: c.oracle_id, name: c.name }])).values()];
+      save({ add: join("add"), cut: join("cut") });
+    },
     clear: () => save({ add: [], cut: [] }),
   };
 }

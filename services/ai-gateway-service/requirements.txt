@@ -3,5 +3,6 @@ uvicorn==0.56.0
 httpx==0.29.0
 psycopg[binary]==3.3.10
 pydantic==2.14.4
+pydantic-ai-slim[openai]==2.84.0
 pyyaml==6.0.4
 pytest==9.2.0

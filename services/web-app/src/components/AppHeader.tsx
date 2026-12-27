@@ -93,6 +93,7 @@ function DeckBar({ deckId, pathname, oracleId }: { deckId: number; pathname: str
     { href: `/decks/${deckId}`, label: "Deck", active: pathname === `/decks/${deckId}` },
     { href: `/decks/${deckId}/synergy`, label: "Synergy", active: pathname.startsWith(`/decks/${deckId}/synergy`) },
     { href: `/decks/${deckId}/suggestions`, label: "Suggestions", active: pathname.startsWith(`/decks/${deckId}/suggestions`) },
+    { href: `/decks/${deckId}/chat`, label: "Chat", active: pathname.startsWith(`/decks/${deckId}/chat`) },
   ];
   if (oracleId) {
     // Only the card's own page has a card tab: the overview has no card to open.
@@ -193,7 +194,7 @@ function DeckBar({ deckId, pathname, oracleId }: { deckId: number; pathname: str
 /**
  * Top bar from the mockups (V5). Shared by every page (rendered in app/layout.tsx).
  * Row 1: brand and the app links. Inside a deck (/decks/[id]...) row 2 names the deck being reviewed
- * and shows the tabs for that deck. Chat is planned and not shown.
+ * and shows the tabs for that deck.
  */
 export function AppHeader() {
   const pathname = usePathname() ?? "/";

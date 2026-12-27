@@ -1,0 +1,3 @@
+# The gateway's pinned packages plus the agent SDK (docs/mvp4-chat-plan.md, "The SDK").
+-r ../../services/ai-gateway-service/requirements.txt
+pydantic-ai-slim[openai]==2.84.0

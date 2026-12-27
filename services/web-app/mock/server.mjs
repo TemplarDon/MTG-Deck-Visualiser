@@ -16,6 +16,8 @@
 //   POST /imports/:id/answers                     -> 200 done, deck_id 1
 //   PUT  /decks/:id/intent                        -> deck with that intent; bracket target/over_by updated
 //   GET, POST /decks/:id/suggestions/reasons     -> AI explanations; one asked for is ready about 2 s later
+//   GET, POST /decks/:id/chats...                -> deck chat: an answer takes about 3 s and shows its steps on the way.
+//                  A question with "fail" fails, one with "limit" is refused with 429. ?chat=off on the list turns it off
 //   GET  /decks/:id/suggestions                  -> data/suggestions.json (real output for the sample deck, shortened)
 //   POST /decks/:id/what-if {add, cut}            -> made-up before and after figures
 //   POST /decks/:id/ai-recheck                    -> 202 queued; deck ai is ready again about 2 s later
@@ -145,6 +147,60 @@ function whatIf({ add, cut }) {
   return { deck_version_id: deck.version_id, before: side(0, 0), after: side(add.length, cut.length) };
 }
 
+// Deck chat: conversations in memory. Both lists come from the sample suggestions, so the cards are real.
+const CHAT_LIMIT = 30;
+const chats = new Map();
+let nextChatId = 1;
+let nextMessageId = 1;
+let chatMessagesUsed = 0;
+const stamp = () => new Date().toISOString();
+const running = (chat) => chat.messages.find((x) => x.status === "queued" || x.status === "running");
+const chatCard = (c, role, reason) => ({ name: c.name, role, reason, oracle_id: c.oracle_id, image_uris: c.image_uris ?? undefined,
+  in_deck: role !== "add", legal: true, fits_colours: true, game_changer: false, checked: true });
+function chatList(off) {
+  const list = [...chats.values()].sort((a, b) => b.updated_at.localeCompare(a.updated_at) || b.id - a.id).map((c) => ({
+    id: c.id, title: c.title, messages: c.messages.length, in_progress: Boolean(running(c)), created_at: c.created_at, updated_at: c.updated_at }));
+  const left = Math.max(0, CHAT_LIMIT - chatMessagesUsed);
+  if (off) return { status: "off", message: "AI is off: set LLM_API_KEY in .env, then run docker compose up -d ai-gateway-service.", daily_limit: CHAT_LIMIT, left: 0, chats: list };
+  return { status: "on", daily_limit: CHAT_LIMIT, left, chats: list, ...(left ? {} : { message: "Today's messages are used up. They start again at midnight UTC." }) };
+}
+function askChat(res, chat, { question = "", trial_add = [], trial_cut = [] }) {
+  const text = question.trim();
+  if (!text) return error(res, 422, "validation_failed", "Write a question first.");
+  if (text.length > 2000) return error(res, 422, "validation_failed", "Keep the question under 2,000 characters.");
+  if ([...chats.values()].some(running)) return error(res, 409, "chat_busy", "This deck already has a question in progress. Wait for it, or stop it.");
+  if (/limit/i.test(text) || chatMessagesUsed >= CHAT_LIMIT) return error(res, 429, "chat_limit", "Today's messages are used up. They start again at midnight UTC.");
+  if (!chat) {
+    chat = { id: nextChatId++, title: text.slice(0, 80), created_at: stamp(), updated_at: stamp(), messages: [] };
+    chats.set(chat.id, chat);
+  }
+  chatMessagesUsed++;
+  chat.updated_at = stamp();
+  const message = { id: nextMessageId++, question: text, status: "queued", steps: [], cards: [], deck_version_id: deck.version_id, created_at: stamp() };
+  chat.messages.push(message);
+  const add = suggestions.gaps.flatMap((g) => g.cards).slice(0, 2);
+  const cut = suggestions.cuts.slice(0, 2);
+  const step = (tool, inputs, outcome = "running") => ({ tool, inputs, outcome, ...(outcome === "running" ? {} : { seconds: 0.4 }) });
+  const names = { add: add.map((c) => c.name), cut: cut.map((c) => c.name) };
+  const later = (ms, change) => setTimeout(() => { if (message.status === "queued" || message.status === "running") change(); }, ms);
+  later(300, () => { message.status = "running"; message.steps = [step("get_suggestions", { kind: "add" })]; });
+  later(1500, () => { message.steps = [step("get_suggestions", { kind: "add" }, "ok"), step("try_changes", names)]; });
+  later(3000, () => {
+    message.finished_at = stamp();
+    if (/fail/i.test(text)) return Object.assign(message, { status: "failed", error: "The AI did not answer. Try again." });
+    const { before, after } = whatIf({ add: names.add, cut: names.cut });
+    const plain = (list) => list.map((c) => ({ oracle_id: c.oracle_id, name: c.name }));
+    const trial = trial_add.length + trial_cut.length ? ` Your trial list has ${trial_add.length} to add and ${trial_cut.length} to cut.` : "";
+    Object.assign(message, {
+      status: "done", model: "gpt-6.2-sol", answer: `The deck wants more support for its main theme. Start with ${add[0].name}.\n\n- It is cheap to cast\n- It fits the plan${trial && `\n\n${trial.trim()}`}`,
+      steps: [step("get_suggestions", { kind: "add" }, "ok"), step("try_changes", names, "ok")],
+      cards: [...add.map((c) => chatCard(c, "add", "It supports the main theme.")), ...cut.map((c) => chatCard(c, "cut", c.reason))],
+      changes: { add: plain(add), cut: plain(cut), before, after, matches_answer: true },
+    });
+  });
+  return send(res, 202, chat);
+}
+
 function send(res, status, body) {
   res.writeHead(status, { "Content-Type": "application/json" });
   res.end(body === undefined ? "" : JSON.stringify(body));
@@ -229,6 +285,26 @@ const server = createServer(async (req, res) => {
       return state ? send(res, 202, state) : error(res, 422, "validation_failed", "That card isn't on the deck's suggestions any more. Reload the page.");
     }
     if (req.method === "POST" && m(/^\/decks\/\d+\/what-if$/)) return send(res, 200, whatIf(await readBody(req)));
+    if (m(/^\/decks\/\d+\/chats$/)) {
+      if (req.method === "GET") return send(res, 200, chatList(url.searchParams.get("chat") === "off"));
+      if (req.method === "POST") return askChat(res, null, await readBody(req));
+    }
+    const chatPath = m(/^\/decks\/\d+\/chats\/(\d+)(\/messages|\/stop)?$/);
+    if (chatPath) {
+      const chat = chats.get(Number(chatPath[1]));
+      if (!chat) return error(res, 404, "not_found", "Conversation not found.");
+      if (req.method === "GET" && !chatPath[2]) return send(res, 200, chat);
+      if (req.method === "DELETE" && !chatPath[2]) return chats.delete(chat.id), send(res, 204);
+      if (req.method === "POST" && chatPath[2] === "/messages") return askChat(res, chat, await readBody(req));
+      if (req.method === "POST" && chatPath[2] === "/stop") {
+        const message = running(chat);
+        // Like the real one: a waiting question ends at once, a running one when its step is done.
+        const end = () => message && ["queued", "running"].includes(message.status) && Object.assign(message, { status: "stopped", finished_at: stamp() });
+        if (message?.status === "queued") end();
+        else setTimeout(end, 700);
+        return send(res, 200, chat);
+      }
+    }
     // Re-check: the card pass goes queued, then ready about 2 s later (the deck's ai status shows both).
     if (req.method === "POST" && m(/^\/decks\/\d+\/ai-recheck$/)) return recheckPass(res);
     if (req.method === "POST" && m(/^\/decks\/\d+\/cards\/[^/]+\/ai-recheck$/)) {

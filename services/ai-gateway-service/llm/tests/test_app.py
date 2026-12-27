@@ -323,7 +323,7 @@ def test_purge_removes_deck_jobs_and_reviews_but_keeps_card_results(enabled, db,
     response = enabled.post("/purge", json={"deck_version_ids": [7], "decklist_hashes": [HASH]})
 
     assert response.status_code == 200
-    assert response.json() == {"jobs_deleted": 1, "reviews_deleted": 1}
+    assert response.json() == {"jobs_deleted": 1, "reviews_deleted": 1, "chats_deleted": 0}
     assert [row[1] for row in jobs(db)] == [8]
     assert repo.get_review(HASH, "summary", "v1") is None
     assert repo.get_review("e" * 64, "summary", "v1") is not None

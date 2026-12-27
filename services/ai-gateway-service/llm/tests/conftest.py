@@ -11,6 +11,7 @@ for _k, _v in {
     "LLM_CARD_MODEL": "test-card-model", "LLM_ESCALATION_MODEL": "test-escalation-model",
     "LLM_SUMMARY_MODEL": "test-summary-model", "LLM_DEEP_MODEL": "test-deep-model",
     "LLM_MAX_OUTPUT_TOKENS": "", "LLM_REASONING_EFFORT": "",
+    "LLM_CHAT_MODEL": "", "ANALYSIS_URL": "",      # Compose points this at the live deck service
 }.items():
     os.environ[_k] = _v  # always override: tests must never pick up the real key from .env
 
@@ -50,7 +51,7 @@ def conn_factory():
 def db(conn_factory):
     """The test database with empty llm tables. Returns the connection factory."""
     with conn_factory() as conn:
-        conn.execute("TRUNCATE llm.jobs, llm.usage, llm.card_llm_tags, llm.deck_reviews, llm.deck_notes, llm.suggestion_reasons RESTART IDENTITY")
+        conn.execute("TRUNCATE llm.jobs, llm.usage, llm.card_llm_tags, llm.deck_reviews, llm.deck_notes, llm.suggestion_reasons, llm.chats, llm.chat_messages RESTART IDENTITY")
     return conn_factory
 
 

@@ -42,6 +42,11 @@ export type Suggestions = operations["getSuggestions"]["responses"][200]["conten
 export type SuggestedCard = Suggestions["gaps"][number]["cards"][number];
 export type SuggestionReasons = operations["getSuggestionReasons"]["responses"][200]["content"]["application/json"];
 export type SuggestionReason = SuggestionReasons["reasons"][number];
+export type ChatList = operations["listChats"]["responses"][200]["content"]["application/json"];
+export type ChatSummary = ChatList["chats"][number];
+export type Chat = operations["getChat"]["responses"][200]["content"]["application/json"];
+export type ChatMessage = Chat["messages"][number];
+export type ChatQuestion = S["ChatQuestion"];
 export type WhatIfResult = operations["whatIf"]["responses"][200]["content"]["application/json"];
 export type DeckMeasures = WhatIfResult["before"];
 
@@ -105,6 +110,15 @@ export const api = {
   /** Asks the AI to explain one suggested card. Counts toward the daily limit unless it is already written. */
   askSuggestionReason: (id: number, body: { oracle_id: string; side: "add" | "cut" }) =>
     request<SuggestionReasons>("POST", `/decks/${id}/suggestions/reasons`, body),
+  /** The deck's conversations and how many messages are left. Asks the AI nothing. */
+  listChats: (id: number) => request<ChatList>("GET", `/decks/${id}/chats`),
+  getChat: (id: number, chatId: number) => request<Chat>("GET", `/decks/${id}/chats/${chatId}`),
+  /** Starts a conversation. The answer is written in the background: call getChat until its last message has ended. */
+  startChat: (id: number, body: ChatQuestion) => request<Chat>("POST", `/decks/${id}/chats`, body),
+  sendChatMessage: (id: number, chatId: number, body: ChatQuestion) =>
+    request<Chat>("POST", `/decks/${id}/chats/${chatId}/messages`, body),
+  stopChat: (id: number, chatId: number) => request<Chat>("POST", `/decks/${id}/chats/${chatId}/stop`),
+  deleteChat: (id: number, chatId: number) => request<void>("DELETE", `/decks/${id}/chats/${chatId}`),
   /** The deck before and after some changes. Nothing is saved. */
   whatIf: (id: number, body: { add: string[]; cut: string[] }) => request<WhatIfResult>("POST", `/decks/${id}/what-if`, body),
   listImportSources: () => request<{ sources: SiteInfo[] }>("GET", "/import/sources"),

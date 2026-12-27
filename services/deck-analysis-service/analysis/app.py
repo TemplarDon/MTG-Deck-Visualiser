@@ -15,10 +15,19 @@ from pydantic import BaseModel
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from mtg_common import db as mtg_db
-from mtg_common.analysis_models import AnalyseRequest, DeckAnalysis, EngineSuggestions, FocusGraph, WhatIfRequest, WhatIfResult
+from mtg_common.analysis_models import (
+    AnalyseRequest,
+    CardSearchRequest,
+    CardSearchResult,
+    DeckAnalysis,
+    EngineSuggestions,
+    FocusGraph,
+    WhatIfRequest,
+    WhatIfResult,
+)
 
 from analysis import rules as rules_module
-from analysis import service, suggest, synergy, tagging, what_if
+from analysis import search, service, suggest, synergy, tagging, what_if
 from analysis.cards import UnknownCardError
 
 log = logging.getLogger("analysis.app")
@@ -154,6 +163,18 @@ def post_what_if(deck_version_id: int, request: WhatIfRequest, conn=Depends(get_
         raise HTTPException(422, detail=str(e)) from e
     except UnknownCardError as e:
         raise HTTPException(422, detail=f"Unknown card ids: {', '.join(e.missing_ids)}") from e
+
+
+@app.post("/analysis/{deck_version_id}/search", response_model=CardSearchResult)
+def post_search(deck_version_id: int, request: CardSearchRequest, conn=Depends(get_conn)) -> CardSearchResult:
+    analysis = service.get_analysis(conn, deck_version_id, request.extra_turn_threshold)
+    if analysis is None:
+        raise HTTPException(404, detail=NOT_ANALYSED)
+    combos = service.matched_combos(conn, [c.oracle_id for c in analysis.cards if c.board.value != "maybe"])
+    try:
+        return search.search(conn, analysis, combos, request, RULES)
+    except search.SearchError as e:
+        raise HTTPException(422, detail=str(e)) from e
 
 
 class PurgeRequest(BaseModel):

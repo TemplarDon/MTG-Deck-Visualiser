@@ -16,6 +16,9 @@ Project docs for MTG Deck Visualiser. Documents that began life as Claude artifa
 | [mvp3-post-mortem.md](mvp3-post-mortem.md) | What MVP3 built, what went well and badly, open loose ends, lessons for MVP4 |
 | [mvp3-mvp4-plan.md](mvp3-mvp4-plan.md) | MVP3 and MVP4 plan. MVP3 is done; the MVP4 section (card suggestions, theory-crafting chat) is still the plan. Also holds MVP5 (login with Ory Kratos) |
 | [mvp4-plan.md](mvp4-plan.md) | MVP4 card suggestions: the Engine suggestions, cut list and AI explanations, the trial results and the build order. All built but the chat (step 6) |
+| [mvp4-chat-plan.md](mvp4-chat-plan.md) | MVP4 step 6, the chat: agent harness, tools, SDK comparison, limits and build order. Agreed; 6.1 to 6.6 done and checked with the real AI, not live yet |
+| [mvp4-chat-design.md](mvp4-chat-design.md) | Technical design of the chat agent inside ai-gateway-service. Agreed and built, not live yet |
+| [mockups/chat/](mockups/chat/index.html) | Mockup of the Chat tab on every deck, in six situations (opens in a browser) |
 | [mockups/v5/](mockups/v5/README.md) | Latest UI mockups (v5), including the MVP4 Suggestions and Chat screens |
 | [experiments-3d/](experiments-3d/) | Three standalone 3D UI experiments (open the .html files in a browser) |
 | [reference/](reference/) | Sample data (Archidekt deck JSON, Spellbook variant) |

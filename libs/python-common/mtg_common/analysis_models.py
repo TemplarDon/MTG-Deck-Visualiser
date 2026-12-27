@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from datetime import date
 from enum import StrEnum
+from typing import Any
 
 from pydantic import AwareDatetime, BaseModel, Field
 
@@ -26,7 +27,7 @@ class Board(StrEnum):
 class Error1(BaseModel):
     code: str = Field(
         ...,
-        description="Machine-readable. Known codes: unsupported_site, invalid_url, deck_not_public,\nfetch_failed, fetch_timeout, not_found, validation_failed, service_unavailable, internal.\n",
+        description="Machine-readable. Known codes: unsupported_site, invalid_url, deck_not_public,\nfetch_failed, fetch_timeout, not_found, validation_failed, service_unavailable, internal,\nchat_off, chat_busy, chat_limit.\n",
     )
     message: str = Field(..., description="Plain sentence shown to the user.")
     service: str | None = Field(
@@ -452,6 +453,62 @@ class CutCard(BaseModel):
     reason: str
 
 
+class CardSearchRequest(BaseModel):
+    text: str | None = Field(
+        None,
+        description="Words that must all be in the name or rules text.",
+        max_length=200,
+    )
+    job: str | None = Field(
+        None,
+        description="Id of a suggestion category (config/rules/suggestions.yaml), e.g. ramp or board_wipes.",
+    )
+    theme: str | None = Field(
+        None,
+        description="Name of a deck theme or keyword, whether or not the deck has it.",
+    )
+    card_type: str | None = Field(
+        None,
+        description='Words that must all be in the type line, e.g. "Artifact Creature".',
+        max_length=60,
+    )
+    min_mana_value: float | None = Field(None, ge=0.0)
+    max_mana_value: float | None = Field(None, ge=0.0)
+    most_played_first: bool | None = Field(
+        False,
+        description="Rank by popularity alone instead of by fit with the deck's themes.",
+    )
+    limit: int | None = Field(15, ge=1, le=50)
+    target_bracket: int | None = Field(None, ge=1, le=5)
+    extra_turn_threshold: int | None = Field(None, ge=1)
+
+
+class FoundCard(BaseModel):
+    oracle_id: str
+    name: str
+    type_line: str
+    oracle_text: str
+    mana_cost: str | None = None
+    cmc: float
+    game_changer: bool
+    over_bracket: bool = Field(
+        ...,
+        description="Adding it alone would take the deck above its target bracket, or its estimated one without a target.",
+    )
+    themes: list[str] = Field(
+        ..., description="Main themes of the deck it supports, biggest first."
+    )
+    edhrec_rank: int | None = Field(None, description="1 is the most played.")
+    price_usd: float | None = None
+
+
+class CardSearchResult(BaseModel):
+    total: int = Field(..., description="How many cards match in all.")
+    cards: list[FoundCard] = Field(
+        ..., description="Best fit first, or most played first when asked."
+    )
+
+
 class WhatIfRequest(BaseModel):
     add: list[str] = Field(..., description="oracle_ids to add.", max_length=100)
     cut: list[str] = Field(
@@ -666,7 +723,99 @@ class Status5(StrEnum):
     off = "off"
 
 
+class ChatSummary(BaseModel):
+    id: int
+    title: str = Field(..., description="From the first question.")
+    messages: int
+    in_progress: bool = Field(
+        ...,
+        description="A question here is waiting or being answered. A deck has at most one, over all its conversations.",
+    )
+    created_at: AwareDatetime
+    updated_at: AwareDatetime
+
+
+class ChatMemory(BaseModel):
+    goals: list[str]
+    rules: list[str] = Field(..., description="The owner's own wishes and limits.")
+    decisions: list[str]
+    open_ideas: list[str]
+    understanding: list[str]
+
+
 class Status6(StrEnum):
+    queued = "queued"
+    running = "running"
+    done = "done"
+    failed = "failed"
+    stopped = "stopped"
+
+
+class ChatStep(BaseModel):
+    tool: str = Field(..., description="e.g. search_cards or try_changes.")
+    inputs: dict[str, Any] = Field(..., description="What the AI asked for.")
+    outcome: str = Field(..., description="running, ok, or an error code.")
+    seconds: float | None = Field(None, description="Absent while running.")
+
+
+class Role1(StrEnum):
+    add = "add"
+    cut = "cut"
+    keep = "keep"
+    mention = "mention"
+
+
+class Problem(StrEnum):
+    unknown = "unknown"
+    not_legal = "not_legal"
+    off_colour = "off_colour"
+    in_deck = "in_deck"
+    not_in_deck = "not_in_deck"
+    commander = "commander"
+
+
+class ChatCard(BaseModel):
+    name: str
+    role: Role1
+    reason: str | None = None
+    oracle_id: str | None = Field(
+        None, description="Absent when no card has this name."
+    )
+    image_uris: ImageUris | None = None
+    in_deck: bool
+    legal: bool | None = Field(None, description="Legal in Commander.")
+    fits_colours: bool | None = Field(
+        None, description="Absent when the deck has no commander."
+    )
+    game_changer: bool
+    checked: bool = Field(
+        ...,
+        description="The AI was given the card's text before it wrote about the card.",
+    )
+    problem: Problem | None = Field(
+        None, description="Why the card can't be used in this role."
+    )
+
+
+class ChatCardName(BaseModel):
+    oracle_id: str
+    name: str
+    qty: int | None = None
+
+
+class ChatDeckFigures(BaseModel):
+    cards: int
+    bracket: int
+    power: float
+    synergy: float
+
+
+class Status7(StrEnum):
+    on = "on"
+    off = "off"
+
+
+class Status8(StrEnum):
     queued = "queued"
     ready = "ready"
     failed = "failed"
@@ -689,7 +838,7 @@ class Level(StrEnum):
     deep = "deep"
 
 
-class Status7(StrEnum):
+class Status9(StrEnum):
     off = "off"
     queued = "queued"
     running = "running"
@@ -699,16 +848,21 @@ class Status7(StrEnum):
 
 class DeckReview(BaseModel):
     level: Level
-    status: Status7
+    status: Status9
     model: str | None = None
     sections: list[ReviewSection] | None = None
     created_at: AwareDatetime | None = None
     message: str | None = None
 
 
+class Role2(StrEnum):
+    enabler = "enabler"
+    payoff = "payoff"
+
+
 class AddItem(BaseModel):
     keyword: str
-    role: Role
+    role: Role2
     reason: str
 
 
@@ -813,6 +967,10 @@ class DeckMeasures(BaseModel):
     combos: int
     health: list[HealthCheck]
     deck_themes: list[DeckTheme]
+    bracket_reasons: list[str] | None = Field(
+        None,
+        description="The rules that raise the bracket, as sentences. Empty when none does.",
+    )
 
 
 class WhatIfResult(BaseModel):
@@ -852,10 +1010,48 @@ class FocusGraph(BaseModel):
     groups: list[FocusGroup]
 
 
+class ChatList(BaseModel):
+    status: Status5 = Field(
+        ...,
+        description="off = no questions can be asked (message says why). Old conversations can still be read.",
+    )
+    message: str | None = Field(
+        None,
+        description="A plain sentence for the UI when off or when the limit is reached.",
+    )
+    daily_limit: int = Field(
+        ...,
+        description="Messages everyone together can send per UTC day. There is a monthly limit too.",
+    )
+    left: int = Field(..., description="Messages left now under both limits.")
+    chats: list[ChatSummary]
+
+
+class ChatChanges(BaseModel):
+    add: list[ChatCardName]
+    cut: list[ChatCardName]
+    before: DeckMeasures
+    after: DeckMeasures
+    matches_answer: bool = Field(
+        ...,
+        description="false = the answer's cards to add and cut are not exactly these.",
+    )
+
+
+class ChatDeckChange(BaseModel):
+    added: list[ChatCardName]
+    removed: list[ChatCardName]
+    commanders: list[str] | None = Field(
+        None, description="The commanders now. Set when they changed."
+    )
+    before: ChatDeckFigures
+    after: ChatDeckFigures
+
+
 class SuggestionReason(BaseModel):
     oracle_id: str
     side: SuggestionSide
-    status: Status6
+    status: Status8
     text: str | None = Field(None, description="Set when ready.")
 
 
@@ -866,8 +1062,33 @@ class AnalyseRequest(BaseModel):
     settings: AnalysisSettings
 
 
+class ChatMessage(BaseModel):
+    id: int
+    question: str
+    status: Status6
+    deck_version_id: int = Field(
+        ..., description="The deck version it was asked about."
+    )
+    deck_change: ChatDeckChange | None = None
+    steps: list[ChatStep] = Field(
+        ..., description="What the AI looked up, in order. Grows while running."
+    )
+    answer: str | None = Field(
+        None, description="Set when done, after its cards were checked."
+    )
+    cards: list[ChatCard] = Field(
+        ...,
+        description="The cards of the answer, best first. Cards to add and to cut are separate, not pairs.",
+    )
+    changes: ChatChanges | None = None
+    error: str | None = Field(None, description="A plain sentence. Set when failed.")
+    model: str | None = None
+    created_at: AwareDatetime
+    finished_at: AwareDatetime | None = None
+
+
 class SuggestionReasons(BaseModel):
-    status: Status5 = Field(
+    status: Status7 = Field(
         ..., description="off = the AI is not set up (message says what is missing)."
     )
     message: str | None = Field(
@@ -879,3 +1100,12 @@ class SuggestionReasons(BaseModel):
     )
     left: int = Field(..., description="How many of those are left today.")
     reasons: list[SuggestionReason]
+
+
+class Chat(BaseModel):
+    id: int
+    title: str
+    created_at: AwareDatetime
+    updated_at: AwareDatetime
+    memory: ChatMemory | None = None
+    messages: list[ChatMessage] = Field(..., description="Oldest first.")

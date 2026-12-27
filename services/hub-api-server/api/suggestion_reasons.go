@@ -92,7 +92,7 @@ func (s *Server) AskSuggestionReason(ctx context.Context, req publicapi.AskSugge
 // suggestionFacts says why the engine lists a card. It is empty when the card is not on that list.
 func suggestionFacts(list *commonapi.EngineSuggestions, side commonapi.SuggestionSide, oracleID string) []string {
 	facts := []string{}
-	if side == commonapi.Cut {
+	if side == commonapi.SuggestionSideCut {
 		for _, c := range list.Cuts {
 			if c.OracleId == oracleID {
 				facts = append(facts, c.Reason)

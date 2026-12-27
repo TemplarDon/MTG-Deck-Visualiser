@@ -2,20 +2,11 @@
 /** The trial list and what it does to the deck: before and after, worked out by the same rules as the deck page. */
 import { useState } from "react";
 import { api } from "@/api/client";
-import type { AnalysedCard, DeckMeasures } from "@/api/client";
+import type { AnalysedCard } from "@/api/client";
 import { Button, ErrorState, useAsync } from "@/components/ui";
+import { Measures } from "./Measures";
 import { changesText, type useTrial } from "./useTrial";
 import s from "./suggestions.module.css";
-
-const MEASURES: { label: string; value: (m: DeckMeasures) => string }[] = [
-  { label: "Cards", value: (m) => String(m.total_cards) },
-  { label: "Bracket", value: (m) => String(m.bracket) },
-  { label: "Game Changers", value: (m) => String(m.game_changers) },
-  { label: "Power", value: (m) => m.power.toFixed(1) },
-  { label: "Synergy", value: (m) => m.synergy.toFixed(1) },
-  { label: "Cards in engine", value: (m) => String(m.engine_cards) },
-  { label: "Average mana value", value: (m) => m.avg_mana_value.toFixed(2) },
-];
 
 export function TrialPanel({
   deckId,
@@ -50,7 +41,6 @@ export function TrialPanel({
     .filter((c) => c.board === "main" && !has("cut", c.oracle_id))
     .sort((a, b) => a.name.localeCompare(b.name));
   const data = empty ? null : result.data;
-  const problems = data?.after.health.filter((h) => h.status !== "pass") ?? [];
 
   return (
     <aside id="trial-list" className={s.trial} aria-label="Trial list">
@@ -97,34 +87,7 @@ export function TrialPanel({
       {!empty && !data && !result.error ? <div className="skel" style={{ height: 190 }} aria-label="Comparing" /> : null}
       {data && !result.error ? (
         <div aria-live="polite" aria-busy={result.loading} className={result.loading ? s.stale : undefined}>
-          <table className={s.measures}>
-            <thead>
-              <tr>
-                <th scope="col">Measure</th>
-                <th scope="col">Now</th>
-                <th scope="col">After</th>
-              </tr>
-            </thead>
-            <tbody>
-              {MEASURES.map(({ label, value }) => {
-                const [now, after] = [value(data.before), value(data.after)];
-                return (
-                  <tr key={label}>
-                    <th scope="row">{label}</th>
-                    <td>{now}</td>
-                    <td className={now === after ? undefined : s.changed}>{after}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-          {problems.length ? (
-            <ul className={s.problems}>
-              {problems.map((h) => (
-                <li key={h.id}>{h.message}</li>
-              ))}
-            </ul>
-          ) : null}
+          <Measures before={data.before} after={data.after} />
         </div>
       ) : null}
 

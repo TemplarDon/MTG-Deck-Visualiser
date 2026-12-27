@@ -172,6 +172,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/decks/{deck_id}/chats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deck_id: number;
+            };
+            cookie?: never;
+        };
+        /** @description The deck's conversations and how many messages are left. Asks the AI nothing. */
+        get: operations["listChats"];
+        put?: never;
+        /** @description Start a conversation with its first question. The answer is written in the background: poll the conversation. */
+        post: operations["startChat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/decks/{deck_id}/chats/{chat_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deck_id: number;
+                chat_id: number;
+            };
+            cookie?: never;
+        };
+        get: operations["getChat"];
+        put?: never;
+        post?: never;
+        /** @description Delete a conversation. This gives no messages back. */
+        delete: operations["deleteChat"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/decks/{deck_id}/chats/{chat_id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deck_id: number;
+                chat_id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Ask the next question, always about the deck as it is now. */
+        post: operations["sendChatMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/decks/{deck_id}/chats/{chat_id}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deck_id: number;
+                chat_id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Stop the question in progress, if there is one. A running one ends at its next step. */
+        post: operations["stopChat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/decks/{deck_id}/notes": {
         parameters: {
             query?: never;
@@ -423,6 +503,14 @@ export interface components {
         Health: {
             /** @enum {string} */
             status: "ok";
+        };
+        ChatQuestion: {
+            /** @description Up to 2,000 characters. */
+            question: string;
+            /** @description oracle_ids on the user's trial list to add. */
+            trial_add?: string[];
+            /** @description oracle_ids on the user's trial list to cut. */
+            trial_cut?: string[];
         };
         DeckSummary: {
             /** Format: int64 */
@@ -934,7 +1022,8 @@ export interface components {
             error: {
                 /**
                  * @description Machine-readable. Known codes: unsupported_site, invalid_url, deck_not_public,
-                 *     fetch_failed, fetch_timeout, not_found, validation_failed, service_unavailable, internal.
+                 *     fetch_failed, fetch_timeout, not_found, validation_failed, service_unavailable, internal,
+                 *     chat_off, chat_busy, chat_limit.
                  */
                 code: string;
                 /** @description Plain sentence shown to the user. */
@@ -1049,6 +1138,8 @@ export interface components {
             combos: number;
             health: components["schemas"]["HealthCheck"][];
             deck_themes: components["schemas"]["DeckTheme"][];
+            /** @description The rules that raise the bracket, as sentences. Empty when none does. */
+            bracket_reasons?: string[];
         };
         WhatIfResult: {
             /** Format: int64 */
@@ -1083,6 +1174,147 @@ export interface components {
             /** @description How many of those are left today. */
             left: number;
             reasons: components["schemas"]["SuggestionReason"][];
+        };
+        ChatSummary: {
+            /** Format: int64 */
+            id: number;
+            /** @description From the first question. */
+            title: string;
+            messages: number;
+            /** @description A question here is waiting or being answered. A deck has at most one, over all its conversations. */
+            in_progress: boolean;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        /** @description A deck's conversations, latest first, and whether a question can be asked now. */
+        ChatList: {
+            /**
+             * @description off = no questions can be asked (message says why). Old conversations can still be read.
+             * @enum {string}
+             */
+            status: "on" | "off";
+            /** @description A plain sentence for the UI when off or when the limit is reached. */
+            message?: string;
+            /** @description Messages everyone together can send per UTC day. There is a monthly limit too. */
+            daily_limit: number;
+            /** @description Messages left now under both limits. */
+            left: number;
+            chats: components["schemas"]["ChatSummary"][];
+        };
+        /** @description The AI's notes on the older turns of a long conversation. Absent while there are none. */
+        ChatMemory: {
+            goals: string[];
+            /** @description The owner's own wishes and limits. */
+            rules: string[];
+            decisions: string[];
+            open_ideas: string[];
+            understanding: string[];
+        };
+        ChatCardName: {
+            oracle_id: string;
+            name: string;
+            qty?: number;
+        };
+        ChatDeckFigures: {
+            cards: number;
+            bracket: number;
+            power: number;
+            synergy: number;
+        };
+        /** @description How the deck's list changed since the question before, shown above this one. Absent when it did not. */
+        ChatDeckChange: {
+            added: components["schemas"]["ChatCardName"][];
+            removed: components["schemas"]["ChatCardName"][];
+            /** @description The commanders now. Set when they changed. */
+            commanders?: string[];
+            before: components["schemas"]["ChatDeckFigures"];
+            after: components["schemas"]["ChatDeckFigures"];
+        };
+        ChatStep: {
+            /** @description e.g. search_cards or try_changes. */
+            tool: string;
+            /** @description What the AI asked for. */
+            inputs: {
+                [key: string]: unknown;
+            };
+            /** @description running, ok, or an error code. */
+            outcome: string;
+            /** @description Absent while running. */
+            seconds?: number;
+        };
+        ChatCard: {
+            name: string;
+            /** @enum {string} */
+            role: "add" | "cut" | "keep" | "mention";
+            reason?: string;
+            /** @description Absent when no card has this name. */
+            oracle_id?: string;
+            image_uris?: components["schemas"]["ImageUris"];
+            in_deck: boolean;
+            /** @description Legal in Commander. */
+            legal?: boolean;
+            /** @description Absent when the deck has no commander. */
+            fits_colours?: boolean;
+            game_changer: boolean;
+            /** @description The AI was given the card's text before it wrote about the card. */
+            checked: boolean;
+            /**
+             * @description Why the card can't be used in this role.
+             * @enum {string}
+             */
+            problem?: "unknown" | "not_legal" | "off_colour" | "in_deck" | "not_in_deck" | "commander";
+        };
+        /** @description The last set of changes the AI tried for this answer. Nothing was saved in the deck. */
+        ChatChanges: {
+            add: components["schemas"]["ChatCardName"][];
+            cut: components["schemas"]["ChatCardName"][];
+            before: components["schemas"]["DeckMeasures"];
+            after: components["schemas"]["DeckMeasures"];
+            /** @description false = the answer's cards to add and cut are not exactly these. */
+            matches_answer: boolean;
+        };
+        /** @description One question and its answer. */
+        ChatMessage: {
+            /** Format: int64 */
+            id: number;
+            question: string;
+            /** @enum {string} */
+            status: "queued" | "running" | "done" | "failed" | "stopped";
+            /**
+             * Format: int64
+             * @description The deck version it was asked about.
+             */
+            deck_version_id: number;
+            deck_change?: components["schemas"]["ChatDeckChange"];
+            /** @description What the AI looked up, in order. Grows while running. */
+            steps: components["schemas"]["ChatStep"][];
+            /** @description Set when done, after its cards were checked. */
+            answer?: string;
+            /** @description The cards of the answer, best first. Cards to add and to cut are separate, not pairs. */
+            cards: components["schemas"]["ChatCard"][];
+            changes?: components["schemas"]["ChatChanges"];
+            /** @description A plain sentence. Set when failed. */
+            error?: string;
+            model?: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            finished_at?: string;
+        };
+        /** @description One conversation. Poll it while its last message is queued or running; the answer is written in the background, also when nobody is looking. */
+        Chat: {
+            /** Format: int64 */
+            id: number;
+            title: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            memory?: components["schemas"]["ChatMemory"];
+            /** @description Oldest first. */
+            messages: components["schemas"]["ChatMessage"][];
         };
         /** @description What each card does in this deck, written by the AI from its general card note, the decklist, the deck summary and its top partners. */
         DeckNotes: {
@@ -1534,6 +1766,198 @@ export interface operations {
             };
             404: components["responses"]["NotFound"];
             422: components["responses"]["Invalid"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    listChats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deck_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Conversations */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatList"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    startChat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deck_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatQuestion"];
+            };
+        };
+        responses: {
+            /** @description The new conversation */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Chat"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            /** @description chat_busy = the deck has a question in progress; chat_off = the chat is off */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            422: components["responses"]["Invalid"];
+            /** @description chat_limit = the messages of the day or month are used */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    getChat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deck_id: number;
+                chat_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The conversation */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Chat"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    deleteChat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deck_id: number;
+                chat_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    sendChatMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deck_id: number;
+                chat_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatQuestion"];
+            };
+        };
+        responses: {
+            /** @description The conversation with the new question */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Chat"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            /** @description chat_busy = the deck has a question in progress; chat_off = the chat is off */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            422: components["responses"]["Invalid"];
+            /** @description chat_limit = the messages of the day or month are used */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    stopChat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deck_id: number;
+                chat_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The conversation */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Chat"];
+                };
+            };
+            404: components["responses"]["NotFound"];
             503: components["responses"]["Unavailable"];
         };
     };

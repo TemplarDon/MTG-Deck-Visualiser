@@ -115,6 +115,66 @@ paths:
         - { name: decklist_hash, in: path, required: true, schema: { type: string } }
       responses:
         "200": { description: The explanations so far, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/SuggestionReasons' } } } }
+  /decks/{deck_id}/chats:
+    parameters:
+      - { name: deck_id, in: path, required: true, schema: { type: integer, format: int64 } }
+    get:
+      operationId: listChats
+      description: 'The deck''s conversations and how many messages are left. Asks the AI nothing.'
+      responses:
+        "200": { description: Conversations, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/ChatList' } } } }
+    post:
+      operationId: startChat
+      description: 'Start a conversation with its first question. The answer is written in the background: poll the conversation.'
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ChatQuestion' } } }
+      responses:
+        "202": { description: The new conversation, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/Chat' } } } }
+        "409": { description: 'chat_busy = the deck has a question in progress; chat_off = the chat is off', content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/Error' } } } }
+        "429": { description: 'chat_limit = the messages of the day or month are used', content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/Error' } } } }
+        "422": { description: Invalid request, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/Error' } } } }
+  /decks/{deck_id}/chats/{chat_id}:
+    parameters:
+      - { name: deck_id, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: chat_id, in: path, required: true, schema: { type: integer, format: int64 } }
+    get:
+      operationId: getChat
+      responses:
+        "200": { description: The conversation, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/Chat' } } } }
+        "404": { description: No such conversation on this deck, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/Error' } } } }
+    delete:
+      operationId: deleteChat
+      description: 'Delete a conversation. This gives no messages back.'
+      responses:
+        "204": { description: Deleted }
+        "404": { description: No such conversation on this deck, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/Error' } } } }
+  /decks/{deck_id}/chats/{chat_id}/messages:
+    parameters:
+      - { name: deck_id, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: chat_id, in: path, required: true, schema: { type: integer, format: int64 } }
+    post:
+      operationId: sendChatMessage
+      description: 'Ask the next question, always about the deck as it is now.'
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ChatQuestion' } } }
+      responses:
+        "202": { description: The conversation with the new question, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/Chat' } } } }
+        "404": { description: No such conversation on this deck, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/Error' } } } }
+        "409": { description: 'chat_busy = the deck has a question in progress; chat_off = the chat is off', content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/Error' } } } }
+        "429": { description: 'chat_limit = the messages of the day or month are used', content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/Error' } } } }
+        "422": { description: Invalid request, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/Error' } } } }
+  /decks/{deck_id}/chats/{chat_id}/stop:
+    parameters:
+      - { name: deck_id, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: chat_id, in: path, required: true, schema: { type: integer, format: int64 } }
+    post:
+      operationId: stopChat
+      description: 'Stop the question in progress, if there is one. A running one ends at its next step.'
+      responses:
+        "200": { description: The conversation, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/Chat' } } } }
+        "404": { description: No such conversation on this deck, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/Error' } } } }
   /reviews/{decklist_hash}:
     get:
       operationId: getReview
@@ -153,7 +213,7 @@ paths:
       description: |
         Delete the data of deleted deck versions: their jobs, and the stored reviews of the given decklist hashes.
         The caller only sends a hash that no remaining deck version uses, because reviews are shared by
-        identical lists. Per-card results (llm.card_llm_tags) are shared across decks and are never deleted.
+        identical lists. deck_ids deletes all conversations of those decks. Per-card results (llm.card_llm_tags) are shared across decks and are never deleted.
       requestBody:
         required: true
         content:
@@ -164,6 +224,7 @@ paths:
               properties:
                 deck_version_ids: { type: array, items: { type: integer, format: int64 } }
                 decklist_hashes: { type: array, items: { type: string } }
+                deck_ids: { type: array, items: { type: integer, format: int64 } }
       responses:
         "200":
           description: How much was removed.
@@ -171,10 +232,11 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [jobs_deleted, reviews_deleted]
+                required: [jobs_deleted, reviews_deleted, chats_deleted]
                 properties:
                   jobs_deleted: { type: integer }
                   reviews_deleted: { type: integer }
+                  chats_deleted: { type: integer }
   /usage:
     get:
       operationId: getUsage
@@ -182,6 +244,18 @@ paths:
         "200": { description: This month's spend, content: { application/json: { schema: { $ref: '#/components/schemas/Usage' } } } }
 components:
   schemas:
+    ChatQuestion:
+      type: object
+      required: [question, trial_add, trial_cut, deck_version_id, decklist_hash, deck_name, intent, extra_turn_threshold]
+      properties:
+        question: { type: string, description: 'Up to 2,000 characters.' }
+        trial_add: { type: array, maxItems: 100, items: { type: string }, description: oracle_ids on the user's trial list to add. }
+        trial_cut: { type: array, maxItems: 100, items: { type: string }, description: oracle_ids on the user's trial list to cut. }
+        deck_version_id: { type: integer, format: int64 }
+        decklist_hash: { type: string }
+        deck_name: { type: string }
+        intent: { $ref: './common.yaml#/components/schemas/Intent' }
+        extra_turn_threshold: { type: integer, minimum: 1 }
     Health:
       type: object
       required: [status]

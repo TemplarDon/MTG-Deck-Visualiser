@@ -397,10 +397,12 @@ type llmStub struct {
 	reviewJobs   []llmapi.QueueReviewJSONBody   // queued reviews (cached answers are not recorded)
 	purges       []llmapi.PurgeDeckDataJSONBody // purge requests received
 	reasonJobs   []llmapi.QueueSuggestionReasonJSONBody
-	reviews      map[string]map[string]any      // "hash|level" -> DeckReview JSON
-	cardsAI      map[string]map[string]any      // oracle id -> CardAITags JSON; absent means no AI result
-	status       commonapi.AIStatus             // what GET /status answers
-	usage        llmapi.Usage                   // what GET /usage answers
+	chatCalls    []chatCall                // calls about conversations
+	chatRefusal  *stubRefusal              // when set, every conversation call is refused with it
+	reviews      map[string]map[string]any // "hash|level" -> DeckReview JSON
+	cardsAI      map[string]map[string]any // oracle id -> CardAITags JSON; absent means no AI result
+	status       commonapi.AIStatus        // what GET /status answers
+	usage        llmapi.Usage              // what GET /usage answers
 }
 
 func newLLMStub(t *testing.T) *llmStub {
@@ -427,7 +429,7 @@ func newLLMStub(t *testing.T) *llmStub {
 		st.mu.Lock()
 		st.purges = append(st.purges, body)
 		st.mu.Unlock()
-		platform.WriteJSON(w, http.StatusOK, map[string]any{"jobs_deleted": 0, "reviews_deleted": 0})
+		platform.WriteJSON(w, http.StatusOK, map[string]any{"jobs_deleted": 0, "reviews_deleted": 0, "chats_deleted": 0})
 	})
 	mux.HandleFunc("POST /jobs/review", func(w http.ResponseWriter, r *http.Request) {
 		var body llmapi.QueueReviewJSONBody
@@ -465,6 +467,7 @@ func newLLMStub(t *testing.T) *llmStub {
 	mux.HandleFunc("GET /suggestion-reasons/{hash}", func(w http.ResponseWriter, _ *http.Request) {
 		platform.WriteJSON(w, http.StatusOK, reasons())
 	})
+	st.chatRoutes(mux)
 	mux.HandleFunc("GET /reviews/{hash}", func(w http.ResponseWriter, r *http.Request) {
 		key := r.PathValue("hash") + "|" + r.URL.Query().Get("level")
 		st.mu.Lock()
@@ -505,6 +508,61 @@ func newLLMStub(t *testing.T) *llmStub {
 	st.srv = httptest.NewServer(mux)
 	t.Cleanup(st.srv.Close)
 	return st
+}
+
+// chatCall is one call about conversations that the llm stub received.
+type chatCall struct {
+	call string // method and path
+	body llmapi.ChatQuestion
+}
+
+type stubRefusal struct {
+	status        int
+	code, message string
+}
+
+// chatRoutes answers for deck 1's conversation 7 with a finished answer.
+func (st *llmStub) chatRoutes(mux *http.ServeMux) {
+	now := "2026-12-27T10:00:00Z"
+	measures := map[string]any{"total_cards": 100, "lands": 36, "avg_mana_value": 3.1, "bracket": 2, "bracket_name": "Battlecruiser",
+		"game_changers": 0, "power": 5.5, "synergy": 60, "engine_cards": 40, "combos": 0, "health": []any{}, "deck_themes": []any{}}
+	figures := map[string]any{"cards": 100, "bracket": 2, "power": 5.5, "synergy": 60}
+	named := []any{map[string]any{"oracle_id": "main-001", "name": "Card"}}
+	chat := map[string]any{"id": 7, "title": "What to cut?", "created_at": now, "updated_at": now,
+		"memory": map[string]any{"goals": []string{}, "rules": []string{"No tutors"}, "decisions": []string{}, "open_ideas": []string{}, "understanding": []string{}},
+		"messages": []any{map[string]any{
+			"id": 9, "question": "What to cut?", "status": "done", "deck_version_id": 1, "created_at": now, "finished_at": now, "answer": "Cut Card.",
+			"steps": []any{map[string]any{"tool": "get_cards", "inputs": map[string]any{"names": []string{"Card"}}, "outcome": "ok", "seconds": 0.1}},
+			"cards": []any{map[string]any{"name": "Card", "role": "cut", "reason": "It does little.", "oracle_id": "main-001",
+				"in_deck": true, "legal": true, "game_changer": false, "checked": true}},
+			"changes":     map[string]any{"add": []any{}, "cut": named, "before": measures, "after": measures, "matches_answer": true},
+			"deck_change": map[string]any{"added": []any{}, "removed": named, "before": figures, "after": figures},
+		}}}
+	handle := func(route string, status int, reply any) {
+		mux.HandleFunc(route, func(w http.ResponseWriter, r *http.Request) {
+			c := chatCall{call: r.Method + " " + r.URL.Path}
+			_ = json.NewDecoder(r.Body).Decode(&c.body)
+			st.mu.Lock()
+			st.chatCalls = append(st.chatCalls, c)
+			refusal := st.chatRefusal
+			st.mu.Unlock()
+			switch {
+			case refusal != nil:
+				writeStubError(w, refusal.status, refusal.code, refusal.message)
+			case reply == nil:
+				w.WriteHeader(status)
+			default:
+				platform.WriteJSON(w, status, reply)
+			}
+		})
+	}
+	handle("GET /decks/{deck}/chats", http.StatusOK, map[string]any{"status": "on", "daily_limit": 30, "left": 29, "chats": []any{
+		map[string]any{"id": 7, "title": "What to cut?", "messages": 1, "in_progress": false, "created_at": now, "updated_at": now}}})
+	handle("POST /decks/{deck}/chats", http.StatusAccepted, chat)
+	handle("GET /decks/{deck}/chats/{chat}", http.StatusOK, chat)
+	handle("DELETE /decks/{deck}/chats/{chat}", http.StatusNoContent, nil)
+	handle("POST /decks/{deck}/chats/{chat}/messages", http.StatusAccepted, chat)
+	handle("POST /decks/{deck}/chats/{chat}/stop", http.StatusOK, chat)
 }
 
 // fakeCardAI is a CardAITags reply that passes the contract: every required field present.

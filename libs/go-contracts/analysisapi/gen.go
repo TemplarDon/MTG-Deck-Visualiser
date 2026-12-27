@@ -83,6 +83,9 @@ type PurgeAnalysesJSONBody struct {
 // AnalyseDeckJSONRequestBody defines body for AnalyseDeck for application/json ContentType.
 type AnalyseDeckJSONRequestBody = AnalyseRequest
 
+// SearchCardsJSONRequestBody defines body for SearchCards for application/json ContentType.
+type SearchCardsJSONRequestBody = externalRef0.CardSearchRequest
+
 // WhatIfJSONRequestBody defines body for WhatIf for application/json ContentType.
 type WhatIfJSONRequestBody = externalRef0.WhatIfRequest
 
@@ -185,6 +188,20 @@ type ClientInterface interface {
 	// GetFocus performs a GET /analysis/{deck_version_id}/focus (the `GetFocus` operationId) request.
 	GetFocus(ctx context.Context, deckVersionId int64, params *GetFocusParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// SearchCardsWithBody performs a POST /analysis/{deck_version_id}/search (the `SearchCards` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Legal cards in the deck's colours that are not in it, ranked like the suggestions: support for the deck's themes, then
+	// popularity; or by popularity alone. Nothing is stored and no AI is called.
+	SearchCardsWithBody(ctx context.Context, deckVersionId int64, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SearchCards performs a POST /analysis/{deck_version_id}/search (the `SearchCards` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Legal cards in the deck's colours that are not in it, ranked like the suggestions: support for the deck's themes, then
+	// popularity; or by popularity alone. Nothing is stored and no AI is called.
+	SearchCards(ctx context.Context, deckVersionId int64, body SearchCardsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetEngineSuggestions performs a GET /analysis/{deck_version_id}/suggestions/engine (the `GetEngineSuggestions` operationId) request.
 	//
 	// Cards for the missing side of the deck's payoff and enabler gaps and by category, and a separate list of
@@ -279,6 +296,40 @@ func (c *Client) GetAnalysis(ctx context.Context, deckVersionId int64, params *G
 // GetFocus performs a GET /analysis/{deck_version_id}/focus (the `GetFocus` operationId) request.
 func (c *Client) GetFocus(ctx context.Context, deckVersionId int64, params *GetFocusParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetFocusRequest(c.Server, deckVersionId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SearchCardsWithBody performs a POST /analysis/{deck_version_id}/search (the `SearchCards` operationId) request,
+// with any type of body and a specified content type.
+//
+// Legal cards in the deck's colours that are not in it, ranked like the suggestions: support for the deck's themes, then
+// popularity; or by popularity alone. Nothing is stored and no AI is called.
+func (c *Client) SearchCardsWithBody(ctx context.Context, deckVersionId int64, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSearchCardsRequestWithBody(c.Server, deckVersionId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SearchCards performs a POST /analysis/{deck_version_id}/search (the `SearchCards` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Legal cards in the deck's colours that are not in it, ranked like the suggestions: support for the deck's themes, then
+// popularity; or by popularity alone. Nothing is stored and no AI is called.
+func (c *Client) SearchCards(ctx context.Context, deckVersionId int64, body SearchCardsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSearchCardsRequest(c.Server, deckVersionId, body)
 	if err != nil {
 		return nil, err
 	}
@@ -582,6 +633,53 @@ func NewGetFocusRequest(server string, deckVersionId int64, params *GetFocusPara
 	return req, nil
 }
 
+// NewSearchCardsRequest calls the generic SearchCards builder with application/json body
+func NewSearchCardsRequest(server string, deckVersionId int64, body SearchCardsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSearchCardsRequestWithBody(server, deckVersionId, "application/json", bodyReader)
+}
+
+// NewSearchCardsRequestWithBody constructs an http.Request for the SearchCards method, with any body, and a specified content type
+func NewSearchCardsRequestWithBody(server string, deckVersionId int64, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "deck_version_id", deckVersionId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "integer", Format: "int64"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/analysis/" + pathParam0 + "/search"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewGetEngineSuggestionsRequest constructs an http.Request for the GetEngineSuggestions method
 func NewGetEngineSuggestionsRequest(server string, deckVersionId int64, params *GetEngineSuggestionsParams) (*http.Request, error) {
 	var err error
@@ -868,6 +966,22 @@ type ClientWithResponsesInterface interface {
 	// Returns a wrapper object for the known response body format(s).
 	GetFocusWithResponse(ctx context.Context, deckVersionId int64, params *GetFocusParams, reqEditors ...RequestEditorFn) (*GetFocusResponse, error)
 
+	// SearchCardsWithBodyWithResponse performs a POST /analysis/{deck_version_id}/search (the `SearchCards` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Legal cards in the deck's colours that are not in it, ranked like the suggestions: support for the deck's themes, then
+	// popularity; or by popularity alone. Nothing is stored and no AI is called.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	SearchCardsWithBodyWithResponse(ctx context.Context, deckVersionId int64, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SearchCardsResponse, error)
+
+	// SearchCardsWithResponse performs a POST /analysis/{deck_version_id}/search (the `SearchCards` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Legal cards in the deck's colours that are not in it, ranked like the suggestions: support for the deck's themes, then
+	// popularity; or by popularity alone. Nothing is stored and no AI is called.
+	SearchCardsWithResponse(ctx context.Context, deckVersionId int64, body SearchCardsJSONRequestBody, reqEditors ...RequestEditorFn) (*SearchCardsResponse, error)
+
 	// GetEngineSuggestionsWithResponse performs a GET /analysis/{deck_version_id}/suggestions/engine (the `GetEngineSuggestions` operationId) request.
 	//
 	// Cards for the missing side of the deck's payoff and enabler gaps and by category, and a separate list of
@@ -1058,6 +1172,61 @@ func (r GetFocusResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetFocusResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SearchCardsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *externalRef0.CardSearchResult
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *externalRef0.Error
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *externalRef0.Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SearchCardsResponse) GetJSON200() *externalRef0.CardSearchResult {
+	return r.JSON200
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r SearchCardsResponse) GetJSON404() *externalRef0.Error {
+	return r.JSON404
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r SearchCardsResponse) GetJSON422() *externalRef0.Error {
+	return r.JSON422
+}
+
+// GetBody returns the raw response body bytes
+func (r SearchCardsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SearchCardsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SearchCardsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SearchCardsResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -1356,6 +1525,34 @@ func (c *ClientWithResponses) GetFocusWithResponse(ctx context.Context, deckVers
 	return ParseGetFocusResponse(rsp)
 }
 
+// SearchCardsWithBodyWithResponse performs a POST /analysis/{deck_version_id}/search (the `SearchCards` operationId) request,
+// with any type of body and a specified content type.
+//
+// Legal cards in the deck's colours that are not in it, ranked like the suggestions: support for the deck's themes, then
+// popularity; or by popularity alone. Nothing is stored and no AI is called.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) SearchCardsWithBodyWithResponse(ctx context.Context, deckVersionId int64, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SearchCardsResponse, error) {
+	rsp, err := c.SearchCardsWithBody(ctx, deckVersionId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSearchCardsResponse(rsp)
+}
+
+// SearchCardsWithResponse performs a POST /analysis/{deck_version_id}/search (the `SearchCards` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Legal cards in the deck's colours that are not in it, ranked like the suggestions: support for the deck's themes, then
+// popularity; or by popularity alone. Nothing is stored and no AI is called.
+func (c *ClientWithResponses) SearchCardsWithResponse(ctx context.Context, deckVersionId int64, body SearchCardsJSONRequestBody, reqEditors ...RequestEditorFn) (*SearchCardsResponse, error) {
+	rsp, err := c.SearchCards(ctx, deckVersionId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSearchCardsResponse(rsp)
+}
+
 // GetEngineSuggestionsWithResponse performs a GET /analysis/{deck_version_id}/suggestions/engine (the `GetEngineSuggestions` operationId) request.
 //
 // Cards for the missing side of the deck's payoff and enabler gaps and by category, and a separate list of
@@ -1542,6 +1739,46 @@ func ParseGetFocusResponse(rsp *http.Response) (*GetFocusResponse, error) {
 			return nil, err
 		}
 		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSearchCardsResponse parses an HTTP response from a SearchCardsWithResponse call
+func ParseSearchCardsResponse(rsp *http.Response) (*SearchCardsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SearchCardsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest externalRef0.CardSearchResult
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest externalRef0.Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest externalRef0.Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
 
 	}
 
