@@ -1,0 +1,1406 @@
+{
+ "balance": {
+  "deck_version_id": 1,
+  "rows": [
+   {
+    "keyword": "landfall",
+    "title": "Playing lands",
+    "theme": "Landfall",
+    "enabler_words": "cards that play or sacrifice extra lands",
+    "payoff_words": "cards that reward playing lands",
+    "enabler_ids": [
+     "2d73a3bd-f052-4f48-9a72-12db03e27249",
+     "4050e5b3-07c2-461c-9852-a2c081c0198d",
+     "8539f295-5d58-4436-a73a-b9277c4c7795",
+     "374e54d8-8e73-4268-9dde-c28c77bbbf32",
+     "c6d89c4a-351f-4d63-ba57-b978a695191e",
+     "4ce2357f-93e6-40ca-beca-8f4e15adc464",
+     "376c9d3f-21d3-4251-bb6a-026fa9e1b0e1",
+     "8973bd99-20f8-4867-90ef-50392147ee1b",
+     "cf3165bf-1d59-4e63-8650-bbda119e6335",
+     "65d63518-3261-40b5-87b8-19c152b29ee3",
+     "a5e54d2b-aad8-4ddd-af4b-13668913762b",
+     "1593ea18-2f2f-4ab4-83fb-6ccc0bec8a90",
+     "6c5b02eb-7829-436a-8555-fea200e4b67f",
+     "4f819ba4-52ef-4fdd-8e4c-5ae3b2f44db5",
+     "db4907f3-4071-47c4-9329-96b4813435be",
+     "3c075bb6-1831-4521-bd8d-4ed2825ae796",
+     "788a4896-3414-40bf-b391-d2efea2fb5f9",
+     "ed14be15-8f8d-4fe3-a147-f5da8ed873bf",
+     "8a83ecee-092b-456c-803f-a9aaa17c4da9",
+     "3b6ef144-bb98-4686-9718-204f1c3cf020",
+     "8d6f82d9-5c5b-4c41-8857-c0936f2d894c",
+     "1f3c3365-7dc8-47e1-b304-2a09aa229292",
+     "793b0c73-601c-41dc-b49a-45fee4970d52",
+     "13fe5e46-77a6-45d8-ac0b-c3d740eccf86",
+     "e8d20361-d9b7-4f9c-8ec5-3ac7c460dcb2",
+     "dba3dcc1-2177-4a8c-8cf3-7d4fb83c7a16",
+     "8b755881-a72d-4e21-a369-d2924eb4585a",
+     "d0ade00d-a496-441d-9b7e-7dc033d3292c",
+     "003d9c17-5d5c-469f-ad87-d78faf55e025",
+     "951a0e34-e610-477f-b441-6680df55a29b",
+     "78de77ef-c325-4342-869f-042921229577",
+     "bbe740f8-6e7c-4cfd-9134-9bf8d5f48cf5",
+     "e0445c80-fa53-4c3e-881e-940e9fce7f57",
+     "705509e9-a034-4a5a-9c65-66f58748b8a2",
+     "27a3aa64-1de7-4b0c-af23-52886e7d258a",
+     "d85aa59b-c6aa-4b2f-885c-59d6e5e6e8b9"
+    ],
+    "payoff_ids": [
+     "2d3e6549-6cc6-434f-a189-ba3b55e64c34",
+     "ab8d5f5c-1976-4f77-8ed2-8d28ee666741",
+     "1816eede-c5bd-49df-958f-a3af64cb2932",
+     "e6555cca-e608-4c87-b835-9cd47fd1f543",
+     "6288c0cb-cf32-4ae9-abf0-104ec71654fa",
+     "003d9c17-5d5c-469f-ad87-d78faf55e025"
+    ]
+   },
+   {
+    "keyword": "sac_trigger",
+    "title": "Sacrificing",
+    "theme": "Aristocrats",
+    "enabler_words": "sacrifice outlets and tokens to sacrifice",
+    "payoff_words": "cards that reward sacrificing",
+    "enabler_ids": [
+     "9ae669dd-7e60-4649-b96e-35da28be641a",
+     "2d3e6549-6cc6-434f-a189-ba3b55e64c34",
+     "ab8d5f5c-1976-4f77-8ed2-8d28ee666741",
+     "374e54d8-8e73-4268-9dde-c28c77bbbf32",
+     "1816eede-c5bd-49df-958f-a3af64cb2932",
+     "65d63518-3261-40b5-87b8-19c152b29ee3",
+     "a5e54d2b-aad8-4ddd-af4b-13668913762b",
+     "3c075bb6-1831-4521-bd8d-4ed2825ae796",
+     "788a4896-3414-40bf-b391-d2efea2fb5f9",
+     "8a83ecee-092b-456c-803f-a9aaa17c4da9",
+     "8d6f82d9-5c5b-4c41-8857-c0936f2d894c",
+     "13fe5e46-77a6-45d8-ac0b-c3d740eccf86",
+     "dba3dcc1-2177-4a8c-8cf3-7d4fb83c7a16",
+     "d0ade00d-a496-441d-9b7e-7dc033d3292c",
+     "951a0e34-e610-477f-b441-6680df55a29b",
+     "e0445c80-fa53-4c3e-881e-940e9fce7f57",
+     "705509e9-a034-4a5a-9c65-66f58748b8a2",
+     "8fa0fe02-2452-4386-8e0c-165757b0f0a3",
+     "a7dc2e62-1c50-4ed7-b71f-2d782a447a5e",
+     "2bd111bb-ce02-414c-b5b7-e0e037d8d96b",
+     "d85aa59b-c6aa-4b2f-885c-59d6e5e6e8b9"
+    ],
+    "payoff_ids": [
+     "9ae669dd-7e60-4649-b96e-35da28be641a",
+     "e0420f2c-d578-421e-ae75-e7dc5f70661a",
+     "3364bad6-6d0a-4141-b410-86e3d9e1916e",
+     "e6555cca-e608-4c87-b835-9cd47fd1f543",
+     "8d6f82d9-5c5b-4c41-8857-c0936f2d894c",
+     "1f3c3365-7dc8-47e1-b304-2a09aa229292",
+     "dba3dcc1-2177-4a8c-8cf3-7d4fb83c7a16",
+     "4709f11c-aef8-45ac-b2bf-e640c568dfac",
+     "78de77ef-c325-4342-869f-042921229577"
+    ]
+   },
+   {
+    "keyword": "dies_trigger",
+    "title": "Creatures dying",
+    "theme": "Aristocrats",
+    "enabler_words": "sacrifice outlets, tokens and creatures worth losing",
+    "payoff_words": "cards that reward creatures dying",
+    "enabler_ids": [
+     "9ae669dd-7e60-4649-b96e-35da28be641a",
+     "2d3e6549-6cc6-434f-a189-ba3b55e64c34",
+     "3364bad6-6d0a-4141-b410-86e3d9e1916e",
+     "374e54d8-8e73-4268-9dde-c28c77bbbf32",
+     "1816eede-c5bd-49df-958f-a3af64cb2932",
+     "a5e54d2b-aad8-4ddd-af4b-13668913762b",
+     "3c075bb6-1831-4521-bd8d-4ed2825ae796",
+     "8a83ecee-092b-456c-803f-a9aaa17c4da9",
+     "8d6f82d9-5c5b-4c41-8857-c0936f2d894c",
+     "dba3dcc1-2177-4a8c-8cf3-7d4fb83c7a16",
+     "d0ade00d-a496-441d-9b7e-7dc033d3292c",
+     "183891b0-b5ec-47f4-8d09-b9d3cfc4e7f1",
+     "bbe740f8-6e7c-4cfd-9134-9bf8d5f48cf5",
+     "e0445c80-fa53-4c3e-881e-940e9fce7f57",
+     "705509e9-a034-4a5a-9c65-66f58748b8a2",
+     "8fa0fe02-2452-4386-8e0c-165757b0f0a3",
+     "a7dc2e62-1c50-4ed7-b71f-2d782a447a5e",
+     "2bd111bb-ce02-414c-b5b7-e0e037d8d96b",
+     "d85aa59b-c6aa-4b2f-885c-59d6e5e6e8b9"
+    ],
+    "payoff_ids": [
+     "1816eede-c5bd-49df-958f-a3af64cb2932",
+     "d0ade00d-a496-441d-9b7e-7dc033d3292c"
+    ]
+   },
+   {
+    "keyword": "tap_fuel",
+    "title": "Tapping your team",
+    "theme": "Tap and untap",
+    "enabler_words": "token makers and untappers",
+    "payoff_words": "cards that tap your team for value",
+    "enabler_ids": [
+     "2d3e6549-6cc6-434f-a189-ba3b55e64c34",
+     "1816eede-c5bd-49df-958f-a3af64cb2932",
+     "6288c0cb-cf32-4ae9-abf0-104ec71654fa",
+     "e8d20361-d9b7-4f9c-8ec5-3ac7c460dcb2",
+     "dba3dcc1-2177-4a8c-8cf3-7d4fb83c7a16",
+     "d0ade00d-a496-441d-9b7e-7dc033d3292c"
+    ],
+    "payoff_ids": []
+   },
+   {
+    "keyword": "tap_ability",
+    "title": "Tap abilities",
+    "theme": "Tap and untap",
+    "enabler_words": "untappers",
+    "payoff_words": "cards with tap abilities",
+    "enabler_ids": [
+     "6288c0cb-cf32-4ae9-abf0-104ec71654fa",
+     "e8d20361-d9b7-4f9c-8ec5-3ac7c460dcb2"
+    ],
+    "payoff_ids": [
+     "ed14be15-8f8d-4fe3-a147-f5da8ed873bf",
+     "8fa0fe02-2452-4386-8e0c-165757b0f0a3",
+     "2bd111bb-ce02-414c-b5b7-e0e037d8d96b"
+    ]
+   }
+  ],
+  "not_compared": []
+ },
+ "cards": {
+  "deck_version_id": 1,
+  "rows": [
+   {
+    "keyword": "landfall",
+    "enabler_ids": [
+     "00c0543c-2a1f-4425-8283-4062d74a1637",
+     "4507df69-6bf7-43d6-a609-c032b61835d5",
+     "e3afc704-220f-498f-9eaa-0821b17dc24c",
+     "b11187ab-f8a8-422b-b550-4495f96de0f2",
+     "fcdfe9d5-2743-4d3e-ab57-bf0f96beaa15",
+     "31f15274-301b-47c5-ba19-0ced04520878",
+     "87e65e36-9483-49fe-b644-2caca092107f",
+     "795bc0b0-4b0a-49d6-ac8e-a52a10a93be8",
+     "893fed41-c144-433f-af88-bc7d419b7fb3",
+     "08cb8a30-9cb4-4517-bee5-8848aa60d1a2"
+    ],
+    "payoff_ids": [
+     "4ba5b3f6-503b-43e6-b66e-4f8c55cffed7",
+     "0acc9372-58b4-43bf-ab82-1f95831c81d4",
+     "f633c16d-d943-421c-ad18-af35db9ec9fc",
+     "aa854d50-444c-49d9-bfb1-5476b33c1c0b",
+     "d3b2d8a2-d3bc-448c-9cf6-6bead6010c28",
+     "84122d81-9634-4d3f-85a5-f6cf4303691a",
+     "109cdefd-e8cc-4ac7-b6ba-2cfdef8d780f",
+     "d8e6294d-51cc-44ff-8bc6-b0a168e4f423",
+     "8ad91f64-ccab-4edc-bd54-b2ee9267d614",
+     "34994475-b914-44f6-8ca1-c2747b6d5956"
+    ]
+   },
+   {
+    "keyword": "sac_trigger",
+    "enabler_ids": [
+     "4507df69-6bf7-43d6-a609-c032b61835d5",
+     "4ba5b3f6-503b-43e6-b66e-4f8c55cffed7",
+     "0acc9372-58b4-43bf-ab82-1f95831c81d4",
+     "fcdfe9d5-2743-4d3e-ab57-bf0f96beaa15",
+     "f633c16d-d943-421c-ad18-af35db9ec9fc",
+     "aa854d50-444c-49d9-bfb1-5476b33c1c0b",
+     "726d9d2c-736a-4852-9938-a0f50d8fd89f",
+     "87e65e36-9483-49fe-b644-2caca092107f",
+     "795bc0b0-4b0a-49d6-ac8e-a52a10a93be8",
+     "08cb8a30-9cb4-4517-bee5-8848aa60d1a2"
+    ],
+    "payoff_ids": [
+     "b11187ab-f8a8-422b-b550-4495f96de0f2",
+     "795bc0b0-4b0a-49d6-ac8e-a52a10a93be8",
+     "ad4c39d6-a8b3-4dd9-816d-09761fc9651d",
+     "6cfb03e5-aca6-4fe2-a3f1-93e1f0cbf9e1",
+     "aa64f830-b9b6-4d5e-9a5d-f9e120089335",
+     "0636b6c3-0662-420a-b30d-f0a14e7c512d",
+     "de301ef8-8ba0-423d-9117-a8492a58d01b",
+     "d8f7d4c8-bc50-4bcf-b930-797dcb3c2a21",
+     "f61c1dc4-2f09-4b50-957f-ee656c659072",
+     "c75f8365-71f1-415f-8bbc-9bacb8ddba0b"
+    ]
+   },
+   {
+    "keyword": "dies_trigger",
+    "enabler_ids": [
+     "00c0543c-2a1f-4425-8283-4062d74a1637",
+     "4507df69-6bf7-43d6-a609-c032b61835d5",
+     "e3afc704-220f-498f-9eaa-0821b17dc24c",
+     "4ba5b3f6-503b-43e6-b66e-4f8c55cffed7",
+     "0acc9372-58b4-43bf-ab82-1f95831c81d4",
+     "fcdfe9d5-2743-4d3e-ab57-bf0f96beaa15",
+     "f633c16d-d943-421c-ad18-af35db9ec9fc",
+     "aa854d50-444c-49d9-bfb1-5476b33c1c0b",
+     "726d9d2c-736a-4852-9938-a0f50d8fd89f",
+     "87e65e36-9483-49fe-b644-2caca092107f"
+    ],
+    "payoff_ids": [
+     "0acc9372-58b4-43bf-ab82-1f95831c81d4",
+     "726d9d2c-736a-4852-9938-a0f50d8fd89f",
+     "14c3ff84-1e82-4606-a433-869fc52cc382",
+     "c7f33cea-2ec8-4081-9208-a5b1d86721b3",
+     "25712827-626a-484d-bc52-f3bd6087857f",
+     "2eb16535-718f-4b88-92bc-96429d796327",
+     "ba26ff0a-e714-44f2-95cf-1a5a6088edf9",
+     "764121bf-535d-40d0-ab9d-65486da31734",
+     "62511d43-8eaf-405a-9c81-7bd593d3a01e",
+     "dabbf796-3b88-499e-8839-06fa36fe01ac"
+    ]
+   },
+   {
+    "keyword": "tap_fuel",
+    "enabler_ids": [
+     "4ba5b3f6-503b-43e6-b66e-4f8c55cffed7",
+     "0acc9372-58b4-43bf-ab82-1f95831c81d4",
+     "fcdfe9d5-2743-4d3e-ab57-bf0f96beaa15",
+     "f633c16d-d943-421c-ad18-af35db9ec9fc",
+     "aa854d50-444c-49d9-bfb1-5476b33c1c0b",
+     "726d9d2c-736a-4852-9938-a0f50d8fd89f",
+     "c7f33cea-2ec8-4081-9208-a5b1d86721b3",
+     "25712827-626a-484d-bc52-f3bd6087857f",
+     "d8e6294d-51cc-44ff-8bc6-b0a168e4f423",
+     "212d058b-69c6-4dc2-8c93-bdfe26dc2ffe"
+    ],
+    "payoff_ids": [
+     "62511d43-8eaf-405a-9c81-7bd593d3a01e",
+     "dae4815e-9025-4993-ab46-52a3f1a7219e",
+     "d334717a-f3a8-4ffa-bdc9-44ae7bdcc772",
+     "3577c47e-76d3-4659-b922-31c4b74be3a0",
+     "30bb01c1-9253-4251-80e7-fb8236b3d858",
+     "e802bf11-d3c7-4aad-8e85-99b39ff50d70",
+     "c53ba31a-ba27-4e17-9a92-311acb1cab29",
+     "15ea4698-86b4-47c5-a9a7-60af16063a61",
+     "9b568c34-ba0a-44a7-a0ee-bee3a37b3396",
+     "653010bc-45af-427e-a294-e0cc28d31821"
+    ]
+   },
+   {
+    "keyword": "tap_ability",
+    "enabler_ids": [
+     "dae4815e-9025-4993-ab46-52a3f1a7219e",
+     "15e3e226-0dd1-4c9b-a7ec-af67509cbfc5",
+     "31d4d8ce-36ba-4297-8c7a-34a83ba25255",
+     "2962fe4c-bf48-454b-8a6b-0f8253352ae8",
+     "62f6baba-da3b-45b8-a3c1-efb75763cca8",
+     "5aa3abf1-d56b-4f42-8c84-7e5a2c15ee0f",
+     "35754a21-9fba-4370-a254-292918a777ba",
+     "b2d95950-18b3-463f-94f4-299e420751dc",
+     "ccaea194-4b21-4485-ba08-d8d030c9418d",
+     "02c60b8b-f665-4279-a00f-ae03991df4a6"
+    ],
+    "payoff_ids": [
+     "2eb16535-718f-4b88-92bc-96429d796327",
+     "d8e6294d-51cc-44ff-8bc6-b0a168e4f423",
+     "ba26ff0a-e714-44f2-95cf-1a5a6088edf9",
+     "63788566-e25a-44bb-bb55-197e1b93b3e8",
+     "764121bf-535d-40d0-ab9d-65486da31734",
+     "62511d43-8eaf-405a-9c81-7bd593d3a01e",
+     "dae4815e-9025-4993-ab46-52a3f1a7219e",
+     "388168b3-ec68-4af2-b88c-6a5ec88c15f6",
+     "6ebdc9f3-6b23-4716-8011-48f00d7e30c8",
+     "4a338863-d599-46e7-9c30-e11b898ae1b0"
+    ]
+   }
+  ],
+  "cards": [
+   {
+    "oracle_id": "00c0543c-2a1f-4425-8283-4062d74a1637",
+    "name": "Solemn Simulacrum",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/d/a/daafd816-f7c1-4630-9e5c-a1e5db570a35.jpg?1783903212",
+     "normal": "https://cards.scryfall.io/normal/front/d/a/daafd816-f7c1-4630-9e5c-a1e5db570a35.jpg?1783903212",
+     "large": "https://cards.scryfall.io/large/front/d/a/daafd816-f7c1-4630-9e5c-a1e5db570a35.jpg?1783903212",
+     "png": "https://cards.scryfall.io/png/front/d/a/daafd816-f7c1-4630-9e5c-a1e5db570a35.png?1783903212",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/d/a/daafd816-f7c1-4630-9e5c-a1e5db570a35.jpg?1783903212"
+    },
+    "enabler_of": [
+     "landfall",
+     "dies_trigger"
+    ],
+    "payoff_of": []
+   },
+   {
+    "oracle_id": "4507df69-6bf7-43d6-a609-c032b61835d5",
+    "name": "Wight of the Reliquary",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/a/8/a8c6ee26-fa74-4859-9a94-89b476d218d2.jpg?1783903742",
+     "normal": "https://cards.scryfall.io/normal/front/a/8/a8c6ee26-fa74-4859-9a94-89b476d218d2.jpg?1783903742",
+     "large": "https://cards.scryfall.io/large/front/a/8/a8c6ee26-fa74-4859-9a94-89b476d218d2.jpg?1783903742",
+     "png": "https://cards.scryfall.io/png/front/a/8/a8c6ee26-fa74-4859-9a94-89b476d218d2.png?1783903742",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/a/8/a8c6ee26-fa74-4859-9a94-89b476d218d2.jpg?1783903742"
+    },
+    "enabler_of": [
+     "landfall",
+     "sac_trigger",
+     "dies_trigger"
+    ],
+    "payoff_of": []
+   },
+   {
+    "oracle_id": "e3afc704-220f-498f-9eaa-0821b17dc24c",
+    "name": "Sakura-Tribe Elder",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/7/a/7a8b1c49-8594-426d-b585-41140235bb0e.jpg?1783903761",
+     "normal": "https://cards.scryfall.io/normal/front/7/a/7a8b1c49-8594-426d-b585-41140235bb0e.jpg?1783903761",
+     "large": "https://cards.scryfall.io/large/front/7/a/7a8b1c49-8594-426d-b585-41140235bb0e.jpg?1783903761",
+     "png": "https://cards.scryfall.io/png/front/7/a/7a8b1c49-8594-426d-b585-41140235bb0e.png?1783903761",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/7/a/7a8b1c49-8594-426d-b585-41140235bb0e.jpg?1783903761"
+    },
+    "enabler_of": [
+     "landfall",
+     "dies_trigger"
+    ],
+    "payoff_of": []
+   },
+   {
+    "oracle_id": "b11187ab-f8a8-422b-b550-4495f96de0f2",
+    "name": "It That Betrays",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/c/a/ca08b369-783d-4fe4-8fc8-9cd595638550.jpg?1783915458",
+     "normal": "https://cards.scryfall.io/normal/front/c/a/ca08b369-783d-4fe4-8fc8-9cd595638550.jpg?1783915458",
+     "large": "https://cards.scryfall.io/large/front/c/a/ca08b369-783d-4fe4-8fc8-9cd595638550.jpg?1783915458",
+     "png": "https://cards.scryfall.io/png/front/c/a/ca08b369-783d-4fe4-8fc8-9cd595638550.png?1783915458",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/c/a/ca08b369-783d-4fe4-8fc8-9cd595638550.jpg?1783915458"
+    },
+    "enabler_of": [
+     "landfall"
+    ],
+    "payoff_of": [
+     "sac_trigger"
+    ]
+   },
+   {
+    "oracle_id": "fcdfe9d5-2743-4d3e-ab57-bf0f96beaa15",
+    "name": "Aclazotz, Deepest Betrayal // Temple of the Dead",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/6/2/627c392c-4d18-4eb2-a4e8-c668f61f5487.jpg?1783913789",
+     "normal": "https://cards.scryfall.io/normal/front/6/2/627c392c-4d18-4eb2-a4e8-c668f61f5487.jpg?1783913789",
+     "large": "https://cards.scryfall.io/large/front/6/2/627c392c-4d18-4eb2-a4e8-c668f61f5487.jpg?1783913789",
+     "png": "https://cards.scryfall.io/png/front/6/2/627c392c-4d18-4eb2-a4e8-c668f61f5487.png?1783913789",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/6/2/627c392c-4d18-4eb2-a4e8-c668f61f5487.jpg?1783913789"
+    },
+    "enabler_of": [
+     "landfall",
+     "sac_trigger",
+     "dies_trigger",
+     "tap_fuel"
+    ],
+    "payoff_of": []
+   },
+   {
+    "oracle_id": "31f15274-301b-47c5-ba19-0ced04520878",
+    "name": "Wayfarer's Bauble",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/a/0/a0eac775-5652-406e-9a06-8d20d693098c.jpg?1793497492",
+     "normal": "https://cards.scryfall.io/normal/front/a/0/a0eac775-5652-406e-9a06-8d20d693098c.jpg?1793497492",
+     "large": "https://cards.scryfall.io/large/front/a/0/a0eac775-5652-406e-9a06-8d20d693098c.jpg?1793497492",
+     "png": "https://cards.scryfall.io/png/front/a/0/a0eac775-5652-406e-9a06-8d20d693098c.png?1793497492",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/a/0/a0eac775-5652-406e-9a06-8d20d693098c.jpg?1793497492"
+    },
+    "enabler_of": [
+     "landfall"
+    ],
+    "payoff_of": []
+   },
+   {
+    "oracle_id": "87e65e36-9483-49fe-b644-2caca092107f",
+    "name": "Jarad, Golgari Lich Lord",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/6/8/6870b355-e53d-4fa2-887b-0f0445bcd9c5.jpg?1783907026",
+     "normal": "https://cards.scryfall.io/normal/front/6/8/6870b355-e53d-4fa2-887b-0f0445bcd9c5.jpg?1783907026",
+     "large": "https://cards.scryfall.io/large/front/6/8/6870b355-e53d-4fa2-887b-0f0445bcd9c5.jpg?1783907026",
+     "png": "https://cards.scryfall.io/png/front/6/8/6870b355-e53d-4fa2-887b-0f0445bcd9c5.png?1783907026",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/6/8/6870b355-e53d-4fa2-887b-0f0445bcd9c5.jpg?1783907026"
+    },
+    "enabler_of": [
+     "landfall",
+     "sac_trigger",
+     "dies_trigger"
+    ],
+    "payoff_of": []
+   },
+   {
+    "oracle_id": "795bc0b0-4b0a-49d6-ac8e-a52a10a93be8",
+    "name": "Evendo Brushrazer",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/8/b/8b9001a4-953c-4a32-b51a-c6bec7e74f9e.jpg?1783906065",
+     "normal": "https://cards.scryfall.io/normal/front/8/b/8b9001a4-953c-4a32-b51a-c6bec7e74f9e.jpg?1783906065",
+     "large": "https://cards.scryfall.io/large/front/8/b/8b9001a4-953c-4a32-b51a-c6bec7e74f9e.jpg?1783906065",
+     "png": "https://cards.scryfall.io/png/front/8/b/8b9001a4-953c-4a32-b51a-c6bec7e74f9e.png?1783906065",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/8/b/8b9001a4-953c-4a32-b51a-c6bec7e74f9e.jpg?1783906065"
+    },
+    "enabler_of": [
+     "landfall",
+     "sac_trigger",
+     "dies_trigger"
+    ],
+    "payoff_of": [
+     "sac_trigger"
+    ]
+   },
+   {
+    "oracle_id": "893fed41-c144-433f-af88-bc7d419b7fb3",
+    "name": "Burnished Hart",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/6/5/65ebbff0-fbe6-4310-a33f-e00bb2534979.jpg?1783909049",
+     "normal": "https://cards.scryfall.io/normal/front/6/5/65ebbff0-fbe6-4310-a33f-e00bb2534979.jpg?1783909049",
+     "large": "https://cards.scryfall.io/large/front/6/5/65ebbff0-fbe6-4310-a33f-e00bb2534979.jpg?1783909049",
+     "png": "https://cards.scryfall.io/png/front/6/5/65ebbff0-fbe6-4310-a33f-e00bb2534979.png?1783909049",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/6/5/65ebbff0-fbe6-4310-a33f-e00bb2534979.jpg?1783909049"
+    },
+    "enabler_of": [
+     "landfall",
+     "dies_trigger"
+    ],
+    "payoff_of": []
+   },
+   {
+    "oracle_id": "08cb8a30-9cb4-4517-bee5-8848aa60d1a2",
+    "name": "Zuran Orb",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/6/1/618c8ecc-686d-41de-b9b1-1a7ee9cc7c14.jpg?1783926775",
+     "normal": "https://cards.scryfall.io/normal/front/6/1/618c8ecc-686d-41de-b9b1-1a7ee9cc7c14.jpg?1783926775",
+     "large": "https://cards.scryfall.io/large/front/6/1/618c8ecc-686d-41de-b9b1-1a7ee9cc7c14.jpg?1783926775",
+     "png": "https://cards.scryfall.io/png/front/6/1/618c8ecc-686d-41de-b9b1-1a7ee9cc7c14.png?1783926775",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/6/1/618c8ecc-686d-41de-b9b1-1a7ee9cc7c14.jpg?1783926775"
+    },
+    "enabler_of": [
+     "landfall",
+     "sac_trigger",
+     "dies_trigger"
+    ],
+    "payoff_of": []
+   },
+   {
+    "oracle_id": "4ba5b3f6-503b-43e6-b66e-4f8c55cffed7",
+    "name": "Avenger of Zendikar",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/c/6/c6f1e60f-a195-4590-80b0-86767de6c423.jpg?1783904552",
+     "normal": "https://cards.scryfall.io/normal/front/c/6/c6f1e60f-a195-4590-80b0-86767de6c423.jpg?1783904552",
+     "large": "https://cards.scryfall.io/large/front/c/6/c6f1e60f-a195-4590-80b0-86767de6c423.jpg?1783904552",
+     "png": "https://cards.scryfall.io/png/front/c/6/c6f1e60f-a195-4590-80b0-86767de6c423.png?1783904552",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/c/6/c6f1e60f-a195-4590-80b0-86767de6c423.jpg?1783904552"
+    },
+    "enabler_of": [
+     "sac_trigger",
+     "dies_trigger",
+     "tap_fuel"
+    ],
+    "payoff_of": [
+     "landfall"
+    ]
+   },
+   {
+    "oracle_id": "0acc9372-58b4-43bf-ab82-1f95831c81d4",
+    "name": "Nesting Dragon",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/6/2/626db678-2dec-4026-af5a-83e834692ba0.jpg?1783907063",
+     "normal": "https://cards.scryfall.io/normal/front/6/2/626db678-2dec-4026-af5a-83e834692ba0.jpg?1783907063",
+     "large": "https://cards.scryfall.io/large/front/6/2/626db678-2dec-4026-af5a-83e834692ba0.jpg?1783907063",
+     "png": "https://cards.scryfall.io/png/front/6/2/626db678-2dec-4026-af5a-83e834692ba0.png?1783907063",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/6/2/626db678-2dec-4026-af5a-83e834692ba0.jpg?1783907063"
+    },
+    "enabler_of": [
+     "sac_trigger",
+     "dies_trigger",
+     "tap_fuel"
+    ],
+    "payoff_of": [
+     "landfall",
+     "dies_trigger"
+    ]
+   },
+   {
+    "oracle_id": "f633c16d-d943-421c-ad18-af35db9ec9fc",
+    "name": "Primeval Bounty",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/3/3/332c9742-dc3b-48e5-8736-7724fae1b4c4.jpg?1783908916",
+     "normal": "https://cards.scryfall.io/normal/front/3/3/332c9742-dc3b-48e5-8736-7724fae1b4c4.jpg?1783908916",
+     "large": "https://cards.scryfall.io/large/front/3/3/332c9742-dc3b-48e5-8736-7724fae1b4c4.jpg?1783908916",
+     "png": "https://cards.scryfall.io/png/front/3/3/332c9742-dc3b-48e5-8736-7724fae1b4c4.png?1783908916",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/3/3/332c9742-dc3b-48e5-8736-7724fae1b4c4.jpg?1783908916"
+    },
+    "enabler_of": [
+     "sac_trigger",
+     "dies_trigger",
+     "tap_fuel"
+    ],
+    "payoff_of": [
+     "landfall"
+    ]
+   },
+   {
+    "oracle_id": "aa854d50-444c-49d9-bfb1-5476b33c1c0b",
+    "name": "Scute Swarm",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/e/a/ea630ba1-22f9-4a10-bdc6-0d03128214f4.jpg?1783909601",
+     "normal": "https://cards.scryfall.io/normal/front/e/a/ea630ba1-22f9-4a10-bdc6-0d03128214f4.jpg?1783909601",
+     "large": "https://cards.scryfall.io/large/front/e/a/ea630ba1-22f9-4a10-bdc6-0d03128214f4.jpg?1783909601",
+     "png": "https://cards.scryfall.io/png/front/e/a/ea630ba1-22f9-4a10-bdc6-0d03128214f4.png?1783909601",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/e/a/ea630ba1-22f9-4a10-bdc6-0d03128214f4.jpg?1783909601"
+    },
+    "enabler_of": [
+     "sac_trigger",
+     "dies_trigger",
+     "tap_fuel"
+    ],
+    "payoff_of": [
+     "landfall"
+    ]
+   },
+   {
+    "oracle_id": "d3b2d8a2-d3bc-448c-9cf6-6bead6010c28",
+    "name": "Bristly Bill, Spine Sower",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/5/2/52eef0d6-24b7-40b7-8403-e8e863d0cd55.jpg?1783911810",
+     "normal": "https://cards.scryfall.io/normal/front/5/2/52eef0d6-24b7-40b7-8403-e8e863d0cd55.jpg?1783911810",
+     "large": "https://cards.scryfall.io/large/front/5/2/52eef0d6-24b7-40b7-8403-e8e863d0cd55.jpg?1783911810",
+     "png": "https://cards.scryfall.io/png/front/5/2/52eef0d6-24b7-40b7-8403-e8e863d0cd55.png?1783911810",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/5/2/52eef0d6-24b7-40b7-8403-e8e863d0cd55.jpg?1783911810"
+    },
+    "enabler_of": [],
+    "payoff_of": [
+     "landfall"
+    ]
+   },
+   {
+    "oracle_id": "84122d81-9634-4d3f-85a5-f6cf4303691a",
+    "name": "Mossborn Hydra",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/7/0/7054a0d7-396f-40b4-ab24-db591c3b08f0.jpg?1783909097",
+     "normal": "https://cards.scryfall.io/normal/front/7/0/7054a0d7-396f-40b4-ab24-db591c3b08f0.jpg?1783909097",
+     "large": "https://cards.scryfall.io/large/front/7/0/7054a0d7-396f-40b4-ab24-db591c3b08f0.jpg?1783909097",
+     "png": "https://cards.scryfall.io/png/front/7/0/7054a0d7-396f-40b4-ab24-db591c3b08f0.png?1783909097",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/7/0/7054a0d7-396f-40b4-ab24-db591c3b08f0.jpg?1783909097"
+    },
+    "enabler_of": [],
+    "payoff_of": [
+     "landfall"
+    ]
+   },
+   {
+    "oracle_id": "109cdefd-e8cc-4ac7-b6ba-2cfdef8d780f",
+    "name": "Icetill Explorer",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/d/9/d9482aab-6ddf-48e1-84fa-b13d5ff81e69.jpg?1783905935",
+     "normal": "https://cards.scryfall.io/normal/front/d/9/d9482aab-6ddf-48e1-84fa-b13d5ff81e69.jpg?1783905935",
+     "large": "https://cards.scryfall.io/large/front/d/9/d9482aab-6ddf-48e1-84fa-b13d5ff81e69.jpg?1783905935",
+     "png": "https://cards.scryfall.io/png/front/d/9/d9482aab-6ddf-48e1-84fa-b13d5ff81e69.png?1783905935",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/d/9/d9482aab-6ddf-48e1-84fa-b13d5ff81e69.jpg?1783905935"
+    },
+    "enabler_of": [
+     "landfall"
+    ],
+    "payoff_of": [
+     "landfall"
+    ]
+   },
+   {
+    "oracle_id": "d8e6294d-51cc-44ff-8bc6-b0a168e4f423",
+    "name": "Faldorn, Dread Wolf Herald",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/2/1/213e530e-33a9-4358-b43b-4a276a7e7190.jpg?1783922519",
+     "normal": "https://cards.scryfall.io/normal/front/2/1/213e530e-33a9-4358-b43b-4a276a7e7190.jpg?1783922519",
+     "large": "https://cards.scryfall.io/large/front/2/1/213e530e-33a9-4358-b43b-4a276a7e7190.jpg?1783922519",
+     "png": "https://cards.scryfall.io/png/front/2/1/213e530e-33a9-4358-b43b-4a276a7e7190.png?1783922519",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/2/1/213e530e-33a9-4358-b43b-4a276a7e7190.jpg?1783922519"
+    },
+    "enabler_of": [
+     "sac_trigger",
+     "dies_trigger",
+     "tap_fuel"
+    ],
+    "payoff_of": [
+     "landfall",
+     "tap_ability"
+    ]
+   },
+   {
+    "oracle_id": "8ad91f64-ccab-4edc-bd54-b2ee9267d614",
+    "name": "Lotus Cobra",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/9/c/9c3f861f-0f46-4360-970e-a5cfc5ef194b.jpg?1783908637",
+     "normal": "https://cards.scryfall.io/normal/front/9/c/9c3f861f-0f46-4360-970e-a5cfc5ef194b.jpg?1783908637",
+     "large": "https://cards.scryfall.io/large/front/9/c/9c3f861f-0f46-4360-970e-a5cfc5ef194b.jpg?1783908637",
+     "png": "https://cards.scryfall.io/png/front/9/c/9c3f861f-0f46-4360-970e-a5cfc5ef194b.png?1783908637",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/9/c/9c3f861f-0f46-4360-970e-a5cfc5ef194b.jpg?1783908637"
+    },
+    "enabler_of": [],
+    "payoff_of": [
+     "landfall"
+    ]
+   },
+   {
+    "oracle_id": "34994475-b914-44f6-8ca1-c2747b6d5956",
+    "name": "Mole Man, Moloid Master",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/1/b/1b406cc5-75c9-430a-83a2-de0f2a8aeae6.jpg?1783902919",
+     "normal": "https://cards.scryfall.io/normal/front/1/b/1b406cc5-75c9-430a-83a2-de0f2a8aeae6.jpg?1783902919",
+     "large": "https://cards.scryfall.io/large/front/1/b/1b406cc5-75c9-430a-83a2-de0f2a8aeae6.jpg?1783902919",
+     "png": "https://cards.scryfall.io/png/front/1/b/1b406cc5-75c9-430a-83a2-de0f2a8aeae6.png?1783902919",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/1/b/1b406cc5-75c9-430a-83a2-de0f2a8aeae6.jpg?1783902919"
+    },
+    "enabler_of": [
+     "landfall",
+     "sac_trigger",
+     "dies_trigger",
+     "tap_fuel"
+    ],
+    "payoff_of": [
+     "landfall"
+    ]
+   },
+   {
+    "oracle_id": "726d9d2c-736a-4852-9938-a0f50d8fd89f",
+    "name": "Marionette Apprentice",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/d/1/d16f8670-f038-400a-83e7-a53a7f8c47ac.jpg?1783911278",
+     "normal": "https://cards.scryfall.io/normal/front/d/1/d16f8670-f038-400a-83e7-a53a7f8c47ac.jpg?1783911278",
+     "large": "https://cards.scryfall.io/large/front/d/1/d16f8670-f038-400a-83e7-a53a7f8c47ac.jpg?1783911278",
+     "png": "https://cards.scryfall.io/png/front/d/1/d16f8670-f038-400a-83e7-a53a7f8c47ac.png?1783911278",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/d/1/d16f8670-f038-400a-83e7-a53a7f8c47ac.jpg?1783911278"
+    },
+    "enabler_of": [
+     "sac_trigger",
+     "dies_trigger",
+     "tap_fuel"
+    ],
+    "payoff_of": [
+     "dies_trigger"
+    ]
+   },
+   {
+    "oracle_id": "ad4c39d6-a8b3-4dd9-816d-09761fc9651d",
+    "name": "Elanor Gardner",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/6/1/6165eb73-49a8-4337-aa5d-7d9d48b916c9.jpg?1783916222",
+     "normal": "https://cards.scryfall.io/normal/front/6/1/6165eb73-49a8-4337-aa5d-7d9d48b916c9.jpg?1783916222",
+     "large": "https://cards.scryfall.io/large/front/6/1/6165eb73-49a8-4337-aa5d-7d9d48b916c9.jpg?1783916222",
+     "png": "https://cards.scryfall.io/png/front/6/1/6165eb73-49a8-4337-aa5d-7d9d48b916c9.png?1783916222",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/6/1/6165eb73-49a8-4337-aa5d-7d9d48b916c9.jpg?1783916222"
+    },
+    "enabler_of": [
+     "landfall"
+    ],
+    "payoff_of": [
+     "sac_trigger"
+    ]
+   },
+   {
+    "oracle_id": "6cfb03e5-aca6-4fe2-a3f1-93e1f0cbf9e1",
+    "name": "Nuka-Cola Vending Machine",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/b/d/bd5cc052-7175-4bb8-a52c-f1fb80cb731a.jpg?1783904267",
+     "normal": "https://cards.scryfall.io/normal/front/b/d/bd5cc052-7175-4bb8-a52c-f1fb80cb731a.jpg?1783904267",
+     "large": "https://cards.scryfall.io/large/front/b/d/bd5cc052-7175-4bb8-a52c-f1fb80cb731a.jpg?1783904267",
+     "png": "https://cards.scryfall.io/png/front/b/d/bd5cc052-7175-4bb8-a52c-f1fb80cb731a.png?1783904267",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/b/d/bd5cc052-7175-4bb8-a52c-f1fb80cb731a.jpg?1783904267"
+    },
+    "enabler_of": [
+     "sac_trigger"
+    ],
+    "payoff_of": [
+     "sac_trigger"
+    ]
+   },
+   {
+    "oracle_id": "aa64f830-b9b6-4d5e-9a5d-f9e120089335",
+    "name": "Scouring Swarm",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/8/f/8fc25982-8668-43c4-93db-84e716e8783d.jpg?1783906062",
+     "normal": "https://cards.scryfall.io/normal/front/8/f/8fc25982-8668-43c4-93db-84e716e8783d.jpg?1783906062",
+     "large": "https://cards.scryfall.io/large/front/8/f/8fc25982-8668-43c4-93db-84e716e8783d.jpg?1783906062",
+     "png": "https://cards.scryfall.io/png/front/8/f/8fc25982-8668-43c4-93db-84e716e8783d.png?1783906062",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/8/f/8fc25982-8668-43c4-93db-84e716e8783d.jpg?1783906062"
+    },
+    "enabler_of": [
+     "landfall",
+     "sac_trigger",
+     "dies_trigger",
+     "tap_fuel"
+    ],
+    "payoff_of": [
+     "sac_trigger"
+    ]
+   },
+   {
+    "oracle_id": "0636b6c3-0662-420a-b30d-f0a14e7c512d",
+    "name": "Mirkwood Bats",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/1/5/15f035df-784a-4dc8-b7f5-77139a4e6e99.jpg?1783916303",
+     "normal": "https://cards.scryfall.io/normal/front/1/5/15f035df-784a-4dc8-b7f5-77139a4e6e99.jpg?1783916303",
+     "large": "https://cards.scryfall.io/large/front/1/5/15f035df-784a-4dc8-b7f5-77139a4e6e99.jpg?1783916303",
+     "png": "https://cards.scryfall.io/png/front/1/5/15f035df-784a-4dc8-b7f5-77139a4e6e99.png?1783916303",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/1/5/15f035df-784a-4dc8-b7f5-77139a4e6e99.jpg?1783916303"
+    },
+    "enabler_of": [],
+    "payoff_of": [
+     "sac_trigger"
+    ]
+   },
+   {
+    "oracle_id": "de301ef8-8ba0-423d-9117-a8492a58d01b",
+    "name": "Desert Warfare",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/b/c/bc7778d4-f1b6-4295-adb9-78ba7c185e9d.jpg?1783911419",
+     "normal": "https://cards.scryfall.io/normal/front/b/c/bc7778d4-f1b6-4295-adb9-78ba7c185e9d.jpg?1783911419",
+     "large": "https://cards.scryfall.io/large/front/b/c/bc7778d4-f1b6-4295-adb9-78ba7c185e9d.jpg?1783911419",
+     "png": "https://cards.scryfall.io/png/front/b/c/bc7778d4-f1b6-4295-adb9-78ba7c185e9d.png?1783911419",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/b/c/bc7778d4-f1b6-4295-adb9-78ba7c185e9d.jpg?1783911419"
+    },
+    "enabler_of": [
+     "landfall",
+     "sac_trigger",
+     "dies_trigger",
+     "tap_fuel"
+    ],
+    "payoff_of": [
+     "sac_trigger"
+    ]
+   },
+   {
+    "oracle_id": "d8f7d4c8-bc50-4bcf-b930-797dcb3c2a21",
+    "name": "Unlucky Cabbage Merchant",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/0/a/0a838009-b115-4497-b35d-682e41ead7db.jpg?1783904934",
+     "normal": "https://cards.scryfall.io/normal/front/0/a/0a838009-b115-4497-b35d-682e41ead7db.jpg?1783904934",
+     "large": "https://cards.scryfall.io/large/front/0/a/0a838009-b115-4497-b35d-682e41ead7db.jpg?1783904934",
+     "png": "https://cards.scryfall.io/png/front/0/a/0a838009-b115-4497-b35d-682e41ead7db.png?1783904934",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/0/a/0a838009-b115-4497-b35d-682e41ead7db.jpg?1783904934"
+    },
+    "enabler_of": [
+     "landfall"
+    ],
+    "payoff_of": [
+     "sac_trigger"
+    ]
+   },
+   {
+    "oracle_id": "f61c1dc4-2f09-4b50-957f-ee656c659072",
+    "name": "Dina, Essence Brewer",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/9/f/9fe237b8-c02c-41ea-9fc4-b771b91d2157.jpg?1783903869",
+     "normal": "https://cards.scryfall.io/normal/front/9/f/9fe237b8-c02c-41ea-9fc4-b771b91d2157.jpg?1783903869",
+     "large": "https://cards.scryfall.io/large/front/9/f/9fe237b8-c02c-41ea-9fc4-b771b91d2157.jpg?1783903869",
+     "png": "https://cards.scryfall.io/png/front/9/f/9fe237b8-c02c-41ea-9fc4-b771b91d2157.png?1783903869",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/9/f/9fe237b8-c02c-41ea-9fc4-b771b91d2157.jpg?1783903869"
+    },
+    "enabler_of": [
+     "sac_trigger",
+     "dies_trigger"
+    ],
+    "payoff_of": [
+     "sac_trigger",
+     "tap_ability"
+    ]
+   },
+   {
+    "oracle_id": "c75f8365-71f1-415f-8bbc-9bacb8ddba0b",
+    "name": "Fumulus, the Infestation",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/e/e/ee5e47c2-7648-4218-b42c-ed9650e12914.jpg?1783908857",
+     "normal": "https://cards.scryfall.io/normal/front/e/e/ee5e47c2-7648-4218-b42c-ed9650e12914.jpg?1783908857",
+     "large": "https://cards.scryfall.io/large/front/e/e/ee5e47c2-7648-4218-b42c-ed9650e12914.jpg?1783908857",
+     "png": "https://cards.scryfall.io/png/front/e/e/ee5e47c2-7648-4218-b42c-ed9650e12914.png?1783908857",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/e/e/ee5e47c2-7648-4218-b42c-ed9650e12914.jpg?1783908857"
+    },
+    "enabler_of": [
+     "sac_trigger",
+     "dies_trigger",
+     "tap_fuel"
+    ],
+    "payoff_of": [
+     "sac_trigger"
+    ]
+   },
+   {
+    "oracle_id": "14c3ff84-1e82-4606-a433-869fc52cc382",
+    "name": "Syr Konrad, the Grim",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/4/4/443a4eac-f972-4027-aed4-552d4edc2ce1.jpg?1783909613",
+     "normal": "https://cards.scryfall.io/normal/front/4/4/443a4eac-f972-4027-aed4-552d4edc2ce1.jpg?1783909613",
+     "large": "https://cards.scryfall.io/large/front/4/4/443a4eac-f972-4027-aed4-552d4edc2ce1.jpg?1783909613",
+     "png": "https://cards.scryfall.io/png/front/4/4/443a4eac-f972-4027-aed4-552d4edc2ce1.png?1783909613",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/4/4/443a4eac-f972-4027-aed4-552d4edc2ce1.jpg?1783909613"
+    },
+    "enabler_of": [],
+    "payoff_of": [
+     "dies_trigger"
+    ]
+   },
+   {
+    "oracle_id": "c7f33cea-2ec8-4081-9208-a5b1d86721b3",
+    "name": "Bastion of Remembrance",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/6/f/6fe6ccad-e303-48f9-9dfa-0db7c1878031.jpg?1783904806",
+     "normal": "https://cards.scryfall.io/normal/front/6/f/6fe6ccad-e303-48f9-9dfa-0db7c1878031.jpg?1783904806",
+     "large": "https://cards.scryfall.io/large/front/6/f/6fe6ccad-e303-48f9-9dfa-0db7c1878031.jpg?1783904806",
+     "png": "https://cards.scryfall.io/png/front/6/f/6fe6ccad-e303-48f9-9dfa-0db7c1878031.png?1783904806",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/6/f/6fe6ccad-e303-48f9-9dfa-0db7c1878031.jpg?1783904806"
+    },
+    "enabler_of": [
+     "sac_trigger",
+     "dies_trigger",
+     "tap_fuel"
+    ],
+    "payoff_of": [
+     "dies_trigger"
+    ]
+   },
+   {
+    "oracle_id": "25712827-626a-484d-bc52-f3bd6087857f",
+    "name": "Crowded Crypt",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/3/d/3d6114bd-d5d3-441a-80a5-67eb7a355506.jpg?1783925378",
+     "normal": "https://cards.scryfall.io/normal/front/3/d/3d6114bd-d5d3-441a-80a5-67eb7a355506.jpg?1783925378",
+     "large": "https://cards.scryfall.io/large/front/3/d/3d6114bd-d5d3-441a-80a5-67eb7a355506.jpg?1783925378",
+     "png": "https://cards.scryfall.io/png/front/3/d/3d6114bd-d5d3-441a-80a5-67eb7a355506.png?1783925378",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/3/d/3d6114bd-d5d3-441a-80a5-67eb7a355506.jpg?1783925378"
+    },
+    "enabler_of": [
+     "sac_trigger",
+     "dies_trigger",
+     "tap_fuel"
+    ],
+    "payoff_of": [
+     "dies_trigger"
+    ]
+   },
+   {
+    "oracle_id": "2eb16535-718f-4b88-92bc-96429d796327",
+    "name": "Syr Ginger, the Meal Ender",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/7/f/7fbdba12-1369-41ae-b0e9-c405c0f0a2e5.jpg?1783915057",
+     "normal": "https://cards.scryfall.io/normal/front/7/f/7fbdba12-1369-41ae-b0e9-c405c0f0a2e5.jpg?1783915057",
+     "large": "https://cards.scryfall.io/large/front/7/f/7fbdba12-1369-41ae-b0e9-c405c0f0a2e5.jpg?1783915057",
+     "png": "https://cards.scryfall.io/png/front/7/f/7fbdba12-1369-41ae-b0e9-c405c0f0a2e5.png?1783915057",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/7/f/7fbdba12-1369-41ae-b0e9-c405c0f0a2e5.jpg?1783915057"
+    },
+    "enabler_of": [
+     "dies_trigger"
+    ],
+    "payoff_of": [
+     "dies_trigger",
+     "tap_ability"
+    ]
+   },
+   {
+    "oracle_id": "ba26ff0a-e714-44f2-95cf-1a5a6088edf9",
+    "name": "The Skullspore Nexus",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/b/5/b56a7631-5f94-468d-aab7-7e9e129c5f49.jpg?1783913740",
+     "normal": "https://cards.scryfall.io/normal/front/b/5/b56a7631-5f94-468d-aab7-7e9e129c5f49.jpg?1783913740",
+     "large": "https://cards.scryfall.io/large/front/b/5/b56a7631-5f94-468d-aab7-7e9e129c5f49.jpg?1783913740",
+     "png": "https://cards.scryfall.io/png/front/b/5/b56a7631-5f94-468d-aab7-7e9e129c5f49.png?1783913740",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/b/5/b56a7631-5f94-468d-aab7-7e9e129c5f49.jpg?1783913740"
+    },
+    "enabler_of": [
+     "sac_trigger",
+     "dies_trigger",
+     "tap_fuel"
+    ],
+    "payoff_of": [
+     "dies_trigger",
+     "tap_ability"
+    ]
+   },
+   {
+    "oracle_id": "764121bf-535d-40d0-ab9d-65486da31734",
+    "name": "Jaxis, the Troublemaker",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/7/8/78127c0c-672f-4e4b-9c23-6a5f237228fd.jpg?1783923117",
+     "normal": "https://cards.scryfall.io/normal/front/7/8/78127c0c-672f-4e4b-9c23-6a5f237228fd.jpg?1783923117",
+     "large": "https://cards.scryfall.io/large/front/7/8/78127c0c-672f-4e4b-9c23-6a5f237228fd.jpg?1783923117",
+     "png": "https://cards.scryfall.io/png/front/7/8/78127c0c-672f-4e4b-9c23-6a5f237228fd.png?1783923117",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/7/8/78127c0c-672f-4e4b-9c23-6a5f237228fd.jpg?1783923117"
+    },
+    "enabler_of": [
+     "sac_trigger",
+     "dies_trigger",
+     "tap_fuel"
+    ],
+    "payoff_of": [
+     "dies_trigger",
+     "tap_ability"
+    ]
+   },
+   {
+    "oracle_id": "62511d43-8eaf-405a-9c81-7bd593d3a01e",
+    "name": "Ygra, Eater of All",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/b/9/b9ac7673-eae8-4c4b-889e-5025213a6151.jpg?1783910790",
+     "normal": "https://cards.scryfall.io/normal/front/b/9/b9ac7673-eae8-4c4b-889e-5025213a6151.jpg?1783910790",
+     "large": "https://cards.scryfall.io/large/front/b/9/b9ac7673-eae8-4c4b-889e-5025213a6151.jpg?1783910790",
+     "png": "https://cards.scryfall.io/png/front/b/9/b9ac7673-eae8-4c4b-889e-5025213a6151.png?1783910790",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/b/9/b9ac7673-eae8-4c4b-889e-5025213a6151.jpg?1783910790"
+    },
+    "enabler_of": [
+     "sac_trigger",
+     "dies_trigger"
+    ],
+    "payoff_of": [
+     "dies_trigger",
+     "tap_fuel",
+     "tap_ability"
+    ]
+   },
+   {
+    "oracle_id": "dabbf796-3b88-499e-8839-06fa36fe01ac",
+    "name": "Marionette Master",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/d/d/dd21a925-c76f-4c1d-b5b8-8d3352730e5f.jpg?1783926217",
+     "normal": "https://cards.scryfall.io/normal/front/d/d/dd21a925-c76f-4c1d-b5b8-8d3352730e5f.jpg?1783926217",
+     "large": "https://cards.scryfall.io/large/front/d/d/dd21a925-c76f-4c1d-b5b8-8d3352730e5f.jpg?1783926217",
+     "png": "https://cards.scryfall.io/png/front/d/d/dd21a925-c76f-4c1d-b5b8-8d3352730e5f.png?1783926217",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/d/d/dd21a925-c76f-4c1d-b5b8-8d3352730e5f.jpg?1783926217"
+    },
+    "enabler_of": [
+     "sac_trigger",
+     "dies_trigger",
+     "tap_fuel"
+    ],
+    "payoff_of": [
+     "dies_trigger"
+    ]
+   },
+   {
+    "oracle_id": "212d058b-69c6-4dc2-8c93-bdfe26dc2ffe",
+    "name": "Hammer of Purphoros",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/9/0/900de725-741b-4b25-8e40-78ed7575a83f.jpg?1783906038",
+     "normal": "https://cards.scryfall.io/normal/front/9/0/900de725-741b-4b25-8e40-78ed7575a83f.jpg?1783906038",
+     "large": "https://cards.scryfall.io/large/front/9/0/900de725-741b-4b25-8e40-78ed7575a83f.jpg?1783906038",
+     "png": "https://cards.scryfall.io/png/front/9/0/900de725-741b-4b25-8e40-78ed7575a83f.png?1783906038",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/9/0/900de725-741b-4b25-8e40-78ed7575a83f.jpg?1783906038"
+    },
+    "enabler_of": [
+     "landfall",
+     "sac_trigger",
+     "dies_trigger",
+     "tap_fuel"
+    ],
+    "payoff_of": []
+   },
+   {
+    "oracle_id": "dae4815e-9025-4993-ab46-52a3f1a7219e",
+    "name": "Thornbite Staff",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/c/1/c1ab3225-64a9-411e-b22b-1869e958b8e5.jpg?1783942774",
+     "normal": "https://cards.scryfall.io/normal/front/c/1/c1ab3225-64a9-411e-b22b-1869e958b8e5.jpg?1783942774",
+     "large": "https://cards.scryfall.io/large/front/c/1/c1ab3225-64a9-411e-b22b-1869e958b8e5.jpg?1783942774",
+     "png": "https://cards.scryfall.io/png/front/c/1/c1ab3225-64a9-411e-b22b-1869e958b8e5.png?1783942774",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/c/1/c1ab3225-64a9-411e-b22b-1869e958b8e5.jpg?1783942774"
+    },
+    "enabler_of": [
+     "tap_fuel",
+     "tap_ability"
+    ],
+    "payoff_of": [
+     "dies_trigger",
+     "tap_fuel",
+     "tap_ability"
+    ]
+   },
+   {
+    "oracle_id": "d334717a-f3a8-4ffa-bdc9-44ae7bdcc772",
+    "name": "Toggo, Goblin Weaponsmith",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/1/a/1a05b3e2-259e-4fce-92ee-c00660e22ae7.jpg?1783928805",
+     "normal": "https://cards.scryfall.io/normal/front/1/a/1a05b3e2-259e-4fce-92ee-c00660e22ae7.jpg?1783928805",
+     "large": "https://cards.scryfall.io/large/front/1/a/1a05b3e2-259e-4fce-92ee-c00660e22ae7.jpg?1783928805",
+     "png": "https://cards.scryfall.io/png/front/1/a/1a05b3e2-259e-4fce-92ee-c00660e22ae7.png?1783928805",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/1/a/1a05b3e2-259e-4fce-92ee-c00660e22ae7.jpg?1783928805"
+    },
+    "enabler_of": [
+     "tap_fuel"
+    ],
+    "payoff_of": [
+     "landfall",
+     "tap_fuel"
+    ]
+   },
+   {
+    "oracle_id": "3577c47e-76d3-4659-b922-31c4b74be3a0",
+    "name": "Enduring Vitality",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/9/d/9d76a30c-0431-4334-892a-9822dda9671a.jpg?1783909457",
+     "normal": "https://cards.scryfall.io/normal/front/9/d/9d76a30c-0431-4334-892a-9822dda9671a.jpg?1783909457",
+     "large": "https://cards.scryfall.io/large/front/9/d/9d76a30c-0431-4334-892a-9822dda9671a.jpg?1783909457",
+     "png": "https://cards.scryfall.io/png/front/9/d/9d76a30c-0431-4334-892a-9822dda9671a.png?1783909457",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/9/d/9d76a30c-0431-4334-892a-9822dda9671a.jpg?1783909457"
+    },
+    "enabler_of": [
+     "dies_trigger"
+    ],
+    "payoff_of": [
+     "tap_fuel"
+    ]
+   },
+   {
+    "oracle_id": "30bb01c1-9253-4251-80e7-fb8236b3d858",
+    "name": "Chandra, Spark Hunter",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/1/1/11f9b98e-48a1-491e-bdab-6e94e4ec747a.jpg?1783907885",
+     "normal": "https://cards.scryfall.io/normal/front/1/1/11f9b98e-48a1-491e-bdab-6e94e4ec747a.jpg?1783907885",
+     "large": "https://cards.scryfall.io/large/front/1/1/11f9b98e-48a1-491e-bdab-6e94e4ec747a.jpg?1783907885",
+     "png": "https://cards.scryfall.io/png/front/1/1/11f9b98e-48a1-491e-bdab-6e94e4ec747a.png?1783907885",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/1/1/11f9b98e-48a1-491e-bdab-6e94e4ec747a.jpg?1783907885"
+    },
+    "enabler_of": [
+     "sac_trigger",
+     "dies_trigger",
+     "tap_fuel"
+    ],
+    "payoff_of": [
+     "tap_fuel"
+    ]
+   },
+   {
+    "oracle_id": "e802bf11-d3c7-4aad-8e85-99b39ff50d70",
+    "name": "Gourmand's Talent",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/8/9/89670a1b-a6f1-491d-bbb4-92e3382da653.jpg?1783910728",
+     "normal": "https://cards.scryfall.io/normal/front/8/9/89670a1b-a6f1-491d-bbb4-92e3382da653.jpg?1783910728",
+     "large": "https://cards.scryfall.io/large/front/8/9/89670a1b-a6f1-491d-bbb4-92e3382da653.jpg?1783910728",
+     "png": "https://cards.scryfall.io/png/front/8/9/89670a1b-a6f1-491d-bbb4-92e3382da653.png?1783910728",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/8/9/89670a1b-a6f1-491d-bbb4-92e3382da653.jpg?1783910728"
+    },
+    "enabler_of": [
+     "sac_trigger",
+     "dies_trigger",
+     "tap_fuel"
+    ],
+    "payoff_of": [
+     "tap_fuel",
+     "tap_ability"
+    ]
+   },
+   {
+    "oracle_id": "c53ba31a-ba27-4e17-9a92-311acb1cab29",
+    "name": "Myr Battlesphere",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/7/1/71e7ef4a-2032-4571-afc6-5207d4b40c3d.jpg?1783907008",
+     "normal": "https://cards.scryfall.io/normal/front/7/1/71e7ef4a-2032-4571-afc6-5207d4b40c3d.jpg?1783907008",
+     "large": "https://cards.scryfall.io/large/front/7/1/71e7ef4a-2032-4571-afc6-5207d4b40c3d.jpg?1783907008",
+     "png": "https://cards.scryfall.io/png/front/7/1/71e7ef4a-2032-4571-afc6-5207d4b40c3d.png?1783907008",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/7/1/71e7ef4a-2032-4571-afc6-5207d4b40c3d.jpg?1783907008"
+    },
+    "enabler_of": [
+     "sac_trigger",
+     "dies_trigger",
+     "tap_fuel"
+    ],
+    "payoff_of": [
+     "tap_fuel"
+    ]
+   },
+   {
+    "oracle_id": "15ea4698-86b4-47c5-a9a7-60af16063a61",
+    "name": "Sly Requisitioner",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/c/2/c2d05324-6d85-40da-a087-b5822bc8f42e.jpg?1783936758",
+     "normal": "https://cards.scryfall.io/normal/front/c/2/c2d05324-6d85-40da-a087-b5822bc8f42e.jpg?1783936758",
+     "large": "https://cards.scryfall.io/large/front/c/2/c2d05324-6d85-40da-a087-b5822bc8f42e.jpg?1783936758",
+     "png": "https://cards.scryfall.io/png/front/c/2/c2d05324-6d85-40da-a087-b5822bc8f42e.png?1783936758",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/c/2/c2d05324-6d85-40da-a087-b5822bc8f42e.jpg?1783936758"
+    },
+    "enabler_of": [
+     "sac_trigger",
+     "dies_trigger",
+     "tap_fuel"
+    ],
+    "payoff_of": [
+     "dies_trigger",
+     "tap_fuel"
+    ]
+   },
+   {
+    "oracle_id": "9b568c34-ba0a-44a7-a0ee-bee3a37b3396",
+    "name": "Lathril, Blade of the Elves",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/8/d/8d4e5480-a287-4a25-b855-a26dae555b1c.jpg?1783909053",
+     "normal": "https://cards.scryfall.io/normal/front/8/d/8d4e5480-a287-4a25-b855-a26dae555b1c.jpg?1783909053",
+     "large": "https://cards.scryfall.io/large/front/8/d/8d4e5480-a287-4a25-b855-a26dae555b1c.jpg?1783909053",
+     "png": "https://cards.scryfall.io/png/front/8/d/8d4e5480-a287-4a25-b855-a26dae555b1c.png?1783909053",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/8/d/8d4e5480-a287-4a25-b855-a26dae555b1c.jpg?1783909053"
+    },
+    "enabler_of": [
+     "sac_trigger",
+     "dies_trigger",
+     "tap_fuel"
+    ],
+    "payoff_of": [
+     "tap_fuel",
+     "tap_ability"
+    ]
+   },
+   {
+    "oracle_id": "653010bc-45af-427e-a294-e0cc28d31821",
+    "name": "Nissa's Expedition",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/8/1/815701df-3ed1-417a-bd9a-fdb9f4802c39.jpg?1783927531",
+     "normal": "https://cards.scryfall.io/normal/front/8/1/815701df-3ed1-417a-bd9a-fdb9f4802c39.jpg?1783927531",
+     "large": "https://cards.scryfall.io/large/front/8/1/815701df-3ed1-417a-bd9a-fdb9f4802c39.jpg?1783927531",
+     "png": "https://cards.scryfall.io/png/front/8/1/815701df-3ed1-417a-bd9a-fdb9f4802c39.png?1783927531",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/8/1/815701df-3ed1-417a-bd9a-fdb9f4802c39.jpg?1783927531"
+    },
+    "enabler_of": [
+     "landfall"
+    ],
+    "payoff_of": [
+     "tap_fuel"
+    ]
+   },
+   {
+    "oracle_id": "15e3e226-0dd1-4c9b-a7ec-af67509cbfc5",
+    "name": "Nissa of Shadowed Boughs",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/6/d/6d69f943-d474-47c0-bc6b-1b247a5dd6f3.jpg?1783929321",
+     "normal": "https://cards.scryfall.io/normal/front/6/d/6d69f943-d474-47c0-bc6b-1b247a5dd6f3.jpg?1783929321",
+     "large": "https://cards.scryfall.io/large/front/6/d/6d69f943-d474-47c0-bc6b-1b247a5dd6f3.jpg?1783929321",
+     "png": "https://cards.scryfall.io/png/front/6/d/6d69f943-d474-47c0-bc6b-1b247a5dd6f3.png?1783929321",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/6/d/6d69f943-d474-47c0-bc6b-1b247a5dd6f3.jpg?1783929321"
+    },
+    "enabler_of": [
+     "tap_fuel",
+     "tap_ability"
+    ],
+    "payoff_of": [
+     "landfall"
+    ]
+   },
+   {
+    "oracle_id": "31d4d8ce-36ba-4297-8c7a-34a83ba25255",
+    "name": "Nissa, Vital Force",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/b/b/bbaaa98a-ec40-4ff1-8762-a719cf1c475d.jpg?1783937176",
+     "normal": "https://cards.scryfall.io/normal/front/b/b/bbaaa98a-ec40-4ff1-8762-a719cf1c475d.jpg?1783937176",
+     "large": "https://cards.scryfall.io/large/front/b/b/bbaaa98a-ec40-4ff1-8762-a719cf1c475d.jpg?1783937176",
+     "png": "https://cards.scryfall.io/png/front/b/b/bbaaa98a-ec40-4ff1-8762-a719cf1c475d.png?1783937176",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/b/b/bbaaa98a-ec40-4ff1-8762-a719cf1c475d.jpg?1783937176"
+    },
+    "enabler_of": [
+     "tap_fuel",
+     "tap_ability"
+    ],
+    "payoff_of": [
+     "landfall"
+    ]
+   },
+   {
+    "oracle_id": "2962fe4c-bf48-454b-8a6b-0f8253352ae8",
+    "name": "Spelunking",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/d/3/d3be4257-2316-4a2e-b347-f71c0368a947.jpg?1783913740",
+     "normal": "https://cards.scryfall.io/normal/front/d/3/d3be4257-2316-4a2e-b347-f71c0368a947.jpg?1783913740",
+     "large": "https://cards.scryfall.io/large/front/d/3/d3be4257-2316-4a2e-b347-f71c0368a947.jpg?1783913740",
+     "png": "https://cards.scryfall.io/png/front/d/3/d3be4257-2316-4a2e-b347-f71c0368a947.png?1783913740",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/d/3/d3be4257-2316-4a2e-b347-f71c0368a947.jpg?1783913740"
+    },
+    "enabler_of": [
+     "landfall",
+     "tap_fuel",
+     "tap_ability"
+    ],
+    "payoff_of": []
+   },
+   {
+    "oracle_id": "62f6baba-da3b-45b8-a3c1-efb75763cca8",
+    "name": "Tiller Engine",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/f/a/fa793e56-827c-4ba0-b330-4010a84e75f3.jpg?1783921470",
+     "normal": "https://cards.scryfall.io/normal/front/f/a/fa793e56-827c-4ba0-b330-4010a84e75f3.jpg?1783921470",
+     "large": "https://cards.scryfall.io/large/front/f/a/fa793e56-827c-4ba0-b330-4010a84e75f3.jpg?1783921470",
+     "png": "https://cards.scryfall.io/png/front/f/a/fa793e56-827c-4ba0-b330-4010a84e75f3.png?1783921470",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/f/a/fa793e56-827c-4ba0-b330-4010a84e75f3.jpg?1783921470"
+    },
+    "enabler_of": [
+     "tap_fuel",
+     "tap_ability"
+    ],
+    "payoff_of": [
+     "landfall"
+    ]
+   },
+   {
+    "oracle_id": "5aa3abf1-d56b-4f42-8c84-7e5a2c15ee0f",
+    "name": "Nissa, Who Shakes the World",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/f/8/f857bbe4-5619-4733-a0c7-69700f2ef4f3.jpg?1783933410",
+     "normal": "https://cards.scryfall.io/normal/front/f/8/f857bbe4-5619-4733-a0c7-69700f2ef4f3.jpg?1783933410",
+     "large": "https://cards.scryfall.io/large/front/f/8/f857bbe4-5619-4733-a0c7-69700f2ef4f3.jpg?1783933410",
+     "png": "https://cards.scryfall.io/png/front/f/8/f857bbe4-5619-4733-a0c7-69700f2ef4f3.png?1783933410",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/f/8/f857bbe4-5619-4733-a0c7-69700f2ef4f3.jpg?1783933410"
+    },
+    "enabler_of": [
+     "landfall",
+     "tap_fuel",
+     "tap_ability"
+    ],
+    "payoff_of": []
+   },
+   {
+    "oracle_id": "35754a21-9fba-4370-a254-292918a777ba",
+    "name": "Nissa, Vastwood Seer // Nissa, Sage Animist",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/f/f/ff0063da-ab6b-499d-8e87-8b34d46f0372.jpg?1783938322",
+     "normal": "https://cards.scryfall.io/normal/front/f/f/ff0063da-ab6b-499d-8e87-8b34d46f0372.jpg?1783938322",
+     "large": "https://cards.scryfall.io/large/front/f/f/ff0063da-ab6b-499d-8e87-8b34d46f0372.jpg?1783938322",
+     "png": "https://cards.scryfall.io/png/front/f/f/ff0063da-ab6b-499d-8e87-8b34d46f0372.png?1783938322",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/f/f/ff0063da-ab6b-499d-8e87-8b34d46f0372.jpg?1783938322"
+    },
+    "enabler_of": [
+     "landfall",
+     "sac_trigger",
+     "dies_trigger",
+     "tap_fuel",
+     "tap_ability"
+    ],
+    "payoff_of": [
+     "landfall"
+    ]
+   },
+   {
+    "oracle_id": "b2d95950-18b3-463f-94f4-299e420751dc",
+    "name": "Éomer, Marshal of Rohan",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/0/b/0bd31ce9-9551-4efe-8bd2-b97d8efbf75e.jpg?1783916292",
+     "normal": "https://cards.scryfall.io/normal/front/0/b/0bd31ce9-9551-4efe-8bd2-b97d8efbf75e.jpg?1783916292",
+     "large": "https://cards.scryfall.io/large/front/0/b/0bd31ce9-9551-4efe-8bd2-b97d8efbf75e.jpg?1783916292",
+     "png": "https://cards.scryfall.io/png/front/0/b/0bd31ce9-9551-4efe-8bd2-b97d8efbf75e.png?1783916292",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/0/b/0bd31ce9-9551-4efe-8bd2-b97d8efbf75e.jpg?1783916292"
+    },
+    "enabler_of": [
+     "tap_fuel",
+     "tap_ability"
+    ],
+    "payoff_of": [
+     "dies_trigger"
+    ]
+   },
+   {
+    "oracle_id": "ccaea194-4b21-4485-ba08-d8d030c9418d",
+    "name": "Stone-Seeder Hierophant",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/f/4/f4e1b9f9-e58c-4474-9a31-8e5d9f96492e.jpg?1783943630",
+     "normal": "https://cards.scryfall.io/normal/front/f/4/f4e1b9f9-e58c-4474-9a31-8e5d9f96492e.jpg?1783943630",
+     "large": "https://cards.scryfall.io/large/front/f/4/f4e1b9f9-e58c-4474-9a31-8e5d9f96492e.jpg?1783943630",
+     "png": "https://cards.scryfall.io/png/front/f/4/f4e1b9f9-e58c-4474-9a31-8e5d9f96492e.png?1783943630",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/f/4/f4e1b9f9-e58c-4474-9a31-8e5d9f96492e.jpg?1783943630"
+    },
+    "enabler_of": [
+     "tap_fuel",
+     "tap_ability"
+    ],
+    "payoff_of": [
+     "landfall"
+    ]
+   },
+   {
+    "oracle_id": "02c60b8b-f665-4279-a00f-ae03991df4a6",
+    "name": "Azusa's Many Journeys // Likeness of the Seeker",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/e/8/e8a51d2a-1582-4bad-995c-e7fe9f810149.jpg?1783923861",
+     "normal": "https://cards.scryfall.io/normal/front/e/8/e8a51d2a-1582-4bad-995c-e7fe9f810149.jpg?1783923861",
+     "large": "https://cards.scryfall.io/large/front/e/8/e8a51d2a-1582-4bad-995c-e7fe9f810149.jpg?1783923861",
+     "png": "https://cards.scryfall.io/png/front/e/8/e8a51d2a-1582-4bad-995c-e7fe9f810149.png?1783923861",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/e/8/e8a51d2a-1582-4bad-995c-e7fe9f810149.jpg?1783923861"
+    },
+    "enabler_of": [
+     "landfall",
+     "tap_fuel",
+     "tap_ability"
+    ],
+    "payoff_of": []
+   },
+   {
+    "oracle_id": "63788566-e25a-44bb-bb55-197e1b93b3e8",
+    "name": "Trading Post",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/0/3/03499a72-e865-46ff-bcb2-75e53e4b600e.jpg?1783903208",
+     "normal": "https://cards.scryfall.io/normal/front/0/3/03499a72-e865-46ff-bcb2-75e53e4b600e.jpg?1783903208",
+     "large": "https://cards.scryfall.io/large/front/0/3/03499a72-e865-46ff-bcb2-75e53e4b600e.jpg?1783903208",
+     "png": "https://cards.scryfall.io/png/front/0/3/03499a72-e865-46ff-bcb2-75e53e4b600e.png?1783903208",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/0/3/03499a72-e865-46ff-bcb2-75e53e4b600e.jpg?1783903208"
+    },
+    "enabler_of": [
+     "sac_trigger",
+     "dies_trigger",
+     "tap_fuel"
+    ],
+    "payoff_of": [
+     "tap_ability"
+    ]
+   },
+   {
+    "oracle_id": "388168b3-ec68-4af2-b88c-6a5ec88c15f6",
+    "name": "Ayara, First of Locthwain",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/e/d/ed0ace28-9a33-4f0d-b8c8-f5517f20ccf1.jpg?1783932644",
+     "normal": "https://cards.scryfall.io/normal/front/e/d/ed0ace28-9a33-4f0d-b8c8-f5517f20ccf1.jpg?1783932644",
+     "large": "https://cards.scryfall.io/large/front/e/d/ed0ace28-9a33-4f0d-b8c8-f5517f20ccf1.jpg?1783932644",
+     "png": "https://cards.scryfall.io/png/front/e/d/ed0ace28-9a33-4f0d-b8c8-f5517f20ccf1.png?1783932644",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/e/d/ed0ace28-9a33-4f0d-b8c8-f5517f20ccf1.jpg?1783932644"
+    },
+    "enabler_of": [
+     "sac_trigger",
+     "dies_trigger"
+    ],
+    "payoff_of": [
+     "tap_ability"
+    ]
+   },
+   {
+    "oracle_id": "6ebdc9f3-6b23-4716-8011-48f00d7e30c8",
+    "name": "Mimic Vat",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/d/f/dfa8757b-ef7d-44b8-ae80-45c436e85c1e.jpg?1783923213",
+     "normal": "https://cards.scryfall.io/normal/front/d/f/dfa8757b-ef7d-44b8-ae80-45c436e85c1e.jpg?1783923213",
+     "large": "https://cards.scryfall.io/large/front/d/f/dfa8757b-ef7d-44b8-ae80-45c436e85c1e.jpg?1783923213",
+     "png": "https://cards.scryfall.io/png/front/d/f/dfa8757b-ef7d-44b8-ae80-45c436e85c1e.png?1783923213",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/d/f/dfa8757b-ef7d-44b8-ae80-45c436e85c1e.jpg?1783923213"
+    },
+    "enabler_of": [
+     "sac_trigger",
+     "dies_trigger",
+     "tap_fuel"
+    ],
+    "payoff_of": [
+     "dies_trigger",
+     "tap_ability"
+    ]
+   },
+   {
+    "oracle_id": "4a338863-d599-46e7-9c30-e11b898ae1b0",
+    "name": "Chitterspitter",
+    "image_uris": {
+     "small": "https://cards.scryfall.io/small/front/7/e/7ee33ff3-d3d6-4519-9d9f-72e342d8b215.jpg?1783926833",
+     "normal": "https://cards.scryfall.io/normal/front/7/e/7ee33ff3-d3d6-4519-9d9f-72e342d8b215.jpg?1783926833",
+     "large": "https://cards.scryfall.io/large/front/7/e/7ee33ff3-d3d6-4519-9d9f-72e342d8b215.jpg?1783926833",
+     "png": "https://cards.scryfall.io/png/front/7/e/7ee33ff3-d3d6-4519-9d9f-72e342d8b215.png?1783926833",
+     "art_crop": "https://cards.scryfall.io/art_crop/front/7/e/7ee33ff3-d3d6-4519-9d9f-72e342d8b215.jpg?1783926833"
+    },
+    "enabler_of": [
+     "sac_trigger",
+     "dies_trigger",
+     "tap_fuel"
+    ],
+    "payoff_of": [
+     "tap_ability"
+    ]
+   }
+  ],
+  "cut_ids": [
+   "981b0e21-e5e6-4a1e-bfde-679d56623f7f",
+   "c05d5a51-8e39-4475-9743-1adc60283c5a",
+   "b7ee76bf-d15a-489e-8f05-414788f8f649",
+   "e90f298f-c54b-4fe8-82db-5b9153a57712",
+   "de1ca6ed-b275-4f62-ba05-f31b3659b352",
+   "a4e5693f-12a0-451e-818d-d6efc7b4ed25",
+   "610af0f7-b5e3-43fb-9d02-7c59bd99034c",
+   "447de961-106c-4189-83ce-ca63d487e1cd",
+   "9b271430-f53d-42d6-a547-2f286dd9bcb6",
+   "c42ce2e9-4dfe-468a-8f41-49e187cb91d4"
+  ]
+ }
+}

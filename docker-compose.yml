@@ -154,6 +154,8 @@ services:
       PUBLIC_HOSTNAME: ${PUBLIC_HOSTNAME:-}
     ports:
       - "127.0.0.1:3000:3000"
+    volumes:
+      - card-images:/data/card-images
     networks: [default, tunnel]
     depends_on:
       - hub-api-server
@@ -204,3 +206,4 @@ networks:
 volumes:
   pgdata:
   bulk-cache:
+  card-images:

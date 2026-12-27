@@ -1,6 +1,6 @@
 "use client";
 /**
- * The Synergy workspace: header, the three view tabs, and the context bar that carries the keyword and card
+ * The Synergy workspace: header, the view tabs, and the context bar that carries the keyword and card
  * between views. The view and both selections live in the URL, so links and Back work.
  */
 import { useMemo, useRef } from "react";
@@ -10,7 +10,7 @@ import { api } from "@/api/client";
 import type { DeckDetail } from "@/api/client";
 import { AiKeywordTag, ErrorState, isAiKeyword, useAsync } from "@/components/ui";
 import { FocusView } from "./FocusView";
-import { KeywordMapView } from "./KeywordMapView";
+import { BalanceView } from "./BalanceView";
 import { ThemesView } from "./ThemesView";
 import { buildModel, defaultCard, defaultKeyword, keywordOf } from "./model";
 import { LabView } from "./lab/LabView";
@@ -19,7 +19,7 @@ import styles from "./synergy.module.css";
 import { registerCards } from "@/components/ui/cardRegistry";
 
 const TABS: { view: View; label: string; sub: string }[] = [
-  { view: "map", label: "Keyword map", sub: "Overall synergy" },
+  { view: "balance", label: "Balance", sub: "Enablers and payoffs" },
   { view: "themes", label: "Themes", sub: "Cards per theme" },
   { view: "focus", label: "Focus", sub: "One card's partners" },
   { view: "lab", label: "Graph lab", sub: "Experimental force graph" },
@@ -84,6 +84,8 @@ function Workspace({ deck, deckId }: { deck: DeckDetail; deckId: number }) {
   const kwDef = keywordOf(model, kw);
   const cardRow = model.cardById.get(card);
   const stats = model.analysis.stats;
+  // The view that explains the keyword: Themes when it is a theme, otherwise the graph with every keyword.
+  const kwView: View = model.analysis.themes.themes.some((t) => t.keyword === kw) ? "themes" : "lab";
 
   return (
     <div className="page-wide">
@@ -122,31 +124,33 @@ function Workspace({ deck, deckId }: { deck: DeckDetail; deckId: number }) {
         </div>
       </div>
 
-      <div className={styles.context} aria-live="polite">
-        <span className="muted">Jump to</span>
-        <button
-          type="button"
-          className={`${styles.chip} ${styles.kwChip}`}
-          style={{ background: kwDef.color }}
-          onClick={() => go({ view: "map" })}
-        >
-          Keyword: {kwDef.name}
-          {isAiKeyword(kwDef) ? <AiKeywordTag /> : null}
-        </button>
-        <button type="button" className={`${styles.chip} ${styles.cardChip}`} onClick={() => go({ view: "focus" })}>
-          Card: {cardRow?.name ?? ""} <span className={styles.score}>{cardRow?.score ?? 0}</span>
-        </button>
-        <span className="muted">{stats.total_cards} cards in the deck. Pick a chip to open the view that explains it.</span>
-      </div>
+      {raw.view === "balance" ? null : (
+        <div className={styles.context} aria-live="polite">
+          <span className="muted">Jump to</span>
+          <button
+            type="button"
+            className={`${styles.chip} ${styles.kwChip}`}
+            style={{ background: kwDef.color }}
+            onClick={() => go({ view: kwView })}
+          >
+            Keyword: {kwDef.name}
+            {isAiKeyword(kwDef) ? <AiKeywordTag /> : null}
+          </button>
+          <button type="button" className={`${styles.chip} ${styles.cardChip}`} onClick={() => go({ view: "focus" })}>
+            Card: {cardRow?.name ?? ""} <span className={styles.score}>{cardRow?.score ?? 0}</span>
+          </button>
+          <span className="muted">{stats.total_cards} cards in the deck. Pick a chip to open the view that explains it.</span>
+        </div>
+      )}
 
       <div id="synergy-panel" role="tabpanel" aria-labelledby={`synergy-tab-${raw.view}`}>
-        {raw.view === "map" ? (
-          <KeywordMapView
+        {raw.view === "balance" ? (
+          <BalanceView
+            deckId={deckId}
             model={model}
-            kw={kw}
-            card={card}
+            kw={raw.kw ?? kw} // a row can be about a keyword no deck card has, which the model does not know
             onKeyword={(id) => go({ kw: id })}
-            onCard={(id) => go({ card: id })}
+            onCard={(id) => go({ view: "focus", card: id })}
           />
         ) : null}
         {raw.view === "themes" ? (

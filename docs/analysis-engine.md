@@ -106,7 +106,7 @@ A card’s score is the sum of its five strongest partner strengths, divided by 
 
 There are two theme views. The **deck theme percentages** on the Deck page come from the `themes.yaml` mapping; see Deck themes below. The **engine keyword themes**, described here, feed the Themes view of Synergy.
 
-An engine keyword theme is a keyword marked `engine: true` that at least 3 deck cards hold (min\_cards in thresholds.yaml). Core cards hold only that engine keyword. Bridge cards hold several engine keywords. Gaps are partner keywords (from the relations) that fewer than 3 cards hold. Theme strength is its card count relative to the largest theme, 0 to 100. Cards holding no engine keyword are counted as outside any theme. The keyword map counts, per keyword, the holders and enabler or payoff split, and per relation, the number of linked card pairs.
+An engine keyword theme is a keyword marked `engine: true` that at least 3 deck cards hold (min\_cards in thresholds.yaml). Core cards hold only that engine keyword. Bridge cards hold several engine keywords. Gaps are partner keywords (from the relations) that fewer than 3 cards hold. Theme strength is its card count relative to the largest theme, 0 to 100. Cards holding no engine keyword are counted as outside any theme. The keyword counts (`keyword_map`), used by the Graph lab and the chat, give, per keyword, the holders and enabler or payoff split, and per relation, the number of linked card pairs.
 
 **Example: your Tasha, the Witch Queen deck.** Four of its themes, from the stored analysis:
 

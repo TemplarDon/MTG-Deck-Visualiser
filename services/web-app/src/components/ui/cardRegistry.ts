@@ -1,9 +1,11 @@
+import { fullCardImage } from "./cardImage";
+
 /**
  * What the hover card preview knows: pictures of the cards seen so far, keyed by oracle id.
  * Any element with data-card={oracleId} shows the full card on hover (see CardPreview.tsx).
  * Canvas graphs have no element per card, so they call hoverCard() instead.
  */
-type Images = { normal?: string; large?: string; small?: string } | null | undefined;
+type Images = Parameters<typeof fullCardImage>[0];
 export type PreviewCard = { oracle_id: string; name: string; image_uris?: unknown };
 
 const byId = new Map<string, { name: string; url: string }>();
@@ -14,8 +16,7 @@ let namePattern: RegExp | null = null;
 export function registerCards(cards: readonly PreviewCard[]) {
   for (const c of cards) {
     if (byId.has(c.oracle_id)) continue;
-    const u = c.image_uris as Images;
-    const url = u?.normal ?? u?.large ?? u?.small;
+    const url = fullCardImage(c.image_uris as Images);
     if (!url) continue;
     byId.set(c.oracle_id, { name: c.name, url });
     idByName.set(c.name, c.oracle_id);

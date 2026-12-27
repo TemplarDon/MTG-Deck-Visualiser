@@ -17,7 +17,7 @@ DEFAULT_RELATION_WEIGHT = 2
 # Bump when tagging.py changes what it writes, so every card is tagged again.
 TAGGING_VERSION = "3"
 # Bump when any other analysis code changes a result, so saved decks are analysed again.
-ANALYSIS_CODE_VERSION = "9"
+ANALYSIS_CODE_VERSION = "10"
 
 # Keyword and signal ids that power, health and the bracket look up by name.
 REQUIRED_KEYWORDS = ("ramp", "draw", "removal", "wipe", "tutor", "recursion")

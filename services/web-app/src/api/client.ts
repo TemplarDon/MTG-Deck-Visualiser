@@ -40,6 +40,8 @@ export type DeckNotes = S["DeckNotes"];
 export type CardPartner = S["CardPartner"];
 export type Suggestions = operations["getSuggestions"]["responses"][200]["content"]["application/json"];
 export type SuggestedCard = Suggestions["gaps"][number]["cards"][number];
+export type Balance = operations["getBalance"]["responses"][200]["content"]["application/json"];
+export type BalanceCards = operations["getBalanceCards"]["responses"][200]["content"]["application/json"];
 export type SuggestionReasons = operations["getSuggestionReasons"]["responses"][200]["content"]["application/json"];
 export type SuggestionReason = SuggestionReasons["reasons"][number];
 export type ChatList = operations["listChats"]["responses"][200]["content"]["application/json"];
@@ -105,6 +107,11 @@ export const api = {
     ),
   /** Cards to add and, as a separate list, cards to consider cutting. */
   getSuggestions: (id: number) => request<Suggestions>("GET", `/decks/${id}/suggestions`),
+  /** The deck's enablers and payoffs for each part of its main themes. */
+  getBalance: (id: number) => request<Balance>("GET", `/decks/${id}/balance`),
+  /** Cards to add for both sides of every row. `trial` are cards being tried: they come back with the rows they fit. */
+  getBalanceCards: (id: number, trial: string[]) =>
+    request<BalanceCards>("GET", `/decks/${id}/balance/cards${trial.length ? `?trial=${encodeURIComponent(trial.join())}` : ""}`),
   /** The AI explanations asked for so far. Asks the AI nothing. */
   getSuggestionReasons: (id: number) => request<SuggestionReasons>("GET", `/decks/${id}/suggestions/reasons`),
   /** Asks the AI to explain one suggested card. Counts toward the daily limit unless it is already written. */

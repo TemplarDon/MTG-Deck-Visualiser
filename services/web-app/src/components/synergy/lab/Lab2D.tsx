@@ -7,6 +7,7 @@ import type { LabGraph, LabLink, LabNode } from "./labGraph";
 import { cardPicture, hoverCard } from "@/components/ui/cardRegistry";
 import { reducedMotion } from "@/components/graph/motion";
 import { CARD_BACK, pulseAt, ripplesOf, WAVE_MS, waveAt, WAVES } from "./effects";
+import { newPicture } from "@/components/ui/cardImage";
 
 type Props = {
   graph: LabGraph;
@@ -151,8 +152,7 @@ export default function Lab2D({ graph, width, height, showDirection, selectedId,
     if (done) return done;
     let img = images.current.get(url);
     if (!img) {
-      img = new Image();
-      img.src = url;
+      img = newPicture(url);
       images.current.set(url, img);
     }
     if (!img.complete || img.naturalWidth === 0) return undefined;

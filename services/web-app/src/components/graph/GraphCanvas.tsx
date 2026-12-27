@@ -3,7 +3,7 @@
  * Shared React Flow canvas for the Synergy views: dark theme, dotted background, zoom controls, minimap,
  * smooth node movement, and fit-to-view when the graph changes. Owned by step 0; agents use it, never edit it.
  *
- *   <GraphCanvas nodes={nodes} edges={edges} nodeTypes={nodeTypes} ariaLabel="Keyword map" height={640}
+ *   <GraphCanvas nodes={nodes} edges={edges} nodeTypes={nodeTypes} ariaLabel="Theme map" height={640}
  *                onNodeClick={(_, node) => select(node.id)} fitKey={selectedId} />
  *
  * - Nodes and edges are plain React Flow objects (see @xyflow/react types). Read-only: nodes can't be dragged

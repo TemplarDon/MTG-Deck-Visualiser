@@ -18,6 +18,7 @@
 //   GET, POST /decks/:id/suggestions/reasons     -> AI explanations; one asked for is ready about 2 s later
 //   GET, POST /decks/:id/chats...                -> deck chat: an answer takes about 3 s and shows its steps on the way.
 //                  A question with "fail" fails, one with "limit" is refused with 429. ?chat=off on the list turns it off
+//   GET  /decks/:id/balance, /balance/cards      -> data/balance.json (real output for the sample deck)
 //   GET  /decks/:id/suggestions                  -> data/suggestions.json (real output for the sample deck, shortened)
 //   POST /decks/:id/what-if {add, cut}            -> made-up before and after figures
 //   POST /decks/:id/ai-recheck                    -> 202 queued; deck ai is ready again about 2 s later
@@ -117,6 +118,7 @@ function insight(oracleId) {
 
 // Before and after for the trial list: made-up figures that move with the number of cards.
 const suggestions = load("suggestions.json");
+const balance = load("balance.json");
 // AI explanations: one asked for is queued, then ready about 2 s later. Each page load of a test may ask again.
 const reasons = new Map();
 const reasonState = () => ({ status: "on", daily_limit: 50, left: Math.max(0, 50 - reasons.size), reasons: [...reasons.values()] });
@@ -277,6 +279,14 @@ const server = createServer(async (req, res) => {
     if (req.method === "GET" && m(/^\/decks\/\d+\/synergy\/focus$/)) {
       const f = focus(url.searchParams.get("oracle_id"));
       return f ? send(res, 200, f) : error(res, 404, "not_found", "That card isn't in this deck's synergy graph.");
+    }
+    if (req.method === "GET" && m(/^\/decks\/\d+\/balance$/)) return send(res, 200, balance.balance);
+    if (req.method === "GET" && m(/^\/decks\/\d+\/balance\/cards$/)) {
+      // A trial card from the Suggestions page comes back too; here it always pays off the first row.
+      const known = new Set(balance.cards.cards.map((c) => c.oracle_id));
+      const extra = (url.searchParams.get("trial") ?? "").split(",").filter((id) => id && !known.has(id))
+        .map((id) => ({ oracle_id: id, name: "Trial card", enabler_of: [], payoff_of: [balance.balance.rows[0].keyword] }));
+      return send(res, 200, { ...balance.cards, cards: [...balance.cards.cards, ...extra] });
     }
     if (req.method === "GET" && m(/^\/decks\/\d+\/suggestions$/)) return send(res, 200, suggestions);
     if (req.method === "GET" && m(/^\/decks\/\d+\/suggestions\/reasons$/)) return send(res, 200, reasonState());

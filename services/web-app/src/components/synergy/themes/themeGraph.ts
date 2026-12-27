@@ -13,6 +13,7 @@ import { partnerStrengths, strengthStroke } from "../strength";
 import { isStrong, rippleDelay } from "@/components/graph/motion";
 import { partnerNode, type RippleData } from "@/components/graph/Ripple";
 import { isAiKeyword } from "@/components/ui/AiKeyword";
+import { artImage } from "@/components/ui/cardImage";
 
 /** Layout space in px. The canvas fits the view to the nodes, so this only sets the spacing. */
 export const THEME_LAYOUT = { width: 1400, height: 900 };
@@ -69,8 +70,7 @@ export function hubSize(name: string, strength: number): { width: number; height
 
 /** Card art when the card has one, else undefined (the node then shows a coloured dot). */
 export function artOf(card: AnalysedCard): string | undefined {
-  const uris = card.image_uris as { art_crop?: string } | null | undefined;
-  return uris?.art_crop || undefined;
+  return artImage(card.image_uris);
 }
 
 /** Points for every hub and every member card. Same input, same output. */

@@ -6,6 +6,7 @@ import { cardPicture } from "@/components/ui/cardRegistry";
 import type { TrialSide } from "@/components/suggestions/useTrial";
 import { blocksOf, problemText, stepText, type ChatCard } from "./words";
 import s from "./chat.module.css";
+import { fullCardImage, smallCardImage } from "@/components/ui/cardImage";
 
 /** What the message needs to know about the deck as it is now. */
 export type TrialControls = {
@@ -124,7 +125,7 @@ function CardRow({ card: c, trial }: { card: ChatCard; trial: TrialControls }) {
   const id = c.oracle_id;
   const problem = problemText(c);
   const side = c.role === "add" || c.role === "cut" ? c.role : null;
-  const picture = c.image_uris?.small ?? c.image_uris?.normal ?? (id ? cardPicture(id)?.url : undefined);
+  const picture = smallCardImage(c.image_uris) ?? fullCardImage(c.image_uris) ?? (id ? cardPicture(id)?.url : undefined);
   const on = side !== null && id !== undefined && trial.has(side, id);
   return (
     <li className={s.card}>

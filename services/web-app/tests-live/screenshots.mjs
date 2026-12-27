@@ -10,7 +10,7 @@ const shots = [
   ["1-my-decks", "/"],
   ["2-import", "/import"],
   ["3-deck", `/decks/${id}`],
-  ["4-synergy-map", `/decks/${id}/synergy?view=map`],
+  ["4-synergy-balance", `/decks/${id}/synergy?view=balance`],
   ["5-synergy-themes", `/decks/${id}/synergy?view=themes`],
 ];
 for (const [name, path] of shots) {

@@ -5,7 +5,7 @@ const base = "http://127.0.0.1:3000";
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 2 });
 const out = [];
-for (const [name, path] of [["ui-deck", `/decks/${id}`], ["ui-map", `/decks/${id}/synergy?view=map`],
+for (const [name, path] of [["ui-deck", `/decks/${id}`], ["ui-balance", `/decks/${id}/synergy?view=balance`],
   ["ui-themes", `/decks/${id}/synergy?view=themes`], ["ui-focus", `/decks/${id}/synergy?view=focus`]]) {
   await page.goto(base + path, { waitUntil: "load" });
   await page.waitForTimeout(3500);

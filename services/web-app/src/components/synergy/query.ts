@@ -1,9 +1,9 @@
 /**
- * URL state for the Synergy workspace: ?view=map|themes|focus&kw=<keyword id>&card=<oracle id>.
+ * URL state for the Synergy workspace: ?view=balance|themes|focus|lab&kw=<keyword id>&card=<oracle id>.
  * Plain functions so the page and the views agree on one shape.
  */
 
-export const VIEWS = ["map", "themes", "focus", "lab"] as const;
+export const VIEWS = ["balance", "themes", "focus", "lab"] as const;
 export type View = (typeof VIEWS)[number];
 
 export type SynergyQuery = {
@@ -16,7 +16,7 @@ export type SynergyQuery = {
 export function readQuery(params: { get(name: string): string | null }): SynergyQuery {
   const view = params.get("view") ?? "";
   return {
-    view: (VIEWS as readonly string[]).includes(view) ? (view as View) : "map",
+    view: (VIEWS as readonly string[]).includes(view) ? (view as View) : "balance",
     kw: params.get("kw"),
     card: params.get("card"),
   };

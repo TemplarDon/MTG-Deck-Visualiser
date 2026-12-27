@@ -255,6 +255,7 @@ type analysisStub struct {
 	estimate    int
 	power       float64
 	lastTarget  string // target_bracket of the last suggestions request
+	lastTrial   string // the trial cards of the last balance request
 	lastWhatIf  commonapi.WhatIfRequest
 	override    map[string]any // keys replace the fake analysis's keys (the insight tests set cards, edges, bracket)
 }
@@ -334,6 +335,28 @@ func newAnalysisStub(t *testing.T) *analysisStub {
 			Cuts:       []commonapi.CutCard{{OracleId: "main-001", Name: "Card", Themes: []string{}, Reason: "Why."}},
 		})
 	})
+	balance := func(reply func(id int64) any) http.HandlerFunc {
+		return func(w http.ResponseWriter, r *http.Request) {
+			id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
+			st.mu.Lock()
+			ok := st.analysed[id]
+			st.lastTarget, st.lastTrial = r.URL.Query().Get("target_bracket"), r.URL.Query().Get("trial")
+			st.mu.Unlock()
+			if !ok {
+				writeStubError(w, http.StatusNotFound, "not_found", "Version not analysed.")
+				return
+			}
+			platform.WriteJSON(w, http.StatusOK, reply(id))
+		}
+	}
+	mux.HandleFunc("GET /analysis/{id}/balance", balance(func(id int64) any {
+		return commonapi.DeckBalance{DeckVersionId: id, NotCompared: []string{}, Rows: []commonapi.BalanceRow{
+			{Keyword: "theft", Title: "Theft", Theme: "Theft", EnablerIds: []string{"main-001"}, PayoffIds: []string{}}}}
+	}))
+	mux.HandleFunc("GET /analysis/{id}/balance/cards", balance(func(id int64) any {
+		return commonapi.BalanceCards{DeckVersionId: id, Rows: []commonapi.BalanceCardsRow{}, Cards: []commonapi.BalanceCard{},
+			CutIds: []string{"main-001"}}
+	}))
 	mux.HandleFunc("POST /analysis/{id}/what-if", func(w http.ResponseWriter, r *http.Request) {
 		var body commonapi.WhatIfRequest
 		_ = json.NewDecoder(r.Body).Decode(&body)

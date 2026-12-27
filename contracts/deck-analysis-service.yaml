@@ -58,6 +58,30 @@ paths:
       responses:
         "200": { description: The suggestions, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/EngineSuggestions' } } } }
         "404": { description: Version not analysed yet, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/Error' } } } }
+  /analysis/{deck_version_id}/balance:
+    get:
+      operationId: getBalance
+      description: The deck's enablers and payoffs for each part of its main themes. Worked out on request, no AI.
+      parameters:
+        - { name: deck_version_id, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: extra_turn_threshold, in: query, schema: { type: integer, minimum: 1 } }
+      responses:
+        "200": { description: The counts, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/DeckBalance' } } } }
+        "404": { description: Version not analysed yet, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/Error' } } } }
+  /analysis/{deck_version_id}/balance/cards:
+    get:
+      operationId: getBalanceCards
+      description: |
+        Cards to add for both sides of every balance row, under the same limits as the suggestions. Slower than the
+        counts, because it goes through every card the deck could add.
+      parameters:
+        - { name: deck_version_id, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: trial, in: query, schema: { type: string, maxLength: 8000 }, description: 'Oracle ids of cards being tried, separated by commas. They are returned with the rows they fit.' }
+        - { name: target_bracket, in: query, schema: { type: integer, minimum: 1, maximum: 5 } }
+        - { name: extra_turn_threshold, in: query, schema: { type: integer, minimum: 1 } }
+      responses:
+        "200": { description: The cards, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/BalanceCards' } } } }
+        "404": { description: Version not analysed yet, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/Error' } } } }
   /analysis/{deck_version_id}/what-if:
     post:
       operationId: whatIf

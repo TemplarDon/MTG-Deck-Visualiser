@@ -38,6 +38,15 @@ DEFAULT_EXTRA_TURN_THRESHOLD = 2  # the app's default setting, when the caller g
 
 
 @dataclass(frozen=True)
+class Pairing:
+    """A keyword of a main theme that can be paid off, and the keywords whose enablers feed it."""
+
+    keyword: KeywordRule
+    theme: str
+    feeders: frozenset[str]
+
+
+@dataclass(frozen=True)
 class Gap:
     keyword: str
     name: str
@@ -87,25 +96,30 @@ def pays_off(card: DeckCard, keyword: str, config: dict) -> bool:
     return any(t.keyword == keyword and t.role == PAYOFF for t in card.tags)
 
 
-def _enables(card: DeckCard, keywords: frozenset[str], by_type: bool = True) -> bool:
+def enables(card: DeckCard, keywords: frozenset[str], by_type: bool = True) -> bool:
     return any(t.keyword in keywords and t.role == ENABLER and (by_type or t.source != TYPE) for t in card.tags)
+
+
+def pairings(rules: Rules, theme_config: dict, themes: list[dict], config: dict) -> list[Pairing]:
+    """The payoff keywords of the deck's main themes, in rules order."""
+    names = {t["name"] for t in main_themes(themes, config)}
+    theme_of = {k: t["name"] for t in theme_config["themes"] for k in t["keywords"] if t["name"] in names}
+    return [Pairing(k, theme_of[k.id], feeders(k, rules, config["min_link_weight"]))
+            for k in rules.keywords if k.id in theme_of and _can_pay_off(k)]
 
 
 def find_gaps(cards: list[DeckCard], rules: Rules, theme_config: dict, themes: list[dict], config: dict) -> list[Gap]:
     """The gaps in the deck's main themes: biggest theme first, then the most lopsided."""
-    percent = {t["name"]: t["percent"] for t in main_themes(themes, config)}
-    theme_of = {k: t["name"] for t in theme_config["themes"] for k in t["keywords"] if t["name"] in percent}
+    percent = {t["name"]: t["percent"] for t in themes}
     spells = [c for c in deck_cards(cards) if not c.is_land]
     need, spare = config["short_of_enablers"], config["short_of_payoffs"]
     found = []
-    for keyword in rules.keywords:
-        if keyword.id not in theme_of or not _can_pay_off(keyword):
-            continue
-        feeding = feeders(keyword, rules, config["min_link_weight"])
+    for pairing in pairings(rules, theme_config, themes, config):
+        keyword, theme, feeding = pairing.keyword, pairing.theme, pairing.feeders
         payoffs = [c.oracle_id for c in spells if pays_off(c, keyword.id, config)]
-        enablers = [c.oracle_id for c in spells if _enables(c, feeding)]
+        enablers = [c.oracle_id for c in spells if enables(c, feeding)]
         # Every instant enables "spells" by its type alone, which does not make a deck want spell payoffs.
-        chosen = [c.oracle_id for c in spells if _enables(c, feeding, by_type=False)]
+        chosen = [c.oracle_id for c in spells if enables(c, feeding, by_type=False)]
         if len(payoffs) >= need["min_payoffs"] and len(enablers) < len(payoffs) * need["enablers_per_payoff"]:
             missing, have = ENABLER, enablers
             size = len(payoffs) * need["enablers_per_payoff"] / max(1, len(enablers))
@@ -114,7 +128,6 @@ def find_gaps(cards: list[DeckCard], rules: Rules, theme_config: dict, themes: l
             size = len(chosen) / (max(1, len(payoffs)) * spare["enablers_per_payoff"])
         else:
             continue
-        theme = theme_of[keyword.id]
         found.append((-percent[theme], -size, keyword.id,
                       Gap(keyword.id, keyword.name, theme, missing, tuple(payoffs), tuple(have), feeding, 1 / size)))
     return [gap for *_, gap in sorted(found, key=lambda row: row[:3])]
@@ -276,14 +289,24 @@ def gap_factors(gaps: list[Gap], config: dict) -> dict[str, float]:
     return {i: over.get(i, 1.0) / (most if i in short else 1.0) for i in over.keys() | short}
 
 
-def gap_words(gap: Gap, config: dict) -> tuple[str, str]:
-    """What to call the cards that feed the gap's keyword and the cards that pay it off, in plain words."""
-    if words := config["gap_words"].get(gap.keyword):
+def side_words(keyword: str, name: str, config: dict) -> tuple[str, str]:
+    """What to call the cards that feed a keyword and the cards that pay it off, in plain words."""
+    if words := config["gap_words"].get(keyword):
         return words["feeds"], words["pays"]
-    if gap.keyword.startswith(typal.KEYWORD_PREFIX):
-        kind = gap.name.removesuffix(" typal")
+    if keyword.startswith(typal.KEYWORD_PREFIX):
+        kind = name.removesuffix(" typal")
         return f"{kind} cards", f"cards that reward {kind} cards"
-    return f'cards that feed "{gap.name}"', f'payoffs for "{gap.name}"'
+    return f'cards that feed "{name}"', f'payoffs for "{name}"'
+
+
+def row_title(keyword: KeywordRule, config: dict) -> str:
+    """What to call both sides of a keyword together."""
+    words = config["gap_words"].get(keyword.id)
+    return words["title"] if words else keyword.name
+
+
+def gap_words(gap: Gap, config: dict) -> tuple[str, str]:
+    return side_words(gap.keyword, gap.name, config)
 
 
 def cut_reason(card: DeckCard, supported: list[str], gaps: list[Gap], over_bracket: int | None,
@@ -379,35 +402,67 @@ def bracket_guard(conn, deck: list[DeckCard], combos: list[DeckCombo], target: i
 
 
 @dataclass
-class Prepared:
-    """A deck and its candidates, tagged and with the deck's themes worked out."""
+class PreparedDeck:
+    """A deck, tagged and with its themes worked out."""
 
     deck: list[DeckCard]
-    candidates: list[DeckCard]
-    listings: dict[str, Listing]
     rules: Rules
     themes: list[dict]
     theme_config: dict
-    deck_ranks: dict[str, int | None]    # EDHREC rank per deck card, for suggest_check
+
+
+@dataclass
+class Prepared(PreparedDeck):
+    """The deck with its candidates, tagged the same way."""
+
+    candidates: list[DeckCard]
+    listings: dict[str, Listing]
+    deck_ranks: dict[str, int | None]    # EDHREC rank per deck card
+
+
+def deck_inputs(analysis: DeckAnalysis) -> list[tuple[str, int, str]]:
+    return [(c.oracle_id, c.qty, c.board.value) for c in analysis.cards]
+
+
+def prepare_deck(conn, inputs: list[tuple[str, int, str]], rules: Rules, rows: list | None = None) -> PreparedDeck:
+    """inputs: (oracle_id, qty, board) of the deck. The same steps as service.compute(), up to the themes.
+    `rows` are the stored AI-made keywords, when the caller has loaded them."""
+    theme_rules = rules_module.load_theme_rules()
+    cards = load_deck_cards(conn, inputs, rules)
+    deck_rules, typal_themes = typal.apply(cards, rules, theme_rules["typal"])
+    deck_rules, ai_themes = ai_keywords.apply(cards, deck_rules, ai_keywords.load(conn) if rows is None else rows)
+    config = {**theme_rules, "themes": theme_rules["themes"] + typal_themes + ai_themes}
+    return PreparedDeck(deck_cards(cards), deck_rules, deck_themes.deck_themes(cards, config), config)
 
 
 def prepare(conn, inputs: list[tuple[str, int, str]], rules: Rules) -> Prepared:
-    """inputs: (oracle_id, qty, board) of the deck. The same steps as service.compute(), up to the themes."""
-    theme_rules = rules_module.load_theme_rules()
-    cards = load_deck_cards(conn, inputs, rules)
-    candidates, listings = load_candidates(conn, deck_cards(cards), rules)
-    base = {k.id for k in rules.keywords}
-    deck_rules, typal_themes = typal.apply(cards, rules, theme_rules["typal"])
+    """The deck, and every card it could add. Slow: that is most of the card database."""
     rows = ai_keywords.load(conn)
-    deck_rules, ai_themes = ai_keywords.apply(cards, deck_rules, rows)
-    added = {k.id for k in deck_rules.keywords} - base
+    ready = prepare_deck(conn, inputs, rules, rows)
+    candidates, listings = load_candidates(conn, ready.deck, rules)
+    added = {k.id for k in ready.rules.keywords} - {k.id for k in rules.keywords}
     typal.tag_candidates(candidates, sorted(k for k in added if k.startswith(typal.KEYWORD_PREFIX)))
     ai_keywords.tag_candidates(candidates, rows, added)
-    config = {**theme_rules, "themes": theme_rules["themes"] + typal_themes + ai_themes}
     ranks = dict(conn.execute("SELECT oracle_id, edhrec_rank FROM card.cards WHERE oracle_id = ANY(%s)",
-                              ([c.oracle_id for c in cards],)).fetchall())
-    return Prepared(deck_cards(cards), candidates, listings, deck_rules, deck_themes.deck_themes(cards, config),
-                    config, ranks)
+                              ([oracle_id for oracle_id, _, _ in inputs],)).fetchall())
+    return Prepared(ready.deck, ready.rules, ready.themes, ready.theme_config, candidates, listings, ranks)
+
+
+@dataclass(frozen=True)
+class Cuts:
+    cards: list[DeckCard]        # weakest first
+    too_high: set[str]           # the cards that push the deck above its target bracket
+
+
+def cards_to_cut(ready: Prepared, analysis: DeckAnalysis, combos: list[DeckCombo], gaps: list[Gap],
+                 target_bracket: int | None, settings: AnalysisSettings, config: dict) -> Cuts:
+    worst = max((x.edhrec_rank or 0 for x in ready.listings.values()), default=0)
+    too_high = set(bracket.estimate(ready.deck, combos, Intent(target_bracket=target_bracket), settings).cards_to_cut)
+    illegal = {c.oracle_id for c in ready.deck if not c.legal_commander}
+    return Cuts(cuts.rank_cuts(
+        ready.deck, combos,
+        keep_values(ready.deck, analysis.edges, ready.deck_ranks, worst, ready.themes, ready.theme_config, config),
+        too_high | illegal, gap_factors(gaps, config), config), too_high)
 
 
 def engine_suggestions(conn, analysis: DeckAnalysis, combos: list[DeckCombo], rules: Rules,
@@ -415,25 +470,19 @@ def engine_suggestions(conn, analysis: DeckAnalysis, combos: list[DeckCombo], ru
                        extra_turn_threshold: int | None = None) -> EngineSuggestions:
     """The engine suggestions for an analysed deck version."""
     config = rules_module.load_suggestion_rules()
-    ready = prepare(conn, [(c.oracle_id, c.qty, c.board.value) for c in analysis.cards], rules)
+    ready = prepare(conn, deck_inputs(analysis), rules)
     settings = AnalysisSettings(extra_turn_threshold=extra_turn_threshold or DEFAULT_EXTRA_TURN_THRESHOLD)
     allowed = bracket_guard(conn, ready.deck, combos, target_bracket, settings)
     gaps = find_gaps(ready.deck, ready.rules, ready.theme_config, ready.themes, config)
     scored = score_candidates(ready.candidates, ready.listings, ready.themes, ready.theme_config, config)
 
-    worst = max((x.edhrec_rank or 0 for x in ready.listings.values()), default=0)
-    too_high = set(bracket.estimate(ready.deck, combos, Intent(target_bracket=target_bracket), settings).cards_to_cut)
-    illegal = {c.oracle_id for c in ready.deck if not c.legal_commander}
     counts = job_counts(ready.deck, config)
-    cut_cards = cuts.rank_cuts(
-        ready.deck, combos,
-        keep_values(ready.deck, analysis.edges, ready.deck_ranks, worst, ready.themes, ready.theme_config, config),
-        too_high | illegal, gap_factors(gaps, config), config)
+    cut = cards_to_cut(ready, analysis, combos, gaps, target_bracket, settings, config)
 
     def cut_model(card: DeckCard) -> CutCard:
         support = theme_support(card, ready.themes, ready.theme_config)
         supported = [t["name"] for t in main_themes(ready.themes, config) if t["name"] in support]
-        above = target_bracket if card.oracle_id in too_high else None
+        above = target_bracket if card.oracle_id in cut.too_high else None
         return CutCard(oracle_id=card.oracle_id, name=card.name, themes=supported,
                        reason=cut_reason(card, supported, gaps, above, counts, config))
 
@@ -458,5 +507,5 @@ def engine_suggestions(conn, analysis: DeckAnalysis, combos: list[DeckCombo], ru
         ) for gap, items in rank_gaps(gaps, scored, config, allowed)],
         categories=[SuggestionCategory(id=c["id"], name=c["name"], cards=[model(i) for i in items])
                     for c, items in rank_categories(scored, config, allowed)],
-        cuts=[cut_model(c) for c in cut_cards],
+        cuts=[cut_model(c) for c in cut.cards],
     )

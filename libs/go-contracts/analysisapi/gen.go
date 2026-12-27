@@ -61,6 +61,19 @@ type GetAnalysisParams struct {
 	ExtraTurnThreshold *int `form:"extra_turn_threshold,omitempty" json:"extra_turn_threshold,omitempty"`
 }
 
+// GetBalanceParams defines parameters for GetBalance.
+type GetBalanceParams struct {
+	ExtraTurnThreshold *int `form:"extra_turn_threshold,omitempty" json:"extra_turn_threshold,omitempty"`
+}
+
+// GetBalanceCardsParams defines parameters for GetBalanceCards.
+type GetBalanceCardsParams struct {
+	// Trial Oracle ids of cards being tried, separated by commas. They are returned with the rows they fit.
+	Trial              *string `form:"trial,omitempty" json:"trial,omitempty"`
+	TargetBracket      *int    `form:"target_bracket,omitempty" json:"target_bracket,omitempty"`
+	ExtraTurnThreshold *int    `form:"extra_turn_threshold,omitempty" json:"extra_turn_threshold,omitempty"`
+}
+
 // GetFocusParams defines parameters for GetFocus.
 type GetFocusParams struct {
 	OracleId           string `form:"oracle_id" json:"oracle_id"`
@@ -185,6 +198,17 @@ type ClientInterface interface {
 	// A result made with older rules, an older setting or before an AI answer arrived counts as missing.
 	GetAnalysis(ctx context.Context, deckVersionId int64, params *GetAnalysisParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetBalance performs a GET /analysis/{deck_version_id}/balance (the `GetBalance` operationId) request.
+	//
+	// The deck's enablers and payoffs for each part of its main themes. Worked out on request, no AI.
+	GetBalance(ctx context.Context, deckVersionId int64, params *GetBalanceParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetBalanceCards performs a GET /analysis/{deck_version_id}/balance/cards (the `GetBalanceCards` operationId) request.
+	//
+	// Cards to add for both sides of every balance row, under the same limits as the suggestions. Slower than the
+	// counts, because it goes through every card the deck could add.
+	GetBalanceCards(ctx context.Context, deckVersionId int64, params *GetBalanceCardsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetFocus performs a GET /analysis/{deck_version_id}/focus (the `GetFocus` operationId) request.
 	GetFocus(ctx context.Context, deckVersionId int64, params *GetFocusParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -283,6 +307,37 @@ func (c *Client) AnalyseDeck(ctx context.Context, body AnalyseDeckJSONRequestBod
 // A result made with older rules, an older setting or before an AI answer arrived counts as missing.
 func (c *Client) GetAnalysis(ctx context.Context, deckVersionId int64, params *GetAnalysisParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetAnalysisRequest(c.Server, deckVersionId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetBalance performs a GET /analysis/{deck_version_id}/balance (the `GetBalance` operationId) request.
+//
+// The deck's enablers and payoffs for each part of its main themes. Worked out on request, no AI.
+func (c *Client) GetBalance(ctx context.Context, deckVersionId int64, params *GetBalanceParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetBalanceRequest(c.Server, deckVersionId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetBalanceCards performs a GET /analysis/{deck_version_id}/balance/cards (the `GetBalanceCards` operationId) request.
+//
+// Cards to add for both sides of every balance row, under the same limits as the suggestions. Slower than the
+// counts, because it goes through every card the deck could add.
+func (c *Client) GetBalanceCards(ctx context.Context, deckVersionId int64, params *GetBalanceCardsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetBalanceCardsRequest(c.Server, deckVersionId, params)
 	if err != nil {
 		return nil, err
 	}
@@ -525,6 +580,152 @@ func NewGetAnalysisRequest(server string, deckVersionId int64, params *GetAnalys
 		// styled parameters, preserving literal commas as delimiters
 		// per the OpenAPI spec (e.g. "color=blue,black,brown").
 		var rawQueryFragments []string
+
+		if params.ExtraTurnThreshold != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "extra_turn_threshold", *params.ExtraTurnThreshold, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetBalanceRequest constructs an http.Request for the GetBalance method
+func NewGetBalanceRequest(server string, deckVersionId int64, params *GetBalanceParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "deck_version_id", deckVersionId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "integer", Format: "int64"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/analysis/" + pathParam0 + "/balance"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.ExtraTurnThreshold != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "extra_turn_threshold", *params.ExtraTurnThreshold, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetBalanceCardsRequest constructs an http.Request for the GetBalanceCards method
+func NewGetBalanceCardsRequest(server string, deckVersionId int64, params *GetBalanceCardsParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "deck_version_id", deckVersionId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "integer", Format: "int64"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/analysis/" + pathParam0 + "/balance/cards"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Trial != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "trial", *params.Trial, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.TargetBracket != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "target_bracket", *params.TargetBracket, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
 
 		if params.ExtraTurnThreshold != nil {
 
@@ -961,6 +1162,21 @@ type ClientWithResponsesInterface interface {
 	// Returns a wrapper object for the known response body format(s).
 	GetAnalysisWithResponse(ctx context.Context, deckVersionId int64, params *GetAnalysisParams, reqEditors ...RequestEditorFn) (*GetAnalysisResponse, error)
 
+	// GetBalanceWithResponse performs a GET /analysis/{deck_version_id}/balance (the `GetBalance` operationId) request.
+	//
+	// The deck's enablers and payoffs for each part of its main themes. Worked out on request, no AI.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetBalanceWithResponse(ctx context.Context, deckVersionId int64, params *GetBalanceParams, reqEditors ...RequestEditorFn) (*GetBalanceResponse, error)
+
+	// GetBalanceCardsWithResponse performs a GET /analysis/{deck_version_id}/balance/cards (the `GetBalanceCards` operationId) request.
+	//
+	// Cards to add for both sides of every balance row, under the same limits as the suggestions. Slower than the
+	// counts, because it goes through every card the deck could add.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetBalanceCardsWithResponse(ctx context.Context, deckVersionId int64, params *GetBalanceCardsParams, reqEditors ...RequestEditorFn) (*GetBalanceCardsResponse, error)
+
 	// GetFocusWithResponse performs a GET /analysis/{deck_version_id}/focus (the `GetFocus` operationId) request.
 	//
 	// Returns a wrapper object for the known response body format(s).
@@ -1124,6 +1340,102 @@ func (r GetAnalysisResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetAnalysisResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetBalanceResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *externalRef0.DeckBalance
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *externalRef0.Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetBalanceResponse) GetJSON200() *externalRef0.DeckBalance {
+	return r.JSON200
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetBalanceResponse) GetJSON404() *externalRef0.Error {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r GetBalanceResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetBalanceResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetBalanceResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetBalanceResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetBalanceCardsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *externalRef0.BalanceCards
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *externalRef0.Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetBalanceCardsResponse) GetJSON200() *externalRef0.BalanceCards {
+	return r.JSON200
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetBalanceCardsResponse) GetJSON404() *externalRef0.Error {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r GetBalanceCardsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetBalanceCardsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetBalanceCardsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetBalanceCardsResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -1514,6 +1826,33 @@ func (c *ClientWithResponses) GetAnalysisWithResponse(ctx context.Context, deckV
 	return ParseGetAnalysisResponse(rsp)
 }
 
+// GetBalanceWithResponse performs a GET /analysis/{deck_version_id}/balance (the `GetBalance` operationId) request.
+//
+// The deck's enablers and payoffs for each part of its main themes. Worked out on request, no AI.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetBalanceWithResponse(ctx context.Context, deckVersionId int64, params *GetBalanceParams, reqEditors ...RequestEditorFn) (*GetBalanceResponse, error) {
+	rsp, err := c.GetBalance(ctx, deckVersionId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetBalanceResponse(rsp)
+}
+
+// GetBalanceCardsWithResponse performs a GET /analysis/{deck_version_id}/balance/cards (the `GetBalanceCards` operationId) request.
+//
+// Cards to add for both sides of every balance row, under the same limits as the suggestions. Slower than the
+// counts, because it goes through every card the deck could add.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetBalanceCardsWithResponse(ctx context.Context, deckVersionId int64, params *GetBalanceCardsParams, reqEditors ...RequestEditorFn) (*GetBalanceCardsResponse, error) {
+	rsp, err := c.GetBalanceCards(ctx, deckVersionId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetBalanceCardsResponse(rsp)
+}
+
 // GetFocusWithResponse performs a GET /analysis/{deck_version_id}/focus (the `GetFocus` operationId) request.
 //
 // Returns a wrapper object for the known response body format(s).
@@ -1695,6 +2034,72 @@ func ParseGetAnalysisResponse(rsp *http.Response) (*GetAnalysisResponse, error) 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest externalRef0.DeckAnalysis
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest externalRef0.Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetBalanceResponse parses an HTTP response from a GetBalanceWithResponse call
+func ParseGetBalanceResponse(rsp *http.Response) (*GetBalanceResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetBalanceResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest externalRef0.DeckBalance
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest externalRef0.Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetBalanceCardsResponse parses an HTTP response from a GetBalanceCardsWithResponse call
+func ParseGetBalanceCardsResponse(rsp *http.Response) (*GetBalanceCardsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetBalanceCardsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest externalRef0.BalanceCards
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}

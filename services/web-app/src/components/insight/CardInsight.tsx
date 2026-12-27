@@ -15,6 +15,7 @@ import { useDeckNotes } from "@/components/ai/useDeckNotes";
 import { registerCards } from "@/components/ui/cardRegistry";
 import { CardText } from "@/components/ui/CardText";
 import { TiltCard } from "@/components/ui/TiltCard";
+import { largeCardImage } from "@/components/ui/cardImage";
 
 /** Read-only insight for one card in one deck: loads the card and the deck, then shows the sections. */
 export function CardInsight({ deckId, oracleId }: { deckId: number; oracleId: string }) {
@@ -99,7 +100,7 @@ function Loaded({
   const keywords = new Map(deck.analysis.keywords.map((k) => [k.id, k] as const));
   const byId = cardsById(deck.analysis.cards);
   registerCards(deck.analysis.cards);
-  const art = card.image_uris?.large ?? card.image_uris?.normal;
+  const art = largeCardImage(card.image_uris);
   const aiOff = deck.ai?.state === "off";
   const spells = deck.analysis.cards.filter((c) => c.board !== "maybe" && c.group !== "Land");
   const rank = 1 + spells.filter((c) => c.links > inDeck.links).length;

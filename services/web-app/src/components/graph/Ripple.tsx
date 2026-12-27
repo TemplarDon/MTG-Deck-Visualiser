@@ -17,7 +17,7 @@ export type RippleData = {
   [key: string]: unknown;
 };
 
-export function RippleOverlay({ path, width, data }: { path: string; width: number; data: RippleData }) {
+function RippleOverlay({ path, width, data }: { path: string; width: number; data: RippleData }) {
   return (
     <>
       {data.strong ? (

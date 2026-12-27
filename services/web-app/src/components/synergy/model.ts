@@ -21,8 +21,6 @@ export type SynergyModel = {
   keywordById: Map<string, KeywordDef>;
   /** Keywords that are in at least one rule, in the order the analysis gives them. */
   mapKeywords: KeywordStat[];
-  /** Keywords in no rule yet. */
-  looseKeywords: KeywordStat[];
   statById: Map<string, KeywordStat>;
   pairs: KeywordPair[];
   maxWeight: number;
@@ -46,7 +44,6 @@ export function buildModel(analysis: DeckAnalysis): SynergyModel {
     synergy,
     keywordById: new Map(analysis.keywords.map((k) => [k.id, k])),
     mapKeywords: keywords.filter((k) => k.in_rule),
-    looseKeywords: keywords.filter((k) => !k.in_rule),
     statById: new Map(keywords.map((k) => [k.keyword, k])),
     pairs,
     maxWeight: Math.max(1, ...pairs.map((p) => p.weight)),
@@ -69,14 +66,6 @@ export function keywordOf(model: SynergyModel, id: string): KeywordDef {
   );
 }
 
-/** Engine keywords on a card (from its tags), without `except`, one per keyword. */
-export function otherEngineKeywords(model: SynergyModel, card: AnalysedCard, except: string): KeywordDef[] {
-  const ids = [...new Set(card.tags.map((t) => t.keyword))];
-  return ids
-    .filter((id) => id !== except && model.keywordById.get(id)?.engine)
-    .map((id) => keywordOf(model, id));
-}
-
 /** The keyword with the most cards among those in a rule. Used when the URL names none. */
 export function defaultKeyword(model: SynergyModel): string {
   const best = [...model.mapKeywords].sort((a, b) => b.count - a.count)[0];
@@ -93,16 +82,34 @@ export function rankOf(model: SynergyModel, card: AnalysedCard): number {
   return 1 + model.synergy.filter((c) => c.links > card.links).length;
 }
 
-/** Cards for a keyword id from the keyword map, best score first. */
-export function cardsForKeyword(model: SynergyModel, keyword: string): AnalysedCard[] {
-  const ids = new Set(model.statById.get(keyword)?.oracle_ids ?? []);
-  return model.synergy.filter((c) => ids.has(c.oracle_id));
-}
+/** Links counted toward a card's strength on one side of a balance row. */
+const TOP_LINKS = 5;
 
-/** Pairs that involve a keyword, strongest first, with their index in the pairs list. */
-export function pairsFor(model: SynergyModel, keyword: string): { index: number; pair: KeywordPair; partner: string }[] {
-  return model.pairs
-    .map((pair, index) => ({ index, pair, partner: pair.a === keyword ? pair.b : pair.a }))
-    .filter((x) => x.pair.a === keyword || x.pair.b === keyword)
-    .sort((x, y) => y.pair.weight - x.pair.weight);
+/**
+ * How strongly each card of `ids` links to the cards of `others`, 0 to 100: the average of its strongest links, up to
+ * five. Empty when there is no other card to link to, or for an old stored result without strengths.
+ */
+export function linkStrengths(model: SynergyModel, ids: string[], others: string[]): Map<string, number> {
+  if (!model.analysis.edges.some((e) => e.strength != null)) return new Map();
+  const mine = new Set(ids);
+  const other = new Set(others);
+  const best = new Map<string, Map<string, number>>();
+  const note = (a: string, b: string, strength: number) => {
+    if (!mine.has(a) || !other.has(b)) return;
+    const links = best.get(a) ?? new Map<string, number>();
+    links.set(b, Math.max(strength, links.get(b) ?? 0));
+    best.set(a, links);
+  };
+  for (const e of model.analysis.edges) {
+    note(e.a, e.b, e.strength ?? 0);
+    note(e.b, e.a, e.strength ?? 0);
+  }
+  const out = new Map<string, number>();
+  for (const id of ids) {
+    const count = Math.min(TOP_LINKS, others.filter((o) => o !== id).length);
+    if (!count) continue;
+    const top = [...(best.get(id)?.values() ?? [])].sort((a, b) => b - a).slice(0, TOP_LINKS);
+    out.set(id, Math.round(top.reduce((sum, x) => sum + x, 0) / count));
+  }
+  return out;
 }

@@ -29,7 +29,7 @@ test("My decks lists the imported deck, and its Synergy workspace loads all thre
   const id = deck.id;
   await page.goto("/");
   await expect(page.getByText(deck.name).first()).toBeVisible();
-  for (const view of ["map", "themes", "focus"]) {
+  for (const view of ["balance", "themes", "focus"]) {
     await page.goto(`/decks/${id}/synergy?view=${view}`);
     await expect(page.getByRole("heading", { name: "Synergy" })).toBeVisible();
     await expect(page.getByText("Couldn't load this")).toHaveCount(0); // (Next's route announcer also has role=alert)

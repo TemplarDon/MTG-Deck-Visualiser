@@ -16,6 +16,7 @@ import {
 import { CardTile } from "./CardImages";
 import { CARD_SIZES, type CardSize, type DeckView } from "./useDeckView";
 import s from "./deck.module.css";
+import { artImage, smallCardImage } from "@/components/ui/cardImage";
 
 /** Group-by and View controls. They sit in the page header (top right), next to Delete deck. */
 export function CardControls({
@@ -170,7 +171,7 @@ export function CardStacks({
   selectedId: string | null;
   onSelect: (oracleId: string) => void;
 }) {
-  // Card images and art thumbnails all come from this host: open the connection early.
+  // Pictures we have no copy of yet come from this host: open the connection early.
   preconnect("https://cards.scryfall.io");
   const cardsView = view === "cards";
   const width = cardsView ? (CARD_SIZES.find((z) => z.id === size)?.width ?? 170) : LIST_WIDTH;
@@ -370,7 +371,7 @@ function CardRow({
   selected: boolean;
   onSelect: (oracleId: string) => void;
 }) {
-  const art = card.image_uris?.art_crop ?? card.image_uris?.small;
+  const art = artImage(card.image_uris) ?? smallCardImage(card.image_uris);
   return (
     <button
       type="button"

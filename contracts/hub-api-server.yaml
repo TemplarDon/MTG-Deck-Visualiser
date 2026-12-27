@@ -119,6 +119,27 @@ paths:
         "200": { description: The suggestions, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/EngineSuggestions' } } } }
         "404": { $ref: '#/components/responses/NotFound' }
         "503": { $ref: '#/components/responses/Unavailable' }
+  /decks/{deck_id}/balance:
+    parameters:
+      - { name: deck_id, in: path, required: true, schema: { type: integer, format: int64 } }
+    get:
+      operationId: getBalance
+      description: The deck's enablers and payoffs for each part of its main themes. No AI is used.
+      responses:
+        "200": { description: The counts, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/DeckBalance' } } } }
+        "404": { $ref: '#/components/responses/NotFound' }
+        "503": { $ref: '#/components/responses/Unavailable' }
+  /decks/{deck_id}/balance/cards:
+    parameters:
+      - { name: deck_id, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: trial, in: query, schema: { type: string, maxLength: 8000 }, description: 'Oracle ids of cards being tried, separated by commas.' }
+    get:
+      operationId: getBalanceCards
+      description: Cards to add for both sides of every balance row. Kept within the target bracket like the suggestions.
+      responses:
+        "200": { description: The cards, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/BalanceCards' } } } }
+        "404": { $ref: '#/components/responses/NotFound' }
+        "503": { $ref: '#/components/responses/Unavailable' }
   /decks/{deck_id}/what-if:
     parameters:
       - { name: deck_id, in: path, required: true, schema: { type: integer, format: int64 } }

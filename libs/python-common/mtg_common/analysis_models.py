@@ -46,6 +46,10 @@ class ImageUris(BaseModel):
     small: str | None = None
     normal: str | None = None
     large: str | None = None
+    grid: str | None = Field(
+        None,
+        description="WebP at the size of normal, about 40% fewer bytes. Missing on some cards.",
+    )
     png: str | None = None
     art_crop: str | None = None
 
@@ -435,6 +439,54 @@ class EngineGap(BaseModel):
     enabler_ids: list[str]
     cards: list[SuggestedCard] = Field(
         ..., description="Best first. Short when few cards fit."
+    )
+
+
+class BalanceRow(BaseModel):
+    keyword: str = Field(..., description="The keyword that pays off.")
+    title: str = Field(..., description='Both sides together, e.g. "Sacrificing".')
+    theme: str
+    enabler_words: str = Field(
+        ...,
+        description='What the enablers are, e.g. "sacrifice outlets and tokens to sacrifice".',
+    )
+    payoff_words: str
+    enabler_ids: list[str]
+    payoff_ids: list[str]
+
+
+class DeckBalance(BaseModel):
+    deck_version_id: int
+    rows: list[BalanceRow] = Field(
+        ..., description="Biggest theme first, then most cards."
+    )
+    not_compared: list[str] = Field(
+        ..., description="Main themes without separate enablers and payoffs."
+    )
+
+
+class BalanceCardsRow(BaseModel):
+    keyword: str
+    enabler_ids: list[str] = Field(..., description="Cards to add, best first.")
+    payoff_ids: list[str] = Field(..., description="Cards to add, best first.")
+
+
+class BalanceCard(BaseModel):
+    oracle_id: str
+    name: str
+    image_uris: ImageUris | None = None
+    enabler_of: list[str]
+    payoff_of: list[str]
+
+
+class BalanceCards(BaseModel):
+    deck_version_id: int
+    rows: list[BalanceCardsRow]
+    cards: list[BalanceCard] = Field(
+        ..., description="Every card named in the rows and the trial cards asked about."
+    )
+    cut_ids: list[str] = Field(
+        ..., description="Deck cards on the Suggestions page's cut list."
     )
 
 

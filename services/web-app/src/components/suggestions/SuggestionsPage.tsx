@@ -18,6 +18,7 @@ import { TrialPanel } from "./TrialPanel";
 import { useReasons } from "./useReasons";
 import { useTrial } from "./useTrial";
 import s from "./suggestions.module.css";
+import { fullCardImage } from "@/components/ui/cardImage";
 
 const GAPS = "gaps";
 
@@ -75,7 +76,7 @@ function Loaded({ deckId, deck, data }: { deckId: number; deck: DeckDetail; data
       key={card.oracle_id}
       id={card.oracle_id}
       name={card.name}
-      image={card.image_uris?.normal ?? undefined}
+      image={fullCardImage(card.image_uris)}
       href={`https://scryfall.com/search?q=oracleid%3A${card.oracle_id}`}
       on={state.has("add", card.oracle_id)}
       side="add"
@@ -163,7 +164,7 @@ function Loaded({ deckId, deck, data }: { deckId: number; deck: DeckDetail; data
                       key={c.oracle_id}
                       id={c.oracle_id}
                       name={c.name}
-                      image={byId.get(c.oracle_id)?.image_uris?.normal ?? undefined}
+                      image={fullCardImage(byId.get(c.oracle_id)?.image_uris)}
                       href={`/decks/${deckId}/cards/${encodeURIComponent(c.oracle_id)}`}
                       on={state.has("cut", c.oracle_id)}
                       side="cut"

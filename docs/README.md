@@ -19,6 +19,8 @@ Project docs for MTG Deck Visualiser. Documents that began life as Claude artifa
 | [mvp4-chat-plan.md](mvp4-chat-plan.md) | MVP4 step 6, the chat: agent harness, tools, SDK comparison, limits and build order. Agreed; 6.1 to 6.6 done and checked with the real AI, live since Dec 27, 2026 |
 | [mvp4-chat-design.md](mvp4-chat-design.md) | Technical design of the chat agent inside ai-gateway-service. Agreed, built and live |
 | [mvp4-post-mortem.md](mvp4-post-mortem.md) | What MVP4 built, what went well and badly, open loose ends, lessons for MVP5 |
+| [balance-view-plan.md](balance-view-plan.md) | Build plan for the Balance view on Synergy: enablers and payoffs per theme, cards to add for both sides. Built and live since Dec 27, 2026 |
+| [mockups/balance/](mockups/balance/index.html) | Mockup of a Balance view for Synergy, with two real decks (opens in a browser) |
 | [mockups/chat/](mockups/chat/index.html) | Mockup of the Chat tab on every deck, in six situations (opens in a browser) |
 | [mockups/v5/](mockups/v5/README.md) | Latest UI mockups (v5), including the MVP4 Suggestions and Chat screens |
 | [experiments-3d/](experiments-3d/) | Three standalone 3D UI experiments (open the .html files in a browser) |

@@ -23,7 +23,7 @@ flowchart LR
 
 Rules of the house:
 
-- **The web app only talks to the hub.** The browser calls `/api/...` on port 3000; `services/web-app/next.config.ts` rewrites that to the hub. Nothing else is published (all ports bind to 127.0.0.1). An optional Cloudflare Tunnel can put the web app on a subdomain (section 6).
+- **The web app only talks to the hub.** The browser calls `/api/...` on port 3000; `services/web-app/next.config.ts` rewrites that to the hub. Nothing else is published (all ports bind to 127.0.0.1). Card pictures go through `/card-images/...` in the web app, which keeps a copy of every picture seen (volume `card-images`); the page loads the ones it lacks from Scryfall itself; pages pick them with `components/ui/cardImage.ts`, never from `image_uris` directly. An optional Cloudflare Tunnel can put the web app on a subdomain (section 6).
 - **Contracts first.** Every service has an OpenAPI file in `contracts/`. Go clients/servers, Python Pydantic models and the web app's TypeScript types are generated from them (`scripts/gen.sh`). Change the contract, regenerate, then change the code.
 - **One Postgres, one schema and role per service** (`card`, `ingest`, `importer`, `analysis`, `app`, `llm`). Schemas are created by `db/migrations/*.sql` (goose), run by the `migrate` container before anything else starts. Roles and their grants are in `00001` and `00006`.
 - **Rules are data.** Keywords, synergy pairs, bracket signals, power weights and limits live in `config/rules/*.yaml`, built into the images of the services that read them.
@@ -52,7 +52,7 @@ Shared code: `libs/go-platform` (logger, pool, server, env helpers), `libs/go-co
 
 **Suggestion explanations.** `POST /decks/{id}/suggestions/reasons` queues a `suggestion_reason` job (`llm/reasons.py`) for one card on the deck's suggestions, up to a daily limit in `llm.yaml`. `GET` only reads. Stored in `llm.suggestion_reasons` by decklist hash. See [mvp4-plan.md](mvp4-plan.md).
 
-5. **Show.** `GET /decks/{id}` returns `DeckDetail` (deck + full analysis + AI status). The web app derives everything on screen from that one payload. Focus graphs come from `GET /decks/{id}/synergy/focus`; card insight from `GET /decks/{id}/cards/{oracle_id}`.
+5. **Show.** `GET /decks/{id}` returns `DeckDetail` (deck + full analysis + AI status). The web app derives everything on screen from that one payload. Focus graphs come from `GET /decks/{id}/synergy/focus`; card insight from `GET /decks/{id}/cards/{oracle_id}`; the Balance tab from `GET /decks/{id}/balance` (counts, quick) and `/balance/cards` (cards to add, a few seconds).
 
 ## 4. Where the key logic lives
 
@@ -68,7 +68,8 @@ All of this is in `services/deck-analysis-service/analysis/` and is **pure Pytho
 | Pair strength | `strength.py` `annotate()` | Link value = relation weight/3 × role fit (1.0 enabler↔payoff, else 0.6) × engine factor of both cards (1.0 / 0.35) × average cost factor. A pair's links stack (v1 + v2/2 + v3/4…) and map to 1–90 via `90·(1−e^(−1.6x))`. Pairs inside a matched Spellbook combo are 100. Also sets edge `direction` (enabler→payoff) and `combo`. |
 | Engine check | `strength.py` `engine_check()` | Follows `engine.yaml`: card type, then Oracle Tags, then rules text lines. Returns the reason and what matched; Card insight shows it. Each edge also carries a `breakdown` of its strength. |
 | Card score | `synergy.py` `scores()` | Sum of a card's 5 strongest partner strengths, normalised to 0–100 against the best card. Falls back to link counts for old stored results with no strengths. |
-| Keyword map, focus | `synergy.py` `keyword_map()`, `focus()` | The map counts holders per keyword and linked pairs per relation. Focus is the 1- or 2-ring neighbourhood of one card, computed from the *stored* edges. |
+| Balance | `balance.py` | Enabler and payoff cards for each payoff keyword of the main themes, and cards to add to either side. Counts only, no judgement. Shares the pairing and ranking of `suggest.py`; worked out on request, never stored. |
+| Keyword counts, focus | `synergy.py` `keyword_map()`, `focus()` | `keyword_map` counts holders per keyword and linked pairs per relation, for the Graph lab, the page header and the chat (its own tab was replaced by Balance). Focus is the 1- or 2-ring neighbourhood of one card, computed from the *stored* edges. |
 | Themes | `themes.py` | An `engine: true` keyword with ≥3 holders is a theme; core = only that engine keyword, bridge = several; gaps = partner keywords with <3 cards. |
 | Health, stats | `deck.py` | Card/land counts, colour identity, ramp, draw and removal minimums (`thresholds.yaml`), legality; curve and pips. |
 | Bracket | `bracket.py` | Official Commander Bracket estimate from rules: Game Changers (Scryfall flag, with limits and the fast mana list in `thresholds.yaml`, per Wizards' 14 December 2026 update), mass land denial, extra turns (threshold in settings), tutors/combos from Spellbook, plus the user's intent. Gives per-rule status and per-card badges. Signals are defined in `keywords.yaml` under `bracket_signals`. |
@@ -83,11 +84,11 @@ Hub-side extras: `api/insight.go` builds Card insight (partners from edges, comb
 
 Next.js App Router, CSS modules, `@xyflow/react` (React Flow) for graphs, `d3-force` physics, `motion` for animation, `react-force-graph-2d` for the Graph lab. Package manager pnpm, Node 24 (pinned in `package.json`).
 
-Routes (`src/app`): `/` My decks, `/import`, `/decks/[id]` Deck overview, `/decks/[id]/suggestions` (cards to add, cards to cut and a trial list; no AI), `/decks/[id]/chat` (conversations with the AI about the deck), `/decks/[id]/synergy` (tabs by `?view=map|themes|focus|lab&kw=&card=`), `/decks/[id]/cards/[oracleId]` Card insight. Pages are thin; the code is in `src/components/`:
+Routes (`src/app`): `/` My decks, `/import`, `/decks/[id]` Deck overview, `/decks/[id]/suggestions` (cards to add, cards to cut and a trial list; no AI), `/decks/[id]/chat` (conversations with the AI about the deck), `/decks/[id]/synergy` (tabs by `?view=balance|themes|focus|lab&kw=&card=`), `/decks/[id]/cards/[oracleId]` Card insight. Pages are thin; the code is in `src/components/`:
 
 - `deck/`: `model.ts` (pure grouping and sums, every number on the page is computed here), `CardStacks.tsx` (piled stacks, commander section, maybeboard section), `SummaryTiles`, `BracketPanel`, `PowerPanel`, `HealthChecks`, `AIReview`, `useDeckView` (list/cards, S/M/L, stored locally).
 - `chat/`: `ChatPage` (layout, message box), `useChat` (asks for news every second while a question is in progress), `Message`, `ChatSide` (What if, memory), `words.ts` (steps and starter questions in plain words). Shares `useTrial` and `Measures` with `suggestions/`.
-- `synergy/`: `SynergyPage` (tabs + context bar), `FocusView` + `focus/`, `ThemesView` + `themes/`, `KeywordMapView` + `keywordmap/`, `lab/` (experimental force graph), `strength.ts` (strength → line width/opacity), `model.ts` (derived lookups), `query.ts` (URL state).
+- `synergy/`: `SynergyPage` (tabs + context bar), `FocusView` + `focus/`, `ThemesView` + `themes/`, `BalanceView` (first tab; shares the trial list in `suggestions/useTrial.ts`), `lab/` (experimental force graph), `strength.ts` (strength → line width/opacity), `model.ts` (derived lookups), `query.ts` (URL state).
 - `graph/`: shared canvas, `useForcePhysics` (d3-force), camera ease, ripple.
 - `import/`, `home/`, `insight/`, `ui/` (shared: `TiltCard` hover tilt, `CardPreview` full-card popup driven by `cardRegistry`, `KeywordInfo`, `index.tsx` helpers like `useAsync`).
 - `api/client.ts`: typed client over `api/schema.d.ts` (generated, never hand-edit). `AppHeader` is the top bar with the deck switcher and commander colours.
@@ -164,6 +165,7 @@ Everyone who is let in shares the same decks and can edit or delete them, and op
 - **Change how strong a pair is:** `strength.py` constants (`LOOSE_FIT`, `ONE_SHOT_FACTOR`, `CURVE`, `cost_factor`) and `relations[].weight`. Run `test_strength.py`.
 - **Improve engine detection:** edit `config/rules/engine.yaml` and rebuild analysis; the cases are in `test_engine.py` and `test_strength.py`.
 - **Change the engine suggestions:** `analysis/suggest.py` (cards to add), `analysis/cuts.py` (cards to cut) and `config/rules/suggestions.yaml`, then rebuild analysis. `bash scripts/check-suggestions` prints each stored deck's gaps and categories, and how highly the ranking places the deck's own hidden cards. It is a check, not a target.
+- **Change the Balance tab:** `analysis/balance.py` and `BalanceView.tsx`. Row titles and the words for each side are `gap_words` in `config/rules/suggestions.yaml`. The tab shows counts and leaves the verdict to the player, so do not add targets or "short of" labels.
 - **Change bracket or power:** `bracket.py`, `bracket_signals` in `keywords.yaml`, `thresholds.yaml`, `power-weights.yaml`, `power.py`.
 - **Add an API field:** edit `contracts/*.yaml` → `scripts/gen.sh` → Python/Go implementation → mock server → UI.
 - **Add an import site:** new adapter in `deck-import-service/importer/` next to `archidekt.go`, register in `urls.go`; the hub lists sources via `api/system.go` `ListImportSources`.

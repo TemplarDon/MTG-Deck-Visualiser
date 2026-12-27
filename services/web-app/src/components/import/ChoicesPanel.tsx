@@ -3,13 +3,14 @@
 import type { CardCandidate, PendingChoices } from "@/api/client";
 import s from "./import.module.css";
 import { registerCards } from "@/components/ui/cardRegistry";
+import { smallCardImage } from "@/components/ui/cardImage";
 
 /** The picks made so far: card index to the chosen oracle id, or null for "Leave it out". */
 export type Picks = Record<number, string | null>;
 
 /** Small card image. The alt text is the card name, per the web rules. */
 function Thumb({ card }: { card: CardCandidate }) {
-  const src = card.image_uris?.small;
+  const src = smallCardImage(card.image_uris);
   if (!src) return null;
   // Plain img on purpose: Scryfall URLs are used as-is (see docs/archive/briefs/WEB-COMMON.md).
   // eslint-disable-next-line @next/next/no-img-element

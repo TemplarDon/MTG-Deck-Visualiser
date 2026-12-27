@@ -16,7 +16,7 @@ from analysis import service, suggest
 from analysis.rules import Rules
 from analysis.types import DeckCard
 
-KEEP_SECONDS = 120   # one chat answer searches several times; tagging every candidate again each time is slow
+KEEP_SECONDS = 120   # a chat answer searches several times, and Balance asks again on each visit; tagging every candidate again each time is slow
 
 
 class SearchError(ValueError):
@@ -27,13 +27,13 @@ _last: tuple[tuple, float, suggest.Prepared] | None = None
 _lock = threading.Lock()
 
 
-def _prepared(conn, analysis: DeckAnalysis, rules: Rules) -> suggest.Prepared:
-    """The deck and its candidates. The last deck searched is kept for a short while."""
+def prepared(conn, analysis: DeckAnalysis, rules: Rules) -> suggest.Prepared:
+    """The deck and its candidates. The last deck asked about is kept for a short while."""
     global _last
     key = (analysis.deck_version_id, analysis.computed_at, rules.version, service.data_version(conn))
     with _lock:
         if _last is None or _last[0] != key or time.monotonic() - _last[1] > KEEP_SECONDS:
-            ready = suggest.prepare(conn, [(c.oracle_id, c.qty, c.board.value) for c in analysis.cards], rules)
+            ready = suggest.prepare(conn, suggest.deck_inputs(analysis), rules)
             _last = (key, time.monotonic(), ready)
         return _last[2]
 
@@ -70,7 +70,7 @@ def search(conn, analysis: DeckAnalysis, combos: list, request: CardSearchReques
     jobs = [c["id"] for c in config["categories"]]
     if request.job is not None and request.job not in jobs:
         raise SearchError("No job has that id. Jobs: " + ", ".join(jobs) + ".")
-    ready = _prepared(conn, analysis, rules)
+    ready = prepared(conn, analysis, rules)
     theme = theme_keywords(request.theme, ready) if request.theme else None
     found = [c for c in ready.candidates if matches(c, request, theme, config)]
     listings = ready.listings

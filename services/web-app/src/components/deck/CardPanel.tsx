@@ -8,6 +8,7 @@ import { DeckNote } from "@/components/ai/DeckNote";
 import type { DeckNotes } from "@/api/client";
 import s from "./deck.module.css";
 import { TiltCard } from "@/components/ui/TiltCard";
+import { fullCardImage } from "@/components/ui/cardImage";
 
 /** Where a tag came from, in the words the Card insight page uses too. */
 const SOURCE_LABEL: Record<string, string> = {
@@ -40,7 +41,7 @@ export function CardPanel({
   const links = linkCounts(card.oracle_id, analysis.edges);
   const partners = strongestPartners(card.oracle_id, analysis.edges, byId);
   const reasons = bracketReasons(card, analysis.bracket.rules);
-  const bigArt = card.image_uris?.normal ?? card.image_uris?.large ?? card.image_uris?.small;
+  const bigArt = fullCardImage(card.image_uris);
 
   return (
     <div className={s.section}>

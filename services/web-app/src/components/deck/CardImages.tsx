@@ -4,15 +4,10 @@ import type { AnalysedCard } from "@/api/client";
 import { Badge } from "@/components/ui";
 import s from "./deck.module.css";
 import { TiltCard } from "@/components/ui/TiltCard";
+import { fullCardImage, newPicture } from "@/components/ui/cardImage";
 
 /** Image URLs already requested (by the grid or the prefetcher), so nothing is fetched twice. */
 const requested = new Set<string>();
-
-/** Full card image: normal, then large, then small. Null when the card has no image_uris (e.g. double-faced). */
-export function cardImageUrl(card: AnalysedCard): string | null {
-  const u = card.image_uris;
-  return u?.normal ?? u?.large ?? u?.small ?? null;
-}
 
 // One shared observer: when a tile comes within ~1.5 screens it is fetched in an idle moment.
 let observer: IntersectionObserver | null = null;
@@ -21,9 +16,7 @@ const urlOf = new WeakMap<Element, string>();
 function prefetch(url: string) {
   if (requested.has(url)) return;
   requested.add(url);
-  const img = new Image();
-  img.decoding = "async";
-  img.src = url;
+  newPicture(url);
 }
 
 function prefetchObserver(): IntersectionObserver | null {
@@ -56,7 +49,7 @@ export function CardTile({
   priority: boolean;
   onSelect: (oracleId: string) => void;
 }) {
-  const url = cardImageUrl(card);
+  const url = fullCardImage(card.image_uris);
   const [failed, setFailed] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const btn = useRef<HTMLButtonElement>(null);
@@ -110,7 +103,6 @@ export function CardTile({
         {showImage ? (
           <>
             {!loaded ? <span className={`skel cardback ${s.tileSkel}`} aria-hidden="true" /> : null}
-            {/* Scryfall serves these with long cache headers, so the URL is used as-is (see CardImages notes). */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               ref={img}

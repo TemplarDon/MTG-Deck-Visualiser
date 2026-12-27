@@ -13,6 +13,7 @@ import type { AnalysedCard, KeywordDef } from "@/api/client";
 import { keywordOf, type SynergyModel } from "../model";
 import { strengthLabel, strengthStroke } from "../strength";
 import { isStrong } from "@/components/graph/motion";
+import { artImage } from "@/components/ui/cardImage";
 
 export type LabNode = {
   id: string;
@@ -46,8 +47,7 @@ function rolesOf(card: AnalysedCard, keyword: string): Set<string> {
 }
 
 function artOf(card: AnalysedCard): string | undefined {
-  const uris = card.image_uris as { art_crop?: string } | null | undefined;
-  return uris?.art_crop || undefined;
+  return artImage(card.image_uris);
 }
 
 /** The colour of a card: its first engine keyword, else its first keyword, else neutral. */

@@ -10,6 +10,7 @@ import { ManaPips, useAsync } from "@/components/ui";
 import styles from "./AppHeader.module.css";
 import { registerCards } from "@/components/ui/cardRegistry";
 import { CommanderReveal } from "./CommanderReveal";
+import { fullCardImage, smallCardImage } from "@/components/ui/cardImage";
 
 /** "Bracket 4 · Power 7.0 · 100 cards", with "Not rated" when the deck has no bracket yet. */
 function deckMetaText(deck: DeckSummary): string {
@@ -36,7 +37,7 @@ function CardTabLabel({ deckId, oracleId }: { deckId: number; oracleId: string }
 }
 
 function commanderImage(deck?: DeckSummary): string | undefined {
-  return deck?.commanders.map((c) => c.image_uris?.small ?? c.image_uris?.normal).find(Boolean) ?? undefined;
+  return deck?.commanders.map((c) => smallCardImage(c.image_uris) ?? fullCardImage(c.image_uris)).find(Boolean) ?? undefined;
 }
 
 /** A left-to-right gradient through the deck's colour identity, for the top bar glow. */

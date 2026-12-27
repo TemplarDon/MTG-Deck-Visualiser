@@ -17,9 +17,11 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from mtg_common import db as mtg_db
 from mtg_common.analysis_models import (
     AnalyseRequest,
+    BalanceCards,
     CardSearchRequest,
     CardSearchResult,
     DeckAnalysis,
+    DeckBalance,
     EngineSuggestions,
     FocusGraph,
     WhatIfRequest,
@@ -27,7 +29,7 @@ from mtg_common.analysis_models import (
 )
 
 from analysis import rules as rules_module
-from analysis import search, service, suggest, synergy, tagging, what_if
+from analysis import balance, search, service, suggest, synergy, tagging, what_if
 from analysis.cards import UnknownCardError
 
 log = logging.getLogger("analysis.app")
@@ -150,6 +152,35 @@ def get_engine_suggestions(
         raise HTTPException(404, detail=NOT_ANALYSED)
     combos = service.matched_combos(conn, [c.oracle_id for c in analysis.cards if c.board.value != "maybe"])
     return suggest.engine_suggestions(conn, analysis, combos, RULES, target_bracket, extra_turn_threshold)
+
+
+@app.get("/analysis/{deck_version_id}/balance", response_model=DeckBalance)
+def get_balance(
+    deck_version_id: int,
+    extra_turn_threshold: int | None = Query(None, ge=1),
+    conn=Depends(get_conn),
+) -> DeckBalance:
+    analysis = service.get_analysis(conn, deck_version_id, extra_turn_threshold)
+    if analysis is None:
+        raise HTTPException(404, detail=NOT_ANALYSED)
+    return balance.deck_balance(conn, analysis, RULES)
+
+
+@app.get("/analysis/{deck_version_id}/balance/cards", response_model=BalanceCards)
+def get_balance_cards(
+    deck_version_id: int,
+    trial: str = Query("", max_length=8000),
+    target_bracket: int | None = Query(None, ge=1, le=5),
+    extra_turn_threshold: int | None = Query(None, ge=1),
+    conn=Depends(get_conn),
+) -> BalanceCards:
+    analysis = service.get_analysis(conn, deck_version_id, extra_turn_threshold)
+    if analysis is None:
+        raise HTTPException(404, detail=NOT_ANALYSED)
+    combos = service.matched_combos(conn, [c.oracle_id for c in analysis.cards if c.board.value != "maybe"])
+    ready = search.prepared(conn, analysis, RULES)
+    return balance.balance_cards(conn, analysis, combos, ready, [t for t in trial.split(",") if t], target_bracket,
+                                 extra_turn_threshold)
 
 
 @app.post("/analysis/{deck_version_id}/what-if", response_model=WhatIfResult)

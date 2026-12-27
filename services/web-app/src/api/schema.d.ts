@@ -133,6 +133,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/decks/{deck_id}/balance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deck_id: number;
+            };
+            cookie?: never;
+        };
+        /** @description The deck's enablers and payoffs for each part of its main themes. No AI is used. */
+        get: operations["getBalance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/decks/{deck_id}/balance/cards": {
+        parameters: {
+            query?: {
+                /** @description Oracle ids of cards being tried, separated by commas. */
+                trial?: string;
+            };
+            header?: never;
+            path: {
+                deck_id: number;
+            };
+            cookie?: never;
+        };
+        /** @description Cards to add for both sides of every balance row. Kept within the target bracket like the suggestions. */
+        get: operations["getBalanceCards"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/decks/{deck_id}/what-if": {
         parameters: {
             query?: never;
@@ -719,6 +760,8 @@ export interface components {
             small?: string;
             normal?: string;
             large?: string;
+            /** @description WebP at the size of normal, about 40% fewer bytes. Missing on some cards. */
+            grid?: string;
             png?: string;
             art_crop?: string;
         };
@@ -1122,6 +1165,52 @@ export interface components {
             categories: components["schemas"]["SuggestionCategory"][];
             /** @description Deck cards to consider cutting, best first. Separate from the suggested cards. */
             cuts: components["schemas"]["CutCard"][];
+        };
+        /** @description One payoff keyword of a main theme, with the deck cards that enable it and those that pay it off. */
+        BalanceRow: {
+            /** @description The keyword that pays off. */
+            keyword: string;
+            /** @description Both sides together, e.g. "Sacrificing". */
+            title: string;
+            theme: string;
+            /** @description What the enablers are, e.g. "sacrifice outlets and tokens to sacrifice". */
+            enabler_words: string;
+            payoff_words: string;
+            enabler_ids: string[];
+            payoff_ids: string[];
+        };
+        /** @description Counts only. It does not say whether a side is short. */
+        DeckBalance: {
+            /** Format: int64 */
+            deck_version_id: number;
+            /** @description Biggest theme first, then most cards. */
+            rows: components["schemas"]["BalanceRow"][];
+            /** @description Main themes without separate enablers and payoffs. */
+            not_compared: string[];
+        };
+        BalanceCardsRow: {
+            keyword: string;
+            /** @description Cards to add, best first. */
+            enabler_ids: string[];
+            /** @description Cards to add, best first. */
+            payoff_ids: string[];
+        };
+        /** @description A card outside the deck, with the keywords of the rows it fits. */
+        BalanceCard: {
+            oracle_id: string;
+            name: string;
+            image_uris?: components["schemas"]["ImageUris"];
+            enabler_of: string[];
+            payoff_of: string[];
+        };
+        BalanceCards: {
+            /** Format: int64 */
+            deck_version_id: number;
+            rows: components["schemas"]["BalanceCardsRow"][];
+            /** @description Every card named in the rows and the trial cards asked about. */
+            cards: components["schemas"]["BalanceCard"][];
+            /** @description Deck cards on the Suggestions page's cut list. */
+            cut_ids: string[];
         };
         DeckMeasures: {
             total_cards: number;
@@ -1673,6 +1762,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EngineSuggestions"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    getBalance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deck_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The counts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeckBalance"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    getBalanceCards: {
+        parameters: {
+            query?: {
+                /** @description Oracle ids of cards being tried, separated by commas. */
+                trial?: string;
+            };
+            header?: never;
+            path: {
+                deck_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The cards */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BalanceCards"];
                 };
             };
             404: components["responses"]["NotFound"];

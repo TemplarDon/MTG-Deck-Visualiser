@@ -38,6 +38,7 @@ components:
         small: { type: string }
         normal: { type: string }
         large: { type: string }
+        grid: { type: string, description: "WebP at the size of normal, about 40% fewer bytes. Missing on some cards." }
         png: { type: string }
         art_crop: { type: string }
 
@@ -387,6 +388,56 @@ components:
         payoff_ids: { type: array, items: { type: string } }
         enabler_ids: { type: array, items: { type: string } }
         cards: { type: array, items: { $ref: '#/components/schemas/SuggestedCard' }, description: 'Best first. Short when few cards fit.' }
+
+    BalanceRow:
+      type: object
+      description: One payoff keyword of a main theme, with the deck cards that enable it and those that pay it off.
+      required: [keyword, title, theme, enabler_words, payoff_words, enabler_ids, payoff_ids]
+      properties:
+        keyword: { type: string, description: The keyword that pays off. }
+        title: { type: string, description: 'Both sides together, e.g. "Sacrificing".' }
+        theme: { type: string }
+        enabler_words: { type: string, description: 'What the enablers are, e.g. "sacrifice outlets and tokens to sacrifice".' }
+        payoff_words: { type: string }
+        enabler_ids: { type: array, items: { type: string } }
+        payoff_ids: { type: array, items: { type: string } }
+
+    DeckBalance:
+      type: object
+      description: Counts only. It does not say whether a side is short.
+      required: [deck_version_id, rows, not_compared]
+      properties:
+        deck_version_id: { type: integer, format: int64 }
+        rows: { type: array, items: { $ref: '#/components/schemas/BalanceRow' }, description: 'Biggest theme first, then most cards.' }
+        not_compared: { type: array, items: { type: string }, description: Main themes without separate enablers and payoffs. }
+
+    BalanceCardsRow:
+      type: object
+      required: [keyword, enabler_ids, payoff_ids]
+      properties:
+        keyword: { type: string }
+        enabler_ids: { type: array, items: { type: string }, description: 'Cards to add, best first.' }
+        payoff_ids: { type: array, items: { type: string }, description: 'Cards to add, best first.' }
+
+    BalanceCard:
+      type: object
+      description: A card outside the deck, with the keywords of the rows it fits.
+      required: [oracle_id, name, enabler_of, payoff_of]
+      properties:
+        oracle_id: { type: string }
+        name: { type: string }
+        image_uris: { $ref: '#/components/schemas/ImageUris' }
+        enabler_of: { type: array, items: { type: string } }
+        payoff_of: { type: array, items: { type: string } }
+
+    BalanceCards:
+      type: object
+      required: [deck_version_id, rows, cards, cut_ids]
+      properties:
+        deck_version_id: { type: integer, format: int64 }
+        rows: { type: array, items: { $ref: '#/components/schemas/BalanceCardsRow' } }
+        cards: { type: array, items: { $ref: '#/components/schemas/BalanceCard' }, description: Every card named in the rows and the trial cards asked about. }
+        cut_ids: { type: array, items: { type: string }, description: Deck cards on the Suggestions page's cut list. }
 
     SuggestionCategory:
       type: object

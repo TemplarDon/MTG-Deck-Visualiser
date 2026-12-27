@@ -48,34 +48,34 @@ oversupplied_factor: 0.5
 clear_gap: 0.67
 max_cuts: 10
 # What to call the cards on each side of a keyword's gap: `feeds` for the enablers of its related keywords, `pays`
-# for its payoffs. Kept here and not in keywords.yaml, where a change would analyse every deck again.
+# for its payoffs, and `title` for both together on the Balance tab. Kept here and not in keywords.yaml, where a change would analyse every deck again.
 # Creature types and keywords without an entry get general wording.
 gap_words:
-  artifact_payoff: { feeds: artifacts and cards that make them, pays: cards that reward artifacts }
-  attack_payoff: { feeds: cards that help you attack, pays: cards that reward attacking }
-  counters_payoff: { feeds: cards that add counters, pays: cards that reward counters }
-  creaturefall: { feeds: cards that make creatures enter, pays: cards that reward creatures entering }
-  dies_trigger: { feeds: "sacrifice outlets, tokens and creatures worth losing", pays: cards that reward creatures dying }
-  drain: { feeds: death triggers and lifegain, pays: cards that drain opponents }
-  draw_payoff: { feeds: cards that draw, pays: cards that reward drawing }
-  enchantment_payoff: { feeds: enchantments, pays: cards that reward enchantments }
-  energy: { feeds: cards that give energy, pays: cards that spend energy }
-  etb_value: { feeds: "cards that blink, copy or return creatures", pays: creatures with enter abilities }
-  goad: { feeds: cards that goad, pays: cards that reward goading }
-  graveyard_payoff: { feeds: cards that fill the graveyard, pays: cards that use a full graveyard }
-  landfall: { feeds: cards that play or sacrifice extra lands, pays: cards that reward playing lands }
-  legends: { feeds: legendary cards, pays: cards that reward legends }
-  lifegain_payoff: { feeds: cards that gain life, pays: cards that reward gaining life }
-  mill_opponents: { feeds: cards that mill opponents, pays: "cards that use opponents' graveyards" }
-  poison: { feeds: poison and proliferate cards, pays: cards that reward poison }
-  sac_trigger: { feeds: sacrifice outlets and tokens to sacrifice, pays: cards that reward sacrificing }
-  spell_copy: { feeds: spells and ways to copy them, pays: cards that reward copying spells }
-  spellslinger: { feeds: instants and sorceries, pays: cards that reward instants and sorceries }
-  tap_ability: { feeds: untappers, pays: cards with tap abilities }
-  tap_fuel: { feeds: token makers and untappers, pays: cards that tap your team for value }
-  theft: { feeds: "cards that take opponents' cards, or sacrifice them", pays: "cards that reward using opponents' cards" }
-  token_payoff: { feeds: token makers, pays: cards that reward tokens }
-  voltron_payoff: { feeds: Equipment and Auras, pays: cards that reward Equipment and Auras }
+  artifact_payoff: { title: Artifacts, feeds: artifacts and cards that make them, pays: cards that reward artifacts }
+  attack_payoff: { title: Attacking, feeds: cards that help you attack, pays: cards that reward attacking }
+  counters_payoff: { title: Counters, feeds: cards that add counters, pays: cards that reward counters }
+  creaturefall: { title: Creatures entering, feeds: cards that make creatures enter, pays: cards that reward creatures entering }
+  dies_trigger: { title: Creatures dying, feeds: "sacrifice outlets, tokens and creatures worth losing", pays: cards that reward creatures dying }
+  drain: { title: Draining opponents, feeds: death triggers and lifegain, pays: cards that drain opponents }
+  draw_payoff: { title: Drawing cards, feeds: cards that draw, pays: cards that reward drawing }
+  enchantment_payoff: { title: Enchantments, feeds: enchantments, pays: cards that reward enchantments }
+  energy: { title: Energy, feeds: cards that give energy, pays: cards that spend energy }
+  etb_value: { title: Enter abilities, feeds: "cards that blink, copy or return creatures", pays: creatures with enter abilities }
+  goad: { title: Goading, feeds: cards that goad, pays: cards that reward goading }
+  graveyard_payoff: { title: Graveyard, feeds: cards that fill the graveyard, pays: cards that use a full graveyard }
+  landfall: { title: Playing lands, feeds: cards that play or sacrifice extra lands, pays: cards that reward playing lands }
+  legends: { title: Legends, feeds: legendary cards, pays: cards that reward legends }
+  lifegain_payoff: { title: Gaining life, feeds: cards that gain life, pays: cards that reward gaining life }
+  mill_opponents: { title: Milling opponents, feeds: cards that mill opponents, pays: "cards that use opponents' graveyards" }
+  poison: { title: Poison, feeds: poison and proliferate cards, pays: cards that reward poison }
+  sac_trigger: { title: Sacrificing, feeds: sacrifice outlets and tokens to sacrifice, pays: cards that reward sacrificing }
+  spell_copy: { title: Copying spells, feeds: spells and ways to copy them, pays: cards that reward copying spells }
+  spellslinger: { title: Instants and sorceries, feeds: instants and sorceries, pays: cards that reward instants and sorceries }
+  tap_ability: { title: Tap abilities, feeds: untappers, pays: cards with tap abilities }
+  tap_fuel: { title: Tapping your team, feeds: token makers and untappers, pays: cards that tap your team for value }
+  theft: { title: Theft, feeds: "cards that take opponents' cards, or sacrifice them", pays: "cards that reward using opponents' cards" }
+  token_payoff: { title: Tokens, feeds: token makers, pays: cards that reward tokens }
+  voltron_payoff: { title: Equipment and Auras, feeds: Equipment and Auras, pays: cards that reward Equipment and Auras }
 categories:
   - { id: creatures, name: Creatures, types: [Creature] }
   - { id: instants, name: Instants, types: [Instant] }

@@ -1,6 +1,6 @@
 "use client";
-/** Small pieces shared by the three Synergy views. */
-import type { KeyboardEvent, ReactNode } from "react";
+/** Small pieces shared by the Synergy views. */
+import type { ReactNode } from "react";
 import type { AnalysedCard, KeywordDef } from "@/api/client";
 import { AiKeywordTag, KeywordBadge, isAiKeyword } from "@/components/ui";
 import styles from "./synergy.module.css";
@@ -57,14 +57,4 @@ export function KeywordPill({ keyword }: { keyword: KeywordDef }) {
       {isAiKeyword(keyword) ? <AiKeywordTag /> : null}
     </span>
   );
-}
-
-/** Keyboard handler so an SVG <g role="button"> acts on Enter and Space like a real button. */
-export function onActivateKey(action: () => void) {
-  return (e: KeyboardEvent) => {
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      action();
-    }
-  };
 }

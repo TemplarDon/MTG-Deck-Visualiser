@@ -34,12 +34,7 @@
 
 .split { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
 .mainCol { flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
-.canvasWrap {
-  overflow: auto; background: var(--bg-header); border: 1px solid var(--border); border-radius: var(--radius-lg);
-}
-.canvasWrap svg { display: block; margin: 0 auto; }
 .caption { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--text-muted); font-size: 12px; }
-.caption .end { margin-left: auto; }
 
 .panel {
   flex: 1 1 300px; max-width: 420px; background: var(--surface); border: 1px solid var(--border);
@@ -66,20 +61,8 @@
 .rowName { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .badges { display: flex; gap: 4px; }
 
-.linkButton {
-  display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 10px; border-radius: var(--radius-sm);
-  border: 1px solid var(--border); background: var(--bg-header); color: var(--text); text-align: left;
-}
 .weightBar { width: 64px; height: 6px; border-radius: 3px; background: var(--surface-active); overflow: hidden; }
 .weightFill { display: block; height: 100%; }
-.weightNum { font: 600 12px var(--font-mono); color: var(--text-muted); width: 32px; text-align: right; }
-
-.pairCards { max-height: 360px; overflow: auto; display: flex; flex-direction: column; gap: 4px; }
-.pairCard {
-  padding: 5px 8px; border-radius: 6px; background: var(--surface-raised); font-size: 12px;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.pairGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 
 .secondary {
   align-self: flex-start; min-height: 40px; padding: 0 14px; border-radius: var(--radius);
@@ -89,13 +72,6 @@
   align-self: flex-start; min-height: 44px; padding: 0 16px; border-radius: var(--radius);
   border: 0; background: var(--accent); color: var(--accent-ink); font-weight: 700;
 }
-
-.loose { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--text-muted); font-size: 12px; }
-.looseButton {
-  min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1px dashed var(--border-strong);
-  background: transparent; color: var(--text-soft); font-size: 12px;
-}
-.looseButtonOn { background: var(--surface-active); border-color: var(--text-strong); }
 
 .themeChips { display: flex; flex-wrap: wrap; gap: 8px; }
 .themeChip {
@@ -150,9 +126,6 @@
 .searchRowName { flex: 1; min-width: 0; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .focusCanvas { flex: 999 1 640px; min-width: 0; }
-/* SVG nodes that act like buttons. */
-.svgButton { cursor: pointer; outline: none; }
-.svgButton:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .badgeDot {
   display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 16px;
@@ -166,7 +139,6 @@
 
 @media (max-width: 640px) {
   .statGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .pairGrid { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* Focus "Linked through" pill: what the partners bring, e.g. "← Artifacts, Artifact tokens". */
