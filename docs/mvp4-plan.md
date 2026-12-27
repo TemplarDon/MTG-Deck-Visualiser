@@ -1,6 +1,6 @@
 # MVP4 plan: card suggestions, then chat
 
-Dec 26, 2026. Steps 1 to 3 and 5 are built on the `mvp4-suggestions` branch; step 6 is not started. Step 4, the EDHREC list, was dropped.
+Dec 26, 2026. All steps are built and live since Dec 27, 2026, except step 4, the EDHREC list, which was dropped. See the [post-mortem](mvp4-post-mortem.md).
 
 The approach is Donovan's (2026-12-26): suggestions from the deck's own **Engine**. It replaces the scoring idea in [tech-design.md](tech-design.md) section 4.1. The screens are the v5 Suggestions and Chat [mockups](mockups/v5/README.md).
 
@@ -127,7 +127,7 @@ An answer can still be wrong, so it is labelled AI and the engine's reason alway
 | 3 (built) | Suggestions page: cards to add, a separate cut list, trial list with before and after, "Copy the changes" | Works fully with AI switched off | M |
 | 4 (dropped) | EDHREC list | Not being built, see above | - |
 | 5 (built) | AI writes a clearer reason per suggested card or cut, on a button press, with a daily limit | It can only name cards already suggested or in the deck | S |
-| 6 | Chat | See [mvp4-chat-plan.md](mvp4-chat-plan.md) | L |
+| 6 (built) | Chat | See [mvp4-chat-plan.md](mvp4-chat-plan.md) | L |
 
 The page never edits a saved deck or Archidekt. Prices are approximate US dollars from the Scryfall data.
 

@@ -15,7 +15,7 @@ These are the goals the AI’s reading of a deck should meet. The second column 
 | Identify the core cards or pieces of each tag and type | Rules mark core and bridge cards per theme, without judging importance |
 | Identify the deck’s strengths and weaknesses | The AI summary lists three weak spots, with no strengths section |
 | Identify the links and synergy, and how cohesive the deck is | Rules score links and pairs; nothing measures cohesion |
-| Identify improvements or card suggestions (MVP4) | Not built |
+| Identify improvements or card suggestions (MVP4) | Built, see [mvp4-plan.md](mvp4-plan.md) |
 | Write a summary for the user to read | The AI summary does this |
 
 ## The flow, one deck

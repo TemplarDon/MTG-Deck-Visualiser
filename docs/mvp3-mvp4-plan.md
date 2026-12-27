@@ -31,6 +31,8 @@ Build in this order. Effort: S is about a day, M a few days, L a week or more. T
 
 ## MVP4: deck building help
 
+Built and live since Dec 27, 2026, with changes. See the [post-mortem](mvp4-post-mortem.md).
+
 | # | Feature | Done when | Effort |
 | --- | --- | --- | --- |
 | 4.1 | Card suggestions with a cut for each add. Code finds legal candidates and AI ranks them. | Every suggestion is legal, in colour and explained | L |

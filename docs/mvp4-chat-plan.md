@@ -238,7 +238,7 @@ New settings must be optional, because a missing required one turns all AI off.
 | 6.3 (done, fake AI only) | Saved conversations, second worker, limits, answer check | With a fake AI: limits hold, Stop works, unknown cards are caught, nothing is charged twice, and a restart loses no question |
 | 6.4 (done, fake AI only) | Contracts, hub endpoints, mock server | A message goes through the hub and back. A conversation can't be opened from another deck. Deleting a deck deletes its conversations |
 | 6.5 (done, mock server only) | The Chat tab | Works in all six situations in the mockup, and with the AI off |
-| 6.6 (tried, also with the real AI; waiting for the go-ahead) | Try it on a copy of the database, docs | You say it can go live |
+| 6.6 (done, live since Dec 27, 2026) | Try it on a copy of the database, docs | You say it can go live |
 
 Step 6.1 lives in `scripts/chat-trial/`. It is expected to cost about $1 and stops itself at $2 over all runs. It reads the database directly in read-only mode, because reading through the hub can save an opened date or queue a paid summary. `search_cards` is not in it, so questions about new cards are judged again after 6.2. The 12 questions judge the agent; nothing is fitted to the saved decks.
 
@@ -276,12 +276,6 @@ To fix in 6.2 and 6.3:
 - `try_changes` should say which rule moved the bracket. The trial version only names added Game Changers.
 - Before the prompt, both models sometimes described deck cards from memory, without looking up the text. The answer check should catch this.
 - "Name three cards" and "which white cards" were answered from the model's own memory, then looked up. `search_cards` replaces that.
-
-## Decisions still open
-
-| Question | Recommendation | Blocks |
-| --- | --- | --- |
-| Start step 6.2? | Yes, with theorycrafting included | 6.2 |
 
 ## Planned: theorycrafting
 

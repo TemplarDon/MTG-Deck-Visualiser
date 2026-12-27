@@ -1,6 +1,6 @@
 # Technical design
 
-Current architecture, improvements, and the design for MVP3 and MVP4. Written on 2026-12-13. Sections 3 and 4 are proposals, not built.
+Current architecture, improvements, and the design for MVP3 and MVP4. Written on 2026-12-13. Sections 3 and 4 are the original proposals. MVP3 and MVP4 were built differently in places, see their post-mortems ([MVP3](mvp3-post-mortem.md), [MVP4](mvp4-post-mortem.md)).
 
 > **Status 2026-12-19:** pair strength (3.1) is built, with a different formula from the one proposed here; see [developer-guide.md](developer-guide.md) section 4 for how it works today. Everything else in sections 2 to 4 is still a proposal. For how the code is organised now, read the developer guide first.
 
