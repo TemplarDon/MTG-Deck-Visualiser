@@ -26,7 +26,7 @@ Rules of the house:
 - **The web app only talks to the hub.** The browser calls `/api/...` on port 3000; `services/web-app/next.config.ts` rewrites that to the hub. Nothing else is published (all ports bind to 127.0.0.1). An optional Cloudflare Tunnel can put the web app on a subdomain (section 6).
 - **Contracts first.** Every service has an OpenAPI file in `contracts/`. Go clients/servers, Python Pydantic models and the web app's TypeScript types are generated from them (`scripts/gen.sh`). Change the contract, regenerate, then change the code.
 - **One Postgres, one schema and role per service** (`card`, `ingest`, `importer`, `analysis`, `app`, `llm`). Schemas are created by `db/migrations/*.sql` (goose), run by the `migrate` container before anything else starts. Roles and their grants are in `00001` and `00006`.
-- **Rules are data.** Keywords, synergy pairs, bracket signals, power weights and limits live in `config/rules/*.yaml`, mounted read-only into the Python services.
+- **Rules are data.** Keywords, synergy pairs, bracket signals, power weights and limits live in `config/rules/*.yaml`, built into the images of the services that read them.
 
 ## 2. Services
 
@@ -102,16 +102,18 @@ docker compose up -d --build      # everything; open http://localhost:3000
 docker compose logs -f hub-api-server
 ```
 
+**Live and dev.** The running app uses only what is built into its images, so nothing in this folder reaches it until you deploy with `--build`. Always deploy with `--build`. Tests and scripts add `docker-compose.dev.yml`, which links the Python code, rules and fixtures of this folder into separate `mtg-deck-visualiser-dev-*` images. Never use that file with `up`. Both use one database server: live is `mtg`, tests use `mtg_test_*`.
+
 **What a change needs** (project rule: after every change, rebuild/relaunch and check at http://localhost:3000):
 
 | You changed | Do |
 | --- | --- |
-| Python service code (`analysis/`, `llm/`, `ingest/`) | Code is bind-mounted into the container, so `docker compose restart <service>` is enough. |
-| `config/rules/*.yaml` | Mounted too: restart `deck-analysis-service` (and `ai-gateway-service` for keyword changes). Stored analyses then count as stale and are recomputed on next read. |
+| Python service code (`analysis/`, `llm/`, `ingest/`) | `docker compose up -d --build <service>`. A restart alone changes nothing. |
+| `config/rules/*.yaml` | Built in too: `docker compose up -d --build deck-analysis-service ai-gateway-service`. Stored analyses then count as stale and are recomputed on next read. |
 | Go service | `docker compose up -d --build hub-api-server` (or the service name). |
 | Web app | `docker compose up -d --build web-app` (the image is built, not mounted). Faster loop: `pnpm dev` in `services/web-app` with the stack running (it proxies to `127.0.0.1:8000`). |
 | A contract in `contracts/` | `bash scripts/gen.sh` (needs Go, Docker, pnpm), then rebuild what changed. |
-| DB schema | Add `db/migrations/0000N_*.sql` (goose), then `docker compose up -d migrate`. Never edit an applied migration. |
+| DB schema | Add `db/migrations/0000N_*.sql` (goose), then `docker compose up -d --build migrate`. Never edit an applied migration. |
 
 **Tests.**
 
@@ -158,10 +160,10 @@ Everyone who is let in shares the same decks and can edit or delete them, and op
 ## 8. Where to start for common changes
 
 - **Rule: saved decks validate, they never decide.** This covers the curated baseline in `config/rules/`. Base its keywords, payoff and enabler pairings, relations and weights on Magic rules text, Scryfall Oracle Tags and counts over all Commander-legal cards. Use saved decks only afterwards, to check that the logic works. If one looks wrong, fix the general rule, never fit it to that deck. AI-made keywords are exempt: they are made from one deck by design.
-- **Add or tune a keyword / relation:** edit `keywords.yaml` (pattern, oracle tag, relation weight), restart analysis, check the deck. Patterns match lower-cased text with the card's own name replaced by `~`. The unit test `test_live_rules.py` guards the real file. Update `docs/keyword-list.md` and the AI's list follows automatically (`llm/keywords.py` reads the same file).
+- **Add or tune a keyword / relation:** edit `keywords.yaml` (pattern, oracle tag, relation weight), rebuild analysis, check the deck. Patterns match lower-cased text with the card's own name replaced by `~`. The unit test `test_live_rules.py` guards the real file. Update `docs/keyword-list.md` and the AI's list follows automatically (`llm/keywords.py` reads the same file).
 - **Change how strong a pair is:** `strength.py` constants (`LOOSE_FIT`, `ONE_SHOT_FACTOR`, `CURVE`, `cost_factor`) and `relations[].weight`. Run `test_strength.py`.
-- **Improve engine detection:** edit `config/rules/engine.yaml` and restart analysis; the cases are in `test_engine.py` and `test_strength.py`.
-- **Change the engine suggestions:** `analysis/suggest.py` (cards to add), `analysis/cuts.py` (cards to cut) and `config/rules/suggestions.yaml`, then restart analysis. `bash scripts/check-suggestions` prints each stored deck's gaps and categories, and how highly the ranking places the deck's own hidden cards. It is a check, not a target.
+- **Improve engine detection:** edit `config/rules/engine.yaml` and rebuild analysis; the cases are in `test_engine.py` and `test_strength.py`.
+- **Change the engine suggestions:** `analysis/suggest.py` (cards to add), `analysis/cuts.py` (cards to cut) and `config/rules/suggestions.yaml`, then rebuild analysis. `bash scripts/check-suggestions` prints each stored deck's gaps and categories, and how highly the ranking places the deck's own hidden cards. It is a check, not a target.
 - **Change bracket or power:** `bracket.py`, `bracket_signals` in `keywords.yaml`, `thresholds.yaml`, `power-weights.yaml`, `power.py`.
 - **Add an API field:** edit `contracts/*.yaml` → `scripts/gen.sh` → Python/Go implementation → mock server → UI.
 - **Add an import site:** new adapter in `deck-import-service/importer/` next to `archidekt.go`, register in `urls.go`; the hub lists sources via `api/system.go` `ListImportSources`.
@@ -187,7 +189,7 @@ Status of the 2026-12-13 review items against current code:
 
 Other things to know:
 
-- Python services bind-mount their code, Go and web services do not. Forgetting `--build` on Go or web is the usual "my change isn't showing" cause.
+- No service follows this folder by itself. Forgetting `--build` is the usual "my change isn't showing" cause.
 - `schema.d.ts`, `libs/go-contracts/*` and `mtg_common/*_models.py` are generated. Edit contracts instead.
 - Some code comments still say "owned by step 0 / agents" from the build process; ignore them.
 - Left out because no backend exists yet: paste/file import, Suggestions and Chat. The Graph lab tab is experimental (its 3D mode was removed).

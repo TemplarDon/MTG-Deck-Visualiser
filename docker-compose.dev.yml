@@ -1,0 +1,31 @@
+# For tests and scripts only: the Python services with the code, rules and fixtures of this folder, in images of their own.
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml run --rm --no-deps <service> <command>
+# Never use it with "up": that would replace the live containers with ones that follow this folder.
+
+services:
+  card-data-ingest-service:
+    image: mtg-deck-visualiser-dev-card-data-ingest-service
+    volumes:
+      - ./services/card-data-ingest-service/ingest:/app/ingest
+      - ./libs/python-common:/app/common
+      - ./fixtures:/app/fixtures:ro
+      - ./config/rules:/app/rules:ro
+      - ./contracts:/app/contracts:ro
+
+  deck-analysis-service:
+    image: mtg-deck-visualiser-dev-deck-analysis-service
+    volumes:
+      - ./services/deck-analysis-service/analysis:/app/analysis
+      - ./libs/python-common:/app/common
+      - ./fixtures:/app/fixtures:ro
+      - ./config/rules:/app/rules:ro
+      - ./contracts:/app/contracts:ro
+
+  ai-gateway-service:
+    image: mtg-deck-visualiser-dev-ai-gateway-service
+    volumes:
+      - ./services/ai-gateway-service/llm:/app/llm
+      - ./libs/python-common:/app/common
+      - ./fixtures:/app/fixtures:ro
+      - ./config/rules:/app/rules:ro
+      - ./contracts:/app/contracts:ro

@@ -39,6 +39,6 @@ if [ -n "$WEIGHTS" ]; then
   args=(--weights "/work/in/$(basename "$WEIGHTS")" "${args[@]}")
 fi
 
-MSYS_NO_PATHCONV=1 docker compose run --rm --no-deps "${mounts[@]}" \
+MSYS_NO_PATHCONV=1 docker compose -f docker-compose.yml -f docker-compose.dev.yml run --rm --no-deps "${mounts[@]}" \
   deck-analysis-service python -m analysis.tune "${args[@]}"
 echo "CSV: $OUT"

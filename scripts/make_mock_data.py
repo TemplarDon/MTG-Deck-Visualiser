@@ -2,7 +2,7 @@
 
 Runs inside the analysis container against a test database loaded with fixtures:
   bash scripts/test-db.sh mtg_test_mock
-  docker compose run --rm --no-deps -v "$(pwd -W)/services/web-app/mock:/mock" \
+  docker compose -f docker-compose.yml -f docker-compose.dev.yml run --rm --no-deps -v "$(pwd -W)/services/web-app/mock:/mock" \
     -e DATABASE_URL=postgres://postgres:dev_postgres@db:5432/mtg_test_mock analysis python /app/scripts_mock.py
 (see scripts/make-mock-data.sh, which does exactly this)
 """

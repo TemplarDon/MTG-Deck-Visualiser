@@ -1,5 +1,7 @@
 name: mtg-deck-visualiser
 # MTG Deck Visualiser, MVP1. Start everything with:  docker compose up -d --build
+# This is the live app. It runs only what is built into the images, so a change in this folder reaches it when you run that
+# command and not before. Tests and scripts add docker-compose.dev.yml, which uses the code in this folder.
 # Only web-app (3000), hub-api-server (8000) and db (5432) are published, and only on 127.0.0.1.
 # The optional cloudflared service (profile "tunnel") puts web-app on your own subdomain; see docs/developer-guide.md section 6.
 
@@ -59,11 +61,6 @@ services:
       TZ: ${TZ:-Asia/Singapore}
     volumes:
       - bulk-cache:/data/bulk
-      - ./services/card-data-ingest-service/ingest:/app/ingest
-      - ./libs/python-common:/app/common
-      - ./fixtures:/app/fixtures:ro
-      - ./config/rules:/app/rules:ro
-      - ./contracts:/app/contracts:ro
     healthcheck: &py-health
       test: ["CMD", "python", "-c", "import urllib.request,os;urllib.request.urlopen('http://127.0.0.1:'+os.environ['PORT']+'/health')"]
       interval: 10s
@@ -98,12 +95,6 @@ services:
       DATABASE_URL: postgres://analysis_rw:${ANALYSIS_DB_PASSWORD:-dev_analysis}@db:5432/mtg
       PORT: "8004"
       RULES_DIR: /app/rules
-    volumes:
-      - ./services/deck-analysis-service/analysis:/app/analysis
-      - ./libs/python-common:/app/common
-      - ./fixtures:/app/fixtures:ro
-      - ./config/rules:/app/rules:ro
-      - ./contracts:/app/contracts:ro
     healthcheck: *py-health
 
   ai-gateway-service:
@@ -129,12 +120,6 @@ services:
       # Deck chat: where it reads the deck, and its model (LLM_DEEP_MODEL when blank).
       ANALYSIS_URL: http://deck-analysis-service:8004
       LLM_CHAT_MODEL: ${LLM_CHAT_MODEL:-}
-    volumes:
-      - ./services/ai-gateway-service/llm:/app/llm
-      - ./libs/python-common:/app/common
-      - ./fixtures:/app/fixtures:ro
-      - ./config/rules:/app/rules:ro
-      - ./contracts:/app/contracts:ro
     healthcheck: *py-health
 
   hub-api-server:

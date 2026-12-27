@@ -3,7 +3,7 @@
 Two decks: "full" is the Korvold deck in fixtures/archidekt, "unfinished" is its commander and 59 of its other cards.
 Run after a change to the analysis contracts, on the test database:
   bash scripts/test-db.sh mtg_test_analysis
-  docker compose run --rm --no-deps -T -e DATABASE_URL=postgres://postgres:dev_postgres@db:5432/mtg_test_analysis \
+  docker compose -f docker-compose.yml -f docker-compose.dev.yml run --rm --no-deps -T -e DATABASE_URL=postgres://postgres:dev_postgres@db:5432/mtg_test_analysis \
     deck-analysis-service python - < scripts/chat_fixtures.py > services/ai-gateway-service/llm/tests/data/chat_analysis.json
 """
 

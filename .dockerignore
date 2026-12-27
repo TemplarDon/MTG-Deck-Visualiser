@@ -4,6 +4,7 @@
 !go.sum
 !libs
 !services
+!config
 services/web-app
 **/__pycache__
 **/.pytest_cache

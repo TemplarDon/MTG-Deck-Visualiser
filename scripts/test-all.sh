@@ -17,7 +17,7 @@ run() {  # run <name> <command...>
 }
 
 py_tests() {  # py_tests <service> <database>
-  fresh_db "$2" && MSYS_NO_PATHCONV=1 docker compose run --rm --no-deps \
+  fresh_db "$2" && MSYS_NO_PATHCONV=1 docker compose -f docker-compose.yml -f docker-compose.dev.yml run --build --rm --no-deps \
     -e "TEST_DATABASE_URL=postgres://postgres:$PW@db:5432/$2" "$1" python -m pytest -q -p no:cacheprovider
 }
 
