@@ -51,7 +51,7 @@ Added 2026-12-26, updated 2026-12-28. Not built.
 | 5.1 | A dev copy of the app, apart from live | One command starts it with its own database server, ports, logins and test data. `pnpm dev` and the scripts use it, and nothing in it can reach live data. Real AI is off unless switched on | M |
 | 5.2 | Login system using [Ory Kratos](https://www.ory.sh/kratos/), self-hosted in the Docker stack | An invited person can sign up, log in, log out and recover an account. Signed-out visitors can't use the app or its API, and each user sees and edits only their own decks. | L |
 
-What 5.1 involves, so that live can move later:
+What 5.1 involves, so that live can move later (detailed plan: [mvp5-dev-split-plan.md](mvp5-dev-split-plan.md)):
 
 - **Settings** such as addresses, passwords and keys come from the environment, separately for dev and live.
 - **Scripts** that read saved decks (`check-suggestions`, `tune-power`) use the dev copy unless told otherwise.

@@ -21,6 +21,7 @@ Project docs for MTG Deck Visualiser. Documents that began life as Claude artifa
 | [mvp4-post-mortem.md](mvp4-post-mortem.md) | What MVP4 built, what went well and badly, open loose ends, lessons for MVP5 |
 | [balance-view-plan.md](balance-view-plan.md) | Build plan for the Balance view on Synergy: enablers and payoffs per theme, cards to add for both sides. Built and live since Dec 27, 2026 |
 | [mockups/balance/](mockups/balance/index.html) | Mockup of a Balance view for Synergy, with two real decks (opens in a browser) |
+| [mvp5-dev-split-plan.md](mvp5-dev-split-plan.md) | MVP5 step 5.1: a dev copy of the app with its own database server, apart from live. Plan, not built |
 | [mockups/chat/](mockups/chat/index.html) | Mockup of the Chat tab on every deck, in six situations (opens in a browser) |
 | [mockups/v5/](mockups/v5/README.md) | Latest UI mockups (v5), including the MVP4 Suggestions and Chat screens |
 | [experiments-3d/](experiments-3d/) | Three standalone 3D UI experiments (open the .html files in a browser) |
