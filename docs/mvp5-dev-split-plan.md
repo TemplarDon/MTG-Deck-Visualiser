@@ -1,6 +1,6 @@
 # MVP5 step 5.1: a dev copy of the app
 
-Dec 28, 2026. Plan, not built. Part of [MVP5](mvp3-mvp4-plan.md).
+Dec 28, 2026. Plan, not built. Part of [MVP5](mvp5-plan.md).
 
 ## Goal
 

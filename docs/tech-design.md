@@ -1,8 +1,6 @@
 # Technical design
 
-Current architecture, improvements, and the design for MVP3 and MVP4. Written on 2026-12-13. Sections 3 and 4 are the original proposals. MVP3 and MVP4 were built differently in places, see their post-mortems ([MVP3](mvp3-post-mortem.md), [MVP4](mvp4-post-mortem.md)).
-
-> **Status 2026-12-19:** pair strength (3.1) is built, with a different formula from the one proposed here; see [developer-guide.md](developer-guide.md) section 4 for how it works today. Everything else in sections 2 to 4 is still a proposal. For how the code is organised now, read the developer guide first.
+Section 1 is the architecture today. Sections 2 to 5 are history: the improvements and MVP3 and MVP4 designs proposed on 2026-12-13. For how the code is organised, read the [developer guide](developer-guide.md) first.
 
 ## 1. Current architecture
 
@@ -16,6 +14,7 @@ flowchart LR
   H --> G[card-data-ingest-service]
   H --> L[ai-gateway-service]
   L -- ai-ready --> H
+  L -- deck chat --> A
   G -- rebuild tags --> A
   I --> AR[Archidekt]
   G --> SF[Scryfall and Commander Spellbook]
@@ -34,13 +33,15 @@ flowchart LR
 
 **Import flow.** The hub asks the import service for a normalised deck, matches names through the cards database, asks you about anything unclear, saves a deck version, runs the analysis, then queues the AI card check. When that finishes, the gateway calls the hub, which analyses again and queues the summary review.
 
-**Analysis.** Regex, Scryfall Oracle Tags and card types give each card keywords with an enabler or payoff role (70 keywords, 93 pairs). AI answers add or remove keywords. Pairs of keywords create links between cards, which drive themes, the map, Focus and part of the power score. Bracket and power are rules, not AI.
+**Analysis.** Regex, Scryfall Oracle Tags and card types give each card keywords with an enabler or payoff role (70 keywords, 98 pairs). AI answers add or remove keywords. Pairs of keywords create links between cards, which drive themes, the map, Focus and part of the power score. Bracket and power are rules, not AI.
 
 **What works well and should stay:** contracts first with generated clients, one database role per service, pure functions for the analysis, rules as data in `config/rules/`, and AI that is optional.
 
 ## 2. Improvements to the current design
 
-In the order they are worth doing. Numbers refer to [the code review](code-review.md).
+> **History, sections 2 to 5.** Written on 2026-12-13. Most of it was built, some of it differently: see the post-mortems for [MVP3](archive/mvp3-post-mortem.md) and [MVP4](archive/mvp4-post-mortem.md). What is still open is in the [developer guide](developer-guide.md), section 9.
+
+In the order they are worth doing. Numbers refer to [the code review](archive/code-review.md).
 
 1. **One analysis version** (finding 1). Do this before any MVP3 tuning.
 2. **Protect the local API** (finding 3).

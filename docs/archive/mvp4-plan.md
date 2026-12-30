@@ -2,7 +2,7 @@
 
 Dec 26, 2026. All steps are built and live since Dec 27, 2026, except step 4, the EDHREC list, which was dropped. See the [post-mortem](mvp4-post-mortem.md).
 
-The approach is Donovan's (2026-12-26): suggestions from the deck's own **Engine**. It replaces the scoring idea in [tech-design.md](tech-design.md) section 4.1. The screens are the v5 Suggestions and Chat [mockups](mockups/v5/README.md).
+The approach is Donovan's (2026-12-26): suggestions from the deck's own **Engine**. It replaces the scoring idea in [tech-design.md](../tech-design.md) section 4.1. The screens are the v5 Suggestions and Chat [mockups](../mockups/v5/README.md).
 
 ## Engine suggestions
 

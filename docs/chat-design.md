@@ -1,6 +1,6 @@
 # Technical design: the AI agent in ai-gateway-service
 
-Dec 27, 2026. Agreed with Donovan. Steps 6.2 to 6.4 are built and tested with a fake AI. The running app does not have them yet, and migration `00018` has not been run on the live database. [mvp4-chat-plan.md](mvp4-chat-plan.md) says what the chat does and why; this says how the gateway does it. It covers steps 6.2 to 6.4.
+How the deck chat in `ai-gateway-service` works. Live since Dec 27, 2026. The [chat plan](archive/mvp4-chat-plan.md) says what the chat is for and why it was built this way.
 
 ## In short
 
@@ -376,9 +376,9 @@ The gateway's are internal and called only by the hub, which offers the same pat
 - `loop.py` turns off the SDK's update check and banner.
 - Chat needs a provider with the Responses API. The other AI features don't.
 
-**Going live:** `docker compose up -d --build` runs `00018`, rebuilds the gateway and the hub, and turns the chat on. From then on a question costs money. The Chat tab (6.5) is the page for it.
+**Every question costs money** once the AI settings are filled in.
 
-**Migration and tests.** `scripts/test-db.sh` used to run every new migration on the live database too. It now does that only on a new server that has no roles yet, and reads the migration files directly instead of the copy in the image. `00018` reaches the live database when the `migrate` image is next built and run, for example by `docker compose up -d --build`. It only adds: two tables, one column and one allowed value.
+**Migration and tests.** `scripts/test-db.sh` used to run every new migration on the live database too. It now does that only on a new server that has no roles yet, and reads the migration files directly instead of the copy in the image. `00018`, the chat's migration, only adds: two tables, one column and one allowed value.
 
 ## Risks and what covers them
 
@@ -423,8 +423,8 @@ The 14 trial questions stay as a paid check, run only with Donovan's OK.
 
 The trial script is deleted once `llm/agent/` can run the 14 questions.
 
-## For Donovan to decide
+## Decided
 
-| Question | Recommendation |
+| Question | Built |
 | --- | --- |
 | When an answer still names an unchecked card after one try, show it or hide it? | Show it, marked "Not checked" |

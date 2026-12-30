@@ -1,6 +1,6 @@
 # Developer guide
 
-For whoever works on this codebase next. Updated 2026-12-30. For design history and proposals see [tech-design.md](tech-design.md); for known problems see [code-review.md](code-review.md).
+For whoever works on this codebase next. Updated 2026-12-30. Known problems are in section 9. For the architecture see [tech-design.md](tech-design.md), for the scoring [analysis-engine.md](analysis-engine.md), and for the chat [chat-design.md](chat-design.md).
 
 ## 1. The system in one picture
 
@@ -14,6 +14,7 @@ flowchart LR
   H --> G[card-data-ingest-service :8001<br/>Python]
   H --> L[ai-gateway-service :8005<br/>Python]
   L -- POST /internal/ai-ready --> H
+  L -- deck chat --> A
   G -- rebuild tags --> A
   I --> AR[Archidekt]
   G --> SF[Scryfall + Commander Spellbook]
@@ -50,7 +51,7 @@ Shared code: `libs/go-platform` (logger, pool, server, env helpers), `libs/go-co
 4. **AI card check** (optional). After saving, the hub calls `queueCardPass` → ai-gateway `/jobs/card-pass`. The worker checks each card's tags against the 70 keywords using the cheap model, escalates doubtful ones, stores results in `llm.card_results`. When done it POSTs `/api/v1/internal/ai-ready` to the hub, which re-analyses (analysis now merges the AI tags) and queues the summary review.
 **Deck notes.** After the summary review, ai-gateway queues a `deck_notes` job (`llm/deck_notes.py`): the cheap card model writes one note per card in this decklist from the card pass's general note, the decklist, the summary and the card's top partners. `GET /decks/{id}/notes` returns them and queues any that are missing or out of date. Stored in `llm.deck_notes` by decklist hash.
 
-**Suggestion explanations.** `POST /decks/{id}/suggestions/reasons` queues a `suggestion_reason` job (`llm/reasons.py`) for one card on the deck's suggestions, up to a daily limit in `llm.yaml`. `GET` only reads. Stored in `llm.suggestion_reasons` by decklist hash. See [mvp4-plan.md](mvp4-plan.md).
+**Suggestion explanations.** `POST /decks/{id}/suggestions/reasons` queues a `suggestion_reason` job (`llm/reasons.py`) for one card on the deck's suggestions, up to a daily limit in `llm.yaml`. `GET` only reads. Stored in `llm.suggestion_reasons` by decklist hash. See [mvp4-plan.md](archive/mvp4-plan.md).
 
 5. **Show.** `GET /decks/{id}` returns `DeckDetail` (deck + full analysis + AI status). The web app derives everything on screen from that one payload. Focus graphs come from `GET /decks/{id}/synergy/focus`; card insight from `GET /decks/{id}/cards/{oracle_id}`; the Balance tab from `GET /decks/{id}/balance` (counts, quick) and `/balance/cards` (cards to add, a few seconds).
 
@@ -175,19 +176,24 @@ Everyone who is let in shares the same decks and can edit or delete them, and op
 
 ## 9. Known gaps and gotchas
 
-Status of the 2026-12-13 review items against current code:
+Still open, from the [code review](archive/code-review.md), the post-mortems and later checks (2026-12-30):
 
-| # | Item | Status |
-| --- | --- | --- |
-| 1 | Stale analyses (version = `keywords.yaml` hash only) | **Fixed.** One analysis version, plus the extra turn threshold and late AI answers (section 3). |
-| 2 | Links ignore enabler/payoff and count equally | **Fixed** in `4529fb3`/`3fdd41f`: edges carry strength, direction, combo. |
-| 3 | No Origin/Host checks on the local API; `/internal/ai-ready` reachable through the web proxy | **Fixed** (`guard.go`, `proxy.ts`). There is still no login, and database passwords are the defaults unless set in `.env` before first start. |
-| 4 | AI jobs never retried | **Fixed.** Up to 3 attempts; `ai-ready` is retried too. |
-| 5 | Import duplicates / reimport needing input | **Fixed.** |
-| 6 | Hard-coded keyword ids in `power.py`/`deck.py` | **Fixed** by a startup check. |
-| 7 | No backups of the `pgdata` volume | **Fixed** (section 6). `docker compose down -v` still deletes the live database. |
-| 8, 9 | Deck-list speed, tracing | Not re-checked. |
-| – | Deleting a deck leaves analysis/AI rows | **Fixed** (`63a9152`, `purgeDeckData`). |
+| Area | Gap |
+| --- | --- |
+| Tests and live | Tests use live's database server, and `scripts/test-db.sh` can recreate its container. [MVP5 step 5.1](mvp5-dev-split-plan.md) fixes this |
+| Backups | They sit on the same PC, nothing warns when one fails, a failed one leaves an empty `.part` file, and old ones are never deleted. `docker compose down -v` still deletes the live database |
+| Passwords | The databases use the default passwords unless `.env` set others before the first start. The app has no login of its own |
+| Tracing | Go services make a request id but don't pass it on, and the ingest service logs with `print` |
+| Error pages | `web-app/src/api/client.ts` parses every reply as JSON, so another kind of error page shows a parse error |
+| Status page | It doesn't check `ai-gateway-service`, and uses the short names `carddb`, `importer`, `analysis` and `ingest` |
+| Deck list | One analysis call per deck, one after another. Fine with a few decks |
+| Card pass | An AI answer that removes a keyword the card doesn't have is thrown away whole |
+| Missing cards | If a card id leaves Scryfall's data, its deck probably can't be opened. Not reproduced |
+| Python images | They run as root and include `pytest` |
+| Chat | The conversation title shrinks to one letter in a window about 1,000 pixels wide. Answers don't appear word by word ([planned](archive/mvp4-chat-plan.md#improvement-resumable-streams), not built) |
+| Suggestions | A payoff tag doesn't say what it needs, so "Whenever a Dragon enters" counts for any creature |
+| Tuning | The power weights are still the first defaults. Bands, targets and weights can't be changed in the app |
+| To decide | Whether the GitHub repository stays public, and what the chat really costs per month (check OpenAI's usage page) |
 
 Other things to know:
 
@@ -195,7 +201,7 @@ Other things to know:
 - `schema.d.ts`, `libs/go-contracts/*` and `mtg_common/*_models.py` are generated. Edit contracts instead.
 - The Graph lab tab is experimental (its 3D mode was removed).
 - Cloud sessions cannot reach Scryfall; ingest runs on your machine.
-- Other docs: `docs/archive/mvp1-build-plan.md` (historical), `docs/archive/backend-plan.md` (original plan; the Go worker, live updates and cost cap in it were not built), `docs/archive/` (agent briefs, old ingest script, old mockups and screenshots).
+- [docs/README.md](README.md) lists every document as instructions, upcoming work or history.
 
 ## AI-made keywords
 

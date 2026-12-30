@@ -1,6 +1,8 @@
 # MVP4 step 6 plan: the chat
 
-Dec 27, 2026. Agreed with Donovan. Steps 6.1 (the trial), 6.2 (tools, agent loop, prompt), 6.3 (saved conversations, worker, limits, answer check), 6.4 (endpoints and the mock server) and 6.5 (the Chat tab) are built, and 6.6 tried them together on a copy of the live database. The finished chat was then checked with the real AI on a copy (see "Paid check"). The running app does not have them yet. It follows [mvp4-plan.md](mvp4-plan.md) and replaces the chat outline in [tech-design.md](tech-design.md) section 4.2. Mockup: [mockups/chat/index.html](mockups/chat/index.html), which opens in any browser. Technical design of the gateway part: [mvp4-chat-design.md](mvp4-chat-design.md).
+> **History.** Built and live since Dec 27, 2026. How the chat works now is in [chat-design.md](../chat-design.md).
+
+Dec 27, 2026. Agreed with Donovan. Steps 6.1 (the trial), 6.2 (tools, agent loop, prompt), 6.3 (saved conversations, worker, limits, answer check), 6.4 (endpoints and the mock server) and 6.5 (the Chat tab) are built, and 6.6 tried them together on a copy of the live database. The finished chat was then checked with the real AI on a copy (see "Paid check"). It follows [mvp4-plan.md](mvp4-plan.md) and replaces the chat outline in [tech-design.md](../tech-design.md) section 4.2. Mockup: [mockups/chat/index.html](../mockups/chat/index.html), which opens in any browser. Technical design of the gateway part: [chat-design.md](../chat-design.md).
 
 ## Decided by Donovan (Dec 27, 2026)
 
@@ -91,7 +93,7 @@ It lives in `ai-gateway-service` as its own package, `llm/agent/`. Another servi
 
 ### The system prompt
 
-One file, the same for every deck: [prompt.md](../services/ai-gateway-service/llm/agent/prompt.md). Only the deck description after it changes. Its version is a hash made by code, to be saved beside each answer. The copy in `scripts/chat-trial/` is the one the trial used.
+One file, the same for every deck: [prompt.md](../../services/ai-gateway-service/llm/agent/prompt.md). Only the deck description after it changes. Its version is a hash made by code, to be saved beside each answer. The copy in `scripts/chat-trial/` is the one the trial used.
 
 | Part | What it fixes |
 | --- | --- |
@@ -157,7 +159,7 @@ An answer can still be wrong, so it is labelled AI.
 
 ## The Chat tab
 
-Conversations on the left, messages in the middle, a What if panel on the right. The [mockup](mockups/chat/index.html) shows six situations: answer, working, new conversation, deck re-imported, no answer and limit reached. Its figures and 30-a-day limit are examples.
+Conversations on the left, messages in the middle, a What if panel on the right. The [mockup](../mockups/chat/index.html) shows six situations: answer, working, new conversation, deck re-imported, no answer and limit reached. Its figures and 30-a-day limit are examples.
 
 - **Conversations** are named after the first question. The tab opens the latest one. You can delete one, after a confirmation.
 - **Starter questions** are written by code from the deck, such as its biggest gap. Opening the tab never calls the AI.

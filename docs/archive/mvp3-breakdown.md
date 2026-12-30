@@ -3,7 +3,7 @@
 
 # MVP3 breakdown: features and tasks
 
-Planning only, written 2026-12-19 and updated with Donovan’s answers the same day. Based on `docs/tech-design.md`, `docs/code-review.md`, `docs/developer-guide.md`, `research/deck-link-import.md` and the MVP3/MVP4 plan doc. Sizes: S is about a day, M a few days, L a week or more. They are estimates.
+Planning only, written 2026-12-19 and updated with Donovan’s answers the same day. Based on `docs/tech-design.md`, `docs/archive/code-review.md`, `docs/developer-guide.md`, `research/deck-link-import.md` and the MVP3/MVP4 plan doc. Sizes: S is about a day, M a few days, L a week or more. They are estimates.
 
 ## Order at a glance
 

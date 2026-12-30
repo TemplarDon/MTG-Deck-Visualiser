@@ -1,4 +1,4 @@
-"""Step 6.1 of docs/mvp4-chat-plan.md: does the chat's AI work, is it any good, and what does it cost?
+"""Step 6.1 of docs/archive/mvp4-chat-plan.md: does the chat's AI work, is it any good, and what does it cost?
 
   python run.py --list                 saved decks (no AI)
   python run.py --deck 3 --dry-run     the questions and the size of the deck brief (no AI)

@@ -1,6 +1,6 @@
 # Balance view plan
 
-Dec 27, 2026. Built and live since Dec 27, 2026. Mockup: [mockups/balance/index.html](mockups/balance/index.html), with real data from two decks (open it in a normal browser).
+Dec 27, 2026. Built and live since Dec 27, 2026. Mockup: [mockups/balance/index.html](../mockups/balance/index.html), with real data from two decks (open it in a normal browser).
 
 ## Why
 

@@ -3,6 +3,8 @@
 
 # Pair synergy strength plan
 
+> **History.** Built in MVP3. How the score works now is in [analysis-engine.md](../analysis-engine.md).
+
 Dec 11, 2026 · @Donovan
 
 ## The problem today
