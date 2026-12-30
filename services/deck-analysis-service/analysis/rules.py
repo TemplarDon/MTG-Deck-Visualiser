@@ -1,4 +1,4 @@
-"""Load config/rules/keywords.yaml and config/rules/power-weights.yaml. Owned by step 0; agents use it, never edit it."""
+"""Load config/rules/keywords.yaml and config/rules/power-weights.yaml."""
 
 from __future__ import annotations
 

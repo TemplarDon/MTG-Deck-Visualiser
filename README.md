@@ -1,7 +1,7 @@
 # MTG Deck Visualiser
 
-Import a Commander deck from an Archidekt link and see its synergies, Commander Bracket and power level.
-Runs locally in Docker. MVP1 and MVP2 are built (rule-based analysis, pair strength, optional AI). New to the code? Start with [docs/developer-guide.md](docs/developer-guide.md).
+Import a Commander deck from an Archidekt link or a pasted list and see its synergies, Commander Bracket and power level.
+It also suggests cards to add and cut, and has an optional AI that explains the deck and answers questions about it. Runs in Docker. New to the code? Start with [docs/developer-guide.md](docs/developer-guide.md).
 
 ## Run it
 
@@ -24,7 +24,7 @@ Then open http://localhost:3000. The API is on http://localhost:8000/api/v1. Eve
 | `services/deck-import-service/` | Go: fetches deck links (8003) |
 | `services/card-data-ingest-service/` | Python: loads Scryfall and Commander Spellbook data (8001) |
 | `services/deck-analysis-service/` | Python: rule-based tags, synergy, bracket and power (8004) |
-| `services/ai-gateway-service/` | Python: AI card checks and deck reviews (8005) |
+| `services/ai-gateway-service/` | Python: AI card checks, deck reviews and the deck chat (8005) |
 | `libs/` | Shared code: `go-platform`, `go-contracts` (generated), `python-common` |
 | `contracts/` | OpenAPI contracts, one per service, plus shared `common.yaml` |
 | `db/migrations/` | Postgres schema (goose SQL), run by the `migrate` service |

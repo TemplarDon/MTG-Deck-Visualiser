@@ -1,4 +1,4 @@
-// Package importer turns a deck link into a NormalisedDeck. MVP1 supports Archidekt only.
+// Package importer turns a deck link into a NormalisedDeck. Links are Archidekt only.
 package importer
 
 // ImportError is a rejected import. Code is one of the importer's 422 error codes;

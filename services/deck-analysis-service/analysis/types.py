@@ -1,4 +1,4 @@
-"""Plain data types shared by the analysis modules. Owned by step 0; agents use them, never edit them.
+"""Plain data types shared by the analysis modules.
 
 Pure modules (deck.py, synergy.py, themes.py, bracket.py, power.py) take these types as input and return
 Pydantic models from mtg_common.analysis_models (the API contract) as output.

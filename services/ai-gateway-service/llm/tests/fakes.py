@@ -1,4 +1,4 @@
-"""Fakes for the AI logic tests: an LLMClient, a Repo and a UsageLog held in memory, plus sample data. Owned by Q2.
+"""Fakes for the AI logic tests: an LLMClient, a Repo and a UsageLog held in memory, plus sample data.
 
 No database and no network. FakeClient calls `respond(call)` for each request, so a test decides each answer.
 """

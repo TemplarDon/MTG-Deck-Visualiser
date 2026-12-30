@@ -1,5 +1,5 @@
 name: mtg-deck-visualiser
-# MTG Deck Visualiser, MVP1. Start everything with:  docker compose up -d --build
+# MTG Deck Visualiser. Start everything with:  docker compose up -d --build
 # This is the live app. It runs only what is built into the images, so a change in this folder reaches it when you run that
 # command and not before. Tests and scripts add docker-compose.dev.yml, which uses the code in this folder.
 # Only web-app (3000), hub-api-server (8000) and db (5432) are published, and only on 127.0.0.1.

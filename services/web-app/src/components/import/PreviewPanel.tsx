@@ -96,7 +96,7 @@ function Preview({ imp }: { imp: Import }) {
 
 /** Shows what the owner's link is, or the state the page is in. */
 export function PreviewPanel({ fetching, imp }: Props) {
-  // A pasted list has source "text" and no link. Otherwise the deck came from Archidekt, the only site in MVP1.
+  // A pasted list has source "text" and no link. Otherwise the deck came from Archidekt, the only supported site.
   const title = fetching
     ? "Fetching"
     : imp?.preview

@@ -1,7 +1,7 @@
 "use client";
 /**
  * Shared React Flow canvas for the Synergy views: dark theme, dotted background, zoom controls, minimap,
- * smooth node movement, and fit-to-view when the graph changes. Owned by step 0; agents use it, never edit it.
+ * smooth node movement, and fit-to-view when the graph changes.
  *
  *   <GraphCanvas nodes={nodes} edges={edges} nodeTypes={nodeTypes} ariaLabel="Theme map" height={640}
  *                onNodeClick={(_, node) => select(node.id)} fitKey={selectedId} />

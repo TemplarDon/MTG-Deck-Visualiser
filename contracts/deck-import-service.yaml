@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: importer (internal)
   version: "1.0.0"
-  description: Turns a deck link into a NormalisedDeck. MVP1 supports Archidekt only. Port 8003.
+  description: Turns a deck link into a NormalisedDeck. Links are Archidekt only. Port 8003.
 paths:
   /health:
     get:

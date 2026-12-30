@@ -1,4 +1,4 @@
-"""The deck review: one model call that explains the deck from its analysis. Owned by Q2.
+"""The deck review: one model call that explains the deck from its analysis.
 
 A review is cached by decklist hash, level and prompt version. A stored review is returned without a call.
 """

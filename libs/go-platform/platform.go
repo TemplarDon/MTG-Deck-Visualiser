@@ -1,6 +1,5 @@
 // Package platform holds the small pieces every Go service shares:
 // env config, JSON logging, the Postgres pool, request ids and JSON error replies.
-// Owned by step 0. Build agents use it but do not edit it.
 package platform
 
 import (

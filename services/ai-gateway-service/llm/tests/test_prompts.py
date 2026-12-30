@@ -1,4 +1,4 @@
-"""Prompt and schema tests. Owned by Q2. No network, no database."""
+"""Prompt and schema tests. No network, no database."""
 
 from __future__ import annotations
 

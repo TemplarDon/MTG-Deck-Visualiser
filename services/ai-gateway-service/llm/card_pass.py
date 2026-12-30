@@ -1,4 +1,4 @@
-"""The card pass: check each card's mechanic tags with the cheap model, then escalate doubtful answers. Owned by Q2.
+"""The card pass: check each card's mechanic tags with the cheap model, then escalate doubtful answers.
 
 Flow for a job's oracle_ids:
   1. Load the cards and drop those with a stored result for this prompt version and the same oracle text hash.

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # (Re)create a test database: all migrations, then fixtures/cards-mini.sql.
 #   bash scripts/test-db.sh                 -> database mtg_test
-#   bash scripts/test-db.sh mtg_test_carddb -> database mtg_test_carddb (each agent uses its own)
+#   bash scripts/test-db.sh mtg_test_carddb -> database mtg_test_carddb (each test suite uses its own)
 # Needs Docker Desktop running. Only touches the named test database.
 # Connection strings for tests:
 #   from the host (Go):  postgres://postgres:dev_postgres@127.0.0.1:5432/<name>?sslmode=disable

@@ -1,6 +1,6 @@
 """Test fixture: the Korvold deck from the V3 Synergy mockup.
 
-DATA is copied verbatim from the DATA array in docs/reference/mockups/V3Synergy.dc.html:
+DATA is copied verbatim from the DATA array in docs/archive/mockups/V3Synergy.dc.html:
 [card name, mockup category, [mockup keyword names]], 66 rows. The keyword names map to
 keyword ids through config/rules/keywords.yaml (for example "Sac outlet" -> "sac_outlet").
 """

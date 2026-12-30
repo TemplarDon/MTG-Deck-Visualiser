@@ -1,4 +1,4 @@
-"""Load the keyword list the AI may use, from config/rules/keywords.yaml. Owned by Q2.
+"""Load the keyword list the AI may use, from config/rules/keywords.yaml.
 
 Each keyword gets the roles the AI may give it: `enabler` if it has enabler patterns, or its oracle_tag_role or
 types_role is enabler; `payoff` likewise. A keyword with no role at all may be either.

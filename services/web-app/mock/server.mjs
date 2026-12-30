@@ -33,7 +33,7 @@ const load = (name) => JSON.parse(readFileSync(join(here, "data", name), "utf8")
 const port = Number(process.env.MOCK_PORT ?? 8000);
 
 let deck = load("deck-1.json");
-// MVP2 AI mock: the deck shows a finished card pass; a few cards carry AI tags with reasons.
+// AI mock: the deck shows a finished card pass; a few cards carry AI tags with reasons.
 const aiReady = { state: "ready", cards_total: 92, cards_done: 92, message: null };
 deck = { ...deck, ai: aiReady };
 {

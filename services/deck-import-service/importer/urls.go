@@ -5,7 +5,7 @@ import (
 	"strings"
 )
 
-// site describes one deck site we recognise. Only Archidekt is supported in MVP1.
+// site describes one deck site we recognise. Only Archidekt is supported.
 type site struct {
 	id        string
 	name      string

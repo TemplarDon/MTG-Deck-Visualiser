@@ -2292,7 +2292,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Deck sites and whether MVP1 supports them. */
+            /** @description Deck sites and whether the app supports them. */
             200: {
                 headers: {
                     [name: string]: unknown;

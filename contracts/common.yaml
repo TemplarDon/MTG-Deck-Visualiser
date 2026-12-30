@@ -655,7 +655,7 @@ components:
         edges: { type: array, items: { $ref: '#/components/schemas/SynergyEdge' } }
         groups: { type: array, items: { $ref: '#/components/schemas/FocusGroup' } }
 
-    # ---------------- AI (MVP2) ----------------
+    # ---------------- AI ----------------
 
     AIStatus:
       type: object

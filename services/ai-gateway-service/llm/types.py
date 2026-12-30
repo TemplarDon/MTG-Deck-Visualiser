@@ -1,10 +1,7 @@
-"""Shared interfaces for the llm service. Owned by step 0; agents use them, never edit them.
+"""Shared interfaces for the llm service.
 
-Two agents build this service in parallel:
-  - Q1 (infrastructure): client.py implements LLMClient, store.py implements Repo, usage.py implements UsageLog,
-    worker.py, app.py.
-  - Q2 (AI logic): card_pass.py and review.py, which only talk to the world through these Protocols, so they can
-    be tested with fakes.
+client.py implements LLMClient, store.py implements Repo and usage.py implements UsageLog. The AI logic, such as
+card_pass.py and review.py, only talks to the world through these Protocols, so it can be tested with fakes.
 """
 
 from __future__ import annotations

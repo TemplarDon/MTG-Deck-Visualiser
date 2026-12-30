@@ -352,7 +352,7 @@ paths:
       operationId: listImportSources
       responses:
         "200":
-          description: Deck sites and whether MVP1 supports them.
+          description: Deck sites and whether the app supports them.
           content:
             application/json:
               schema:

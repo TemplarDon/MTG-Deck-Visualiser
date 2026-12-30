@@ -1,6 +1,5 @@
 /**
  * Deterministic force layout for the Synergy graphs (d3-force, run synchronously, no animation frames).
- * Owned by step 0; agents use it, never edit it.
  *
  *   const pos = forceLayout(
  *     [{ id: "sac_outlet", radius: 40 }, { id: "dies_trigger", radius: 30 }],

@@ -1,6 +1,6 @@
 # Developer guide
 
-For whoever works on this codebase next. Verified against `main` on 2026-12-19 (after the MVP3 foundations work). For design history and proposals see [tech-design.md](tech-design.md); for known problems see [code-review.md](code-review.md).
+For whoever works on this codebase next. Updated 2026-12-30. For design history and proposals see [tech-design.md](tech-design.md); for known problems see [code-review.md](code-review.md).
 
 ## 1. The system in one picture
 
@@ -193,8 +193,7 @@ Other things to know:
 
 - No service follows this folder by itself. Forgetting `--build` is the usual "my change isn't showing" cause.
 - `schema.d.ts`, `libs/go-contracts/*` and `mtg_common/*_models.py` are generated. Edit contracts instead.
-- Some code comments still say "owned by step 0 / agents" from the build process; ignore them.
-- Left out because no backend exists yet: paste/file import, Suggestions and Chat. The Graph lab tab is experimental (its 3D mode was removed).
+- The Graph lab tab is experimental (its 3D mode was removed).
 - Cloud sessions cannot reach Scryfall; ingest runs on your machine.
 - Other docs: `docs/archive/mvp1-build-plan.md` (historical), `docs/archive/backend-plan.md` (original plan; the Go worker, live updates and cost cap in it were not built), `docs/archive/` (agent briefs, old ingest script, old mockups and screenshots).
 

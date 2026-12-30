@@ -1,6 +1,6 @@
 "use client";
 /**
- * Small shared UI pieces used by every page. Owned by step 0; web agents use them, never edit them.
+ * Small shared UI pieces used by every page.
  */
 import { useEffect, useState } from "react";
 import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from "react";

@@ -1,4 +1,4 @@
-"""Card pass tests with fakes. Owned by Q2. No network, no database.
+"""Card pass tests with fakes. No network, no database.
 
 The CardAITags check imports the generated model from mtg_common.analysis_models, where it lives (the brief named
 mtg_common.llm_models, which has no CardAITags).

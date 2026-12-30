@@ -1,4 +1,4 @@
-"""Shared helpers for the Python services. Owned by step 0; build agents use it but do not edit it.
+"""Shared helpers for the Python services.
 
 - mtg_common.db: connect() and settings from the environment.
 - mtg_common.analysis_models: Pydantic models generated from contracts/deck-analysis-service.yaml (includes every

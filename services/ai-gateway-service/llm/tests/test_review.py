@@ -1,4 +1,4 @@
-"""Deck review tests with fakes. Owned by Q2. No network, no database."""
+"""Deck review tests with fakes. No network, no database."""
 
 from __future__ import annotations
 

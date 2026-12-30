@@ -1,4 +1,4 @@
-"""Regressions found on real decks after MVP1 was built."""
+"""Regressions found on real decks after the first version was built."""
 
 import pytest
 

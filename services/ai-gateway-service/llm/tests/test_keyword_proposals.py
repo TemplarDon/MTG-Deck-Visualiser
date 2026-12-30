@@ -1,4 +1,4 @@
-"""Keyword proposals: checks on each proposal, the stored outcomes and the job queue. Owned by the keyword agent.
+"""Keyword proposals: checks on each proposal, the stored outcomes and the job queue.
 
 The checks run against an in-memory repo with three cards of known text, so the tests do not depend on the card
 fixture. Queueing and the insert into llm.ai_keywords run against the test database.

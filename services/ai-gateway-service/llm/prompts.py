@@ -1,4 +1,4 @@
-"""Prompts and JSON Schemas for the two AI tasks. Owned by Q2.
+"""Prompts and JSON Schemas for the two AI tasks.
 
 Prompts stay short and narrow. The card system prompt depends only on the keyword list, so providers can cache it.
 The review user message is built only from the analysis dict it is given: nothing is added from outside it.
