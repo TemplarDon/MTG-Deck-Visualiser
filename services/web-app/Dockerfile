@@ -19,7 +19,6 @@ WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
 COPY --from=build /app/.next/standalone ./
 COPY --from=build /app/.next/static ./.next/static
-COPY --from=build /app/public ./public
 # Copies of card pictures; a volume in docker-compose.yml.
 RUN mkdir -p /data/card-images && chown node:node /data/card-images
 ENV CARD_IMAGE_DIR=/data/card-images
