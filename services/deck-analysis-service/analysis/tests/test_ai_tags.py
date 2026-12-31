@@ -1,6 +1,6 @@
 """Tests for analysis.ai_tags: the merge rules, reading the AI results, and an end-to-end analyse.
 
-The database tests run against the mtg_test_ai_tags database (built by scripts/test-db.sh).
+The database tests run against the database in TEST_DATABASE_URL (scripts/test-all.sh builds one with scripts/test-db.sh).
 """
 
 from __future__ import annotations

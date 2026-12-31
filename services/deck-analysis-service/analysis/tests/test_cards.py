@@ -1,4 +1,4 @@
-"""Tests for analysis.cards.load_deck_cards against the mtg_test_tagging database."""
+"""Tests for analysis.cards.load_deck_cards against the database in TEST_DATABASE_URL."""
 
 from __future__ import annotations
 

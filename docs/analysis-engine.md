@@ -3,7 +3,7 @@
 
 # How the analysis engine works
 
-The analysis engine turns one deck version into a stored result: tags, synergy links and strengths, themes, health checks, Commander Bracket and power score. It uses rules only. The AI can add tags and remove tags that the rules guessed, but never a tag backed by an Oracle Tag. The AI can also propose new keywords (at most three per decklist). Code checks each one, accepted ones are applied to every deck without approval and labelled AI in the app, and all proposals are kept in llm.tag\_proposals. The engine itself calls no AI: it only reads the AI's stored answers and the accepted AI keywords. Written from the code in `services/deck-analysis-service/analysis/` on `main`, as of 2026-12-21 (after MVP3).
+The analysis engine turns one deck version into a stored result: tags, synergy links and strengths, themes, health checks, Commander Bracket and power score. It uses rules only. The AI can add tags and remove tags that the rules guessed, but never a tag backed by an Oracle Tag. The AI can also propose new keywords (at most three per decklist). Code checks each one, accepted ones are applied to every deck without approval and labelled AI in the app, and all proposals are kept in llm.tag\_proposals. The engine itself calls no AI: it only reads the AI's stored answers and the accepted AI keywords. Written from the code in `services/deck-analysis-service/analysis/` on `main`. Updated 2026-12-31: the suggestions, cuts and Balance section covers MVP4.
 
 ## Primary goals of the AI sensemaking
 
@@ -15,7 +15,7 @@ These are the goals the AI’s reading of a deck should meet. The second column 
 | Identify the core cards or pieces of each tag and type | Rules mark core and bridge cards per theme, without judging importance |
 | Identify the deck’s strengths and weaknesses | The AI summary lists three weak spots, with no strengths section |
 | Identify the links and synergy, and how cohesive the deck is | Rules score links and pairs; nothing measures cohesion |
-| Identify improvements or card suggestions (MVP4) | Built, see [mvp4-plan.md](archive/mvp4-plan.md) |
+| Identify improvements or card suggestions | Rules suggest cards to add and cut (Suggestions, cuts and Balance below); the AI explains one card when asked |
 | Write a summary for the user to read | The AI summary does this |
 
 ## The flow, one deck
@@ -171,6 +171,35 @@ Six sub-scores from 0 to 10, then a weighted average, then a clamp into the band
 
 Bands: Bracket 1 is 1 to 3, 2 is 3 to 5, 3 is 5 to 7, 4 is 7 to 9, 5 is 7 to 10. The result keeps both the raw and the clamped score. Weights and per-card values are in `power-weights.yaml`. They are untuned. `bash scripts/tune-power [weights.yaml] [out.csv]` scores every saved deck with the current weights and with a trial file, prints the totals before and after (clamped and unclamped) and writes a CSV. It stores nothing.
 
+## Suggestions, cuts and Balance
+
+These are worked out on request from a stored analysis and never stored. No AI is used: an AI explanation of one suggested card is a separate job in `ai-gateway-service`, asked for from the Suggestions page and limited per day. Code: `suggest.py`, `cuts.py`, `balance.py` and `what_if.py`. Settings: `config/rules/suggestions.yaml`, which is built into the image and not part of the analysis version: after editing it, rebuild with `docker compose up -d --build deck-analysis-service`.
+
+**Main themes.** The deck's themes (stage 6 and Deck themes) are main at `main_theme_percent` (10%) of the theme points. The biggest `min_main_themes` (3) always are.
+
+**Enablers and payoffs.** Each keyword of a main theme that some card can pay off is paired with the keywords that feed it: those related to it in `keywords.yaml` with a weight of at least `min_link_weight` (2). AI-made and creature type keywords only feed themselves. A deck card is a payoff when it holds the keyword as a payoff, unless it also holds a keyword in `ignore_payoffs` (a mana rock taps, but does not want untappers). It is an enabler when it enables one of the feeding keywords.
+
+**Gaps.** A keyword is short of enablers with at least 3 payoffs and fewer than 2 enablers for each, and short of payoffs with at least 6 enablers and more than 3 for each payoff. Enablers that count by card type alone, such as every instant for Spellslinger, don't make a deck short of payoffs. Gaps are sorted biggest theme first, then most lopsided, and at most `max_gaps` (6) are shown.
+
+**Candidates.** Every Commander-legal card in the commander's colours that the deck lacks, tagged the same way as deck cards. Loading and tagging them is most of the time a request takes. For the last deck asked about, that work is kept for 2 minutes and shared by Balance's cards to add and the chat's card search. The Suggestions page does it again on each request.
+
+**Ranking.** A card's theme support is, for each main theme it plays into, the theme's share of the deck times its role (a payoff counts in full, an enabler or a card type less, as in the theme percentages). Its score is that support times `popularity_floor` (0.25) plus popularity. Popularity runs from 1 for the most played card to 0 for the least played or unranked, from the EDHREC rank in Scryfall's data, on a log scale.
+
+**Cards to add.** For each gap, the best `cards_per_gap` (10) cards that supply the missing side. Lands are left out, and a card is listed under the first gap it fills only. The categories (creatures, removal, lands and so on, in `suggestions.yaml`) use the same ranking: cards that support a main theme come first, then plain ones by popularity if there is room.
+
+**Bracket limit.** A card is only offered if adding it keeps the deck within its target bracket, or its estimated one when it has no target. That covers Game Changers, bracket signals and a card that completes a two-card combo with a deck card. A deck already above its target gets no such card.
+
+**Cards to cut.** A list of its own, not tied to any card to add. A deck card's worth is the same score as a suggestion, plus:
+
+- its job (ramp, draw, removal, wipes and the other category keywords), counted like a theme of size `job_support` and worth more when the deck has few cards doing it
+- its synergy score and its pair strength with the commander, each up to 20
+
+A card on the oversupplied side of a gap is worth less, and one on the short side more. Cards that break the target bracket or are not legal come first. The commander, lands and cards in a complete combo are never offered. The list never takes ramp, draw or removal below its health minimum, and holds at most `max_cuts` (10) cards. Each comes with a sentence saying why.
+
+**Before and after.** `what_if.py` analyses the deck with cards added and cut, without storing anything, so the Suggestions page and the chat can compare. An added card has AI tags only if the AI has checked it before.
+
+**Balance.** The first Synergy tab shows, for each paired keyword of the main themes, the deck's enablers and payoffs, with the same rules as the gaps but no limits and no verdict. Rows with no feeding keywords, or no cards on either side, are left out, and a main theme with no rows is named instead. Counting the deck's own cards is quick. The cards to add, up to 10 for each side and in any number of rows, come in a second request, because they need the candidates.
+
 ## Rules and settings
 
 | File or setting | Controls |
@@ -182,12 +211,13 @@ Bands: Bracket 1 is 1 to 3, 2 is 3 to 5, 3 is 5 to 7, 4 is 7 to 9, 5 is 7 to 10.
 | `config/rules/themes.yaml` | Keyword-to-theme mapping, points (payoff 3, enabler 2, type 1), `self_payoff_share`, `commander_multiplier`, creature type settings |
 | `llm.ai_keywords.enabled` | Switches one AI-made keyword off |
 | `config/rules/llm.yaml` | Card pass batch size and prompt versions |
+| `config/rules/suggestions.yaml` | Suggestions, cuts and Balance: main themes, gap limits, ranking, categories and the words for each side |
 | Settings `extra_turn_threshold` | How many extra turn cards raise the floor to 4 |
 | Intent answers | Target bracket, typical win turn, combo timing, cEDH |
 
 ## When a stored result counts as current
 
-A stored result carries one analysis version: a hash of `keywords.yaml`, `power-weights.yaml`, `thresholds.yaml`, engine.yaml, themes.yaml, the card prompt version and two version constants in the code. It is current when that version matches, the extra turn threshold is unchanged, the AI has not since answered for a card that was waiting on it, no newer AI answer exists for a deck card (a re-check), and the set of enabled AI-made keywords is unchanged. Otherwise the service answers “not analysed” and the hub re-runs the analysis, including for the deck list and the Focus graph. Rules files are read once per process, so restart the analysis service after editing one. A card data refresh only flags the deck as stale in the app.
+A stored result carries one analysis version: a hash of `keywords.yaml`, `power-weights.yaml`, `thresholds.yaml`, engine.yaml, themes.yaml, the card prompt version and two version constants in the code. It is current when that version matches, the extra turn threshold is unchanged, the AI has not since answered for a card that was waiting on it, no newer AI answer exists for a deck card (a re-check), and the set of enabled AI-made keywords is unchanged. Otherwise the service answers “not analysed” and the hub re-runs the analysis, including for the deck list and the Focus graph. Rules files are built into the image and read once per process, so rebuild the analysis service after editing one. A card data refresh only flags the deck as stale in the app.
 
 ## Known limits
 

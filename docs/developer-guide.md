@@ -51,7 +51,7 @@ Shared code: `libs/go-platform` (logger, pool, server, env helpers), `libs/go-co
 4. **AI card check** (optional). After saving, the hub calls `queueCardPass` → ai-gateway `/jobs/card-pass`. The worker checks each card's tags against the 70 keywords using the cheap model, escalates doubtful ones, stores results in `llm.card_results`. When done it POSTs `/api/v1/internal/ai-ready` to the hub, which re-analyses (analysis now merges the AI tags) and queues the summary review.
 **Deck notes.** After the summary review, ai-gateway queues a `deck_notes` job (`llm/deck_notes.py`): the cheap card model writes one note per card in this decklist from the card pass's general note, the decklist, the summary and the card's top partners. `GET /decks/{id}/notes` returns them and queues any that are missing or out of date. Stored in `llm.deck_notes` by decklist hash.
 
-**Suggestion explanations.** `POST /decks/{id}/suggestions/reasons` queues a `suggestion_reason` job (`llm/reasons.py`) for one card on the deck's suggestions, up to a daily limit in `llm.yaml`. `GET` only reads. Stored in `llm.suggestion_reasons` by decklist hash. See [mvp4-plan.md](archive/mvp4-plan.md).
+**Suggestion explanations.** `POST /decks/{id}/suggestions/reasons` queues a `suggestion_reason` job (`llm/reasons.py`) for one card on the deck's suggestions, up to a daily limit in `llm.yaml`. `GET` only reads. Stored in `llm.suggestion_reasons` by decklist hash. How suggestions work: [analysis-engine.md](analysis-engine.md), Suggestions, cuts and Balance.
 
 5. **Show.** `GET /decks/{id}` returns `DeckDetail` (deck + full analysis + AI status). The web app derives everything on screen from that one payload. Focus graphs come from `GET /decks/{id}/synergy/focus`; card insight from `GET /decks/{id}/cards/{oracle_id}`; the Balance tab from `GET /decks/{id}/balance` (counts, quick) and `/balance/cards` (cards to add, a few seconds).
 
@@ -166,7 +166,7 @@ Everyone who is let in shares the same decks and can edit or delete them, and op
 - **Change how strong a pair is:** `strength.py` constants (`LOOSE_FIT`, `ONE_SHOT_FACTOR`, `CURVE`, `cost_factor`) and `relations[].weight`. Run `test_strength.py`.
 - **Improve engine detection:** edit `config/rules/engine.yaml` and rebuild analysis; the cases are in `test_engine.py` and `test_strength.py`.
 - **Change the engine suggestions:** `analysis/suggest.py` (cards to add), `analysis/cuts.py` (cards to cut) and `config/rules/suggestions.yaml`, then rebuild analysis. `bash scripts/check-suggestions` prints each stored deck's gaps and categories, and how highly the ranking places the deck's own hidden cards. It is a check, not a target.
-- **Change the Balance tab:** `analysis/balance.py` and `BalanceView.tsx`. Row titles and the words for each side are `gap_words` in `config/rules/suggestions.yaml`. The tab shows counts and leaves the verdict to the player, so do not add targets or "short of" labels.
+- **Change the Balance tab:** `analysis/balance.py` and `BalanceView.tsx`. Both are explained in [analysis-engine.md](analysis-engine.md). Row titles and the words for each side are `gap_words` in `config/rules/suggestions.yaml`. The tab shows counts and leaves the verdict to the player, so do not add targets or "short of" labels.
 - **Change bracket or power:** `bracket.py`, `bracket_signals` in `keywords.yaml`, `thresholds.yaml`, `power-weights.yaml`, `power.py`.
 - **Add an API field:** edit `contracts/*.yaml` → `scripts/gen.sh` → Python/Go implementation → mock server → UI.
 - **Add an import site:** new adapter in `deck-import-service/importer/` next to `archidekt.go`, register in `urls.go`; the hub lists sources via `api/system.go` `ListImportSources`.
@@ -190,7 +190,7 @@ Still open, from the [code review](archive/code-review.md), the post-mortems and
 | Card pass | An AI answer that removes a keyword the card doesn't have is thrown away whole |
 | Missing cards | If a card id leaves Scryfall's data, its deck probably can't be opened. Not reproduced |
 | Python images | They run as root and include `pytest` |
-| Chat | The conversation title shrinks to one letter in a window about 1,000 pixels wide. Answers don't appear word by word ([planned](archive/mvp4-chat-plan.md#improvement-resumable-streams), not built) |
+| Chat | The conversation title narrows as the window does: about 100 pixels at 1,100 wide, and nothing at 1,000 (checked on the mock app, 2026-12-31). The three columns keep fixed widths. Answers don't appear word by word ([planned](archive/mvp4-chat-plan.md#improvement-resumable-streams), not built) |
 | Suggestions | A payoff tag doesn't say what it needs, so "Whenever a Dragon enters" counts for any creature |
 | Tuning | The power weights are still the first defaults. Bands, targets and weights can't be changed in the app |
 | To decide | Whether the GitHub repository stays public, and what the chat really costs per month (check OpenAI's usage page) |

@@ -10,7 +10,7 @@ Project docs for MTG Deck Visualiser. Documents that began life as Claude artifa
 |---|---|
 | [developer-guide.md](developer-guide.md) | Start here: how to build, run, test and change the app, and its known gaps |
 | [tech-design.md](tech-design.md) | Architecture (section 1). The rest is the original proposals, kept as history |
-| [analysis-engine.md](analysis-engine.md) | How the analysis engine works: tags, synergy, themes, creature types, AI-made keywords, health, bracket, power |
+| [analysis-engine.md](analysis-engine.md) | How the analysis engine works: tags, synergy, themes, creature types, AI-made keywords, health, bracket, power, and suggestions, cuts and Balance |
 | [chat-design.md](chat-design.md) | How the deck chat works inside `ai-gateway-service` |
 | [deck-types.md](deck-types.md) | Deck types and the keyword-to-theme scoring |
 | [keyword-list.md](keyword-list.md) | The approved keyword list and relations |

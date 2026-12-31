@@ -1,4 +1,4 @@
-"""Tests for analysis.tagging against the mtg_test_tagging database (built by scripts/test-db.sh)."""
+"""Tests for analysis.tagging against the database in TEST_DATABASE_URL (built by scripts/test-db.sh)."""
 
 from __future__ import annotations
 

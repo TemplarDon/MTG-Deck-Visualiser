@@ -1,4 +1,4 @@
-# Technical design: the AI agent in ai-gateway-service
+# How the deck chat works
 
 How the deck chat in `ai-gateway-service` works. Live since Dec 27, 2026. The [chat plan](archive/mvp4-chat-plan.md) says what the chat is for and why it was built this way.
 
@@ -408,20 +408,7 @@ All use the SDK's scripted fake AI. `ALLOW_MODEL_REQUESTS = False` blocks real c
 
 The 14 trial questions stay as a paid check, run only with Donovan's OK.
 
-**Already checked with a fake AI on Dec 27, 2026:** sending an answer back once and keeping it if it is still wrong, stopping between steps, taking tools away at a token ceiling, logging tokens per call from a background thread, and replaying history from our own rows. When tools are taken away, the SDK adds a line to the conversation naming them. That is harmless, but `loop.py` should have a test that notices if it changes.
-
-## Build order in the gateway
-
-| Step | Part |
-| --- | --- |
-| 6.2a (done) | `scope`, `names`, `analysis_client`, `gate`, and the seven tools that need no new endpoint |
-| 6.2b (done) | The search endpoint in `deck-analysis-service`, `search_cards`, and `bracket_reasons` |
-| 6.2c (done) | `loop`, `context`, and the prompt rules for theorycrafting and staples |
-| 6.3a (done) | The migration, `store` and `worker` |
-| 6.3b (done) | `check`, limits, Stop, and the clean-up |
-| 6.4 (done) | `api`, contracts, the hub and the mock server. Also run once for real on a test database: hub, gateway and analysis service with a fake AI server |
-
-The trial script is deleted once `llm/agent/` can run the 14 questions.
+**Checked with a fake AI:** sending an answer back once and keeping it if it is still wrong, stopping between steps, taking tools away at a token ceiling, logging tokens per call from a background thread, and replaying history from our own rows. When tools are taken away, the SDK adds a line to the conversation naming them. That is harmless, but `loop.py` should have a test that notices if it changes.
 
 ## Decided
 

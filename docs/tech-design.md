@@ -29,11 +29,11 @@ flowchart LR
 | `deck-import-service` | Go | `importer`: fetched responses | |
 | `card-data-ingest-service` | Python | `card`, `ingest` | |
 | `deck-analysis-service` | Python | `analysis`: tags, stored results | `card`, `llm.card_llm_tags` |
-| `ai-gateway-service` | Python | `llm`: card results, reviews, jobs, usage | `card`, `analysis.card_mechanics` |
+| `ai-gateway-service` | Python | `llm`: card results, reviews, notes, keyword proposals, jobs, usage, chats | `card`, `analysis.card_mechanics` |
 
 **Import flow.** The hub asks the import service for a normalised deck, matches names through the cards database, asks you about anything unclear, saves a deck version, runs the analysis, then queues the AI card check. When that finishes, the gateway calls the hub, which analyses again and queues the summary review.
 
-**Analysis.** Regex, Scryfall Oracle Tags and card types give each card keywords with an enabler or payoff role (70 keywords, 98 pairs). AI answers add or remove keywords. Pairs of keywords create links between cards, which drive themes, the map, Focus and part of the power score. Bracket and power are rules, not AI.
+**Analysis.** Regex, Scryfall Oracle Tags and card types give each card keywords with an enabler or payoff role (70 keywords, 98 pairs). AI answers add or remove keywords. Pairs of keywords create links between cards, which drive themes, Focus, Balance, the suggestions and part of the power score. Bracket and power are rules, not AI.
 
 **What works well and should stay:** contracts first with generated clients, one database role per service, pure functions for the analysis, rules as data in `config/rules/`, and AI that is optional.
 
