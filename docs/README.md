@@ -23,6 +23,7 @@ Project docs for MTG Deck Visualiser. Documents that began life as Claude artifa
 | [mvp5-dev-split-plan.md](mvp5-dev-split-plan.md) | Step 5.1 in detail: the dev copy |
 | [azure-deploy-plan.md](azure-deploy-plan.md) | Option 1 for moving live: one Azure VM, with images built by GitHub Actions into ACR. After 5.1. Not built |
 | [chat-card-search-plan.md](chat-card-search-plan.md) | Chat cards only from searches: oracle tag search, `find_tags`, and where each card came from. Built Jan 2, 2027 except the paid trial; not live |
+| [chat-workflow-tools-plan.md](chat-workflow-tools-plan.md) | Chat: fixed steps in code. `find_cards` (tags, words and cards like a card in one call), `check_staples`, and the before and after line written by code. Not built |
 | [railway-deploy-plan.md](railway-deploy-plan.md) | Option 2 for moving live: Railway, built from the repo. Has the Azure or Railway comparison. After 5.1. Not built |
 
 ## Mockups, experiments and samples
