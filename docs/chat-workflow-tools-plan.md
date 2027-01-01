@@ -1,10 +1,16 @@
 # Chat: workflow tools
 
-Jan 2, 2027. Plan, not built. Builds on [chat-card-search-plan.md](chat-card-search-plan.md) and [chat-design.md](chat-design.md).
+Jan 2, 2027. Plan, not built. Goals: reliable answers, lower cost, and room for weaker models. Builds on [chat-card-search-plan.md](chat-card-search-plan.md) and [chat-design.md](chat-design.md).
 
 ## Goal
 
-The steps a good answer always needs run in code, not on the AI's memory of the prompt. The AI still reads the question, picks tools and writes the answer. A few new tools each run a fixed sequence inside one call, and code adds the before and after figures itself. The same deck and question should get the same cards more often, with fewer tool calls, and the approach should hold up with weaker models.
+The steps a good answer always needs run in code, not on the AI's memory of the prompt. The AI still reads the question, picks tools and writes the answer. A few new tools each run a fixed sequence inside one call, and code adds the before and after figures itself.
+
+What this is for:
+
+1. **Reliable answers.** The same deck and question get the same cards more often.
+2. **Lower cost.** The prompt gets smaller, because rules that code carries out leave it, and there are fewer AI calls per message. Every AI call sends the prompt, the tool descriptions, the deck and every earlier tool result again, so both savings repeat on each call.
+3. **Weaker models can still do the job.** A short prompt with fewer rules, and fixed steps inside tools, asks less of the model. This is what makes a cheaper model worth trying later.
 
 ## Why
 
@@ -95,7 +101,40 @@ The prompt keeps asking for `try_changes` before the AI says what a change does.
 
 Tool descriptions for `find_cards` and `check_staples`. The prompt version changes with the file.
 
-### 6. Tests
+### 6. Smaller requests
+
+What every AI call sends now, measured Jan 2, 2027 (characters; about 4 per token):
+
+| Part | Now | Sent | Target |
+| --- | --- | --- | --- |
+| `prompt.md` | 9,563 (1,838 words, 54 rules) | Every call | 6,000 or less |
+| Tool descriptions and inputs (9 tools) | 7,159 | Every call | No more than now, with 11 tools |
+| Answer format | 998 | Every call | The same |
+| Deck brief | 4,096 for deck 58 | Every call | 3,000 or less |
+| Tool results | Up to 8,000 each | Every later call, and they add up | Fewer calls, so less repeated |
+
+So about 21,800 characters (about 5,500 tokens) go out before any tool result, typically 3 to 6 times per message. Cached input costs a twentieth as much on gpt-6.2-sol, and the start of each request is the same within a message, so much of the repeat is cheap already. The saving that matters most is fewer calls and fewer tool results carried along. For weaker models, a shorter prompt matters whatever it costs.
+
+**The rule for the prompt:** a rule that code carries out or checks leaves the prompt. The prompt keeps what only the AI can do: judgement, tone and the shape of the answer.
+
+| Section of `prompt.md` | Now | What leaves |
+| --- | --- | --- |
+| Facts | 1,994 | The find_tags and search workflow (`find_cards` does it); "ask for everything at once"; the Game Changer reminder (the page marks Game Changers). The legality and colour rule shortens to one line, since code sends back any card that breaks it |
+| Judgement | 2,279 | The staples workflow (`check_staples`). The rest is made shorter, with one sentence for each idea |
+| Ideas and unfinished decks | 1,317 | "Never suggest more cards than there are open slots" and "Basic lands can't be tried" become checks in code, with notes; shorter wording for the rest |
+| Shape of the answer | 1,896 | The "Before and after:" line (code writes it). The list of answer kinds keeps one line each |
+| Style | 549 | Kept. Code already notes breaks, so no rule is added |
+| What comes first, This conversation, Limits | 1,186 | Kept, with shorter wording |
+
+**Tool descriptions:** one or two sentences each, with no examples that the input descriptions repeat. `find_tags` and `search_cards` say they are for searches `find_cards` can't do.
+
+**Deck brief (`agent/context.py` `brief`):** basic lands become one line ("Basic lands: 12 Island, 10 Swamp"), and the type line is dropped for other lands. The deck figures stay as they are.
+
+**Fewer calls:** `find_cards` and `check_staples` each do in one call what took 2 to 5. The gate's result limit stays at 8,000, but `find_cards` gives text for its best 10 cards and names only for the rest.
+
+**Checked by the trial** (step 8): input, cached and output tokens per answer, and AI calls per answer, before and after. The pass test must still hold.
+
+### 7. Tests
 
 | Where | What |
 | --- | --- |
@@ -105,25 +144,27 @@ Tool descriptions for `find_cards` and `check_staples`. The prompt version chang
 | `llm/tests/chat_fakes.py` | The fake analysis service answers `like_oracle_id` |
 | Web app | `words.ts` for `find_cards`, `check_staples` and `like_card`; a Playwright check of the line under a card |
 
-### 7. Trial (`scripts/chat-trial`)
+### 8. Trial (`scripts/chat-trial`)
 
-- `checks.py` gains tool calls per answer, and, with `--repeat`, how alike the repeats are: for each question, the cards to add that all repeats share out of all they name.
+- `checks.py` gains tool calls, AI calls and tokens (input, cached, output) per answer, and, with `--repeat`, how alike the repeats are: for each question, the cards to add that all repeats share out of all they name.
 - Run deck 58 with `--repeat 3` before and after, on gpt-6.2-sol: about $1.70 each, so each run needs a fresh `spent.txt` or a higher limit. **Donovan runs it.**
-- Pass if the pass test still holds, tool calls per answer go down, and the repeats are more alike.
+- Pass if the pass test still holds, tool calls and input tokens per answer go down, and the repeats are more alike.
+- The same run on gpt-6.1-terra shows whether the smaller prompt lets a cheaper model pass. It is the first step of the model comparison, not all of it.
 
 ## Limits
 
 - **Still the AI's choice:** which tool to call, and which of the cards found to recommend. This plan makes the common paths fixed, not the whole answer.
 - **Tag coverage:** `like_card` and the tag searches depend on Scryfall's volunteer tags. New cards may have few tags at first, so `find_cards` always runs a word search as well.
 - **Result size:** `find_cards` can return 15 cards with text, near the 8,000-character limit for one result. The gate already drops whole cards from the end and says so.
-- **Two more tools** in every request add about 300 tokens of descriptions.
+- **Two more tools** in every request add about 300 tokens of descriptions, paid for by shorter descriptions of the others.
+- **A rule removed can be missed.** The trial compares answers before and after. A rule comes back only if the trial shows it was needed, and then as a check in code where it can be.
 
 ## Order
 
 1. `like_oracle_id` in `/search`, contracts, `scripts/gen.sh`, analysis tests
 2. `find_cards` and `check_staples`, with gateway tests
 3. Before and after by code, with tests
-4. Prompt and tool descriptions
+4. Prompt and tool descriptions (step 5), then the smaller prompt, descriptions and brief (step 6)
 5. Page words and Playwright
 6. `bash scripts/test-all.sh`
 7. Trial before and after, run by Donovan
@@ -136,6 +177,7 @@ Tool descriptions for `find_cards` and `check_staples`. The prompt version chang
 | Should code replace the AI's "Before and after" line, or only add one when it is missing? | Replace it: the figures then always match the What if panel |
 | How many tags should `find_cards` search? | 3, and a word search. Fewer misses good cards; more fills the result |
 | Should `like_card` be its own tool? | No: an input of `find_cards`, so the AI has one tool for finding cards |
+| How small should the prompt get? | 6,000 characters or less, from 9,563. Cut further only if the trial on a cheaper model needs it |
 
 ## Out of scope
 
