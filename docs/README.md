@@ -21,6 +21,8 @@ Project docs for MTG Deck Visualiser. Documents that began life as Claude artifa
 |---|---|
 | [mvp5-plan.md](mvp5-plan.md) | MVP5: a dev copy apart from live, then invite-only accounts with Ory Kratos. Not built |
 | [mvp5-dev-split-plan.md](mvp5-dev-split-plan.md) | Step 5.1 in detail: the dev copy |
+| [azure-deploy-plan.md](azure-deploy-plan.md) | Option 1 for moving live: one Azure VM, with images built by GitHub Actions into ACR. After 5.1. Not built |
+| [railway-deploy-plan.md](railway-deploy-plan.md) | Option 2 for moving live: Railway, built from the repo. Has the Azure or Railway comparison. After 5.1. Not built |
 
 ## Mockups, experiments and samples
 
