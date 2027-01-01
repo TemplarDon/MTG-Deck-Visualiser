@@ -1,32 +1,33 @@
-"""The trial agent: one deck fixed by code, three read-only tools, hard limits and a spending guard."""
+"""The trial asks the gateway's own chat agent (llm.agent.loop): the same prompt, tools, gate and answer checks as the
+app. Only three things differ: the deck analysis runs in this process instead of through deck-analysis-service, no
+conversation history is kept, and a spending guard holds what each AI call could cost before it is made.
+"""
 
 from __future__ import annotations
 
 import asyncio
-import os
+import threading
 import time
+from collections.abc import Callable
+from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
-os.environ.update(PYDANTIC_AI_NO_VERSION_CHECK="1", PYDANTIC_AI_NO_BANNER="1")
+import data  # noqa: F401  (puts the app's packages on the path)
+from analysis import oracle_tags, search, service, suggest, what_if
+from analysis.cards import UnknownCardError
+from llm.agent import catalogue, check, gate, limits, loop
+from llm.agent.analysis_client import Refused
+from llm.agent.cards import CardData
+from llm.agent.scope import Scope
+from mtg_common.analysis_models import CardSearchRequest, WhatIfRequest
+from pydantic_ai.models.wrapper import WrapperModel
 
-from openai import AsyncOpenAI  # noqa: E402
-from pydantic_ai import Agent, RunContext, UsageLimits  # noqa: E402
-from pydantic_ai.capabilities import AbstractCapability  # noqa: E402
-from pydantic_ai.models.openai import OpenAIResponsesModel  # noqa: E402
-from pydantic_ai.models.wrapper import WrapperModel  # noqa: E402
-from pydantic_ai.providers.openai import OpenAIProvider  # noqa: E402
-
-from data import Deck, as_json, what_if  # noqa: E402
-
-AI_CALLS, TOOL_CALLS, TOOL_SECONDS, MESSAGE_SECONDS = 6, 10, 10, 90
-RESULT_CHARS = 8000            # about 2,000 tokens
-OUTPUT_TOKENS = 2500           # per AI call, thinking included
-# US dollars per million tokens: new input, cached input, cache write, output (OpenAI, Dec 27, 2026).
-PRICES = {"gpt-6.1-terra": (1.0, 0.05, 1.25, 5.0), "gpt-6.2-sol": (2.0, 0.10, 2.5, 10.0)}
-
-# One prompt for every deck and conversation. Only the deck description after it changes.
-INSTRUCTIONS = (Path(__file__).resolve().parent / "prompt.md").read_text(encoding="utf-8").strip()
+# US dollars per million tokens: new input, cached input, output (OpenAI, Dec 27, 2026).
+PRICES = {"gpt-6.1-terra": (1.0, 0.05, 5.0), "gpt-6.2-sol": (2.0, 0.10, 10.0)}
+LIMITS = limits.load()
+CATALOGUE = catalogue.load()
 
 
 class BudgetStop(Exception):
@@ -35,21 +36,24 @@ class BudgetStop(Exception):
 
 @dataclass
 class Budget:
-    """The limit covers every run together: with a file, what was spent is saved after each call and read at the start."""
+    """The limit covers every run together: with a file, what was spent is saved after each call and read at the start.
+    Questions run in threads of their own, so every change is made under a lock."""
     limit: float
     spent: float = 0.0
     held: float = 0.0
     file: Path | None = None
+    _lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
 
     def __post_init__(self) -> None:
         if self.file and self.file.exists():
             self.spent = float(self.file.read_text(encoding="utf-8"))
 
     def hold(self, amount: float) -> None:
-        if self.spent + self.held + amount > self.limit:
-            raise BudgetStop(f"Stopped before a call that could pass ${self.limit:.2f}.")
-        self.held += amount
-        self._save()
+        with self._lock:
+            if self.spent + self.held + amount > self.limit:
+                raise BudgetStop(f"Stopped before a call that could pass ${self.limit:.2f}.")
+            self.held += amount
+            self._save()
 
     async def hold_when_free(self, amount: float) -> None:
         """Near the limit, waits for running calls to settle, because they usually cost less than was held."""
@@ -58,9 +62,10 @@ class Budget:
         self.hold(amount)
 
     def settle(self, held: float, cost: float) -> None:
-        self.held -= held
-        self.spent += cost
-        self._save()
+        with self._lock:
+            self.held -= held
+            self.spent += cost
+            self._save()
 
     def _save(self) -> None:
         """Calls still running count in full, so a crash can't lose them."""
@@ -69,11 +74,9 @@ class Budget:
             self.file.write_text(f"{self.spent + self.held:.6f}", encoding="utf-8")
 
 
-def cost_of(model: str, usage) -> float:
-    new, cached, write, out = PRICES[model]
-    fresh = usage.input_tokens - usage.cache_read_tokens - usage.cache_write_tokens
-    return (fresh * new + usage.cache_read_tokens * cached + usage.cache_write_tokens * write
-            + usage.output_tokens * out) / 1e6
+def cost_of(model: str, tokens: loop.Tokens) -> float:
+    new, cached, out = PRICES[model]
+    return ((tokens.input - tokens.cached) * new + tokens.cached * cached + tokens.output * out) / 1e6
 
 
 class Guarded(WrapperModel):
@@ -84,216 +87,129 @@ class Guarded(WrapperModel):
         self.price_as, self.budget = price_as, budget
 
     async def request(self, messages, settings, params):
-        _, _, write, out = PRICES[self.price_as]
+        new, _, out = PRICES[self.price_as]
         # Two characters per token is well above the real rate for English and JSON.
         size = len(repr(messages)) + len(repr(params))
-        most = (size / 2 * write + OUTPUT_TOKENS * out) / 1e6
+        most = (size / 2 * new + LIMITS.output_tokens * out) / 1e6
         await self.budget.hold_when_free(most)
         cost = most
         try:
             response = await super().request(messages, settings, params)
-            cost = cost_of(self.price_as, response.usage)
+            u = response.usage
+            cost = cost_of(self.price_as, loop.Tokens(u.input_tokens, u.cache_read_tokens, u.output_tokens))
             return response
         finally:
             self.budget.settle(most, cost)
 
 
-@dataclass
-class Scope:
-    """Set by our code for each question. The AI never sees the deck's number."""
-    deck: Deck
-    steps: list[dict] = field(default_factory=list)
-    calls: int = 0
+@dataclass(frozen=True)
+class GuardedProvider(loop.Provider):
+    """The app's provider, with the spending guard around the model it opens for each message."""
+    budget: Budget | None = field(default=None, compare=False, hash=False)
+
+    @asynccontextmanager
+    async def open(self, seconds: float, output_tokens: int):
+        async with super().open(seconds, output_tokens) as model:
+            yield Guarded(model, self.model, self.budget)
 
 
-class LastCallAnswers(AbstractCapability):
-    """No tools on the last allowed AI call, or once the tool calls are used up, so it has to answer."""
+def openai_provider(name: str, env: dict[str, str], budget: Budget) -> GuardedProvider:
+    if name not in PRICES:
+        raise SystemExit(f"No price for {name}. Add it to PRICES in agent.py first.")
+    return GuardedProvider(env["LLM_BASE_URL"].rstrip("/"), env["LLM_API_KEY"], name, env.get("LLM_REASONING_EFFORT") or None,
+                           budget=budget)
 
-    async def prepare_tools(self, ctx, tool_defs):
-        last = ctx.usage.requests >= AI_CALLS - 1
-        return [] if last or ctx.deps.calls >= TOOL_CALLS else tool_defs
+
+class LocalAnalysis:
+    """What the gateway's AnalysisClient asks deck-analysis-service, answered by the same code in this process."""
+
+    def __init__(self, deck: data.Deck):
+        self.deck = deck
+
+    def analysis(self):
+        return self.deck.analysis
+
+    def _combos(self):
+        return service.matched_combos(self.deck.conn, [c.oracle_id for c in self.deck.analysis.cards if c.board.value != "maybe"])
+
+    def suggestions(self):
+        d = self.deck
+        with d.lock:
+            return suggest.engine_suggestions(d.conn, d.analysis, self._combos(), d.rules, d.intent.target_bracket,
+                                              d.settings.extra_turn_threshold)
+
+    def search(self, filters: dict[str, Any]):
+        d = self.deck
+        request = CardSearchRequest(**filters, target_bracket=d.intent.target_bracket,
+                                    extra_turn_threshold=d.settings.extra_turn_threshold)
+        with d.lock:
+            try:
+                return search.search(d.conn, d.analysis, self._combos(), request, d.rules)
+            except search.SearchError as e:
+                raise Refused(str(e)) from e
+
+    def oracle_tags(self, words: str):
+        with self.deck.lock:
+            return oracle_tags.find(self.deck.conn, words)
+
+    def what_if(self, add: list[str], cut: list[str]):
+        d = self.deck
+        request = WhatIfRequest(add=add, cut=cut, intent=d.intent, settings=d.settings)
+        with d.lock:
+            try:
+                return what_if.compare(d.conn, d.analysis, request, d.rules, d.weights)
+            except what_if.ChangeError as e:
+                raise Refused(str(e)) from e
+            except UnknownCardError as e:
+                raise Refused(f"Unknown card ids: {', '.join(e.missing_ids)}") from e
 
 
-async def gate(ctx: RunContext[Scope], tool: str, inputs: dict, work) -> str:
-    """The only way a tool runs: counts it, times it, cuts it short and records it."""
-    scope, started = ctx.deps, time.monotonic()
-    scope.calls += 1
-    if scope.calls > TOOL_CALLS:
-        result = {"error": "limit_reached"}
-    else:
-        try:
-            result = await asyncio.wait_for(asyncio.to_thread(work), TOOL_SECONDS)
-        except what_if.ChangeError as e:
-            result = {"error": "bad_input", "message": str(e)}
-        except Exception as e:  # the AI is told; the message carries on
-            result = {"error": "unavailable"}
-            inputs = {**inputs, "failure": type(e).__name__}
-    text = as_json(result)
-    if len(text) > RESULT_CHARS:
-        text = text[:RESULT_CHARS] + f" [cut short: {len(text) - RESULT_CHARS} more characters]"
-    scope.steps.append({"tool": tool, "inputs": inputs, "result": text, "seconds": round(time.monotonic() - started, 2)})
+def make_run(deck: data.Deck, number: int = 0) -> gate.Run:
+    scope = Scope(message_id=number, deck_id=0, deck_version_id=deck.analysis.deck_version_id, decklist_hash="trial",
+                  deck_name=deck.name, intent=deck.intent, extra_turn_threshold=deck.settings.extra_turn_threshold)
+    return gate.Run(scope=scope, analysis=deck.analysis, client=LocalAnalysis(deck), cards=CardData(deck.conn_factory),
+                    index=deck.index, catalogue=CATALOGUE, limits=LIMITS)
+
+
+def brief(deck: data.Deck) -> str:
+    from llm.agent import context
+    return context.brief(make_run(deck))
+
+
+# What each tool gave back, for the page. The steps the app saves have no results.
+_results: dict[int, list[dict]] = {}
+_run_tool = gate.run_tool
+
+
+async def _recorded(run: gate.Run, tool: gate.Tool, args: dict[str, Any]) -> str:
+    started = time.monotonic()
+    text = await _run_tool(run, tool, args)
+    _results.setdefault(id(run), []).append(
+        {"tool": tool.name, "inputs": args, "result": text, "seconds": round(time.monotonic() - started, 2)})
     return text
 
-
-def _resolve(deck: Deck, names: list[str]) -> tuple[list[str], list[dict]]:
-    ids, missing = [], []
-    for name in names:
-        found = deck.index.find(name)
-        if found:
-            ids.append(found)
-        else:
-            missing.append({"name": name, "error": "not_found", "did_you_mean": deck.index.close(name)})
-    return ids, missing
+gate.run_tool = _recorded      # loop looks it up on each call
 
 
-async def get_cards(ctx: RunContext[Scope], names: list[str]) -> str:
-    """Look up 1 to 5 real cards by name: full text, cost, legality, Game Changer, approximate price, popularity rank (1 is the most played), rulings, and whether this deck may play it or already has it."""
-    deck = ctx.deps.deck
-
-    def work():
-        if not 1 <= len(names) <= 5:
-            return {"error": "bad_input", "message": "Give 1 to 5 names."}
-        ids, missing = _resolve(deck, names)
-        details = deck.card_details(ids)
-        cards = [{**details[i], "fits_deck_colours": set(details[i]["colour_identity"] or []) <= deck.colours,
-                  "in_deck": i in deck.in_deck} for i in dict.fromkeys(ids) if i in details]
-        return {"cards": cards, "not_found": missing}
-    return await gate(ctx, "get_cards", {"names": names}, work)
-
-
-SECTIONS = ("bracket", "power", "synergy", "themes", "health", "mana", "combos")
-
-
-async def get_deck_report(ctx: RunContext[Scope], section: str) -> str:
-    """One section of the app's report on this deck, with the reasons behind the figures. section is one of: bracket, power, synergy, themes, health, mana, combos."""
-    return await gate(ctx, "get_deck_report", {"section": section}, lambda: report(ctx.deps.deck, section))
-
-
-def synergy_average(deck: Deck) -> int:
-    """The Deck page's synergy figure: the average score of the non-land cards."""
-    spells = [c for c in deck.in_deck.values() if c.group.value != "Land"]
-    count = sum(c.qty for c in spells)
-    return round(sum(c.score * c.qty for c in spells) / count) if count else 0
-
-
-def report(deck: Deck, section: str) -> dict:
-    a = deck.analysis
-    name = lambda i: deck.index.names.get(i, i)  # noqa: E731
-    keyword = {k.id: k.name for k in a.keywords}
-    if section == "bracket":
-        b = a.bracket
-        return {"how": "The highest floor among the rules below sets the estimate.", "estimate": b.estimate,
-                "name": b.estimate_name.value, "target": b.target, "over_by": b.over_by,
-                "cards_over_target": [name(i) for i in b.cards_to_cut],
-                "rules": [{"rule": r.name, "value": r.value, "status": r.status.value, "lowest_bracket": r.floor,
-                           "detail": r.detail, "cards": [name(i) for i in r.oracle_ids]} for r in b.rules],
-                "cannot_tell": b.unknowns}
-    if section == "power":
-        p = a.power
-        return {"how": "A weighted average of the parts, kept inside the range for the deck's bracket.", "score": p.score,
-                "before_range": p.raw_score, "range": [p.band.min, p.band.max],
-                "parts": [{"part": s.name, "score": s.value, "weight": s.weight, "driven_by": [name(i) for i in s.drivers]}
-                          for s in p.subscores]}
-    if section == "synergy":
-        spells = sorted((c for c in deck.in_deck.values() if c.group.value != "Land"), key=lambda c: -c.score)
-        show = lambda cs: [{"card": c.name, "score": c.score, "linked_cards": c.links} for c in cs]  # noqa: E731
-        return {"how": "Each non-land card is scored on its 5 strongest partners, against the best card in the deck "
-                       "(100). The deck's figure is the average, so weakly linked cards pull it down.",
-                "deck_average": synergy_average(deck), "highest": show(spells[:12]), "lowest": show(spells[-15:]),
-                "no_links": sum(1 for c in spells if not c.links)}
-    if section == "themes":
-        return {"how": "Percentages show how the deck's theme cards divide.",
-                "themes": [{"theme": t.name, "percent": t.percent, "cards": t.card_count} for t in a.deck_themes or []],
-                "mechanics": [{"mechanic": keyword.get(k.keyword, k.keyword), "enablers": k.enabler_count,
-                               "payoffs": k.payoff_count, "cards": [name(i) for i in k.oracle_ids][:20]}
-                              for k in sorted(a.keyword_map.keywords, key=lambda k: -k.count)[:10]]}
-    if section == "health":
-        return {"checks": [{"check": h.label, "status": h.status.value, "message": h.message,
-                            "cards": [name(i) for i in h.oracle_ids][:25]} for h in a.health]}
-    if section == "mana":
-        s = a.stats
-        return {"cards": s.total_cards, "lands": s.lands, "average_mana_value": s.avg_mana_value,
-                "curve": {("7+" if c.mv == 7 else str(c.mv)): c.count for c in s.curve}, "coloured_symbols": s.pips.model_dump()}
-    if section == "combos":
-        return {"combos": [{"cards": [name(i) for i in c.oracle_ids], "makes": c.produces, "mana": c.mana_needed,
-                            "steps": (c.description or "")[:400]} for c in a.bracket.combos[:10]],
-                "total": len(a.bracket.combos)}
-    return {"error": "bad_input", "message": "Sections: " + ", ".join(SECTIONS)}
-
-
-async def try_changes(ctx: RunContext[Scope], add: list[str], cut: list[str]) -> str:
-    """Bracket, power, synergy, health and themes of this deck before and after adding and cutting cards, by name. Changes nothing in the saved deck."""
-    deck = ctx.deps.deck
-
-    def work():
-        if not add and not cut or len(add) + len(cut) > 20:
-            return {"error": "bad_input", "message": "Give 1 to 20 cards."}
-        add_ids, bad_add = _resolve(deck, add)
-        cut_ids, bad_cut = _resolve(deck, cut)
-        if bad_add or bad_cut:
-            return {"error": "not_found", "not_found": bad_add + bad_cut}
-        details = deck.card_details(add_ids)
-        off = [d["name"] for d in details.values()
-               if not d["legal_in_commander"] or not set(d["colour_identity"] or []) <= deck.colours]
-        if off:
-            return {"error": "bad_input", "message": "Not legal in this deck: " + ", ".join(off)}
-        result = deck.compare(add_ids, cut_ids)
-        return {"game_changers_added": [d["name"] for d in details.values() if d["game_changer"]],
-                **{side: _measures(getattr(result, side)) for side in ("before", "after")}}
-    return await gate(ctx, "try_changes", {"add": add, "cut": cut}, work)
-
-
-def _measures(m) -> dict:
-    return {**m.model_dump(mode="json", exclude={"health", "deck_themes"}),
-            "health_problems": [h.message for h in m.health if h.status.value != "pass"],
-            "themes": {t.name: t.percent for t in m.deck_themes[:5]}}
-
-
-def brief(deck: Deck) -> str:
-    """What the AI is told about the deck: names, costs and types, and the app's main figures."""
-    a = deck.analysis
-    lines = [f"- {c.qty}x {c.name} | {c.mana_cost or 'no cost'} | {c.type_line}"
-             for c in sorted(deck.in_deck.values(), key=lambda c: (c.group.value, c.name)) if c.board.value != "commander"]
-    problems = "; ".join(h.message for h in a.health if h.status.value != "pass") or "none"
-    return "\n".join([
-        f"Deck name: {deck.name}",
-        "Commander: " + ", ".join(c.name for c in deck.in_deck.values() if c.board.value == "commander"),
-        f"Colours: {''.join(a.stats.color_identity) or 'colourless'}. Cards: {a.stats.total_cards}, lands: {a.stats.lands}, "
-        f"average mana value: {a.stats.avg_mana_value}.",
-        f"Bracket estimate: {a.bracket.estimate}, target: {a.bracket.target or 'not set'}. Power: {a.power.score}. "
-        f"Synergy: {synergy_average(deck)}.",
-        "Themes: " + ", ".join(f"{t.name} {t.percent}%" for t in (a.deck_themes or [])[:6]),
-        f"Health problems: {problems}",
-        "Cards:", *lines])
-
-
-def openai_model(name: str, env: dict[str, str], budget: Budget) -> Guarded:
-    client = AsyncOpenAI(base_url=env["LLM_BASE_URL"].rstrip("/"), api_key=env["LLM_API_KEY"], max_retries=0, timeout=80)
-    settings = {"openai_store": False, "max_tokens": OUTPUT_TOKENS}
-    if env.get("LLM_REASONING_EFFORT"):
-        settings["openai_reasoning_effort"] = env["LLM_REASONING_EFFORT"]
-    return Guarded(OpenAIResponsesModel(name, provider=OpenAIProvider(openai_client=client), settings=settings), name, budget)
-
-
-agent = Agent(deps_type=Scope, tools=[get_cards, get_deck_report, try_changes], capabilities=[LastCallAnswers()], retries=1)
-
-
-@agent.instructions
-def _instructions(ctx: RunContext[Scope]) -> str:
-    return INSTRUCTIONS + "\n\n# The deck\n" + brief(ctx.deps.deck)
-
-
-async def ask(model, deck: Deck, question: str) -> dict:
-    """One question from start to finish. Always returns a record, also when it fails."""
-    scope, started, out = Scope(deck), time.monotonic(), {"question": question, "answer": None, "error": None, "usage": None}
+def ask(provider, deck: data.Deck, question: str, number: int = 0, secret: str = "") -> dict:
+    """One question from start to finish, in the calling thread. Always returns a record, also when it fails.
+    `provider` is a GuardedProvider, or a model in the tests."""
+    run, started, tokens = make_run(deck, number), time.monotonic(), []
+    out: dict[str, Any] = {"question": question, "answer": None, "error": None, "cards": [], "notes": [], "changes": None}
     try:
-        async with asyncio.timeout(MESSAGE_SECONDS):
-            result = await agent.run(question, model=model, deps=scope, usage_limits=UsageLimits(request_limit=AI_CALLS))
-        out["answer"], out["usage"] = result.output, result.usage
-    except TimeoutError:
-        out["error"] = f"No answer within {MESSAGE_SECONDS} seconds."
-    except BudgetStop as e:
-        out["error"] = str(e)
-    except Exception as e:  # provider errors can quote the request, so keep only a short part
-        out["error"] = f"{type(e).__name__}: {str(e)[:300]}"
-    return {**out, "steps": scope.steps, "seconds": round(time.monotonic() - started, 1)}
+        answer = loop.ask(run, question, [], provider, tokens.append)
+        cards, notes, changes = check.finish(run, answer)
+        out.update(answer=answer.text, cards=cards, notes=notes, changes=changes)
+    except loop.ChatFailed as e:
+        detail = f"{e} ({e.detail})" if e.detail else str(e)
+        out["error"] = detail.replace(secret, "[key]") if secret else detail
+    except gate.Stopped:
+        out["error"] = "Stopped."
+    finally:
+        steps = _results.pop(id(run), [])
+    return {**out, "steps": steps, "tokens": tokens, "sent_back": sorted(run.sent_back),
+            "seconds": round(time.monotonic() - started, 1)}
+
+
+def price(model: str) -> Callable[[list[loop.Tokens]], float]:
+    return lambda tokens: sum(cost_of(model, t) for t in tokens)

@@ -1,140 +1,155 @@
-"""The trial without a database, a key or a real AI: python -m pytest test_trial.py"""
+"""The trial without a key or a real AI, on a test database (no saved decks needed: the Korvold fixture deck is used).
+From the repository root:
+
+  bash scripts/test-db.sh mtg_test_trial
+  MSYS_NO_PATHCONV=1 docker run --rm --network mtg-deck-visualiser_default -v "$(pwd -W 2>/dev/null || pwd):/repo" \
+    -w /repo/scripts/chat-trial -e TEST_DATABASE_URL=postgres://postgres:dev_postgres@db:5432/mtg_test_trial \
+    python:3.12-slim sh -c "pip install -q -r requirements.txt -r ../../services/deck-analysis-service/requirements.txt \
+    && python -m pytest -q -p no:cacheprovider test_trial.py"
+"""
 
 import asyncio
+import json
 import os
-import sys
-import time
-from datetime import datetime, timezone
 from pathlib import Path
-from types import SimpleNamespace
 
+import psycopg
 import pytest
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE))
+import data  # noqa: E402  (puts the app's packages on the path)
 import agent as trial  # noqa: E402
 import checks  # noqa: E402
-import data  # noqa: E402
 import run as runner  # noqa: E402
+from analysis.tests import test_service  # noqa: E402
+from llm.agent import gate  # noqa: E402
+from llm.agent.tools import TOOLS  # noqa: E402
 from pydantic_ai import models  # noqa: E402
-from pydantic_ai.messages import ModelResponse, TextPart, ToolCallPart  # noqa: E402
+from pydantic_ai.messages import ModelResponse, TextPart, ToolCallPart, ToolReturnPart  # noqa: E402
 from pydantic_ai.models.function import FunctionModel  # noqa: E402
 from pydantic_ai.usage import RequestUsage  # noqa: E402
 
 models.ALLOW_MODEL_REQUESTS = False
-EXTRA = {"x1": ("Counterspell", ["U"], True), "x2": ("Black Market Connections", ["B"], True), "x3": ("Mana Crypt", [], False)}
+URL = os.environ.get("TEST_DATABASE_URL", "postgres://postgres:dev_postgres@127.0.0.1:5432/mtg_test_trial")
+BY_NAME = {t.name: t for t in TOOLS}
 
 
 @pytest.fixture(scope="module")
 def deck():
-    from analysis import bracket, power, strength, synergy, deck_themes, themes, rules as rm, deck as deck_mod
-    from mtg_common.analysis_models import AnalysisSettings, DeckAnalysis, Intent
-    os.environ["RULES_DIR"] = str(data.ROOT / "config" / "rules")
-    pinned = rm.load(data.ROOT / "fixtures" / "rules" / "keywords-placeholder.yaml")
-    from analysis.tests.fixture_deck import korvold_deck
-    cards = korvold_deck(pinned)
-    edges = strength.annotate(cards, synergy.edges(cards, pinned), pinned, [])
-    links = synergy.link_counts(cards, edges)
-    scores = synergy.scores(links, cards, edges)
-    est = bracket.estimate(cards, [], Intent(target_bracket=2), AnalysisSettings(extra_turn_threshold=2))
-    stats = deck_mod.stats(cards)
-    a = DeckAnalysis(
-        deck_version_id=987654, rules_version="t", data_version="t", computed_at=datetime.now(timezone.utc),
-        keywords=[data.service.keyword_def(k) for k in pinned.keywords],
-        cards=[data.service.analysed_card(c, links, scores, {}) for c in cards], stats=stats, edges=edges,
-        keyword_map=synergy.keyword_map(cards, pinned), themes=themes.themes(cards, pinned),
-        health=deck_mod.health(cards, stats), bracket=est,
-        deck_themes=[{"name": "Sacrifice", "percent": 100, "points": 1, "card_count": 20}],
-        power=power.score(cards, [], est.estimate, rm.load_power_weights()))
-    index = data.CardIndex([(c.oracle_id, c.name) for c in cards] + [(i, n) for i, (n, _, _) in EXTRA.items()])
-    d = data.Deck("Korvold", a, index)
-    d.card_details = lambda ids: {i: {"name": index.names[i], "colour_identity": EXTRA[i][1] if i in EXTRA else ["B"],
-                                      "legal_in_commander": EXTRA[i][2] if i in EXTRA else True, "text": "Text."} for i in ids}
-    d.compare = lambda add, cut: (_ for _ in ()).throw(RuntimeError("no database"))
-    return d
+    test_service.KORVOLD_DECK = data.ROOT / "fixtures" / "archidekt" / "deck-public.json"   # not mounted at /app here
+    with psycopg.connect(URL) as writer:       # the rule tags the app builds at startup; the trial itself only reads
+        data.service.ensure_tags(writer, data.rules_module.load())
+    conn = psycopg.connect(URL, autocommit=True)
+    return data.analysed("Korvold", test_service.korvold_request(4321), conn, lambda: psycopg.connect(URL))
 
 
-def scripted(*turns):
-    """A fake AI that takes these turns in order and repeats the last one. Notes the tools and text it was given."""
+def answer(text="Done.", cards=()):
+    return json.dumps({"text": text, "cards": [{"name": n, "role": r, "reason": "It fits."} for n, r in cards]})
+
+
+def fake(script):
+    """A fake AI. script(call number, the last tool results) returns its answer (a string) or tool calls (a list)."""
     seen = []
 
     def reply(messages, info):
-        seen.append(([t.name for t in info.function_tools], repr(messages) + repr(info)))
-        turn = turns[min(len(seen), len(turns)) - 1]
+        results = [json.loads(p.content) for p in messages[-1].parts if isinstance(p, ToolReturnPart)]
+        seen.append(repr(messages))
+        turn = script(len(seen), results)
         if not info.function_tools and not isinstance(turn, str):
-            turn = "Final."
+            turn = answer()
         parts = [TextPart(turn)] if isinstance(turn, str) else [ToolCallPart(n, a) for n, a in turn]
-        return ModelResponse(parts=parts, usage=RequestUsage(input_tokens=1000, output_tokens=100))
-    return FunctionModel(reply), seen
+        return ModelResponse(parts=parts, usage=RequestUsage(input_tokens=1000, cache_read_tokens=200, output_tokens=100))
+    return FunctionModel(reply, profile={"supports_json_schema_output": True}), seen
 
 
-def ask(deck, model, question="hi"):
-    return asyncio.run(trial.ask(model, deck, question))
+def call(deck, tool, **args):
+    return json.loads(asyncio.run(gate.run_tool(trial.make_run(deck), BY_NAME[tool], args)))
 
 
-def test_deck_number_never_reaches_the_ai(deck):
-    model, seen = scripted([("get_deck_report", {"section": s}) for s in trial.SECTIONS], "Done.")
-    r = ask(deck, model)
-    assert r["answer"] == "Done." and len(r["steps"]) == len(trial.SECTIONS)
-    assert not any('"error"' in s["result"] for s in r["steps"])
-    assert "Korvold" in seen[0][1] and not any("987654" in text for _, text in seen)
+def outside_name(deck):
+    with deck.conn_factory() as conn:
+        return conn.execute("SELECT name FROM card.cards WHERE legal_commander AND color_identity <@ '{B,R,G}'::text[] "
+                            "AND name LIKE '%% %%' AND name NOT LIKE '%%//%%' AND NOT oracle_id = ANY(%s) ORDER BY name LIMIT 1",
+                            (list(deck.in_deck),)).fetchone()[0]
 
 
-def test_stops_at_the_call_limit_with_an_answer(deck):
-    model, seen = scripted([("get_deck_report", {"section": "power"})])
-    r = ask(deck, model)
-    assert r["answer"] == "Final." and len(seen) == trial.AI_CALLS and seen[-1][0] == []
+# ---- the app's agent, with the analysis in this process -------------------------------------------------------
+
+def test_a_tag_search_answer_says_where_its_card_came_from(deck):
+    def script(n, results):
+        if n == 1:
+            return [("find_tags", {"words": "ramp"})]
+        if n == 2:
+            return [("search_cards", {"oracle_tags": [results[0]["tags"][0]["tag"]]})]
+        return answer("Add it.", [(results[0]["cards"][0]["name"], "add")])
+    model, _ = fake(script)
+    r = trial.ask(model, deck, "Better ramp?")
+    [card] = r["cards"]
+    assert r["answer"] == "Add it." and [s["tool"] for s in r["steps"]] == ["find_tags", "search_cards"]
+    assert card["found_by"] == "search" and card["search"]["oracle_tags"] and card["problem"] is None
+    assert checks.tag_searched(card) and checks.check(r) == [] and len(r["tokens"]) == 3
 
 
-def test_too_many_tool_calls_at_once_are_refused(deck):
-    model, seen = scripted([("get_deck_report", {"section": "mana"})] * 15, "Done.")
-    r = ask(deck, model)
-    assert r["answer"] == "Final." or r["answer"] == "Done."
-    assert sum("limit_reached" in s["result"] for s in r["steps"]) == 5 and seen[1][0] == []
+def test_a_recalled_card_is_sent_back_and_counted(deck):
+    name = outside_name(deck)
+    model, seen = fake(lambda n, _: answer("Add it.", [(name, "add")]))
+    r = trial.ask(model, deck, "Which cards do what it does?")
+    assert len(seen) == 2 and r["sent_back"] and r["cards"][0]["problem"] == "not_found"
+    assert any("came from no search" in line for line in checks.check(r))
+    ev = checks.evidence([r])
+    assert ev["not_found_sent_back"] == 1 and ev["not_found_left"] == 1 and ev["with_evidence"] == 0
+    ok, why = checks.passed([r], {r["question"]})
+    assert not ok and len(why) == 2
 
 
-def test_names(deck):
-    model, _ = scripted([("get_cards", {"names": ["viscera seer", "Mayhem Devill", "Counterspell"]})], "Done.")
-    text = ask(deck, model)["steps"][0]["result"]
-    assert '"did_you_mean":["Mayhem Devil"]' in text and '"in_deck":true' in text and '"fits_deck_colours":false' in text
+def test_each_tool_reaches_the_analysis_code(deck):
+    assert call(deck, "find_tags", words="ramp")["tags"]
+    assert "Close tags" in call(deck, "search_cards", oracle_tags=["land-rampp"])["message"]
+    found = call(deck, "search_cards", job="ramp")
+    assert found["cards"] and not {c["name"] for c in found["cards"]} & {c.name for c in deck.in_deck.values()}
+    assert call(deck, "get_suggestions", kind="add")["gaps"] is not None
+    tried = call(deck, "try_changes", add=[found["cards"][0]["name"]], cut=[])
+    assert tried["after"]["total_cards"] == tried["before"]["total_cards"] + 1
+    assert call(deck, "get_deck_report", section="bracket")["estimate"] == deck.analysis.bracket.estimate
 
 
-@pytest.mark.parametrize("call,error", [
-    ({"add": [], "cut": []}, "bad_input"), ({"add": ["Nope Nope"], "cut": []}, "not_found"),
-    ({"add": ["Counterspell"], "cut": []}, "bad_input"), ({"add": ["Mana Crypt"], "cut": []}, "bad_input"),
-    ({"add": [], "cut": ["Sol Ring"]}, "unavailable")])
-def test_bad_changes(deck, call, error):
-    model, _ = scripted([("try_changes", call)], "Done.")
-    r = ask(deck, model)
-    assert r["answer"] == "Done." and f'"error":"{error}"' in r["steps"][0]["result"]
+def test_the_brief_is_the_apps(deck):
+    text = trial.brief(deck)
+    assert text.startswith("Deck name: Korvold") and "4321" not in text
 
 
-def test_slow_tool_does_not_fail_the_message(deck, monkeypatch):
-    monkeypatch.setattr(trial, "TOOL_SECONDS", 0.05)
-    monkeypatch.setattr(trial, "report", lambda *_: time.sleep(0.3))
-    model, _ = scripted([("get_deck_report", {"section": "mana"})], "Done.")
-    r = ask(deck, model)
-    assert r["answer"] == "Done." and "unavailable" in r["steps"][0]["result"]
+def test_whole_run_and_page(deck):
+    model, _ = fake(lambda n, _: answer("Cut **Sol Ring** <script>."))
+    budget = trial.Budget(2)
+    records = asyncio.run(runner.run([deck], {"gpt-6.2-sol": trial.Guarded(model, "gpt-6.2-sol", budget)}, budget))
+    text = runner.page(records, budget)
+    assert len(records) == 16 and len({r["question"] for r in records}) == 16 and all(r["answer"] for r in records)
+    assert "<b>Sol Ring</b>" in text and "<script>" not in text and "Where cards came from" in text
+    assert "Not passed" in text           # the questions about what cards do named no tag-searched cards
+    assert all(r["cost"] for r in records) and budget.spent == pytest.approx(sum(r["cost"] for r in records))
 
+
+# ---- spending ----------------------------------------------------------------------------------------------------
 
 def test_budget_stops_before_the_call(deck):
-    model, seen = scripted("Done.")
+    model, seen = fake(lambda n, _: answer())
     budget = trial.Budget(0.001)
-    r = ask(deck, trial.Guarded(model, "gpt-6.2-sol", budget))
+    r = trial.ask(trial.Guarded(model, "gpt-6.2-sol", budget), deck, "hi")
     assert "Stopped before" in r["error"] and not seen and budget.spent == 0
 
 
 def test_budget_counts_real_use_and_charges_failures_in_full(deck):
-    model, _ = scripted("Done.")
+    model, _ = fake(lambda n, _: answer())
     budget = trial.Budget(2)
-    ask(deck, trial.Guarded(model, "gpt-6.1-terra", budget))
-    assert budget.spent == pytest.approx((1000 * 1 + 100 * 5) / 1e6) and budget.held == pytest.approx(0)
+    trial.ask(trial.Guarded(model, "gpt-6.1-terra", budget), deck, "hi")
+    assert budget.spent == pytest.approx((800 * 1 + 200 * 0.05 + 100 * 5) / 1e6) and budget.held == pytest.approx(0)
 
     def broken(*_):
-        raise RuntimeError("provider down")
+        raise RuntimeError("provider down secret-key")
     before = budget.spent
-    assert ask(deck, trial.Guarded(FunctionModel(broken), "gpt-6.1-terra", budget))["error"]
-    assert budget.spent - before > 0.02 and budget.held == pytest.approx(0)
+    r = trial.ask(trial.Guarded(FunctionModel(broken), "gpt-6.1-terra", budget), deck, "hi", secret="secret-key")
+    assert r["error"] and "secret-key" not in r["error"]
+    assert budget.spent - before > 0.01 and budget.held == pytest.approx(0)
 
 
 def test_budget_covers_all_runs_and_survives_a_crash(tmp_path):
@@ -165,35 +180,17 @@ def test_budget_waits_for_running_calls():
     asyncio.run(go())
 
 
-def test_cost_with_cache():
-    use = SimpleNamespace(input_tokens=1000, cache_read_tokens=600, cache_write_tokens=300, output_tokens=10)
-    assert trial.cost_of("gpt-6.1-terra", use) == pytest.approx((100 + 30 + 375 + 50) / 1e6)
+def test_the_provider_puts_the_guard_around_each_model():
+    budget = trial.Budget(1)
+    provider = trial.openai_provider("gpt-6.2-sol", {"LLM_BASE_URL": "http://fake/", "LLM_API_KEY": "k"}, budget)
 
-
-def test_checks(deck):
-    record = {"question": "q", "steps": [], "answer":
-              "Keep Viscera Seer's outlet. Add **Counterspell**, Black Market Connections and Mana Crypt. Power goes to 47.3."}
-    notes = " ".join(checks.check(deck, record, trial.brief(deck)))
-    assert "Counterspell is outside" in notes and "Mana Crypt is not legal" in notes and "47.3" in notes
-    assert "Black Market Connections was named without" in notes and "Viscera" not in notes
-
-
-def test_shape_checks(deck):
-    bad = {"question": "q", "steps": [], "answer": "# Plan\nThree swaps. **Big idea** first.\n- **Sol Ring**: makes mana.\nNothing was not saved. Let me know."}
-    notes = " ".join(checks.check(deck, bad, trial.brief(deck)))
-    for part in ("swaps", "heading", "Big idea", "closing", "without looking up the card text: Sol Ring"):
-        assert part in notes
-    good = {"question": "q", "answer": "Keep it. **Sol Ring** gives early mana.", "steps": []}
-    assert checks.check(deck, good, trial.brief(deck)) == []
-
-
-def test_whole_run_and_page(deck):
-    model, _ = scripted([("get_deck_report", {"section": "health"})], "Cut **Sol Ring** <script>.")
-    budget = trial.Budget(2)
-    records = asyncio.run(runner.run([deck], {m: trial.Guarded(model, m, budget) for m in trial.PRICES}, budget))
-    text = runner.page(records, budget)
-    assert len(records) == 28 and len({r["question"] for r in records}) == 14 and all(r["answer"] for r in records)
-    assert "<b>Sol Ring</b>" in text and "<script>" not in text
+    async def go():
+        async with provider.open(5, 100) as model:
+            return model
+    model = asyncio.run(go())
+    assert isinstance(provider, trial.loop.Provider) and isinstance(model, trial.Guarded) and model.budget is budget
+    with pytest.raises(SystemExit):
+        trial.openai_provider("unpriced", {"LLM_BASE_URL": "x", "LLM_API_KEY": "k"}, budget)
 
 
 def test_no_database_password_or_key_is_printed():

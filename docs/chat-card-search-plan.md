@@ -2,7 +2,19 @@
 
 Dec 31, 2026. Built Jan 2, 2027 (steps 1 to 6 below; commit only, not live). Builds on [chat-design.md](chat-design.md), which now describes it under "Where did the card come from?".
 
-**Left:** the paid trial (step 7). `scripts/chat-trial` still runs the MVP4 prototype agent, which has only `get_cards`, `get_deck_report` and `try_changes`, so it can't measure this change. It first needs to drive the gateway's agent (`llm.agent.loop.ask`). Then going live, with Donovan's OK.
+**Left:** running the paid trial (step 7), and going live. Both are Donovan's to do.
+
+**The trial, updated Jan 2, 2027.** `scripts/chat-trial` now asks the gateway's own agent (`llm.agent.loop.ask`): the same prompt, nine tools, gate and answer checks as the app. The old prototype agent and its `prompt.md` are gone. The deck analysis runs in the script's own process (`agent.LocalAnalysis`, the same code as deck-analysis-service), so it tests the code in the checkout, not the running app. It reads the database only, keeps no conversation history, and the spending guard still holds what each AI call could cost. It asks the 14 questions plus two about what cards do ("Which other cards do what X does?", "What cards would work well with the commander's abilities?"), on `LLM_CHAT_MODEL` (or `LLM_DEEP_MODEL` while that is still set). The page and the console say whether it passed, where the outside cards came from, how many `search_cards`, `find_tags` and `get_cards` calls were made, and how many cards no search found were sent back and how many stayed. "Before" figures are the trial results from before this change in `data/chat-trial/`; the old behaviour can't be run again.
+
+From the repository root, in a container on the Compose network (the host Python has none of the packages):
+
+```
+MSYS_NO_PATHCONV=1 docker run --rm --network mtg-deck-visualiser_default -v "$(pwd -W):/repo" -w /repo/scripts/chat-trial \
+  -e TRIAL_DB_HOST=db python:3.12-slim sh -c "pip install -q -r requirements.txt -r ../../services/deck-analysis-service/requirements.txt \
+  && python run.py --deck 58 --dry-run"
+```
+
+Leave out `--dry-run` for the paid run (it stops itself at `--limit`, at most $2 over all runs). Its tests are in `test_trial.py`, on a test database (its docstring has the command).
 
 **Built differently:** the tag lookup leaves out `cycle-*`, `*-errata` and `unprinted-*` tags by a list in `analysis/oracle_tags.py`, not in `config/rules/`, because a file there changes the rules version and so every stored analysis. It matches words by their start (so "ramp" does not find "trample"). Cards on the owner's trial list count as named in the question. Adding `not_found` to the problem enum renamed the Go constants of `ResolvedRefStatus` (`commonapi.ResolvedRefStatusResolved` and so on), because oapi-codegen prefixes enum values that clash.
 
