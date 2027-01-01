@@ -1,4 +1,4 @@
-"""The chat's eight tools: good, bad and missing input, a full and an unfinished deck, and staying on one deck."""
+"""The chat's nine tools: good, bad and missing input, a full and an unfinished deck, and staying on one deck."""
 
 from __future__ import annotations
 
@@ -47,8 +47,8 @@ FITS = "legal_commander AND color_identity <@ '{B,R,G}'::text[]"
 
 # ---- every tool -------------------------------------------------------------------------------------------------
 
-def test_there_are_eight_tools_and_none_takes_a_number_for_a_deck():
-    assert sorted(BY_NAME) == ["find_combos", "get_card_role", "get_cards", "get_deck_cards", "get_deck_report",
+def test_there_are_nine_tools_and_none_takes_a_number_for_a_deck():
+    assert sorted(BY_NAME) == ["find_combos", "find_tags", "get_card_role", "get_cards", "get_deck_cards", "get_deck_report",
                                "get_suggestions", "search_cards", "try_changes"]
     for tool in TOOLS:
         fields = tool.inputs.model_json_schema()["properties"]
@@ -167,6 +167,7 @@ def test_find_combos(conn_factory):
         only_blue = call(run, "find_combos", names=[name[ids[0]], name[blue]])
         assert only_blue["total"] == 0 and only_blue["left_out_illegal_or_off_colour"] == 1
         assert not run.texts_given
+        assert run.found[new].source == "combos" and blue not in run.found and ids[0] not in run.found
     finally:
         with conn_factory() as conn:
             conn.execute("DELETE FROM card.combos WHERE id LIKE 't-%'")
@@ -177,6 +178,58 @@ def test_find_combos_bad_input(full):
     assert call(run, "find_combos", names=["Zzzz Qqqq"])["error"] == "not_found"
     for args in ({}, {"names": []}, {"names": ["a"] * 4}):
         assert call(run, "find_combos", **args)["error"] == "bad_input"
+
+
+def test_find_tags_is_the_same_for_every_deck_and_finds_no_cards(full):
+    run, service = full
+    result = call(run, "find_tags", words="ramp")
+    assert [t["tag"] for t in result["tags"]] == ["land-ramp", "ramp"] and result["tags"][0]["about"]
+    assert service.requests[0][:2] == ("GET", "/oracle-tags") and not run.found
+    assert call(run, "find_tags", words="zzzz")["error"] == "not_found"
+    for args in ({}, {"words": ""}, {"words": "ramp", "deck_id": 5}):
+        assert call(run, "find_tags", **args)["error"] == "bad_input"
+
+
+def test_search_sends_oracle_tags(full):
+    run, service = full
+    call(run, "search_cards", oracle_tags=[" Land-Ramp ", ""], max_mana_value=3)
+    assert service.requests[0][2]["oracle_tags"] == ["land-ramp"]
+    assert call(run, "search_cards", oracle_tags=["a"] * 6)["error"] == "bad_input"
+    assert call(run, "search_cards", oracle_tags=[])["error"] == "bad_input"       # no filter left
+
+
+# ---- where cards were found -------------------------------------------------------------------------------------
+
+def test_a_search_records_its_cards_with_the_filters_and_the_first_source_wins(full):
+    run, _ = full
+    call(run, "search_cards", oracle_tags=["land-ramp"], max_mana_value=3)
+    call(run, "search_cards", job="ramp")
+    first = DATA["full"]["search"]["cards"]
+    assert set(run.found) == {c["oracle_id"] for c in first}
+    e = run.found[first[1]["oracle_id"]]
+    assert (e.source, e.inputs, e.position) == ("search", {"oracle_tags": ["land-ramp"], "max_mana_value": 3}, 2)
+
+
+def test_get_cards_finds_nothing(full, conn_factory):
+    run, _ = full
+    call(run, "get_cards", names=outside(conn_factory, "full", FITS)[:2])
+    assert run.texts_given and not run.found
+
+
+def test_suggestions_record_what_the_ai_saw(full):
+    run, _ = full
+    overview = call(run, "get_suggestions", kind="add")
+    shown = {n for g in overview["gaps"] for n in g["best_cards"]} | {n for ns in overview["categories"].values() for n in ns}
+    assert {run.index.names[i] for i in run.found} == shown
+    assert {e.source for e in run.found.values()} == {"suggestions"}
+    call(run, "get_suggestions", kind="cut")
+    assert {run.index.names[i] for i in run.found} == shown
+
+
+def test_cards_cut_from_a_long_result_are_not_found(conn_factory):
+    run, _ = make_run("full", conn_factory, limit={"result_characters": 1500})
+    result = call(run, "search_cards", job="ramp")
+    assert "left_out" in result and {run.index.names[i] for i in run.found} == {c["name"] for c in result["cards"]}
 
 
 # ---- the deck's own tools ----------------------------------------------------------------------------------------

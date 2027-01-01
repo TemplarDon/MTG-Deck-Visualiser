@@ -24,6 +24,8 @@ models.ALLOW_MODEL_REQUESTS = False      # no test may reach a real AI
 
 DATA = json.loads((Path(__file__).parent / "data" / "chat_analysis.json").read_text(encoding="utf-8"))
 DECK_ID = 7_654_321
+TAGS = [{"slug": "land-ramp", "label": "land ramp", "description": "Puts lands onto the battlefield.", "cards": 25},
+        {"slug": "ramp", "label": "ramp", "cards": 40}]
 
 
 class FakeAnalysis:
@@ -43,6 +45,8 @@ class FakeAnalysis:
             status, message = self.break_with
             return httpx.Response(status, json={"error": {"code": "x", "message": message}})
         end = request.url.path.rsplit("/", 1)[1]
+        if end == "oracle-tags":
+            return httpx.Response(200, json={"tags": [t for t in TAGS if request.url.params["q"] in t["slug"]]})
         return httpx.Response(200, json=self.data[{"engine": "suggestions", "what-if": "what_if", "search": "search"}.get(end, "analysis")])
 
 

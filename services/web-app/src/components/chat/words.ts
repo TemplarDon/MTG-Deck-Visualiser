@@ -1,4 +1,4 @@
-/** Plain words for the chat: what the AI looked up, what is wrong with a card, and questions to start with. */
+/** Plain words for the chat: what the AI looked up, how it found a card, what is wrong with one, and questions to start with. */
 import type { ChatMessage, DeckDetail, Suggestions } from "@/api/client";
 
 type Step = ChatMessage["steps"][number];
@@ -22,14 +22,29 @@ const REPORTS: Record<string, string> = {
   mana: "the mana", combos: "the combos", ai_summary: "the AI summary",
 };
 
+const tags = (v: unknown) => (names(v).length ? `${names(v).length === 1 ? "tag" : "tags"} ${names(v).join(" or ")}` : "");
+
+/** The filters of a search in words, e.g. "tag copy-ability, mana value up to 3". The AI wrote them. */
+export function filtersText(i: Record<string, unknown>): string {
+  const num = (v: unknown) => (typeof v === "number" ? v : undefined);
+  const [low, high] = [num(i.min_mana_value), num(i.max_mana_value)];
+  const mana = low !== undefined && high !== undefined ? (low === high ? `mana value ${low}` : `mana value ${low} to ${high}`)
+    : high !== undefined ? `mana value up to ${high}` : low !== undefined ? `mana value ${low} or more` : "";
+  const words = text(i.words) ? `“${text(i.words)}”` : "";
+  return [tags(i.oracle_tags), text(i.job), text(i.theme), text(i.card_type), words, mana, i.most_played_first === true ? "most played first" : ""]
+    .filter(Boolean).join(", ");
+}
+
 /** What a lookup was for, as [while it runs, once it is done]. The inputs were written by the AI, so any can be missing. */
 function wording({ tool, inputs: i }: Step): [string, string] {
   const kind = [i.job, i.theme, i.card_type].map(text).filter(Boolean).join(", ");
   switch (tool) {
     case "search_cards": {
-      const what = [kind, text(i.words)].filter(Boolean).join(", ") || "cards";
+      const what = filtersText(i) || "cards";
       return [`Searching for cards: ${what}`, `Searched for cards: ${what}`];
     }
+    case "find_tags":
+      return [`Looking up card tags for “${text(i.words)}”`, `Looked up card tags for “${text(i.words)}”`];
     case "get_cards":
       return [`Reading ${joined(i.names) || "cards"}`, `Read ${joined(i.names) || "cards"}`];
     case "find_combos":
@@ -69,8 +84,24 @@ export function problemText(card: ChatCard): string {
     case "in_deck": return "Was already in the deck";
     case "not_in_deck": return "Wasn't in the deck";
     case "commander": return "It is the commander";
+    case "not_found": return "No search found this card: the AI may have picked it from memory";
   }
   return card.checked ? "" : "Not checked: the AI didn't read this card";
+}
+
+/** How a card from outside the deck came into the answer. "" for deck cards and older answers. */
+export function foundText(card: ChatCard): string {
+  switch (card.found_by) {
+    case "question": return "You named it";
+    case "search": {
+      const what = filtersText(card.search ?? {});
+      return what ? `Found by a search: ${what}` : "Found by a search";
+    }
+    case "suggestions": return "From the app's suggestions";
+    case "combos": return "Found in a known combo";
+    case "earlier_answer": return "From an earlier answer here";
+  }
+  return "";
 }
 
 /** Written by code from what the app knows about the deck. Showing them asks the AI nothing. */

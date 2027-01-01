@@ -111,7 +111,20 @@ paths:
       responses:
         "200": { description: Matching cards, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/CardSearchResult' } } } }
         "404": { description: Version not analysed yet, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/Error' } } } }
-        "422": { description: No such job or theme, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/Error' } } } }
+        "422": { description: No such job, theme or oracle tag, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/Error' } } } }
+  /oracle-tags:
+    get:
+      operationId: findOracleTags
+      description: |
+        The Scryfall oracle tags that best match the words, for the oracle_tags filter of a search: most of the words in
+        the slug or label first, then in the description, then the most cards. Read again when the card data changes.
+      parameters:
+        - { name: q, in: query, required: true, schema: { type: string, minLength: 1, maxLength: 200 } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 25, default: 10 } }
+      responses:
+        "200":
+          description: Best first. Empty when none matches.
+          content: { application/json: { schema: { $ref: '#/components/schemas/OracleTagList' } } }
   /purge:
     post:
       operationId: purgeAnalyses
@@ -159,6 +172,11 @@ components:
       required: [status]
       properties:
         status: { type: string, enum: [ok] }
+    OracleTagList:
+      type: object
+      required: [tags]
+      properties:
+        tags: { type: array, items: { $ref: './common.yaml#/components/schemas/OracleTag' } }
     DeckCardInput:
       type: object
       required: [oracle_id, qty, board]

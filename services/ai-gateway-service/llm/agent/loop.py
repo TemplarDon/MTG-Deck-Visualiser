@@ -202,6 +202,7 @@ async def _ask(run: Run, question: str, turns, provider, on_tokens, memory) -> A
     pairs = context.history(turns, memory)
     earlier = [m for q, a in pairs for m in (ModelRequest([UserPromptPart(q)]), ModelResponse([TextPart(a)]))]
     asked = context.question(run, question)
+    check.note_given(run, question, turns)
     run.given += [context.brief(run), asked, *(part for pair in pairs for part in pair)]
     progress = _Progress()
 

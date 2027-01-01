@@ -321,7 +321,7 @@ def test_what_is_sent_to_the_provider(db, make, server, settings):
     assert last(worker, chat_id)["answer"] == "From the server."
     [(_, sent)] = server["requests"]
     assert sent["store"] is False and sent["model"] == "test-chat-model" and sent["max_output_tokens"] == LIMITS.output_tokens
-    assert sent["text"]["format"]["strict"] is True and len(sent["tools"]) == 8 and sent["reasoning"]["effort"] == "low"
+    assert sent["text"]["format"]["strict"] is True and len(sent["tools"]) == 9 and sent["reasoning"]["effort"] == "low"
     assert str(VERSION) not in json.dumps(sent) and usage(db)[0][2:4] == (900, 40)
 
 

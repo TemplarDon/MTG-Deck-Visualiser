@@ -27,7 +27,7 @@ def test_an_answer_after_lookups(full):
     answer = loop.ask(full, "What should I cut?", [], model, tokens.append)
     assert answer.text == "Cut one." and answer.cards[0].role == "cut"
     assert [s["outcome"] for s in full.steps] == ["ok", "ok"] and tokens == [loop.Tokens(1000, 100, 50)] * 2
-    assert len(seen[0][0]) == 8
+    assert len(seen[0][0]) == 9
 
 
 def test_no_deck_or_version_number_reaches_the_ai(full):
@@ -151,10 +151,11 @@ def test_trial_list_and_history_reach_the_ai(conn_factory):
     assert "Answer 11\\n\\nCards to cut: Decimate." in sent
 
 
-def test_prompt_names_only_real_tools_and_jobs(full):
+def test_prompt_names_only_real_tools_inputs_and_jobs(full):
     import re
     words = set(re.findall(r"\b[a-z]+_[a-z_]+\b", loop.PROMPT))
-    assert words <= {t.name for t in loop.TOOLS} | set(full.catalogue.jobs)
+    inputs = {f for t in loop.TOOLS for f in t.inputs.model_json_schema()["properties"]}
+    assert words <= {t.name for t in loop.TOOLS} | inputs | set(full.catalogue.jobs)
     assert loop.PROMPT_VERSION.startswith("chat-") and "**" not in loop.PROMPT
 
 

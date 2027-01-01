@@ -511,6 +511,11 @@ class CardSearchRequest(BaseModel):
         None,
         description="Name of a deck theme or keyword, whether or not the deck has it.",
     )
+    oracle_tags: list[str] | None = Field(
+        None,
+        description="Scryfall oracle tag slugs (GET /oracle-tags). A card matches if it has at least one of them.",
+        max_length=5,
+    )
     card_type: str | None = Field(
         None,
         description='Words that must all be in the type line, e.g. "Artifact Creature".',
@@ -551,6 +556,15 @@ class CardSearchResult(BaseModel):
     cards: list[FoundCard] = Field(
         ..., description="Best fit first, or most played first when asked."
     )
+
+
+class OracleTag(BaseModel):
+    slug: str = Field(
+        ..., description="What search takes in oracle_tags, e.g. copy-ability."
+    )
+    label: str | None = None
+    description: str | None = None
+    cards: int = Field(..., description="How many cards have the tag")
 
 
 class WhatIfRequest(BaseModel):
@@ -809,6 +823,15 @@ class Role1(StrEnum):
     mention = "mention"
 
 
+class FoundBy(StrEnum):
+    deck = "deck"
+    question = "question"
+    search = "search"
+    suggestions = "suggestions"
+    combos = "combos"
+    earlier_answer = "earlier_answer"
+
+
 class Problem(StrEnum):
     unknown = "unknown"
     not_legal = "not_legal"
@@ -816,6 +839,7 @@ class Problem(StrEnum):
     in_deck = "in_deck"
     not_in_deck = "not_in_deck"
     commander = "commander"
+    not_found = "not_found"
 
 
 class ChatCard(BaseModel):
@@ -836,8 +860,17 @@ class ChatCard(BaseModel):
         ...,
         description="The AI was given the card's text before it wrote about the card.",
     )
+    found_by: FoundBy | None = Field(
+        None,
+        description="How the card came into the answer: it is in the deck, the owner named it, or a search, the app's suggestions, a combo lookup or an earlier answer in this chat gave it. Absent in older answers and when no tool gave it.",
+    )
+    search: dict[str, Any] | None = Field(
+        None,
+        description="With found_by search: the filters of that search, as the AI gave them.",
+    )
     problem: Problem | None = Field(
-        None, description="Why the card can't be used in this role."
+        None,
+        description="Why the card can't be used in this role. not_found = no search found this card outside the deck.",
     )
 
 

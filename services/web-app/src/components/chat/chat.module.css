@@ -64,6 +64,7 @@
 .cardText { flex: 1; min-width: 0; }
 .cardText p { color: var(--text-soft); }
 .cardText .problem { color: var(--warn-text); }
+.cardText .found { color: var(--text-muted); font-size: 12px; }
 .cardName { display: flex; align-items: center; gap: 8px; font-weight: 600; }
 .cardName a { color: var(--text); text-decoration: none; }
 .cardName a:hover { color: var(--accent-hover); text-decoration: underline; }

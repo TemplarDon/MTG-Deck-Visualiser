@@ -231,3 +231,17 @@ test("the message box stays in view and only the messages scroll", async ({ page
   expect(wide).toBeLessThanOrEqual(0);
   await expect(messages(page).getByText("A long answer")).toBeInViewport();
 });
+
+test("cards from outside the deck say how they were found, and one no search found can't be tried", async ({ page }) => {
+  await ask(page, "Search for ramp");
+  const toAdd = messages(page).getByRole("region", { name: "Cards to add" });
+  await expect(toAdd.getByRole("listitem").first()).toContainText("Found by a search: tag ramp, mana value up to 3", DONE);
+  await expect(toAdd.getByRole("listitem").nth(1)).toContainText("You named it");
+  const toCut = messages(page).getByRole("region", { name: "Cards to cut" });
+  await expect(toCut).not.toContainText("Found");
+  const recalled = toAdd.getByRole("listitem").nth(2);
+  await expect(recalled).toContainText("No search found this card");
+  await expect(recalled).not.toContainText("Found");
+  await expect(recalled.getByRole("button")).toHaveCount(0);
+  await expect(toAdd.getByRole("listitem").first().getByRole("button", { name: /^Add .* on the trial list$/ })).toBeVisible();
+});

@@ -196,15 +196,22 @@ def get_suggestions(run: Run, inputs: GetSuggestions) -> ToolResult:
     if inputs.gap:
         title = one_of(inputs.gap, [g.title for g in found.gaps], "gap")
         gap = next(g for g in found.gaps if g.title == title)
-        return ToolResult({"gap": gap.title, "reason": gap.reason, "cards": [_suggested(c) for c in gap.cards]})
+        return ToolResult({"gap": gap.title, "reason": gap.reason, "cards": [_suggested(c) for c in gap.cards]},
+                          found=_ids(gap.cards))
     if inputs.category:
         wanted = one_of(inputs.category.replace(" ", "_"), [c.id for c in found.categories], "category")
-        return ToolResult({"category": wanted, "cards": [
-            _suggested(c) for g in found.categories if g.id == wanted for c in g.cards]})
+        cards = [c for g in found.categories if g.id == wanted for c in g.cards]
+        return ToolResult({"category": wanted, "cards": [_suggested(c) for c in cards]}, found=_ids(cards))
+    gaps, categories = [g.cards[:5] for g in found.gaps], [c.cards[:3] for c in found.categories]
     return ToolResult({
-        "gaps": [{"gap": g.title, "theme": g.theme, "reason": g.reason, "best_cards": [c.name for c in g.cards[:5]]}
-                 for g in found.gaps],
-        "categories": {c.id: [card.name for card in c.cards[:3]] for c in found.categories}})
+        "gaps": [{"gap": g.title, "theme": g.theme, "reason": g.reason, "best_cards": [c.name for c in cards]}
+                 for g, cards in zip(found.gaps, gaps, strict=True)],
+        "categories": {c.id: [card.name for card in cards] for c, cards in zip(found.categories, categories, strict=True)}},
+        found=_ids([c for cards in gaps + categories for c in cards]))
+
+
+def _ids(cards: list[SuggestedCard]) -> dict[str, str]:
+    return {c.oracle_id: c.name for c in cards}
 
 
 class TryChanges(Inputs):

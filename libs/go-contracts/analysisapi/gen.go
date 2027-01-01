@@ -56,6 +56,11 @@ type Health struct {
 // HealthStatus defines model for Health.Status.
 type HealthStatus string
 
+// OracleTagList defines model for OracleTagList.
+type OracleTagList struct {
+	Tags []externalRef0.OracleTag `json:"tags"`
+}
+
 // GetAnalysisParams defines parameters for GetAnalysis.
 type GetAnalysisParams struct {
 	ExtraTurnThreshold *int `form:"extra_turn_threshold,omitempty" json:"extra_turn_threshold,omitempty"`
@@ -86,6 +91,12 @@ type GetEngineSuggestionsParams struct {
 	// TargetBracket Without it the deck keeps its estimated bracket.
 	TargetBracket      *int `form:"target_bracket,omitempty" json:"target_bracket,omitempty"`
 	ExtraTurnThreshold *int `form:"extra_turn_threshold,omitempty" json:"extra_turn_threshold,omitempty"`
+}
+
+// FindOracleTagsParams defines parameters for FindOracleTags.
+type FindOracleTagsParams struct {
+	Q     string `form:"q" json:"q"`
+	Limit *int   `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
 // PurgeAnalysesJSONBody defines body for PurgeAnalyses for application/json ContentType.
@@ -249,6 +260,12 @@ type ClientInterface interface {
 
 	// Health performs a GET /health (the `Health` operationId) request.
 	Health(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// FindOracleTags performs a GET /oracle-tags (the `FindOracleTags` operationId) request.
+	//
+	// The Scryfall oracle tags that best match the words, for the oracle_tags filter of a search: most of the words in
+	// the slug or label first, then in the description, then the most cards. Read again when the card data changes.
+	FindOracleTags(ctx context.Context, params *FindOracleTagsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// PurgeAnalysesWithBody performs a POST /purge (the `PurgeAnalyses` operationId) request,
 	// with any type of body and a specified content type.
@@ -449,6 +466,22 @@ func (c *Client) WhatIf(ctx context.Context, deckVersionId int64, body WhatIfJSO
 // Health performs a GET /health (the `Health` operationId) request.
 func (c *Client) Health(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewHealthRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// FindOracleTags performs a GET /oracle-tags (the `FindOracleTags` operationId) request.
+//
+// The Scryfall oracle tags that best match the words, for the oracle_tags filter of a search: most of the words in
+// the slug or label first, then in the description, then the most cards. Read again when the card data changes.
+func (c *Client) FindOracleTags(ctx context.Context, params *FindOracleTagsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewFindOracleTagsRequest(c.Server, params)
 	if err != nil {
 		return nil, err
 	}
@@ -1028,6 +1061,68 @@ func NewHealthRequest(server string) (*http.Request, error) {
 	return req, nil
 }
 
+// NewFindOracleTagsRequest constructs an http.Request for the FindOracleTags method
+func NewFindOracleTagsRequest(server string, params *FindOracleTagsParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/oracle-tags"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "q", params.Q, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewPurgeAnalysesRequest calls the generic PurgeAnalyses builder with application/json body
 func NewPurgeAnalysesRequest(server string, body PurgeAnalysesJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -1227,6 +1322,14 @@ type ClientWithResponsesInterface interface {
 	//
 	// Returns a wrapper object for the known response body format(s).
 	HealthWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*HealthResponse, error)
+
+	// FindOracleTagsWithResponse performs a GET /oracle-tags (the `FindOracleTags` operationId) request.
+	//
+	// The Scryfall oracle tags that best match the words, for the oracle_tags filter of a search: most of the words in
+	// the slug or label first, then in the description, then the most cards. Read again when the card data changes.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	FindOracleTagsWithResponse(ctx context.Context, params *FindOracleTagsParams, reqEditors ...RequestEditorFn) (*FindOracleTagsResponse, error)
 
 	// PurgeAnalysesWithBodyWithResponse performs a POST /purge (the `PurgeAnalyses` operationId) request,
 	// with any type of body and a specified content type.
@@ -1689,6 +1792,47 @@ func (r HealthResponse) ContentType() string {
 	return ""
 }
 
+type FindOracleTagsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *OracleTagList
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r FindOracleTagsResponse) GetJSON200() *OracleTagList {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r FindOracleTagsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r FindOracleTagsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r FindOracleTagsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r FindOracleTagsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type PurgeAnalysesResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -1944,6 +2088,20 @@ func (c *ClientWithResponses) HealthWithResponse(ctx context.Context, reqEditors
 		return nil, err
 	}
 	return ParseHealthResponse(rsp)
+}
+
+// FindOracleTagsWithResponse performs a GET /oracle-tags (the `FindOracleTags` operationId) request.
+//
+// The Scryfall oracle tags that best match the words, for the oracle_tags filter of a search: most of the words in
+// the slug or label first, then in the description, then the most cards. Read again when the card data changes.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) FindOracleTagsWithResponse(ctx context.Context, params *FindOracleTagsParams, reqEditors ...RequestEditorFn) (*FindOracleTagsResponse, error) {
+	rsp, err := c.FindOracleTags(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseFindOracleTagsResponse(rsp)
 }
 
 // PurgeAnalysesWithBodyWithResponse performs a POST /purge (the `PurgeAnalyses` operationId) request,
@@ -2279,6 +2437,32 @@ func ParseHealthResponse(rsp *http.Response) (*HealthResponse, error) {
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest Health
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseFindOracleTagsResponse parses an HTTP response from a FindOracleTagsWithResponse call
+func ParseFindOracleTagsResponse(rsp *http.Response) (*FindOracleTagsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &FindOracleTagsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest OracleTagList
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}

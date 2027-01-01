@@ -11,6 +11,7 @@ import time
 
 from mtg_common.analysis_models import AnalysisSettings, CardSearchRequest, CardSearchResult, DeckAnalysis, FoundCard
 
+from analysis import oracle_tags
 from analysis import rules as rules_module
 from analysis import service, suggest
 from analysis.rules import Rules
@@ -60,6 +61,8 @@ def matches(card: DeckCard, request: CardSearchRequest, theme: set[str] | None, 
         text = f"{card.name}\n{card.oracle_text}".lower()
         if not all(w in text for w in request.text.lower().split()):
             return False
+    if request.oracle_tags and not set(request.oracle_tags) & card.oracle_tags:
+        return False
     if theme is not None and not theme & card.keywords():
         return False
     return request.job is None or request.job in suggest.categories_of(card, config)
@@ -70,6 +73,8 @@ def search(conn, analysis: DeckAnalysis, combos: list, request: CardSearchReques
     jobs = [c["id"] for c in config["categories"]]
     if request.job is not None and request.job not in jobs:
         raise SearchError("No job has that id. Jobs: " + ", ".join(jobs) + ".")
+    if request.oracle_tags and (problem := oracle_tags.unknown(conn, request.oracle_tags)):
+        raise SearchError(problem)
     ready = prepared(conn, analysis, rules)
     theme = theme_keywords(request.theme, ready) if request.theme else None
     found = [c for c in ready.candidates if matches(c, request, theme, config)]

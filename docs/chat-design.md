@@ -78,7 +78,7 @@ sequenceDiagram
 | `agent/names.py` | Card name to card, and close names for a wrong one |
 | `agent/analysis_client.py` | Calls to `deck-analysis-service`. Bound to one deck version when created |
 | `agent/gate.py` | Runs a tool: counts, times, shortens and records it |
-| `agent/tools/cards.py`, `agent/tools/deck.py` | The eight tools |
+| `agent/tools/cards.py`, `agent/tools/deck.py` | The nine tools |
 | `agent/loop.py` | The only file that imports Pydantic AI. Question in, result out |
 | `agent/check.py` | Checks on the answer, and the card data added to it |
 | `agent/store.py` | Reads and writes chats, messages and limits |
@@ -130,8 +130,9 @@ Every tool goes through the gate, which returns either data or one of `not_found
 
 | Tool | Source | New work |
 | --- | --- | --- |
-| `search_cards` | `POST /analysis/{version}/search` | New endpoint. Leaves out off-colour, illegal and already included cards itself. Ranks by theme fit, or by popularity for finding staples |
-| `get_cards` | Card tables | Query from the trial |
+| `search_cards` | `POST /analysis/{version}/search` | New endpoint. Leaves out off-colour, illegal and already included cards itself. Ranks by theme fit, or by popularity for finding staples. Filters by Scryfall oracle tags too (`oracle_tags`, any of up to 5) |
+| `find_tags` | `GET /oracle-tags?q=` | The 10 oracle tags that best match a few words, with card counts. Finds no cards itself |
+| `get_cards` | Card tables | Query from the trial. Reads cards; it does not count as finding one |
 | `find_combos` | Card tables | New query |
 | `get_deck_cards` | The loaded analysis, plus card text | New filter |
 | `get_deck_report` | The loaded analysis, and the stored AI summary | From the trial, plus the summary. Never starts a new summary |
@@ -168,6 +169,7 @@ Every tool goes through the gate, which returns either data or one of `not_found
 
 | Check | What happens |
 | --- | --- |
+| A card from outside the deck that no search found (`not_found`) | Sent back once, without its text, asking for a search or for the card to go. After that it is marked and can't be tried. See "Where did the card come from?" |
 | A card was not looked up when it should have been | Sent back once, if an AI call is left. After that it is shown as "Not checked". See "Was the card looked up?" |
 | A name in `cards` is not a real card | Sent back once with close names. After that it is shown without a picture, marked "Not a known card" |
 | An `add` card is off-colour, not legal or already in the deck, or a `cut` card is not in the deck | Sent back once. After that it is marked on the page |
@@ -195,6 +197,26 @@ When text is missing, code fetches it and sends it back with "Correct your answe
 
 **What it can't do:** it proves the AI was given the text, not that it read it correctly. A card named in `text` but left out of `cards` is found only if its name has two or more words. Code then adds it as a `mention`.
 
+### Where did the card come from?
+
+Built Jan 2, 2027 from [chat-card-search-plan.md](chat-card-search-plan.md). The AI ranks and explains cards that tools gave it; it never adds a card from memory.
+
+The gate keeps `Run.found`: for each card a finder returned, the tool, its inputs and the position in the result. Only cards still in the result after shortening count. The first source wins.
+
+| Source | `found_by` | Counts |
+| --- | --- | --- |
+| In the deck | `deck` | Always |
+| Named in the question (two or more capitalised words) or on the trial list | `question` | Yes |
+| `search_cards` | `search`, with the filters in `search` | Yes |
+| `get_suggestions` (the cards it showed) | `suggestions` | Yes |
+| `find_combos` (missing pieces) | `combos` | Yes |
+| An earlier answer in this chat that had a `found_by` | `earlier_answer` | Yes. Only turns not yet folded into the notes |
+| `get_cards`, or only named in the answer | none | No: `not_found` |
+
+An `add`, or a `mention` of a card outside the deck, with no source gets `not_found`. Other problems (off-colour, not legal, in the deck) come first. `correction()` sends card texts only for deck cards and cards with a source, because sending the text of a recalled card is what used to let it through. The message notes say how many such cards were left out after correction and how many stayed.
+
+The tag lookup ranks by how many of the words are in the tag's slug, label or description, whole words in the slug first, then the shorter name, then the card count. Tags about printings (`cycle-*`, `*-errata`, `unprinted-*`) are left out of the lookup but still work in a search.
+
 ## The answer format
 
 Donovan's proposal, Dec 27, 2026: the AI answers in a fixed JSON format, with the text and the cards apart. OpenAI holds the AI to the format (a strict JSON schema), so code doesn't have to find cards in the text.
@@ -219,7 +241,7 @@ Donovan's proposal, Dec 27, 2026: the AI answers in a fixed JSON format, with th
 | `role` | `add`, `cut`, `keep` or `mention` |
 | `reason` | One sentence. Empty only for a `mention` |
 
-**What code adds to each card** before saving: `oracle_id`, pictures, and whether it is in the deck, legal, in the deck's colours, a Game Changer and checked. The AI never supplies these.
+**What code adds to each card** before saving: `oracle_id`, pictures, whether it is in the deck, legal, in the deck's colours, a Game Changer and checked, and how it was found (`found_by`, `search`). The AI never supplies these. The page shows how each card from outside the deck was found, e.g. "Found by a search: tag copy-ability, mana value up to 3".
 
 **What the page shows:** the text, then the cards grouped as Cards to add, Cards to cut and Cards to keep, each with its reason. Hovering a card shows its picture and clicking opens its details. A name in the text that is also in `cards` gets the same hover and click.
 

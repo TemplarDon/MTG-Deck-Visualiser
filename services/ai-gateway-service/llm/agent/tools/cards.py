@@ -1,4 +1,4 @@
-"""Tools that look beyond the deck: search_cards, get_cards, find_combos."""
+"""Tools that look beyond the deck: search_cards, find_tags, get_cards, find_combos."""
 
 from __future__ import annotations
 
@@ -16,6 +16,7 @@ class SearchCards(Inputs):
     words: str | None = Field(None, max_length=200, description="Words that must all be in the card's name or rules text.")
     job: str | None = Field(None, description=f"What the card does: {JOBS}.")
     theme: str | None = Field(None, description="A deck theme or mechanic by its name in the app, e.g. Aristocrats. The deck need not have it yet.")
+    oracle_tags: list[str] | None = Field(None, max_length=5, description="1 to 5 Scryfall oracle tags from find_tags. A card needs one of them.")
     card_type: str | None = Field(None, max_length=60, description="Words that must all be in the type line, e.g. Artifact Creature.")
     min_mana_value: float | None = Field(None, ge=0)
     max_mana_value: float | None = Field(None, ge=0)
@@ -25,7 +26,9 @@ class SearchCards(Inputs):
 def search_cards(run: Run, inputs: SearchCards) -> ToolResult:
     asked = inputs.model_dump(exclude_none=True)
     asked = {k: v.strip() if isinstance(v, str) else v for k, v in asked.items()}
-    asked = {k: v for k, v in asked.items() if v != ""}
+    if "oracle_tags" in asked:
+        asked["oracle_tags"] = [t.strip().lower() for t in asked["oracle_tags"] if t.strip()]
+    asked = {k: v for k, v in asked.items() if v not in ("", [])}
     if set(asked) <= {"most_played_first"}:
         raise ToolError("bad_input", "Give at least one filter.")
     if "words" in asked:
@@ -39,7 +42,19 @@ def search_cards(run: Run, inputs: SearchCards) -> ToolResult:
         "popularity_rank": c.edhrec_rank, "approx_price_usd": c.price_usd} for c in found.cards]}
     if run.colours is None:
         data["note"] = "The deck has no commander yet, so only colourless cards were searched."
-    return ToolResult(data, texts={c.oracle_id: c.name for c in found.cards})
+    named = {c.oracle_id: c.name for c in found.cards}
+    return ToolResult(data, texts=named, found=named)
+
+
+class FindTags(Inputs):
+    words: str = Field(min_length=1, max_length=200, description="What the cards do, in a few words, e.g. copy abilities or cost reducer.")
+
+
+def find_tags(run: Run, inputs: FindTags) -> ToolResult:
+    tags = run.client.oracle_tags(inputs.words)
+    if not tags:
+        raise ToolError("not_found", "No tag matches these words. Try other words, or search by words in the text.")
+    return ToolResult({"tags": [{"tag": t.slug, "about": t.description, "cards": t.cards} for t in tags]})
 
 
 class GetCards(Inputs):
@@ -70,7 +85,8 @@ def find_combos(run: Run, inputs: FindCombos) -> ToolResult:
 
     def names(cards: list[str], in_deck: bool) -> list[str]:
         return [run.index.names.get(i, "unknown card") for i in cards if (i in run.in_deck) == in_deck]
-    return ToolResult({
+    missing = {i: run.index.names[i] for c in combos for i in c["cards"] if i not in run.in_deck and i in run.index.names}
+    return ToolResult(found=missing, data={
         "total": total, "left_out_illegal_or_off_colour": blocked,
         "combos": [{"in_deck": names(c["cards"], True), "missing": names(c["cards"], False), "makes": c["produces"],
                     "mana": c["mana_needed"], "two_card_combo": c["card_count"] == 2, "steps": c["description"][:400]}
@@ -79,12 +95,17 @@ def find_combos(run: Run, inputs: FindCombos) -> ToolResult:
 
 TOOLS = (
     Tool("search_cards",
-         "Find real cards that are not in the deck, by any mix of filters. Only legal cards in the deck's colours come "
+         "Find real cards that are not in the deck, by any mix of filters, oracle_tags included. Only legal cards in the deck's colours come "
          "back, with their full text: best fit for the deck's themes first, or most played first. Up to 15, and `total` says how many match.",
          SearchCards, search_cards),
+    Tool("find_tags",
+         "Scryfall oracle tags that match a few words about what cards do, with how many cards have each. Give the tags "
+         "to search_cards as oracle_tags. Finds no cards itself.",
+         FindTags, find_tags),
     Tool("get_cards",
-         "Look up cards by name, in the deck or not: full text, cost, legality, Game Changer, approximate price, "
-         "popularity rank (1 is the most played), rulings, and whether they fit the deck.",
+         "Read cards by name: the deck's own cards, and cards a search, suggestion or combo gave you, or the owner named. "
+         "Full text, cost, legality, Game Changer, approximate price, popularity rank (1 is the most played), rulings, "
+         "and whether they fit the deck. It reads cards; it does not find new ones.",
          GetCards, get_cards),
     Tool("find_combos",
          "Known combos that use the named cards: what they make, and which pieces the deck has and lacks. Those with the "

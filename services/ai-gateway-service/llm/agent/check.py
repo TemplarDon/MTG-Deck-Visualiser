@@ -1,4 +1,4 @@
-"""What code checks about an answer: are its cards real, looked up, and possible in the role they were given?
+"""What code checks about an answer: are its cards real, looked up, found by a search, and possible in their role?
 
 correction() runs while the AI can still fix something. finish() runs on the final answer, adds the card data the page
 needs, marks what is still wrong, and notes figures and style for us. An answer is never thrown away here.
@@ -10,7 +10,7 @@ import re
 from dataclasses import dataclass
 
 from llm.agent.answer import Answer, AnswerCard
-from llm.agent.gate import Run, shorten
+from llm.agent.gate import Evidence, Run, shorten
 from llm.agent.tools import TOOLS
 from llm.agent.tools.common import open_slots
 
@@ -28,6 +28,7 @@ PROBLEMS = {
     "in_deck": "it is already in the deck, so it can't be added",
     "not_in_deck": "it is not in the deck, so it can't be cut or kept",
     "commander": "it is the commander, so it can't be cut",
+    "not_found": "no search found this card. Find it with search_cards or get_suggestions, or leave it out",
 }
 
 
@@ -58,6 +59,17 @@ def names_in_text(run: Run, text: str) -> list[str]:
     return list(dict.fromkeys(found))
 
 
+def note_given(run: Run, question: str, turns: list) -> None:
+    """Cards the AI may use without a search: those the owner named or put on the trial list, and those earlier answers
+    in this chat had found. Deck cards need nothing: run.in_deck holds them."""
+    for oracle_id in [*run.scope.trial_add, *run.scope.trial_cut, *names_in_text(run, question)]:
+        run.note_found(oracle_id, Evidence("question"))
+    for turn in turns:
+        for card in turn.cards:
+            if card.get("oracle_id") and card.get("found_by"):
+                run.note_found(card["oracle_id"], Evidence("earlier_answer"))
+
+
 def _judge(run: Run, answer: Answer) -> list[_Checked]:
     """Every card once: those in `cards`, then any that is only named in the text, as a mention."""
     out: list[_Checked] = []
@@ -84,7 +96,13 @@ def _judge(run: Run, answer: Answer) -> list[_Checked]:
         elif c.card.role in ("cut", "keep"):
             c.problem = ("not_in_deck" if not here
                          else "commander" if c.card.role == "cut" and c.oracle_id in run.commanders else None)
+        if c.problem is None and d is not None and not here and c.oracle_id not in run.found:
+            c.problem = "not_found"     # an add or a mention from outside the deck that no tool gave
     return out
+
+
+def _backed(run: Run, oracle_id: str) -> bool:
+    return oracle_id in run.in_deck or oracle_id in run.found
 
 
 def _unread(run: Run, c: _Checked) -> bool:
@@ -99,7 +117,9 @@ def correction(run: Run, answer: Answer) -> str | None:
     problems = [{"card": c.card.name, "problem": PROBLEMS[c.problem],
                  **({"did_you_mean": run.index.close(c.card.name)} if c.problem == "unknown" else {})}
                 for c in cards if c.problem]
-    unread = [c.oracle_id for c in cards if _unread(run, c)]
+    run.sent_back.update(c.oracle_id for c in cards if c.problem == "not_found")
+    # Texts only for cards the AI may use: sending the text of a card it recalled is what let such cards through.
+    unread = [c.oracle_id for c in cards if _unread(run, c) and _backed(run, c.oracle_id)]
     if not problems and not unread:
         return None
     details = run.cards.details(unread)
@@ -126,13 +146,25 @@ def finish(run: Run, answer: Answer) -> tuple[list[dict], list[dict], dict | Non
             "name": d.get("name", c.card.name), "role": c.card.role, "reason": c.card.reason, "oracle_id": c.oracle_id,
             "image_uris": pictures.get(c.oracle_id or ""), "in_deck": c.oracle_id in run.in_deck,
             "legal": d.get("legal_in_commander"), "fits_colours": run.fits_colours(d["colour_identity"]) if d else None,
-            "game_changer": d.get("game_changer", False), "checked": bool(d) and not _unread(run, c), "problem": c.problem})
+            "game_changer": d.get("game_changer", False), "checked": bool(d) and not _unread(run, c), "problem": c.problem,
+            **_found_by(run, c.oracle_id)})
     changes = run.changes
     if changes:
         roles = {role: {c["oracle_id"] for c in cards if c["role"] == role} for role in ("add", "cut")}
         same = all(roles[side] == {c["oracle_id"] for c in changes[side]} for side in ("add", "cut"))
         changes = {**changes, "matches_answer": same}
     return cards, _notes(run, answer, cards), changes
+
+
+def _found_by(run: Run, oracle_id: str | None) -> dict:
+    if oracle_id is None:
+        return {}
+    if oracle_id in run.in_deck:
+        return {"found_by": "deck"}
+    evidence = run.found.get(oracle_id)
+    if evidence is None:
+        return {}
+    return {"found_by": evidence.source, **({"search": evidence.inputs} if evidence.source == "search" else {})}
 
 
 def _notes(run: Run, answer: Answer, cards: list[dict]) -> list[dict]:
@@ -160,4 +192,9 @@ def _notes(run: Run, answer: Answer, cards: list[dict]) -> list[dict]:
         style.append("no before and after line")
     known = set(_NUMBER.findall(" ".join(run.given))) | {str(n) for n in range(11)}
     figures = [n for n in dict.fromkeys(_NUMBER.findall(words)) if n not in known]
-    return [{"kind": "style", "text": s} for s in style] + [{"kind": "figure", "text": n} for n in figures]
+    unsupported = sum(c["problem"] == "not_found" for c in cards)
+    dropped = len(run.sent_back - {c["oracle_id"] for c in cards})
+    evidence = [text for n, text in ((dropped, f"{dropped} cards no search found were left out"),
+                                     (unsupported, f"{unsupported} cards no search found stayed")) if n]
+    return ([{"kind": "style", "text": s} for s in style] + [{"kind": "figure", "text": n} for n in figures]
+            + [{"kind": "evidence", "text": e} for e in evidence])

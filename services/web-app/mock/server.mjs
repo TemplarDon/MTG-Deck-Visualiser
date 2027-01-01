@@ -157,8 +157,9 @@ let nextMessageId = 1;
 let chatMessagesUsed = 0;
 const stamp = () => new Date().toISOString();
 const running = (chat) => chat.messages.find((x) => x.status === "queued" || x.status === "running");
-const chatCard = (c, role, reason) => ({ name: c.name, role, reason, oracle_id: c.oracle_id, image_uris: c.image_uris ?? undefined,
-  in_deck: role !== "add", legal: true, fits_colours: true, game_changer: false, checked: true });
+const chatCard = (c, role, reason, found = {}) => ({ name: c.name, role, reason, oracle_id: c.oracle_id, image_uris: c.image_uris ?? undefined,
+  in_deck: role !== "add", legal: true, fits_colours: true, game_changer: false, checked: true,
+  found_by: role === "add" ? "suggestions" : "deck", ...found });
 function chatList(off) {
   const list = [...chats.values()].sort((a, b) => b.updated_at.localeCompare(a.updated_at) || b.id - a.id).map((c) => ({
     id: c.id, title: c.title, messages: c.messages.length, in_progress: Boolean(running(c)), created_at: c.created_at, updated_at: c.updated_at }));
@@ -180,7 +181,8 @@ function askChat(res, chat, { question = "", trial_add = [], trial_cut = [] }) {
   chat.updated_at = stamp();
   const message = { id: nextMessageId++, question: text, status: "queued", steps: [], cards: [], deck_version_id: deck.version_id, created_at: stamp() };
   chat.messages.push(message);
-  const add = suggestions.gaps.flatMap((g) => g.cards).slice(0, 2);
+  const gapCards = suggestions.gaps.flatMap((g) => g.cards);
+  const [add, recalled] = [gapCards.slice(0, 2), gapCards[2]];
   const cut = suggestions.cuts.slice(0, 2);
   const step = (tool, inputs, outcome = "running") => ({ tool, inputs, outcome, ...(outcome === "running" ? {} : { seconds: 0.4 }) });
   const names = { add: add.map((c) => c.name), cut: cut.map((c) => c.name) };
@@ -197,6 +199,12 @@ function askChat(res, chat, { question = "", trial_add = [], trial_cut = [] }) {
       status: "done", model: "gpt-6.2-sol", answer: `The deck wants more support for its main theme. Start with ${add[0].name}.\n\n- It is cheap to cast\n- It fits the plan${trial && `\n\n${trial.trim()}`}`,
       steps: [step("get_suggestions", { kind: "add" }, "ok"), step("try_changes", names, "ok")],
       cards: [...add.map((c) => chatCard(c, "add", "It supports the main theme.")), ...cut.map((c) => chatCard(c, "cut", c.reason))],
+      // "search" in the question: the first card came from a tag search, the second was named, and no search found the third.
+      ...(/search/i.test(text) ? { cards: [
+        chatCard(add[0], "add", "It supports the main theme.", { found_by: "search", search: { oracle_tags: ["ramp"], max_mana_value: 3 } }),
+        chatCard(add[1], "add", "It is what you asked about.", { found_by: "question" }),
+        chatCard(recalled, "add", "A card the AI remembered.", { found_by: undefined, checked: false, problem: "not_found" }),
+        ...cut.map((c) => chatCard(c, "cut", c.reason))] } : {}),
       changes: { add: plain(add), cut: plain(cut), before, after, matches_answer: true },
     });
   });

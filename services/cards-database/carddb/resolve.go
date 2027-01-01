@@ -32,7 +32,7 @@ func (s *Store) ResolveRefs(ctx context.Context, refs []commonapi.CardRef) ([]co
 		open: make([]bool, len(refs)),
 	}
 	for i := range refs {
-		st.out[i] = commonapi.ResolvedRef{Index: i, Status: commonapi.NotFound}
+		st.out[i] = commonapi.ResolvedRef{Index: i, Status: commonapi.ResolvedRefStatusNotFound}
 		st.open[i] = true
 	}
 	steps := []func(context.Context, *resolveState) error{
@@ -199,7 +199,7 @@ func (st *resolveState) found(i int, by commonapi.ResolvedRefMatchedBy, m match)
 	st.open[i] = false
 	st.out[i] = commonapi.ResolvedRef{
 		Index:     i,
-		Status:    commonapi.Resolved,
+		Status:    commonapi.ResolvedRefStatusResolved,
 		MatchedBy: ptr(by),
 		OracleId:  ptr(m.oracleID),
 		Name:      ptr(m.name),
@@ -223,7 +223,7 @@ func (st *resolveState) matchCandidates(i int, by commonapi.ResolvedRefMatchedBy
 		return
 	}
 	st.open[i] = false
-	st.out[i] = commonapi.ResolvedRef{Index: i, Status: commonapi.Ambiguous, Candidates: ptr(cands)}
+	st.out[i] = commonapi.ResolvedRef{Index: i, Status: commonapi.ResolvedRefStatusAmbiguous, Candidates: ptr(cands)}
 }
 
 func distinctByOracle(cands []commonapi.CardCandidate) []commonapi.CardCandidate {

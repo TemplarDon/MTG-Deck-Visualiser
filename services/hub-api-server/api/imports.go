@@ -152,7 +152,7 @@ func (s *Server) matchDeck(ctx context.Context, deck commonapi.NormalisedDeck) (
 	}
 	var ids []string
 	for _, r := range results {
-		if r.Status == commonapi.Resolved && r.OracleId != nil {
+		if r.Status == commonapi.ResolvedRefStatusResolved && r.OracleId != nil {
 			ids = append(ids, *r.OracleId)
 		}
 	}
@@ -280,7 +280,7 @@ func (s *Server) derive(ctx context.Context, deck commonapi.NormalisedDeck, st r
 // unresolvedCard describes one card line that still needs a choice.
 func unresolvedCard(i int, ref commonapi.CardRef, res commonapi.ResolvedRef) publicapi.UnresolvedCard {
 	status := publicapi.UnresolvedCardStatusNotFound
-	if res.Status == commonapi.Ambiguous {
+	if res.Status == commonapi.ResolvedRefStatusAmbiguous {
 		status = publicapi.UnresolvedCardStatusAmbiguous
 	}
 	options := []commonapi.CardCandidate{}
@@ -396,7 +396,7 @@ func scryfallFor(ref commonapi.CardRef, res commonapi.ResolvedRef) *string {
 	if ref.ScryfallId != nil && *ref.ScryfallId != "" {
 		return ref.ScryfallId
 	}
-	if res.Status == commonapi.Resolved && res.ScryfallId != nil && res.OracleId != nil &&
+	if res.Status == commonapi.ResolvedRefStatusResolved && res.ScryfallId != nil && res.OracleId != nil &&
 		ref.OracleId != nil && *res.OracleId == *ref.OracleId {
 		return res.ScryfallId
 	}
@@ -610,7 +610,7 @@ func importInput(body *publicapi.CreateImportJSONRequestBody) (link, text, name 
 func applyResolution(deck *commonapi.NormalisedDeck, results []commonapi.ResolvedRef) {
 	for i := range deck.Cards {
 		r := results[i]
-		if r.Status == commonapi.Resolved && r.OracleId != nil {
+		if r.Status == commonapi.ResolvedRefStatusResolved && r.OracleId != nil {
 			id := *r.OracleId
 			deck.Cards[i].OracleId = &id
 		}
@@ -877,7 +877,7 @@ func (s *Server) carryOver(ctx context.Context, deck *commonapi.NormalisedDeck, 
 
 // sameResolution reports whether carddb gave this oracle id for the line.
 func sameResolution(res commonapi.ResolvedRef, oracleID string) bool {
-	return res.Status == commonapi.Resolved && res.OracleId != nil && *res.OracleId == oracleID
+	return res.Status == commonapi.ResolvedRefStatusResolved && res.OracleId != nil && *res.OracleId == oracleID
 }
 
 // hasCommander reports whether the deck has a commander card that is resolved and not left out.

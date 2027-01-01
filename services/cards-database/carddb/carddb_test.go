@@ -163,7 +163,7 @@ func TestResolve(t *testing.T) {
 	}
 
 	r = got.Results[1]
-	if r.Status != commonapi.Ambiguous {
+	if r.Status != commonapi.ResolvedRefStatusAmbiguous {
 		t.Fatalf("fire status = %s, want ambiguous", r.Status)
 	}
 	if r.Candidates == nil || len(*r.Candidates) != 2 {
@@ -186,7 +186,7 @@ func TestResolve(t *testing.T) {
 	assertResolved(t, got.Results[5], commonapi.ScryfallId, korvoldOracleID)
 
 	r = got.Results[6]
-	if r.Status != commonapi.NotFound {
+	if r.Status != commonapi.ResolvedRefStatusNotFound {
 		t.Fatalf("Sol Rnig status = %s, want not_found", r.Status)
 	}
 	if r.Candidates == nil {
@@ -205,7 +205,7 @@ func TestResolve(t *testing.T) {
 
 func assertResolved(t *testing.T, r commonapi.ResolvedRef, by commonapi.ResolvedRefMatchedBy, oracleID string) {
 	t.Helper()
-	if r.Status != commonapi.Resolved {
+	if r.Status != commonapi.ResolvedRefStatusResolved {
 		t.Fatalf("result %d status = %s, want resolved", r.Index, r.Status)
 	}
 	if r.MatchedBy == nil || *r.MatchedBy != by {

@@ -94,3 +94,38 @@ def test_what_if_says_what_raises_the_bracket(client, conn, deck):  # noqa: F811
     before, after = response.json()["before"], response.json()["after"]
     assert after["bracket_reasons"] != before["bracket_reasons"]
     assert any("Game Changer" in r for r in after["bracket_reasons"])
+
+
+def _tags(conn, ids):  # noqa: F811
+    rows = conn.execute("SELECT co.oracle_id, t.slug FROM card.card_oracle_tags co JOIN card.oracle_tags t ON t.id = co.tag_id "
+                        "WHERE co.oracle_id = ANY(%s)", (ids,)).fetchall()
+    out: dict[str, set[str]] = {}
+    for oracle_id, slug in rows:
+        out.setdefault(oracle_id, set()).add(slug)
+    return out
+
+
+def test_oracle_tags_filter_and_two_tags_are_either(client, conn, deck):  # noqa: F811
+    ramp = _search(client, oracle_tags=["land-ramp"], limit=50)
+    removal = _search(client, oracle_tags=["spot-removal"], limit=50)
+    assert ramp["cards"] and removal["cards"]
+    tags = _tags(conn, [c["oracle_id"] for c in ramp["cards"]])
+    assert all("land-ramp" in tags[c["oracle_id"]] for c in ramp["cards"])
+    either = _search(client, oracle_tags=["land-ramp", "spot-removal"], limit=50)
+    both = {c["oracle_id"] for c in ramp["cards"]} & {c["oracle_id"] for c in removal["cards"]}
+    assert either["total"] == ramp["total"] + removal["total"] - len(both)
+
+
+def test_an_unknown_oracle_tag_names_close_ones(client, deck):  # noqa: F811
+    response = client.post(URL, json={"oracle_tags": ["land-rampp"]})
+    message = response.json()["error"]["message"]
+    assert response.status_code == 422 and "land-rampp" in message and "land-ramp," in message + ","
+
+
+def test_oracle_tags_by_words(client):  # noqa: F811
+    found = client.get("/oracle-tags", params={"q": "ramp"}).json()["tags"]
+    slugs = [t["slug"] for t in found]
+    assert "land-ramp" in slugs and len(slugs) <= 10 and all(t["cards"] > 0 for t in found)
+    assert [t["slug"] for t in client.get("/oracle-tags", params={"q": "lands that ramp"}).json()["tags"]][0] == "land-ramp"
+    assert client.get("/oracle-tags", params={"q": "zzzzqq"}).json() == {"tags": []}
+    assert client.get("/oracle-tags", params={"q": ""}).status_code == 422

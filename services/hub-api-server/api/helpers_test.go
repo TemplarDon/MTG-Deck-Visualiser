@@ -232,15 +232,15 @@ func (st *carddbStub) resolveOne(index int, name string) commonapi.ResolvedRef {
 			c := st.cards[id]
 			cands = append(cands, commonapi.CardCandidate{OracleId: id, Name: c.Name})
 		}
-		return commonapi.ResolvedRef{Index: index, Status: commonapi.Ambiguous, Candidates: &cands}
+		return commonapi.ResolvedRef{Index: index, Status: commonapi.ResolvedRefStatusAmbiguous, Candidates: &cands}
 	}
 	if id, ok := st.names[name]; ok {
 		matched := commonapi.ResolvedRefMatchedBy("exact_name")
 		oracle, full := id, st.cards[id].Name
-		return commonapi.ResolvedRef{Index: index, Status: commonapi.Resolved, MatchedBy: &matched, OracleId: &oracle, Name: &full}
+		return commonapi.ResolvedRef{Index: index, Status: commonapi.ResolvedRefStatusResolved, MatchedBy: &matched, OracleId: &oracle, Name: &full}
 	}
 	cands := []commonapi.CardCandidate{}
-	return commonapi.ResolvedRef{Index: index, Status: commonapi.NotFound, Candidates: &cands}
+	return commonapi.ResolvedRef{Index: index, Status: commonapi.ResolvedRefStatusNotFound, Candidates: &cands}
 }
 
 // analysisStub stands in for the analysis service. It keeps the last analyse request and which versions it analysed.

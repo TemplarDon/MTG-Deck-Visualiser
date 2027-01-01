@@ -1,4 +1,5 @@
-"""Calls to deck-analysis-service for one deck version. There is no way to ask it for another."""
+"""Calls to deck-analysis-service for one deck version. There is no way to ask it for another. The oracle tag list is
+the same for every deck."""
 
 from __future__ import annotations
 
@@ -13,6 +14,8 @@ from mtg_common.analysis_models import (
     CardSearchResult,
     DeckAnalysis,
     EngineSuggestions,
+    OracleTag,
+    OracleTagList,
     WhatIfRequest,
     WhatIfResult,
 )
@@ -52,13 +55,17 @@ class AnalysisClient:
         return CardSearchResult.model_validate(
             self._send("POST", "/search", json=request.model_dump(mode="json", exclude_none=True)))
 
+    def oracle_tags(self, words: str) -> list[OracleTag]:
+        """Not about the deck, so outside its path."""
+        return OracleTagList.model_validate(self._send("GET", "/oracle-tags", params={"q": words}, deck=False)).tags
+
     def what_if(self, add: list[str], cut: list[str]) -> WhatIfResult:
         request = WhatIfRequest(add=add, cut=cut, intent=self._intent,
                                 settings=AnalysisSettings(extra_turn_threshold=self._threshold))
         return WhatIfResult.model_validate(self._send("POST", "/what-if", json=request.model_dump(mode="json")))
 
-    def _send(self, method: str, path: str, **kwargs: Any) -> Any:
-        response = self._http.request(method, self._path + path, **kwargs)
+    def _send(self, method: str, path: str, deck: bool = True, **kwargs: Any) -> Any:
+        response = self._http.request(method, (self._path if deck else "") + path, **kwargs)
         if response.status_code == 404:
             raise OutOfDate
         if response.status_code == 422:

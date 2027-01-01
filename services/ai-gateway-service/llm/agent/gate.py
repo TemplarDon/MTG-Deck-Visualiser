@@ -45,6 +45,20 @@ class ToolResult:
     data: dict[str, Any]
     texts: dict[str, str] = field(default_factory=dict)   # oracle_id -> name, of the cards whose rules text is in data
     changes: dict[str, Any] | None = None                 # try_changes: what was tried, with both sides
+    found: dict[str, str] = field(default_factory=dict)   # oracle_id -> name, of the cards this tool found, in its order
+
+
+# The tools whose cards count as found, and how the page names each. get_cards is not one: it reads a card the AI had
+# already chosen.
+FINDERS = {"search_cards": "search", "get_suggestions": "suggestions", "find_combos": "combos"}
+
+
+@dataclass(frozen=True)
+class Evidence:
+    """How a card from outside the deck came into the answer."""
+    source: str                          # a value of FINDERS, question or earlier_answer
+    inputs: dict[str, Any] | None = None  # what the AI asked the tool for
+    position: int | None = None          # 1 = the tool's first card
 
 
 @dataclass
@@ -68,6 +82,8 @@ class Run:
     changes: dict[str, Any] | None = None                         # the last try_changes
     deck_changes: list[dict] = field(default_factory=list)        # how the deck changed since the last finished turn
     given: list[str] = field(default_factory=list)                # everything the AI was told, to check figures against
+    found: dict[str, Evidence] = field(default_factory=dict)      # oracle_id -> how the card was found; the first wins
+    sent_back: set[str] = field(default_factory=set)              # cards the AI was told no search had found
 
     def __post_init__(self) -> None:
         self.in_deck: dict[str, AnalysedCard] = {c.oracle_id: c for c in self.analysis.cards if c.board.value != "maybe"}
@@ -83,6 +99,9 @@ class Run:
         """Note what the AI is told. Only cards still in the text after shortening count as looked up."""
         self.given.append(text)
         self.texts_given.update(i for i, name in cards.items() if f'"name":{as_json(name)}' in text)
+
+    def note_found(self, oracle_id: str, evidence: Evidence) -> None:
+        self.found.setdefault(oracle_id, evidence)
 
     def fits_colours(self, identity: list[str]) -> bool | None:
         return None if self.colours is None else set(identity or []) <= self.colours
@@ -145,6 +164,10 @@ async def run_tool(run: Run, tool: Tool, args: dict[str, Any]) -> str:
         result.data = {"error": "unavailable", "message": reason}
     text = shorten(result.data, run.limits.result_characters)
     run.give(text, result.texts)
+    # Only cards still in the text after shortening: the AI never saw the others.
+    shown = [i for i, name in result.found.items() if as_json(name) in text]
+    for position, oracle_id in enumerate(shown, 1):
+        run.note_found(oracle_id, Evidence(FINDERS[tool.name], dict(args), position))
     if result.changes:
         run.changes = result.changes
     step.update(outcome=result.data.get("error", "ok"), seconds=round(time.monotonic() - started, 2))

@@ -1,6 +1,10 @@
 # Chat: cards only from searches
 
-Dec 31, 2026. Plan, not built. Builds on [chat-design.md](chat-design.md).
+Dec 31, 2026. Built Jan 2, 2027 (steps 1 to 6 below; commit only, not live). Builds on [chat-design.md](chat-design.md), which now describes it under "Where did the card come from?".
+
+**Left:** the paid trial (step 7). `scripts/chat-trial` still runs the MVP4 prototype agent, which has only `get_cards`, `get_deck_report` and `try_changes`, so it can't measure this change. It first needs to drive the gateway's agent (`llm.agent.loop.ask`). Then going live, with Donovan's OK.
+
+**Built differently:** the tag lookup leaves out `cycle-*`, `*-errata` and `unprinted-*` tags by a list in `analysis/oracle_tags.py`, not in `config/rules/`, because a file there changes the rules version and so every stored analysis. It matches words by their start (so "ramp" does not find "trample"). Cards on the owner's trial list count as named in the question. Adding `not_found` to the problem enum renamed the Go constants of `ResolvedRefStatus` (`commonapi.ResolvedRefStatusResolved` and so on), because oapi-codegen prefixes enum values that clash.
 
 ## Goal
 

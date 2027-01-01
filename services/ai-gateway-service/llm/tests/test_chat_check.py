@@ -6,8 +6,9 @@ import pytest
 from pydantic_ai.messages import ModelResponse, TextPart
 from pydantic_ai.models.function import FunctionModel
 
-from llm.agent import check, loop
+from llm.agent import check, context, loop
 from llm.agent.answer import Answer
+from llm.agent.names import NameCache
 from llm.tests.chat_fakes import DATA, final, make_run, scripted
 
 FULL = DATA["full"]["analysis"]["cards"]
@@ -146,3 +147,71 @@ def test_the_first_answer_is_kept_when_the_correction_fails(full, then):
 def test_a_check_that_fails_keeps_the_answer(full, monkeypatch):
     monkeypatch.setattr(check, "correction", lambda *a: 1 / 0)
     assert loop.ask(full, "Hi", [], scripted(final("Kept.", [card(SPELLS[0])]))[0]).text == "Kept."
+
+
+# ---- cards only from searches ------------------------------------------------------------------------------------
+
+SEARCHED = DATA["full"]["search"]["cards"][0]["name"]
+
+
+def two_new(conn_factory):
+    with conn_factory() as conn:
+        return [r[0] for r in conn.execute(
+            "SELECT name FROM card.cards WHERE NOT oracle_id = ANY(%s) AND name LIKE '%% %%' AND name NOT LIKE '%%//%%' "
+            "AND legal_commander AND color_identity <@ '{B,R,G}'::text[] AND NOT oracle_id = ANY(%s) ORDER BY name LIMIT 2",
+            (list(IDS.values()), [c["oracle_id"] for c in DATA["full"]["search"]["cards"]])).fetchall()]
+
+
+def test_a_card_from_outside_the_deck_that_no_tool_gave_is_not_found(full, new):
+    cards, notes, _ = check.finish(full, answer(f"Unlike {new}, it is cheap.", (new, "add", "x"), (SPELLS[0], "keep", "x")))
+    assert [(c["problem"], c.get("found_by")) for c in cards] == [("not_found", None), (None, "deck")]
+    only_named, _, _ = check.finish(full, answer(f"Unlike {new}, it is cheap.", (SPELLS[0], "keep", "x")))
+    assert only_named[1]["role"] == "mention" and only_named[1]["problem"] == "not_found"
+    assert {"kind": "evidence", "text": "1 cards no search found stayed"} in notes
+
+
+def test_other_problems_come_before_not_found(full, conn_factory):
+    blue = other(conn_factory, "legal_commander AND 'U' = ANY(color_identity)")
+    assert check.finish(full, answer("Fine.", (blue, "add", "x")))[0][0]["problem"] == "off_colour"
+
+
+def test_a_recalled_card_is_sent_back_without_its_text(full, new):
+    model, seen = scripted(final("Add it.", [card(new, "add")]), final("Nothing fits.", []))
+    result = loop.ask(full, "What should I add?", [], model)
+    text = full.cards.details([full.index.find(new)])[full.index.find(new)]["text"]
+    line = max(text.splitlines(), key=len)[:25]
+    assert len(seen) == 2 and "no search found this card" in seen[1][1] and line not in seen[1][1]
+    _, notes, _ = check.finish(full, result)
+    assert {"kind": "evidence", "text": "1 cards no search found were left out"} in notes
+
+
+def test_a_searched_card_passes_and_says_how_it_was_found(full):
+    model, seen = scripted([("search_cards", {"job": "ramp", "max_mana_value": 3})], final("Add it.", [card(SEARCHED, "add")]))
+    result = loop.ask(full, "Better ramp?", [], model)
+    [found] = check.finish(full, result)[0]
+    assert len(seen) == 2 and found["problem"] is None and found["checked"]
+    assert found["found_by"] == "search" and found["search"] == {"job": "ramp", "max_mana_value": 3}
+
+
+def test_get_cards_alone_does_not_find_a_card(full, new):
+    model, seen = scripted([("get_cards", {"names": [new]})], final("Add it.", [card(new, "add")]))
+    result = loop.ask(full, "Hi", [], model)
+    assert len(seen) == 3 and check.finish(full, result)[0][0]["problem"] == "not_found"
+
+
+def test_cards_the_owner_named_or_an_earlier_answer_found_need_no_search(full, conn_factory):
+    named, earlier = two_new(conn_factory)
+    turn = context.Turn("Ramp?", "Try it.", [{"name": earlier, "role": "add", "oracle_id": full.index.find(earlier), "found_by": "search"},
+                                             {"name": SEARCHED, "role": "add", "oracle_id": full.index.find(SEARCHED)}])
+    both = final("Both.", [card(named, "add"), card(earlier, "add"), card(SEARCHED, "add")])
+    model, seen = scripted(both, both)
+    result = loop.ask(full, f"Is {named} good here?", [turn], model)
+    cards = check.finish(full, result)[0]
+    assert [(c["found_by"] if c["problem"] is None else c["problem"]) for c in cards] == ["question", "earlier_answer", "not_found"]
+    assert len(seen) == 2 and cards[0]["checked"] and cards[1]["checked"] and not cards[2]["checked"]
+
+
+def test_cards_on_the_trial_list_need_no_search(conn_factory, new):
+    run, _ = make_run("full", conn_factory, trial_add=(NameCache(conn_factory).get().find(new),))
+    check.note_given(run, "Is it good?", [])
+    assert check.finish(run, answer("Fine.", (new, "add", "x")))[0][0]["found_by"] == "question"

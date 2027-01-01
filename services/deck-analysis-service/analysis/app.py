@@ -1,4 +1,4 @@
-"""analysis HTTP app: deck analysis, stored results, focus graphs and card tags.
+"""analysis HTTP app: deck analysis, stored results, focus graphs, card tags and card search.
 
 Errors always use the shape {"error": {"code", "message"}} (see contracts/common.yaml).
 """
@@ -24,12 +24,13 @@ from mtg_common.analysis_models import (
     DeckBalance,
     EngineSuggestions,
     FocusGraph,
+    OracleTagList,
     WhatIfRequest,
     WhatIfResult,
 )
 
 from analysis import rules as rules_module
-from analysis import balance, search, service, suggest, synergy, tagging, what_if
+from analysis import balance, oracle_tags, search, service, suggest, synergy, tagging, what_if
 from analysis.cards import UnknownCardError
 
 log = logging.getLogger("analysis.app")
@@ -206,6 +207,12 @@ def post_search(deck_version_id: int, request: CardSearchRequest, conn=Depends(g
         return search.search(conn, analysis, combos, request, RULES)
     except search.SearchError as e:
         raise HTTPException(422, detail=str(e)) from e
+
+
+@app.get("/oracle-tags", response_model=OracleTagList)
+def get_oracle_tags(q: str = Query(..., min_length=1, max_length=200), limit: int = Query(10, ge=1, le=25),
+                    conn=Depends(get_conn)) -> OracleTagList:
+    return OracleTagList(tags=oracle_tags.find(conn, q, limit))
 
 
 class PurgeRequest(BaseModel):

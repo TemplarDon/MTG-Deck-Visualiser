@@ -1350,10 +1350,19 @@ export interface components {
             /** @description The AI was given the card's text before it wrote about the card. */
             checked: boolean;
             /**
-             * @description Why the card can't be used in this role.
+             * @description How the card came into the answer: it is in the deck, the owner named it, or a search, the app's suggestions, a combo lookup or an earlier answer in this chat gave it. Absent in older answers and when no tool gave it.
              * @enum {string}
              */
-            problem?: "unknown" | "not_legal" | "off_colour" | "in_deck" | "not_in_deck" | "commander";
+            found_by?: "deck" | "question" | "search" | "suggestions" | "combos" | "earlier_answer";
+            /** @description With found_by search: the filters of that search, as the AI gave them. */
+            search?: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description Why the card can't be used in this role. not_found = no search found this card outside the deck.
+             * @enum {string}
+             */
+            problem?: "unknown" | "not_legal" | "off_colour" | "in_deck" | "not_in_deck" | "commander" | "not_found";
         };
         /** @description The last set of changes the AI tried for this answer. Nothing was saved in the deck. */
         ChatChanges: {

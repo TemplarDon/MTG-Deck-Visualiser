@@ -4,7 +4,7 @@ import { Badge, Button } from "@/components/ui";
 import { CardText } from "@/components/ui/CardText";
 import { cardPicture } from "@/components/ui/cardRegistry";
 import type { TrialSide } from "@/components/suggestions/useTrial";
-import { blocksOf, problemText, stepText, type ChatCard } from "./words";
+import { blocksOf, foundText, problemText, stepText, type ChatCard } from "./words";
 import s from "./chat.module.css";
 import { fullCardImage, smallCardImage } from "@/components/ui/cardImage";
 
@@ -124,6 +124,7 @@ function Answer({ message: m, trial }: { message: ChatMessage; trial: TrialContr
 function CardRow({ card: c, trial }: { card: ChatCard; trial: TrialControls }) {
   const id = c.oracle_id;
   const problem = problemText(c);
+  const found = c.in_deck ? "" : foundText(c);
   const side = c.role === "add" || c.role === "cut" ? c.role : null;
   const picture = smallCardImage(c.image_uris) ?? fullCardImage(c.image_uris) ?? (id ? cardPicture(id)?.url : undefined);
   const on = side !== null && id !== undefined && trial.has(side, id);
@@ -145,6 +146,7 @@ function CardRow({ card: c, trial }: { card: ChatCard; trial: TrialControls }) {
           {c.game_changer ? <Badge kind="GC" /> : null}
         </span>
         {c.reason ? <p><CardText text={c.reason} /></p> : null}
+        {found ? <p className={s.found}>{found}</p> : null}
         {problem ? <p className={s.problem}>{problem}</p> : null}
       </div>
       {side && id && !c.problem && (on || trial.can(side, id)) ? (

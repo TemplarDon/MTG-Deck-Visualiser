@@ -483,6 +483,7 @@ components:
         text: { type: string, maxLength: 200, description: Words that must all be in the name or rules text. }
         job: { type: string, description: 'Id of a suggestion category (config/rules/suggestions.yaml), e.g. ramp or board_wipes.' }
         theme: { type: string, description: 'Name of a deck theme or keyword, whether or not the deck has it.' }
+        oracle_tags: { type: array, maxItems: 5, items: { type: string }, description: 'Scryfall oracle tag slugs (GET /oracle-tags). A card matches if it has at least one of them.' }
         card_type: { type: string, maxLength: 60, description: 'Words that must all be in the type line, e.g. "Artifact Creature".' }
         min_mana_value: { type: number, minimum: 0 }
         max_mana_value: { type: number, minimum: 0 }
@@ -513,6 +514,15 @@ components:
       properties:
         total: { type: integer, description: How many cards match in all. }
         cards: { type: array, items: { $ref: '#/components/schemas/FoundCard' }, description: 'Best fit first, or most played first when asked.' }
+
+    OracleTag:
+      type: object
+      required: [slug, cards]
+      properties:
+        slug: { type: string, description: 'What search takes in oracle_tags, e.g. copy-ability.' }
+        label: { type: string }
+        description: { type: string }
+        cards: { type: integer, description: How many cards have the tag, in any colour. }
 
     WhatIfRequest:
       type: object
@@ -779,7 +789,12 @@ components:
         fits_colours: { type: boolean, description: Absent when the deck has no commander. }
         game_changer: { type: boolean }
         checked: { type: boolean, description: The AI was given the card's text before it wrote about the card. }
-        problem: { type: string, enum: [unknown, not_legal, off_colour, in_deck, not_in_deck, commander], description: Why the card can't be used in this role. }
+        found_by:
+          type: string
+          enum: [deck, question, search, suggestions, combos, earlier_answer]
+          description: 'How the card came into the answer: it is in the deck, the owner named it, or a search, the app''s suggestions, a combo lookup or an earlier answer in this chat gave it. Absent in older answers and when no tool gave it.'
+        search: { type: object, additionalProperties: true, description: 'With found_by search: the filters of that search, as the AI gave them.' }
+        problem: { type: string, enum: [unknown, not_legal, off_colour, in_deck, not_in_deck, commander, not_found], description: 'Why the card can''t be used in this role. not_found = no search found this card outside the deck.' }
 
     ChatChanges:
       type: object
