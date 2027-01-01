@@ -100,6 +100,8 @@ def test_a_recalled_card_is_sent_back_and_counted(deck):
     assert ev["not_found_sent_back"] == 1 and ev["not_found_left"] == 1 and ev["with_evidence"] == 0
     ok, why = checks.passed([r], {r["question"]})
     assert not ok and len(why) == 2
+    unanswered = {**r, "answer": None}
+    assert checks.passed([unanswered], set()) == (False, [f"No answer: {r['question']}"])
 
 
 def test_each_tool_reaches_the_analysis_code(deck):

@@ -51,10 +51,11 @@ def evidence(records: list[dict]) -> dict:
 
 
 def passed(records: list[dict], open_ended: set[str]) -> tuple[bool, list[str]]:
-    """The plan's test: no final answer keeps a card no search found, and the open-ended questions name cards that tag
-    searches found. `open_ended` are those questions."""
+    """The plan's test: every question is answered, no final answer keeps a card no search found, and the open-ended
+    questions name cards that tag searches found. `open_ended` are those questions."""
     done = [r for r in records if r["answer"] is not None]
-    why = [f"Kept a card no search found: {r['question']}" for r in done
+    why = [f"No answer: {r['question']}" for r in records if r["answer"] is None]
+    why += [f"Kept a card no search found: {r['question']}" for r in done
            if any(c["problem"] == "not_found" for c in outside(r))]
     why += [f"No card from a tag search: {r['question']}" for r in done
             if r["question"] in open_ended and not any(tag_searched(c) for c in outside(r))]
