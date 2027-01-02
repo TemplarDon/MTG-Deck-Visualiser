@@ -34,7 +34,7 @@ Weaker models will miss these rules more often. Comparing models is a later task
 
 ### 1. `like_card` in `/search` (deck analysis service)
 
-Cards that share the most rare oracle tags with a named card. Each shared tag counts `ln(cards in the pool / cards with that tag)`, so `theft-cast` (217 cards) counts far more than `single-target-instant-sorcery` (4,725).
+Cards that share the most rare oracle tags with a named card. Each shared tag counts `ln(tagged cards / cards with that tag)`, where tagged cards is every card with at least one oracle tag (36,605 on Jan 2, 2027). A tag on few cards says more about what a card does, so it counts more: `theft-cast` (216 cards) counts 5.1, `single-target-instant-sorcery` (4,726 cards) counts 2.0. The filters of the search (colours, legality, type, mana value) then choose which of the ranked cards are shown.
 
 Checked against the live data:
 
