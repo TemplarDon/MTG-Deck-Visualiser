@@ -517,6 +517,7 @@ components:
       properties:
         total: { type: integer, description: How many cards match in all. }
         cards: { type: array, items: { $ref: '#/components/schemas/FoundCard' }, description: 'Best fit first, or most played first when asked.' }
+        like_tags: { type: array, items: { type: string }, description: 'With like_oracle_id: the oracle tags of that card that count, the rarest first.' }
 
     OracleTag:
       type: object

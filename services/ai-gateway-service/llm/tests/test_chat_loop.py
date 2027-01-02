@@ -27,7 +27,7 @@ def test_an_answer_after_lookups(full):
     answer = loop.ask(full, "What should I cut?", [], model, tokens.append)
     assert answer.text == "Cut one." and answer.cards[0].role == "cut"
     assert [s["outcome"] for s in full.steps] == ["ok", "ok"] and tokens == [loop.Tokens(1000, 100, 50)] * 2
-    assert len(seen[0][0]) == 10
+    assert len(seen[0][0]) == 11
 
 
 def test_no_deck_or_version_number_reaches_the_ai(full):

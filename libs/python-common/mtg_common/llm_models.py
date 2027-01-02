@@ -569,6 +569,10 @@ class CardSearchResult(BaseModel):
     cards: list[FoundCard] = Field(
         ..., description="Best fit first, or most played first when asked."
     )
+    like_tags: list[str] | None = Field(
+        None,
+        description="With like_oracle_id: the oracle tags of that card that count, the rarest first.",
+    )
 
 
 class OracleTag(BaseModel):

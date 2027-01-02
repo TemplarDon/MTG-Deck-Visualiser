@@ -21,7 +21,7 @@ skip: [
   40k-model, alliteration, alt-commander, anagram, card-game-reference, deprecated-legend-type,
   digital-only-mechanics, digital-replacement, digital-to-paper, dnd-book, dnd-character, dnd-item, dnd-mechanic,
   dnd-monster, dnd-spell, doctor-who-episode-saga, eponymous, inscryption-achievement, legendary-team-up,
-  mechanical-foreshadow, namesake-spell, nemesis-mega-cycle, one-off, paper-compatible, phyrexian-token,
+  mechanical-foreshadow, meme, namesake-spell, nemesis-mega-cycle, one-off, paper-compatible, phyrexian-token,
   playtest-forecast, portmanteau, potentially-black-border, preexisting-dnd-background, references-keyword,
   roman-numeral, token-without-a-card, type-addition-book, type-addition-from-none, un-color, un-forecast,
   un-keyword, un-set-mechanics, un-type-line, unstable-secret-base, vanity-card, virtual-legendary,
@@ -46,4 +46,4 @@ keep: [
 # description, suggest a tag is trivia.
 review_hints: ['\bname\b', '\bnamed\b', errata, '\bprinted\b', printing, storyline, templat, '\breferences?\b',
                '\bflavou?r\b', '\bart\b', '\bartist', '\bborder\b', '\bframe\b', '\bpun', '\brhym', alliterat,
-               anagram, digital, playtest, 'un-set', no other card, only one card, foreshadow, '\bquote']
+               anagram, digital, playtest, 'un-set', no other card, only one card, foreshadow, '\bquote', '\bmemes?\b']

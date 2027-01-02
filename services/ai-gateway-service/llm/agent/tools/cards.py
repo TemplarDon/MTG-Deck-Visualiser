@@ -1,4 +1,4 @@
-"""Tools that look beyond the deck: find_cards, search_cards, find_tags, get_cards, find_combos."""
+"""Tools that look beyond the deck: find_cards, find_similar, search_cards, find_tags, get_cards, find_combos."""
 
 from __future__ import annotations
 
@@ -19,6 +19,9 @@ CHOSEN_TAGS = 10         # find_cards with tags: at most this many
 TAGGED_SHOWN = 25        # find_cards with tags: cards shown by name. With 10 texts this stays under the result limit
 TAGGED_WITH_TEXT = 10    # find_cards with tags: of those, the first ones also with their text
 ABOUT_SHOWN = 60         # characters of a tag's description
+SIMILAR_SHOWN = 20       # find_similar: cards shown by name. Its cards have long texts, so fewer than find_cards
+SIMILAR_WITH_TEXT = 8
+SIMILAR_TAGS = 3         # find_similar: shared tags shown per card, and 10 of the card's own
 # Left out of find_cards' word search, which needs every word in a card's text.
 SMALL_WORDS = frozenset("""a an and any are as at be by can card cards do does for from have help i in into is it its let
     lets me my of on or so than that the their them these they this those to up use way ways what when which while who
@@ -73,7 +76,7 @@ class FindCards(Inputs):
     max_mana_value: float | None = Field(None, ge=0)
 
 
-def _filters(inputs: FindCards) -> dict[str, Any]:
+def _filters(inputs: Inputs) -> dict[str, Any]:
     out = {k: v for k, v in inputs.model_dump(include={"job", "card_type", "min_mana_value", "max_mana_value"},
                                                exclude_none=True).items() if v != ""}
     if "job" in out:
@@ -151,6 +154,36 @@ def _by_tags(run: Run, chosen: list[str], filters: dict) -> tuple[dict, dict, di
     return data, found, found_by
 
 
+class FindSimilar(Inputs):
+    card: str = Field(min_length=1, max_length=200, description="A card's name, in the deck or not.")
+    job: str | None = Field(None, description=f"What the card does: {JOBS}.")
+    card_type: str | None = Field(None, max_length=60, description="Words that must all be in the type line, e.g. Artifact Creature.")
+    min_mana_value: float | None = Field(None, ge=0)
+    max_mana_value: float | None = Field(None, ge=0)
+
+
+def find_similar(run: Run, inputs: FindSimilar) -> ToolResult:
+    [liked] = resolve_all(run, [inputs.card])
+    name = run.index.names[liked]
+    filters = _filters(inputs)
+    result = run.client.search({**filters, "like_oracle_id": liked, "limit": SIMILAR_SHOWN})
+    cards, found, found_by, texts = [], {}, {}, {}
+    for n, c in enumerate(result.cards):
+        text = n < SIMILAR_WITH_TEXT
+        card = {k: v for k, v in _card(c, "", text=text).items() if k != "found_by"}   # "like" says it once
+        cards.append({**card, "shares_tags": (c.shared_tags or [])[:SIMILAR_TAGS]})
+        found[c.oracle_id], found_by[c.oracle_id] = c.name, {**filters, "like_card": name}
+        if text:
+            texts[c.oracle_id] = c.name
+    data: dict[str, Any] = {"like": name, "its_tags": (result.like_tags or [])[:10], "total": result.total, "cards": cards}
+    if result.total > len(cards):
+        data["more"] = (f"{result.total} cards share a tag in all. Narrow by job, card_type or mana value, or call "
+                        "find_cards with some of its_tags.")
+    if run.colours is None:
+        data["note"] = "The deck has no commander yet, so only colourless cards were searched."
+    return ToolResult(data, texts=texts, found=found, found_by=found_by)
+
+
 class FindTags(Inputs):
     words: str = Field(min_length=1, max_length=200, description="What the cards do, in a few words, e.g. copy abilities or cost reducer.")
 
@@ -204,6 +237,10 @@ TOOLS = (
          "matches, the cards having the most of them and cards with the words. Then call it with the tags that fit: it "
          "searches all of them, most of them first, with the text of the first 10. Legal cards in the deck's colours only.",
          FindCards, find_cards),
+    Tool("find_similar",
+         "Find real cards that are not in the deck and do what a named card does: those sharing the most of its rare "
+         "tags first, with the tags they share and the text of the first 8. Legal cards in the deck's colours only.",
+         FindSimilar, find_similar),
     Tool("search_cards",
          "Find real cards that are not in the deck, by any mix of filters, oracle_tags included. Only legal cards in the deck's colours come "
          "back, with their full text: best fit for the deck's themes first, or most played first. Up to 15, and `total` says how many match.",

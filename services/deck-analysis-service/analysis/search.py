@@ -119,7 +119,8 @@ def search(conn, analysis: DeckAnalysis, combos: list, request: CardSearchReques
     settings = AnalysisSettings(
         extra_turn_threshold=request.extra_turn_threshold or suggest.DEFAULT_EXTRA_TURN_THRESHOLD)
     allowed = suggest.bracket_guard(conn, ready.deck, combos, request.target_bracket, settings)
-    return CardSearchResult(total=len(ranked), cards=[FoundCard(
+    like_tags = None if liked is None else sorted(liked, key=lambda t: (-liked[t], t))
+    return CardSearchResult(total=len(ranked), like_tags=like_tags, cards=[FoundCard(
         oracle_id=s.card.oracle_id, name=s.card.name, type_line=s.card.type_line, oracle_text=s.card.oracle_text,
         mana_cost=s.card.mana_cost or None, cmc=s.card.cmc, game_changer=s.card.game_changer,
         over_bracket=not allowed(s.card), themes=s.themes, edhrec_rank=listings[s.card.oracle_id].edhrec_rank,

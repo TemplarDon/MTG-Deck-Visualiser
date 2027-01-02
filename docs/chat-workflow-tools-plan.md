@@ -108,11 +108,11 @@ For "cards like X" and "which other cards do what X does?". Decided Jan 2, 2027:
 | `job`, `card_type`, `min_mana_value`, `max_mana_value` | As in `search_cards` |
 
 Inside: the card's name is resolved as `get_cards` does, then one `like_oracle_id` search (step 1), in the deck's colours, legal in Commander and leaving out cards already in the deck.
-- The best 30 are shown by name with the tags each shares with the card, best first, and the best 10 also with their text.
-- The result also gives the card's own tags, so the AI can call `find_cards` with some of them, and how many cards share a tag in all.
+- The best 20 are shown by name with up to 3 tags each shares with the card, rarest first, and the best 8 also with their text. Its cards tend to have long texts, so it shows fewer than `find_cards`; measured on live data, this stays under the 8,000-character limit.
+- The result also gives up to 10 of the card's own tags, so the AI can call `find_cards` with some of them, and how many cards share a tag in all.
 - A card with no tags gets an error that says so and suggests `find_cards` with words.
 
-Each card says `"found_by": "like Memory Plunder, shares 7 tags"`. Evidence is recorded as `{"like_card": "Memory Plunder"}`, and the page says "Found by a search: cards like Memory Plunder" (`components/chat/words.ts` `filtersText` learns `like_card`).
+The result says once which card the others are like. Evidence is recorded as `{"like_card": "Memory Plunder"}`, and the page says "Found by a search: cards like Memory Plunder" (`components/chat/words.ts` `filtersText` learns `like_card`).
 
 What this fixes: in run 1 the Memory Plunder question fell back to a word search. This is one call, and the same card gets the same list every time.
 
@@ -202,6 +202,7 @@ So about 21,800 characters (about 5,500 tokens) go out before any tool result, t
 - **Still the AI's choice:** which tool to call, and which of the cards found to recommend. This plan makes the common paths fixed, not the whole answer.
 - **Tag coverage:** `find_similar` and the tag searches depend on Scryfall's volunteer tags. New cards may have few tags at first, so `find_cards` always runs a word search as well.
 - **Result size:** measured on live data, 40 tags plus 20 cards, or 25 names plus 10 cards with text, stays under the 8,000-character limit for one result. If one goes over, the gate drops whole cards from the end and says so.
+- **Cards with only common tags:** `find_similar` for a card like Island, whose only weighted tag is `activated-ability` (9,266 cards), returns popular cards that merely share that tag. Left as it is on Jan 2, 2027: it is rare, and each card's `shares_tags` shows how loose the match is.
 - **Words the lookup can't match:** "save mana" never finds `cost-reducer`. The tool description asks for words as cards write them ("costs less", "spells cost"). If the trial still misses tags, that is the case for embeddings.
 - **Two more tools** in every request add about 300 tokens of descriptions, paid for by shorter descriptions of the others.
 - **A rule removed can be missed.** The trial compares answers before and after. A rule comes back only if the trial shows it was needed, and then as a check in code where it can be.

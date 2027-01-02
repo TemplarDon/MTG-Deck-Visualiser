@@ -52,7 +52,7 @@ class ToolResult:
 
 # The tools whose cards count as found, and how the page names each. get_cards is not one: it reads a card the AI had
 # already chosen.
-FINDERS = {"search_cards": "search", "find_cards": "search", "get_suggestions": "suggestions", "find_combos": "combos"}
+FINDERS = {"search_cards": "search", "find_cards": "search", "find_similar": "search", "get_suggestions": "suggestions", "find_combos": "combos"}
 
 
 @dataclass(frozen=True)

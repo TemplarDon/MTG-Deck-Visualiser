@@ -65,7 +65,7 @@ def test_most_played_first(client, deck):  # noqa: F811
 
 
 def test_nothing_found_and_unknown_version(client, deck):  # noqa: F811
-    assert _search(client, text="zzzzqq") == {"total": 0, "cards": []}
+    assert _search(client, text="zzzzqq") == {"total": 0, "cards": [], "like_tags": None}
     assert client.post("/analysis/999999999/search", json={}).status_code == 404
 
 
@@ -186,7 +186,7 @@ def test_cards_like_an_unknown_or_untagged_card(client, conn, deck):  # noqa: F8
 
 @pytest.mark.parametrize("slug, skip", [
     ("cycle-dmu-uncommon-legends", True), ("type-errata-hound", True), ("keyword-errata-flash", True),
-    ("unique-type-line", True), ("punny-name", True), ("alliteration", True), ("usg-storyline-in-cards", True),
+    ("unique-type-line", True), ("punny-name", True), ("meme", True), ("alliteration", True), ("usg-storyline-in-cards", True),
     ("tutors-by-name", False), ("unique-counters-matter", False), ("land-ramp", False), ("theft-cast", False)])
 def test_trivia_tags_are_skipped_unless_kept(slug, skip):
     assert oracle_tags.skipped(slug) is skip
@@ -216,3 +216,12 @@ def test_rank_by_tags_needs_tags_and_the_lookup_gives_up_to_40(client, deck):  #
     assert response.status_code == 422 and "needs oracle_tags" in response.json()["error"]["message"]
     assert len(client.get("/oracle-tags", params={"q": "creature", "limit": 40}).json()["tags"]) > 25
     assert client.get("/oracle-tags", params={"q": "creature", "limit": 41}).status_code == 422
+
+
+def test_cards_like_a_card_say_its_own_tags_rarest_first(client, conn, deck):  # noqa: F811
+    liked = oracle_id(conn, "Tasha, the Witch Queen")
+    weights = oracle_tags.weights(conn)
+    own = _search(client, like_oracle_id=liked)["like_tags"]
+    assert set(own) == {s for s in _tags(conn, [liked])[liked] if s in weights}
+    assert [weights[s] for s in own] == sorted((weights[s] for s in own), reverse=True)
+    assert _search(client).get("like_tags") is None

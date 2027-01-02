@@ -1,4 +1,4 @@
-"""The chat's ten tools: good, bad and missing input, a full and an unfinished deck, and staying on one deck."""
+"""The chat's eleven tools: good, bad and missing input, a full and an unfinished deck, and staying on one deck."""
 
 from __future__ import annotations
 
@@ -47,8 +47,8 @@ FITS = "legal_commander AND color_identity <@ '{B,R,G}'::text[]"
 
 # ---- every tool -------------------------------------------------------------------------------------------------
 
-def test_there_are_ten_tools_and_none_takes_a_number_for_a_deck():
-    assert sorted(BY_NAME) == ["find_cards", "find_combos", "find_tags", "get_card_role", "get_cards", "get_deck_cards", "get_deck_report",
+def test_there_are_eleven_tools_and_none_takes_a_number_for_a_deck():
+    assert sorted(BY_NAME) == ["find_cards", "find_combos", "find_similar", "find_tags", "get_card_role", "get_cards", "get_deck_cards", "get_deck_report",
                                "get_suggestions", "search_cards", "try_changes"]
     for tool in TOOLS:
         fields = tool.inputs.model_json_schema()["properties"]
@@ -282,6 +282,47 @@ def test_find_cards_bad_input(full):
     service.break_with = (422, "No oracle tag is called zz. Close tags: land-ramp.")
     result = call(run, "find_cards", tags=["zz"])
     assert result["error"] == "bad_input" and "land-ramp" in result["message"] and not run.found
+
+
+# ---- find_similar ------------------------------------------------------------------------------------------------
+
+def _like_reply(cards, total=None, own=("theft-cast", "hate-sorcery")):
+    def reply(body):
+        return {"total": total or len(cards), "like_tags": list(own),
+                "cards": [{**c, "shared_tags": ["theft-cast", "a", "b", "c"]} for c in cards]}
+    return reply
+
+
+def test_find_similar_searches_cards_like_one_in_or_out_of_the_deck(full, conn_factory, monkeypatch):
+    run, service = full
+    monkeypatch.setattr(card_tools, "SIMILAR_WITH_TEXT", 2)
+    service.search_reply = _like_reply(SEARCHED, total=60)
+    name = outside(conn_factory, "full", FITS)[0]
+    result = call(run, "find_similar", card=name.upper(), max_mana_value=4)
+    body = service.requests[0][2]
+    assert body["like_oracle_id"] == run.index.find(name) and body["limit"] == 20 and body["max_mana_value"] == 4
+    assert "rank_by_tags" in body and not body["rank_by_tags"] and "oracle_tags" not in body
+    assert result["like"] == name and result["its_tags"] == ["theft-cast", "hate-sorcery"]
+    assert result["total"] == 60 and "its_tags" in result["more"]
+    assert [c["shares_tags"] for c in result["cards"]] == [["theft-cast", "a", "b"]] * 5
+    assert not any("found_by" in c for c in result["cards"])
+    assert ["text" in c for c in result["cards"]] == [True, True, False, False, False]
+    assert set(run.texts_given) == {c["oracle_id"] for c in SEARCHED[:2]}
+    e = run.found[SEARCHED[2]["oracle_id"]]
+    assert (e.source, e.inputs, e.position) == ("search", {"max_mana_value": 4, "like_card": name}, 3)
+    call(run, "find_similar", card=SPELL)                                   # a deck card works the same way
+    assert service.requests[-1][2]["like_oracle_id"] == run.index.find(SPELL)
+
+
+def test_find_similar_bad_input(full):
+    run, service = full
+    result = call(run, "find_similar", card="Nota Realcard Name")
+    assert result["error"] == "not_found" and "did_you_mean" in result["not_found"][0]
+    for args in ({}, {"card": ""}, {"card": SPELL, "tags": ["x"]}):
+        assert call(run, "find_similar", **args)["error"] == "bad_input", args
+    service.break_with = (422, f"{SPELL} has no oracle tags to compare. Search by its rules text or by tags instead.")
+    result = call(run, "find_similar", card=SPELL)
+    assert result["error"] == "bad_input" and "no oracle tags" in result["message"] and not run.found
 
 
 # ---- where cards were found -------------------------------------------------------------------------------------
