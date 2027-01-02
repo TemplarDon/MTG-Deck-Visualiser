@@ -1,7 +1,8 @@
 """Card search for one deck: legal cards in its colours that it does not have, filtered, best fit first.
 
 Uses the loading, tagging and ranking of the Engine suggestions (suggest.py), so a search and the Suggestions page
-agree. Nothing is stored and no AI is called.
+agree. With like_oracle_id, the cards sharing the most rare oracle tags with that card come first. Nothing is stored
+and no AI is called.
 """
 
 from __future__ import annotations
@@ -17,6 +18,7 @@ from analysis import service, suggest
 from analysis.rules import Rules
 from analysis.types import DeckCard
 
+SHARED_TAGS_SHOWN = 5
 KEEP_SECONDS = 120   # a chat answer searches several times, and Balance asks again on each visit; tagging every candidate again each time is slow
 
 
@@ -50,6 +52,24 @@ def theme_keywords(name: str, ready: suggest.Prepared) -> set[str]:
     return found
 
 
+def like(conn, oracle_id: str) -> dict[str, float]:
+    """slug -> weight, for the tags of the card to find cards like."""
+    card = oracle_tags.of_card(conn, oracle_id)
+    if card is None:
+        raise SearchError("No card has that oracle_id.")
+    name, slugs = card
+    weights = oracle_tags.weights(conn)
+    found = {s: weights[s] for s in slugs if s in weights}
+    if not found:
+        raise SearchError(f"{name} has no oracle tags to compare. Search by its rules text or by tags instead.")
+    return found
+
+
+def shared(card: DeckCard, tags: dict[str, float]) -> float:
+    """How alike the card is to the one the tags are of. Rounded, so the same cards always tie the same way."""
+    return round(sum(tags.get(t, 0.0) for t in card.oracle_tags), 6)
+
+
 def matches(card: DeckCard, request: CardSearchRequest, theme: set[str] | None, config: dict) -> bool:
     if request.min_mana_value is not None and card.cmc < request.min_mana_value:
         return False
@@ -75,13 +95,18 @@ def search(conn, analysis: DeckAnalysis, combos: list, request: CardSearchReques
         raise SearchError("No job has that id. Jobs: " + ", ".join(jobs) + ".")
     if request.oracle_tags and (problem := oracle_tags.unknown(conn, request.oracle_tags)):
         raise SearchError(problem)
+    liked = like(conn, request.like_oracle_id) if request.like_oracle_id else None
     ready = prepared(conn, analysis, rules)
     theme = theme_keywords(request.theme, ready) if request.theme else None
     found = [c for c in ready.candidates if matches(c, request, theme, config)]
+    if liked is not None:
+        found = [c for c in found if c.oracle_id != request.like_oracle_id and shared(c, liked) > 0]
     listings = ready.listings
     ranked = suggest.score_candidates(found, listings, ready.themes, ready.theme_config, config)
     if request.most_played_first:
         ranked.sort(key=lambda s: listings[s.card.oracle_id].edhrec_rank or float("inf"))
+    if liked is not None:
+        ranked.sort(key=lambda s: -shared(s.card, liked))
     settings = AnalysisSettings(
         extra_turn_threshold=request.extra_turn_threshold or suggest.DEFAULT_EXTRA_TURN_THRESHOLD)
     allowed = suggest.bracket_guard(conn, ready.deck, combos, request.target_bracket, settings)
@@ -89,4 +114,6 @@ def search(conn, analysis: DeckAnalysis, combos: list, request: CardSearchReques
         oracle_id=s.card.oracle_id, name=s.card.name, type_line=s.card.type_line, oracle_text=s.card.oracle_text,
         mana_cost=s.card.mana_cost or None, cmc=s.card.cmc, game_changer=s.card.game_changer,
         over_bracket=not allowed(s.card), themes=s.themes, edhrec_rank=listings[s.card.oracle_id].edhrec_rank,
-        price_usd=listings[s.card.oracle_id].price_usd) for s in ranked[:request.limit or 15]])
+        price_usd=listings[s.card.oracle_id].price_usd,
+        shared_tags=None if liked is None else sorted(s.card.oracle_tags & liked.keys(), key=lambda t: (-liked[t], t))[:SHARED_TAGS_SHOWN])
+        for s in ranked[:request.limit or 15]])

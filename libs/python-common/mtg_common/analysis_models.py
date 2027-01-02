@@ -533,6 +533,10 @@ class CardSearchRequest(BaseModel):
         description="Scryfall oracle tag slugs (GET /oracle-tags). A card matches if it has at least one of them.",
         max_length=5,
     )
+    like_oracle_id: str | None = Field(
+        None,
+        description="Cards like this one, in the deck or not: only cards sharing one of its oracle tags, ranked by the tags they share. A tag counts ln(tagged cards / cards with the tag), so a rare one counts more; tags about printings or wording count nothing. Ties keep the usual order.",
+    )
     card_type: str | None = Field(
         None,
         description='Words that must all be in the type line, e.g. "Artifact Creature".',
@@ -566,6 +570,11 @@ class FoundCard(BaseModel):
     )
     edhrec_rank: int | None = Field(None, description="1 is the most played.")
     price_usd: float | None = None
+    shared_tags: list[str] | None = Field(
+        None,
+        description="With like_oracle_id: the oracle tags it shares with that card, the rarest first.",
+        max_length=5,
+    )
 
 
 class CardSearchResult(BaseModel):

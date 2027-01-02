@@ -1,4 +1,4 @@
-"""Scryfall oracle tags by words, for the oracle_tags filter of a card search.
+"""Scryfall oracle tags: by words, for the oracle_tags filter of a card search, and weighed, for cards like a card.
 
 There are thousands of tags and the chat AI can't know their slugs, so it looks them up by what they are about. The list
 is read once and again when the card data changes.
@@ -7,13 +7,15 @@ is read once and again when the card data changes.
 from __future__ import annotations
 
 import difflib
+import math
 import re
 import threading
 from dataclasses import dataclass
+from functools import lru_cache
 
 from mtg_common.analysis_models import OracleTag
 
-from analysis import service
+from analysis import rules, service
 
 DEFAULT_LIMIT = 10
 CLOSE_FOR_UNKNOWN = 5
@@ -21,14 +23,21 @@ _SMALL = {"a", "an", "and", "are", "at", "by", "card", "cards", "do", "does", "f
           "it", "me", "my", "of", "on", "or", "that", "the", "their", "them", "to", "way", "ways", "what", "which",
           "with", "works", "you", "your"}
 
-# Tags about printings or wording, not about what a card does. A search still takes them; the lookup leaves them out.
-_NOT_FOR_LOOKUP = re.compile(r"^cycle-|-errata$|^unprinted-")
 
 _SQL = """
 SELECT t.slug, max(t.label), max(t.description), count(co.oracle_id)
 FROM card.oracle_tags t JOIN card.card_oracle_tags co ON co.tag_id = t.id
 WHERE t.slug IS NOT NULL
 GROUP BY t.slug
+"""
+_TAGGED_SQL = "SELECT count(DISTINCT oracle_id) FROM card.card_oracle_tags"
+_CARD_SQL = """
+SELECT c.name, COALESCE(array_agg(t.slug) FILTER (WHERE t.slug IS NOT NULL), '{}')
+FROM card.cards c
+LEFT JOIN card.card_oracle_tags co ON co.oracle_id = c.oracle_id
+LEFT JOIN card.oracle_tags t ON t.id = co.tag_id
+WHERE c.oracle_id = %s
+GROUP BY c.name
 """
 
 
@@ -45,23 +54,63 @@ class _Tag:
         return OracleTag(slug=self.slug, label=self.label or None, description=self.description or None, cards=self.cards)
 
 
-_cache: tuple[str, dict[str, _Tag]] | None = None
+@dataclass(frozen=True)
+class _Cached:
+    version: str
+    tags: dict[str, _Tag]
+    weights: dict[str, float]
+
+
+_cache: _Cached | None = None
 _lock = threading.Lock()
 
 
-def tags(conn) -> dict[str, _Tag]:
-    """slug -> tag, for every tag some card has."""
+def _read(conn) -> _Cached:
     global _cache
     version = service.data_version(conn)
     with _lock:
-        if _cache is None or _cache[0] != version:
+        if _cache is None or _cache.version != version:
             found = {}
             for slug, label, description, cards in conn.execute(_SQL).fetchall():
                 label, description = label or "", description or ""
                 found[slug] = _Tag(slug, label, description, cards, frozenset(_split(f"{slug.replace('-', ' ')} {label}")),
                                    frozenset(_split(description)))
-            _cache = (version, found)
-        return _cache[1]
+            tagged = conn.execute(_TAGGED_SQL).fetchone()[0]
+            weights = {t.slug: math.log(tagged / t.cards) for t in found.values() if not skipped(t.slug)}
+            _cache = _Cached(version, found, weights)
+        return _cache
+
+
+@lru_cache(maxsize=None)
+def _skip_rules() -> tuple[re.Pattern | None, frozenset[str], frozenset[str]]:
+    config = rules.load_oracle_tag_rules()
+    patterns = config.get("skip_patterns") or []
+    return (re.compile("|".join(f"(?:{p})" for p in patterns)) if patterns else None,
+            frozenset(config.get("skip") or []), frozenset(config.get("keep") or []))
+
+
+def skipped(slug: str) -> bool:
+    """The tag is about a card's printing, name or history, not what it does (config/rules/oracle-tags.yaml). The
+    lookup leaves it out and it weighs nothing; a search by oracle_tags still takes it."""
+    pattern, skip, keep = _skip_rules()
+    return slug not in keep and (slug in skip or bool(pattern and pattern.search(slug)))
+
+
+def tags(conn) -> dict[str, _Tag]:
+    """slug -> tag, for every tag some card has."""
+    return _read(conn).tags
+
+
+def weights(conn) -> dict[str, float]:
+    """slug -> how much sharing the tag says two cards are alike: ln(cards with any tag / cards with this one), so a
+    tag on few cards counts more. Skipped tags are left out: sharing them says nothing."""
+    return _read(conn).weights
+
+
+def of_card(conn, oracle_id: str) -> tuple[str, set[str]] | None:
+    """The card's name and tag slugs, or None when no card has the id."""
+    row = conn.execute(_CARD_SQL, (oracle_id,)).fetchone()
+    return None if row is None else (row[0], set(row[1]))
 
 
 def _stem(word: str) -> str:
@@ -93,7 +142,7 @@ def find(conn, text: str, limit: int = DEFAULT_LIMIT) -> list[OracleTag]:
         return []
     ranked = []
     for tag in tags(conn).values():
-        if _NOT_FOR_LOOKUP.search(tag.slug):
+        if skipped(tag.slug):
             continue
         whole = sum(w in tag.name for w in words)
         in_name = sum(_has(tag.name, w) for w in words)

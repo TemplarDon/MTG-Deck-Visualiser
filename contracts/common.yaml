@@ -484,6 +484,7 @@ components:
         job: { type: string, description: 'Id of a suggestion category (config/rules/suggestions.yaml), e.g. ramp or board_wipes.' }
         theme: { type: string, description: 'Name of a deck theme or keyword, whether or not the deck has it.' }
         oracle_tags: { type: array, maxItems: 5, items: { type: string }, description: 'Scryfall oracle tag slugs (GET /oracle-tags). A card matches if it has at least one of them.' }
+        like_oracle_id: { type: string, description: 'Cards like this one, in the deck or not: only cards sharing one of its oracle tags, ranked by the tags they share. A tag counts ln(tagged cards / cards with the tag), so a rare one counts more; tags about printings or wording count nothing. Ties keep the usual order.' }
         card_type: { type: string, maxLength: 60, description: 'Words that must all be in the type line, e.g. "Artifact Creature".' }
         min_mana_value: { type: number, minimum: 0 }
         max_mana_value: { type: number, minimum: 0 }
@@ -507,6 +508,7 @@ components:
         themes: { type: array, items: { type: string }, description: 'Main themes of the deck it supports, biggest first.' }
         edhrec_rank: { type: integer, description: 1 is the most played. }
         price_usd: { type: number }
+        shared_tags: { type: array, maxItems: 5, items: { type: string }, description: 'With like_oracle_id: the oracle tags it shares with that card, the rarest first.' }
 
     CardSearchResult:
       type: object

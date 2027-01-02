@@ -157,6 +157,7 @@ Everyone who is let in shares the same decks and can edit or delete them, and op
 | `config/rules/themes.yaml` | Deck themes: which keywords add to which theme, and the points for a payoff, enabler or card type. `analysis/deck_themes.py` turns them into percentages shown on the Deck page; a card that both supplies and pays off a theme counts its lesser role at `self_payoff_share` (0.25). A relation marked `payoff_only` in `keywords.yaml` (theft) links a payoff to an enabler only. Its `typal` section sets up creature type synergy: `analysis/typal.py` makes a keyword per creature type a deck pays off (`typal-` Oracle Tags) and supplies, linking only payoff to member. |
 | `config/rules/suggestions.yaml` | Engine card suggestions: what counts as a main theme, when payoffs or enablers are short, how much popularity matters, the categories (Creatures, Removal, Lands and so on), and what makes a card worth keeping. Not part of the analysis version, because suggestions are worked out on request |
 | `config/rules/llm.yaml` | Card-pass batch size and prompt versions. Bump a prompt version to force cards to be re-checked. |
+| `config/rules/oracle-tags.yaml` | Oracle tags about a card's printing, name or history (cycles, errata, puns, storylines), not what it does. The chat's tag lookup leaves them out and "cards like X" gives them no weight. Not part of the analysis version |
 | `docker-compose.yml` | Service wiring and env. |
 
 ## 8. Where to start for common changes
@@ -166,6 +167,7 @@ Everyone who is let in shares the same decks and can edit or delete them, and op
 - **Change how strong a pair is:** `strength.py` constants (`LOOSE_FIT`, `ONE_SHOT_FACTOR`, `CURVE`, `cost_factor`) and `relations[].weight`. Run `test_strength.py`.
 - **Improve engine detection:** edit `config/rules/engine.yaml` and rebuild analysis; the cases are in `test_engine.py` and `test_strength.py`.
 - **Change the engine suggestions:** `analysis/suggest.py` (cards to add), `analysis/cuts.py` (cards to cut) and `config/rules/suggestions.yaml`, then rebuild analysis. `bash scripts/check-suggestions` prints each stored deck's gaps and categories, and how highly the ranking places the deck's own hidden cards. It is a check, not a target.
+- **After a card data update, check the oracle tags:** `bash scripts/check-oracle-tags` lists tags that look like trivia and are in no list of `config/rules/oracle-tags.yaml`. Put each in `skip` or `keep`, then rebuild analysis.
 - **Change the Balance tab:** `analysis/balance.py` and `BalanceView.tsx`. Both are explained in [analysis-engine.md](analysis-engine.md). Row titles and the words for each side are `gap_words` in `config/rules/suggestions.yaml`. The tab shows counts and leaves the verdict to the player, so do not add targets or "short of" labels.
 - **Change bracket or power:** `bracket.py`, `bracket_signals` in `keywords.yaml`, `thresholds.yaml`, `power-weights.yaml`, `power.py`.
 - **Add an API field:** edit `contracts/*.yaml` → `scripts/gen.sh` → Python/Go implementation → mock server → UI.

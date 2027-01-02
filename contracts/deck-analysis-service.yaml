@@ -102,7 +102,8 @@ paths:
       operationId: searchCards
       description: |
         Legal cards in the deck's colours that are not in it, ranked like the suggestions: support for the deck's themes, then
-        popularity; or by popularity alone. Nothing is stored and no AI is called.
+        popularity; or by popularity alone; or, with like_oracle_id, by the oracle tags shared with that card first.
+        Nothing is stored and no AI is called.
       parameters:
         - { name: deck_version_id, in: path, required: true, schema: { type: integer, format: int64 } }
       requestBody:
@@ -111,7 +112,7 @@ paths:
       responses:
         "200": { description: Matching cards, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/CardSearchResult' } } } }
         "404": { description: Version not analysed yet, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/Error' } } } }
-        "422": { description: No such job, theme or oracle tag, content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/Error' } } } }
+        "422": { description: 'No such job, theme, oracle tag or card, or the card has no oracle tags', content: { application/json: { schema: { $ref: './common.yaml#/components/schemas/Error' } } } }
   /oracle-tags:
     get:
       operationId: findOracleTags

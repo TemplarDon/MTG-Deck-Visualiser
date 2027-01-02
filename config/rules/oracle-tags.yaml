@@ -1,0 +1,49 @@
+# Scryfall oracle tags that are about a card's printing, name or history, not what it does. The tag lookup for the
+# chat (GET /oracle-tags) leaves them out, and "cards like X" (like_oracle_id in a search) gives them no weight:
+# two cards with rhyming names are not alike. A search by oracle_tags still takes any tag.
+# A tag is left out if it is in `skip` or matches one of `skip_patterns`, unless it is in `keep`.
+# Editing this file changes no saved analysis. It is built into the image: after editing, rebuild with
+# docker compose up -d --build deck-analysis-service.
+# New tags arrive with the card data: bash scripts/check-oracle-tags lists the ones that look like trivia and are in
+# none of these lists. Put each in `skip` or `keep`.
+
+skip_patterns:                  # regular expressions, matched anywhere in the slug
+  - '^cycle-'                   # printed as one of a cycle
+  - 'errata'                    # wording, type or keyword changed since printing
+  - '^unprinted-'               # not printed in paper yet
+  - '^unique-'                  # the only card with this type line, mana cost, counter and so on
+  - '-storyline-in-cards$'      # tells part of a set's story
+  - '-templating$'              # worded in an odd way
+  - '-name$'                    # about the card's name: puns, rhymes, quotes, animals
+  - '^shares-name-with-'        # named like a mechanic, set or format
+
+skip: [
+  40k-model, alliteration, alt-commander, anagram, card-game-reference, deprecated-legend-type,
+  digital-only-mechanics, digital-replacement, digital-to-paper, dnd-book, dnd-character, dnd-item, dnd-mechanic,
+  dnd-monster, dnd-spell, doctor-who-episode-saga, eponymous, inscryption-achievement, legendary-team-up,
+  mechanical-foreshadow, namesake-spell, nemesis-mega-cycle, one-off, paper-compatible, phyrexian-token,
+  playtest-forecast, portmanteau, potentially-black-border, preexisting-dnd-background, references-keyword,
+  roman-numeral, token-without-a-card, type-addition-book, type-addition-from-none, un-color, un-forecast,
+  un-keyword, un-set-mechanics, un-type-line, unstable-secret-base, vanity-card, virtual-legendary,
+  weaker-in-singleton-formats
+]
+
+# Look like trivia, or match a pattern above, but are about what the card does (warlord, maro and daunt are named
+# after cards or by designers; hats-matter cares about card art).
+keep: [
+  art-matters, artist-matters, blood-artist-ability, border-color-matters, card-style-matters, change-name,
+  conjure-duplicate, conjure-named, creates-oracle-copy, creates-oracle-token, creates-token-of-a-card, daunt,
+  dexterity, differently-named-lands-matter, equipless-equipment, flavor-matters, flavor-text-matters,
+  functional-art, hate-counterspell, hate-empty-hand, hate-full-hand, hate-low-toughness, hate-named,
+  hate-removal-sacrifice, hate-set-mechanic, hate-target, hate-wide, hats-matter, hunger-trigger, imprint, legacy,
+  lobotomy, maro, moxen, name-matters, named-choice, named-token, nevermore, nimble, poison-mechanics,
+  promotes-to-commander, punchcard, punisher, retaliate-to-damage, siege-modal, spell-with-no-casting-cost,
+  stalking, start-of-game, storm-count-matters, synergy-art-sticker, synergy-name-sticker, synergy-playtest, tome,
+  torment, tutor-copy, tutored-by-name, tutors-by-name, typal-mutant-ninja-turtle, unique-counters-matter, warlord
+]
+
+# For scripts/check-oracle-tags only: regular expressions that, found in a slug (with spaces for dashes) or its
+# description, suggest a tag is trivia.
+review_hints: ['\bname\b', '\bnamed\b', errata, '\bprinted\b', printing, storyline, templat, '\breferences?\b',
+               '\bflavou?r\b', '\bart\b', '\bartist', '\bborder\b', '\bframe\b', '\bpun', '\brhym', alliterat,
+               anagram, digital, playtest, 'un-set', no other card, only one card, foreshadow, '\bquote']

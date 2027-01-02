@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import math
+
 import pytest
 
-from analysis import search
+from analysis import oracle_tags, search
 from analysis.tests.test_app import client  # noqa: F401  (fixture)
 from analysis.tests.test_service import conn, korvold_request, oracle_id  # noqa: F401  (fixture)
 
@@ -129,3 +131,67 @@ def test_oracle_tags_by_words(client):  # noqa: F811
     assert [t["slug"] for t in client.get("/oracle-tags", params={"q": "lands that ramp"}).json()["tags"]][0] == "land-ramp"
     assert client.get("/oracle-tags", params={"q": "zzzzqq"}).json() == {"tags": []}
     assert client.get("/oracle-tags", params={"q": ""}).status_code == 422
+
+
+def test_tag_weights_count_rare_tags_more_and_skip_trivia(conn):  # noqa: F811
+    weights = oracle_tags.weights(conn)
+    known = oracle_tags.tags(conn)
+    tagged = conn.execute("SELECT count(DISTINCT oracle_id) FROM card.card_oracle_tags").fetchone()[0]
+    assert weights["land-ramp"] == pytest.approx(math.log(tagged / known["land-ramp"].cards))
+    assert not any(oracle_tags.skipped(s) for s in weights)
+    assert {s for s in known if not oracle_tags.skipped(s)} == set(weights)
+    common, rare = sorted(weights, key=lambda s: known[s].cards)[-1], sorted(weights, key=lambda s: known[s].cards)[0]
+    assert weights[rare] > weights[common]
+
+
+def test_cards_like_a_card_share_its_rarest_tags_first(client, conn, deck):  # noqa: F811
+    liked = oracle_id(conn, "Tasha, the Witch Queen")
+    weights = oracle_tags.weights(conn)
+    own = {s for s in _tags(conn, [liked])[liked] if s in weights}
+    found = _search(client, like_oracle_id=liked, limit=50)
+    assert found["cards"] and found["total"] >= len(found["cards"])
+    tags = _tags(conn, [c["oracle_id"] for c in found["cards"]])
+    alike = [sum(weights[s] for s in tags[c["oracle_id"]] & own) for c in found["cards"]]
+    assert all(a > 0 for a in alike) and alike == sorted(alike, reverse=True)
+    for c in found["cards"]:
+        assert c["oracle_id"] != liked and c["shared_tags"]
+        assert len(c["shared_tags"]) <= 5 and set(c["shared_tags"]) <= tags[c["oracle_id"]] & own
+        assert [weights[s] for s in c["shared_tags"]] == sorted((weights[s] for s in c["shared_tags"]), reverse=True)
+    assert all(c.get("shared_tags") is None for c in _search(client)["cards"])
+
+
+def test_cards_like_a_card_keep_the_other_filters(client, conn, deck):  # noqa: F811
+    liked = oracle_id(conn, "Tasha, the Witch Queen")
+    every = _search(client, like_oracle_id=liked, limit=50)
+    creatures = _search(client, like_oracle_id=liked, card_type="creature", limit=50)
+    assert creatures["cards"] and creatures["total"] < every["total"]
+    assert all("creature" in c["type_line"].lower() for c in creatures["cards"])
+
+
+def test_cards_like_a_deck_card(client, conn, deck):  # noqa: F811
+    liked = oracle_id(conn, "Korvold, Fae-Cursed King")
+    found = _search(client, like_oracle_id=liked)
+    assert found["cards"] and all(c["shared_tags"] for c in found["cards"])
+
+
+def test_cards_like_an_unknown_or_untagged_card(client, conn, deck):  # noqa: F811
+    response = client.post(URL, json={"like_oracle_id": "00000000-0000-0000-0000-000000000000"})
+    assert response.status_code == 422 and "No card has that oracle_id" in response.json()["error"]["message"]
+    untagged = conn.execute("SELECT oracle_id, name FROM card.cards c WHERE NOT EXISTS "
+                            "(SELECT 1 FROM card.card_oracle_tags co WHERE co.oracle_id = c.oracle_id) LIMIT 1").fetchone()
+    assert untagged is not None, "the test database has no card without tags"
+    response = client.post(URL, json={"like_oracle_id": untagged[0]})
+    assert response.status_code == 422 and f"{untagged[1]} has no oracle tags" in response.json()["error"]["message"]
+
+
+@pytest.mark.parametrize("slug, skip", [
+    ("cycle-dmu-uncommon-legends", True), ("type-errata-hound", True), ("keyword-errata-flash", True),
+    ("unique-type-line", True), ("punny-name", True), ("alliteration", True), ("usg-storyline-in-cards", True),
+    ("tutors-by-name", False), ("unique-counters-matter", False), ("land-ramp", False), ("theft-cast", False)])
+def test_trivia_tags_are_skipped_unless_kept(slug, skip):
+    assert oracle_tags.skipped(slug) is skip
+
+
+def test_the_lookup_leaves_trivia_out(client):  # noqa: F811
+    found = client.get("/oracle-tags", params={"q": "name", "limit": 25}).json()["tags"]
+    assert not any(oracle_tags.skipped(t["slug"]) for t in found)

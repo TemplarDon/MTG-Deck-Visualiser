@@ -180,6 +180,12 @@ def load_suggestion_rules() -> dict:
 
 
 @lru_cache(maxsize=None)
+def load_oracle_tag_rules() -> dict:
+    """The parsed oracle-tags.yaml, read once per process. Callers must not change it."""
+    return yaml.safe_load((rules_dir() / "oracle-tags.yaml").read_text(encoding="utf-8"))
+
+
+@lru_cache(maxsize=None)
 def analysis_version() -> str:
     """One version for what a stored analysis depends on, apart from the card data, the request and
     late AI answers: the rules files, the card prompt version and the code. Read once per process,

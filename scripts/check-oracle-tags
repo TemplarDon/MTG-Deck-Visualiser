@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Oracle tags that look like trivia (names, printings, errata) and are not yet in config/rules/oracle-tags.yaml.
+# Run after the card data updates. Reads only, stores nothing, uses no AI.
+#   bash scripts/check-oracle-tags
+set -euo pipefail
+cd "$(dirname "$0")/.."
+MSYS_NO_PATHCONV=1 docker compose -f docker-compose.yml -f docker-compose.dev.yml run --rm --no-deps deck-analysis-service python -m analysis.oracle_tag_check

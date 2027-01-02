@@ -212,6 +212,7 @@ A card on the oversupplied side of a gap is worth less, and one on the short sid
 | `llm.ai_keywords.enabled` | Switches one AI-made keyword off |
 | `config/rules/llm.yaml` | Card pass batch size and prompt versions |
 | `config/rules/suggestions.yaml` | Suggestions, cuts and Balance: main themes, gap limits, ranking, categories and the words for each side |
+| `config/rules/oracle-tags.yaml` | Oracle tags the tag lookup leaves out and "cards like X" does not weigh: printings, names, errata, storylines |
 | Settings `extra_turn_threshold` | How many extra turn cards raise the floor to 4 |
 | Intent answers | Target bracket, typical win turn, combo timing, cEDH |
 
