@@ -29,12 +29,14 @@ TAGS = [{"slug": "land-ramp", "label": "land ramp", "description": "Puts lands o
 
 
 class FakeAnalysis:
-    """Answers for one deck, and keeps every request. `break_with` makes it fail."""
+    """Answers for one deck, and keeps every request. `break_with` makes it fail; `search_reply`, given the request
+    body, answers a search in place of the replayed one."""
 
     def __init__(self, deck: str):
         self.data = DATA[deck]
         self.requests: list[tuple[str, str, dict | None]] = []
         self.break_with: Exception | tuple[int, str] | None = None
+        self.search_reply = None
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
         body = json.loads(request.content) if request.content else None
@@ -45,6 +47,8 @@ class FakeAnalysis:
             status, message = self.break_with
             return httpx.Response(status, json={"error": {"code": "x", "message": message}})
         end = request.url.path.rsplit("/", 1)[1]
+        if end == "search" and self.search_reply is not None:
+            return httpx.Response(200, json=self.search_reply(body))
         if end == "oracle-tags":
             return httpx.Response(200, json={"tags": [t for t in TAGS if request.url.params["q"] in t["slug"]]})
         return httpx.Response(200, json=self.data[{"engine": "suggestions", "what-if": "what_if", "search": "search"}.get(end, "analysis")])

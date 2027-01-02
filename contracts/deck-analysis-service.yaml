@@ -102,7 +102,7 @@ paths:
       operationId: searchCards
       description: |
         Legal cards in the deck's colours that are not in it, ranked like the suggestions: support for the deck's themes, then
-        popularity; or by popularity alone; or, with like_oracle_id, by the oracle tags shared with that card first.
+        popularity; or by popularity alone; or, with like_oracle_id or rank_by_tags, by the weight of oracle tags first.
         Nothing is stored and no AI is called.
       parameters:
         - { name: deck_version_id, in: path, required: true, schema: { type: integer, format: int64 } }
@@ -121,7 +121,7 @@ paths:
         the slug or label first, then in the description, then the most cards. Read again when the card data changes.
       parameters:
         - { name: q, in: query, required: true, schema: { type: string, minLength: 1, maxLength: 200 } }
-        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 25, default: 10 } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 40, default: 10 } }
       responses:
         "200":
           description: Best first. Empty when none matches.

@@ -148,9 +148,9 @@ class LocalAnalysis:
             except search.SearchError as e:
                 raise Refused(str(e)) from e
 
-    def oracle_tags(self, words: str):
+    def oracle_tags(self, words: str, limit: int = 10):
         with self.deck.lock:
-            return oracle_tags.find(self.deck.conn, words)
+            return oracle_tags.find(self.deck.conn, words, limit)
 
     def what_if(self, add: list[str], cut: list[str]):
         d = self.deck

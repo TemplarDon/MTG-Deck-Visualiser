@@ -1,4 +1,4 @@
-"""The chat's nine tools: good, bad and missing input, a full and an unfinished deck, and staying on one deck."""
+"""The chat's ten tools: good, bad and missing input, a full and an unfinished deck, and staying on one deck."""
 
 from __future__ import annotations
 
@@ -47,8 +47,8 @@ FITS = "legal_commander AND color_identity <@ '{B,R,G}'::text[]"
 
 # ---- every tool -------------------------------------------------------------------------------------------------
 
-def test_there_are_nine_tools_and_none_takes_a_number_for_a_deck():
-    assert sorted(BY_NAME) == ["find_combos", "find_tags", "get_card_role", "get_cards", "get_deck_cards", "get_deck_report",
+def test_there_are_ten_tools_and_none_takes_a_number_for_a_deck():
+    assert sorted(BY_NAME) == ["find_cards", "find_combos", "find_tags", "get_card_role", "get_cards", "get_deck_cards", "get_deck_report",
                                "get_suggestions", "search_cards", "try_changes"]
     for tool in TOOLS:
         fields = tool.inputs.model_json_schema()["properties"]
@@ -110,6 +110,7 @@ def test_search_sends_the_filters_and_the_target_bracket(full):
     run, service = full
     result = call(run, "search_cards", words="sacrifice", job="Board wipes", max_mana_value=3)
     assert service.requests[0][2] == {"text": "sacrifice", "job": "board_wipes", "max_mana_value": 3, "limit": 15, "most_played_first": False,
+                                      "rank_by_tags": False,
                                       "target_bracket": 3, "extra_turn_threshold": 2}
     assert result["cards"][0]["text"] and result["total"] >= len(result["cards"])
     assert {c["oracle_id"] for c in DATA["full"]["search"]["cards"]} == run.texts_given
@@ -196,6 +197,91 @@ def test_search_sends_oracle_tags(full):
     assert service.requests[0][2]["oracle_tags"] == ["land-ramp"]
     assert call(run, "search_cards", oracle_tags=["a"] * 6)["error"] == "bad_input"
     assert call(run, "search_cards", oracle_tags=[])["error"] == "bad_input"       # no filter left
+
+
+# ---- find_cards ---------------------------------------------------------------------------------------------------
+
+SEARCHED = DATA["full"]["search"]["cards"]
+
+
+def _reply(cards, total=None, held=("land-ramp",)):
+    """A search answer with these cards, each having the tags in `held` when the search ranks by tags."""
+    def reply(body):
+        tagged = body.get("rank_by_tags")
+        return {"total": total or len(cards), "cards": [{**c, **({"shared_tags": list(held)} if tagged else {})} for c in cards]}
+    return reply
+
+
+def test_find_cards_with_about_gives_tags_cards_having_them_and_cards_with_the_words(full):
+    run, service = full
+    replies = iter([_reply(SEARCHED[:3]), _reply(SEARCHED[2:])])
+    service.search_reply = lambda body: next(replies)(body)
+    result = call(run, "find_cards", about="ramp", max_mana_value=3)
+    (_, tags_path, _), (_, _, tagged), (_, _, worded) = service.requests
+    assert tags_path == "/oracle-tags"
+    assert (tagged["oracle_tags"], tagged["rank_by_tags"], tagged["limit"], tagged["max_mana_value"]) == (
+        ["land-ramp", "ramp"], True, 10, 3)
+    assert worded["text"] == "ramp" and worded["limit"] == 10 and "oracle_tags" not in worded
+    assert [t["tag"] for t in result["tags"]] == ["land-ramp", "ramp"] and "find_cards" in result["next"]
+    assert result["tags"][0]["about"] and "about" not in result["tags"][1]          # no description, no about
+    names = [c["name"] for c in result["cards"]]
+    assert names == [c["name"] for c in SEARCHED]                      # the card both searches found is there once
+    assert [c["found_by"] for c in result["cards"]] == ["tags land-ramp"] * 3 + ["words"] * 2
+    assert not any("text" in c for c in result["cards"]) and not run.texts_given
+    first, last = run.found[SEARCHED[0]["oracle_id"]], run.found[SEARCHED[4]["oracle_id"]]
+    assert (first.source, first.inputs) == ("search", {"max_mana_value": 3, "oracle_tags": ["land-ramp"]})
+    assert last.inputs == {"max_mana_value": 3, "words": "ramp"}
+
+
+def test_find_cards_asks_for_up_to_40_tags(full):
+    run, _ = full
+    asked = []
+    real = run.client.oracle_tags
+    run.client.oracle_tags = lambda words, limit=10: asked.append(limit) or real(words, limit)
+    call(run, "find_cards", about="ramp")
+    assert asked == [40]
+
+
+def test_find_cards_searches_the_words_a_card_text_would_have(full):
+    run, service = full
+    call(run, "find_cards", about="Cast spells from your opponents' decks, please")
+    assert [r[2]["text"] for r in service.requests if r[1].endswith("/search")] == ["cast spell opponent deck please"]
+    service.requests.clear()
+    call(run, "find_cards", about="what is it for")                  # nothing left to search by words
+    assert not [r for r in service.requests if r[1].endswith("/search")]
+
+
+def test_find_cards_with_words_no_tag_matches(full):
+    run, service = full
+    result = call(run, "find_cards", about="zzzz")
+    assert result["tags"] == [] and "No tag matches" in result["next"]
+    assert [r[2]["text"] for r in service.requests if r[1].endswith("/search")] == ["zzzz"]
+    assert {c["found_by"] for c in result["cards"]} == {"words"}
+
+
+def test_find_cards_with_tags_searches_all_of_them_most_first_with_text_for_the_first(full, monkeypatch):
+    run, service = full
+    monkeypatch.setattr(card_tools, "TAGGED_WITH_TEXT", 2)
+    service.search_reply = _reply(SEARCHED, total=80, held=("land-ramp", "ramp"))
+    result = call(run, "find_cards", tags=[" Land-Ramp ", "ramp", "ramp", ""], job="Card Advantage")
+    body = service.requests[0][2]
+    assert body["oracle_tags"] == ["land-ramp", "ramp"] and body["rank_by_tags"] and body["most_played_first"]
+    assert body["limit"] == 25 and body["job"] == "card_advantage"
+    assert result["total"] == 80 and "80 cards in all" in result["more"]
+    assert ["text" in c for c in result["cards"]] == [True, True, False, False, False]
+    assert set(run.texts_given) == {c["oracle_id"] for c in SEARCHED[:2]}
+    assert all(c["found_by"] == "tags land-ramp, ramp" for c in result["cards"])
+    e = run.found[SEARCHED[3]["oracle_id"]]
+    assert e.inputs == {"job": "card_advantage", "oracle_tags": ["land-ramp", "ramp"]} and e.position == 4
+
+
+def test_find_cards_bad_input(full):
+    run, service = full
+    for args in ({}, {"about": " "}, {"about": "ramp", "tags": ["ramp"]}, {"tags": ["a"] * 11}, {"about": "x", "deck": 1}):
+        assert call(run, "find_cards", **args)["error"] == "bad_input", args
+    service.break_with = (422, "No oracle tag is called zz. Close tags: land-ramp.")
+    result = call(run, "find_cards", tags=["zz"])
+    assert result["error"] == "bad_input" and "land-ramp" in result["message"] and not run.found
 
 
 # ---- where cards were found -------------------------------------------------------------------------------------

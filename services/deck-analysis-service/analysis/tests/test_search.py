@@ -195,3 +195,24 @@ def test_trivia_tags_are_skipped_unless_kept(slug, skip):
 def test_the_lookup_leaves_trivia_out(client):  # noqa: F811
     found = client.get("/oracle-tags", params={"q": "name", "limit": 25}).json()["tags"]
     assert not any(oracle_tags.skipped(t["slug"]) for t in found)
+
+
+def test_rank_by_tags_puts_the_most_rare_listed_tags_first(client, conn, deck):  # noqa: F811
+    listed = ["land-ramp", "spot-removal", "ramp"]
+    weights = oracle_tags.weights(conn)
+    found = _search(client, oracle_tags=listed, rank_by_tags=True, limit=50)
+    plain = _search(client, oracle_tags=listed, limit=50)
+    assert found["cards"] and found["total"] == plain["total"]
+    tags = _tags(conn, [c["oracle_id"] for c in found["cards"]])
+    held = [sum(weights[s] for s in tags[c["oracle_id"]] & set(listed)) for c in found["cards"]]
+    assert held == sorted(held, reverse=True)
+    for c in found["cards"]:
+        assert c["shared_tags"] and set(c["shared_tags"]) <= tags[c["oracle_id"]] & set(listed)
+    assert all(c.get("shared_tags") is None for c in plain["cards"])
+
+
+def test_rank_by_tags_needs_tags_and_the_lookup_gives_up_to_40(client, deck):  # noqa: F811
+    response = client.post(URL, json={"rank_by_tags": True})
+    assert response.status_code == 422 and "needs oracle_tags" in response.json()["error"]["message"]
+    assert len(client.get("/oracle-tags", params={"q": "creature", "limit": 40}).json()["tags"]) > 25
+    assert client.get("/oracle-tags", params={"q": "creature", "limit": 41}).status_code == 422

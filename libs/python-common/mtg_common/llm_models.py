@@ -514,7 +514,11 @@ class CardSearchRequest(BaseModel):
     oracle_tags: list[str] | None = Field(
         None,
         description="Scryfall oracle tag slugs (GET /oracle-tags). A card matches if it has at least one of them.",
-        max_length=5,
+        max_length=40,
+    )
+    rank_by_tags: bool | None = Field(
+        False,
+        description="With oracle_tags: rank by the weight of the listed tags each card has, weighed as for like_oracle_id, before the usual order.",
     )
     like_oracle_id: str | None = Field(
         None,
@@ -555,7 +559,7 @@ class FoundCard(BaseModel):
     price_usd: float | None = None
     shared_tags: list[str] | None = Field(
         None,
-        description="With like_oracle_id: the oracle tags it shares with that card, the rarest first.",
+        description="With like_oracle_id: the oracle tags it shares with that card. With rank_by_tags: the listed tags it has. The rarest first.",
         max_length=5,
     )
 

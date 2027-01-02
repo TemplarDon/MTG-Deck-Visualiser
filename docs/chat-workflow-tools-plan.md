@@ -78,15 +78,15 @@ A tag matches if any word is in its name or description, so the lookup finds the
 One of `about` or `tags` is needed. The search always keeps to the deck's colours and Commander legality, and leaves out cards already in the deck.
 
 **With `about`:**
-1. Every tag the lookup matches, up to 40, each with its one-line description and card count. This is about 2,500 characters.
+1. Every tag the lookup matches, up to 40, each with its description cut to 60 characters (left out when it has none) and card count.
 2. The 10 cards that hold the most of those tags, each weighted by how rare it is, with the tags each card holds.
-3. A search by the words in `about`, best 10 by the usual order.
+3. A search by the words in `about`, best 10 by the usual order. Small words (from, the, your…) and plural s are dropped first, because a card must have every word.
 
 The AI then picks the tags that fit and calls `find_cards` again with `tags`, or recommends from the cards already shown.
 
 **With `tags`:** every card that holds at least one chosen tag, ranked by the chosen tags it holds (each weighted by how rare it is), then most played.
-- The best 30 are shown by name with their tags, and the best 10 also with their text.
-- The result says how many cards there are in all. When there are more than 30, the AI can narrow by `job`, `card_type` or mana value, or read any card's text with `get_cards`.
+- The best 25 are shown by name with their tags, and the best 10 also with their text, so the result stays under the 8,000-character limit.
+- The result says how many cards there are in all. When there are more than 25, the AI can narrow by `job`, `card_type` or mana value, or read any card's text with `get_cards`.
 
 Each card says what found it (`"found_by": "tags theft-cast, cast-from-graveyard"` or `"words"`).
 
@@ -185,7 +185,7 @@ So about 21,800 characters (about 5,500 tokens) go out before any tool result, t
 | Where | What |
 | --- | --- |
 | `analysis/tests/test_search.py` | `like_oracle_id` (step 1) |
-| `llm/tests/test_chat_tools.py` | `find_cards`: `about` gives tags, a tag preview and a word search; `tags` searches every tag chosen and ranks by tags held; the total when over 30; what each card says found it, evidence for names shown without text. `find_similar`: a card in and out of the deck, a card with no tags, a bad name, the filters. `get_suggestions`: `in_deck` and `minimum` on job categories only, a job with no minimum |
+| `llm/tests/test_chat_tools.py` | `find_cards`: `about` gives tags, a tag preview and a word search; `tags` searches every tag chosen and ranks by tags held; the total when over 25; what each card says found it, evidence for names shown without text. `find_similar`: a card in and out of the deck, a card with no tags, a bad name, the filters. `get_suggestions`: `in_deck` and `minimum` on job categories only, a job with no minimum |
 | `llm/tests/test_chat_check.py` | The before and after line added by code, the AI's own line replaced, a refused what-if |
 | `llm/tests/chat_fakes.py` | The fake analysis service answers `like_oracle_id` |
 | Web app | `words.ts` for `find_cards`, `find_similar` and `like_card`; a Playwright check of the line under a card |
@@ -201,7 +201,7 @@ So about 21,800 characters (about 5,500 tokens) go out before any tool result, t
 
 - **Still the AI's choice:** which tool to call, and which of the cards found to recommend. This plan makes the common paths fixed, not the whole answer.
 - **Tag coverage:** `find_similar` and the tag searches depend on Scryfall's volunteer tags. New cards may have few tags at first, so `find_cards` always runs a word search as well.
-- **Result size:** 40 tags plus 20 cards, or 30 names plus 10 cards with text, comes near the 8,000-character limit for one result. The gate already drops whole cards from the end and says so.
+- **Result size:** measured on live data, 40 tags plus 20 cards, or 25 names plus 10 cards with text, stays under the 8,000-character limit for one result. If one goes over, the gate drops whole cards from the end and says so.
 - **Words the lookup can't match:** "save mana" never finds `cost-reducer`. The tool description asks for words as cards write them ("costs less", "spells cost"). If the trial still misses tags, that is the case for embeddings.
 - **Two more tools** in every request add about 300 tokens of descriptions, paid for by shorter descriptions of the others.
 - **A rule removed can be missed.** The trial compares answers before and after. A rule comes back only if the trial shows it was needed, and then as a check in code where it can be.

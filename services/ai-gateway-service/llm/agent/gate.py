@@ -46,11 +46,13 @@ class ToolResult:
     texts: dict[str, str] = field(default_factory=dict)   # oracle_id -> name, of the cards whose rules text is in data
     changes: dict[str, Any] | None = None                 # try_changes: what was tried, with both sides
     found: dict[str, str] = field(default_factory=dict)   # oracle_id -> name, of the cards this tool found, in its order
+    found_by: dict[str, dict[str, Any]] = field(default_factory=dict)  # oracle_id -> the search inside the tool that
+                                                          # found it, where that is not the tool's own inputs
 
 
 # The tools whose cards count as found, and how the page names each. get_cards is not one: it reads a card the AI had
 # already chosen.
-FINDERS = {"search_cards": "search", "get_suggestions": "suggestions", "find_combos": "combos"}
+FINDERS = {"search_cards": "search", "find_cards": "search", "get_suggestions": "suggestions", "find_combos": "combos"}
 
 
 @dataclass(frozen=True)
@@ -167,7 +169,7 @@ async def run_tool(run: Run, tool: Tool, args: dict[str, Any]) -> str:
     # Only cards still in the text after shortening: the AI never saw the others.
     shown = [i for i, name in result.found.items() if as_json(name) in text]
     for position, oracle_id in enumerate(shown, 1):
-        run.note_found(oracle_id, Evidence(FINDERS[tool.name], dict(args), position))
+        run.note_found(oracle_id, Evidence(FINDERS[tool.name], result.found_by.get(oracle_id, dict(args)), position))
     if result.changes:
         run.changes = result.changes
     step.update(outcome=result.data.get("error", "ok"), seconds=round(time.monotonic() - started, 2))

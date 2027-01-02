@@ -227,7 +227,7 @@ type ClientInterface interface {
 	// with any type of body and a specified content type.
 	//
 	// Legal cards in the deck's colours that are not in it, ranked like the suggestions: support for the deck's themes, then
-	// popularity; or by popularity alone; or, with like_oracle_id, by the oracle tags shared with that card first.
+	// popularity; or by popularity alone; or, with like_oracle_id or rank_by_tags, by the weight of oracle tags first.
 	// Nothing is stored and no AI is called.
 	SearchCardsWithBody(ctx context.Context, deckVersionId int64, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -235,7 +235,7 @@ type ClientInterface interface {
 	// Takes a body of the `application/json` content type.
 	//
 	// Legal cards in the deck's colours that are not in it, ranked like the suggestions: support for the deck's themes, then
-	// popularity; or by popularity alone; or, with like_oracle_id, by the oracle tags shared with that card first.
+	// popularity; or by popularity alone; or, with like_oracle_id or rank_by_tags, by the weight of oracle tags first.
 	// Nothing is stored and no AI is called.
 	SearchCards(ctx context.Context, deckVersionId int64, body SearchCardsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -384,7 +384,7 @@ func (c *Client) GetFocus(ctx context.Context, deckVersionId int64, params *GetF
 // with any type of body and a specified content type.
 //
 // Legal cards in the deck's colours that are not in it, ranked like the suggestions: support for the deck's themes, then
-// popularity; or by popularity alone; or, with like_oracle_id, by the oracle tags shared with that card first.
+// popularity; or by popularity alone; or, with like_oracle_id or rank_by_tags, by the weight of oracle tags first.
 // Nothing is stored and no AI is called.
 func (c *Client) SearchCardsWithBody(ctx context.Context, deckVersionId int64, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewSearchCardsRequestWithBody(c.Server, deckVersionId, contentType, body)
@@ -402,7 +402,7 @@ func (c *Client) SearchCardsWithBody(ctx context.Context, deckVersionId int64, c
 // Takes a body of the `application/json` content type.
 //
 // Legal cards in the deck's colours that are not in it, ranked like the suggestions: support for the deck's themes, then
-// popularity; or by popularity alone; or, with like_oracle_id, by the oracle tags shared with that card first.
+// popularity; or by popularity alone; or, with like_oracle_id or rank_by_tags, by the weight of oracle tags first.
 // Nothing is stored and no AI is called.
 func (c *Client) SearchCards(ctx context.Context, deckVersionId int64, body SearchCardsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewSearchCardsRequest(c.Server, deckVersionId, body)
@@ -1285,7 +1285,7 @@ type ClientWithResponsesInterface interface {
 	// with any type of body and a specified content type.
 	//
 	// Legal cards in the deck's colours that are not in it, ranked like the suggestions: support for the deck's themes, then
-	// popularity; or by popularity alone; or, with like_oracle_id, by the oracle tags shared with that card first.
+	// popularity; or by popularity alone; or, with like_oracle_id or rank_by_tags, by the weight of oracle tags first.
 	// Nothing is stored and no AI is called.
 	//
 	// Returns a wrapper object for the known response body format(s).
@@ -1295,7 +1295,7 @@ type ClientWithResponsesInterface interface {
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
 	// Legal cards in the deck's colours that are not in it, ranked like the suggestions: support for the deck's themes, then
-	// popularity; or by popularity alone; or, with like_oracle_id, by the oracle tags shared with that card first.
+	// popularity; or by popularity alone; or, with like_oracle_id or rank_by_tags, by the weight of oracle tags first.
 	// Nothing is stored and no AI is called.
 	SearchCardsWithResponse(ctx context.Context, deckVersionId int64, body SearchCardsJSONRequestBody, reqEditors ...RequestEditorFn) (*SearchCardsResponse, error)
 
@@ -2018,7 +2018,7 @@ func (c *ClientWithResponses) GetFocusWithResponse(ctx context.Context, deckVers
 // with any type of body and a specified content type.
 //
 // Legal cards in the deck's colours that are not in it, ranked like the suggestions: support for the deck's themes, then
-// popularity; or by popularity alone; or, with like_oracle_id, by the oracle tags shared with that card first.
+// popularity; or by popularity alone; or, with like_oracle_id or rank_by_tags, by the weight of oracle tags first.
 // Nothing is stored and no AI is called.
 //
 // Returns a wrapper object for the known response body format(s).
@@ -2034,7 +2034,7 @@ func (c *ClientWithResponses) SearchCardsWithBodyWithResponse(ctx context.Contex
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
 // Legal cards in the deck's colours that are not in it, ranked like the suggestions: support for the deck's themes, then
-// popularity; or by popularity alone; or, with like_oracle_id, by the oracle tags shared with that card first.
+// popularity; or by popularity alone; or, with like_oracle_id or rank_by_tags, by the weight of oracle tags first.
 // Nothing is stored and no AI is called.
 func (c *ClientWithResponses) SearchCardsWithResponse(ctx context.Context, deckVersionId int64, body SearchCardsJSONRequestBody, reqEditors ...RequestEditorFn) (*SearchCardsResponse, error) {
 	rsp, err := c.SearchCards(ctx, deckVersionId, body, reqEditors...)

@@ -210,7 +210,7 @@ def post_search(deck_version_id: int, request: CardSearchRequest, conn=Depends(g
 
 
 @app.get("/oracle-tags", response_model=OracleTagList)
-def get_oracle_tags(q: str = Query(..., min_length=1, max_length=200), limit: int = Query(10, ge=1, le=25),
+def get_oracle_tags(q: str = Query(..., min_length=1, max_length=200), limit: int = Query(10, ge=1, le=40),
                     conn=Depends(get_conn)) -> OracleTagList:
     return OracleTagList(tags=oracle_tags.find(conn, q, limit))
 

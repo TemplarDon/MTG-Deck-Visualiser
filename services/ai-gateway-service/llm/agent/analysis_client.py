@@ -55,9 +55,10 @@ class AnalysisClient:
         return CardSearchResult.model_validate(
             self._send("POST", "/search", json=request.model_dump(mode="json", exclude_none=True)))
 
-    def oracle_tags(self, words: str) -> list[OracleTag]:
+    def oracle_tags(self, words: str, limit: int = 10) -> list[OracleTag]:
         """Not about the deck, so outside its path."""
-        return OracleTagList.model_validate(self._send("GET", "/oracle-tags", params={"q": words}, deck=False)).tags
+        return OracleTagList.model_validate(
+            self._send("GET", "/oracle-tags", params={"q": words, "limit": limit}, deck=False)).tags
 
     def what_if(self, add: list[str], cut: list[str]) -> WhatIfResult:
         request = WhatIfRequest(add=add, cut=cut, intent=self._intent,
