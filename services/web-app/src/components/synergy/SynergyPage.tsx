@@ -62,10 +62,18 @@ function Workspace({ deck, deckId }: { deck: DeckDetail; deckId: number }) {
   const kw = raw.kw && model.keywordById.has(raw.kw) ? raw.kw : defaultKeyword(model);
   const card = raw.card && model.cardById.has(raw.card) ? raw.card : defaultCard(model);
   const current: SynergyQuery = { view: raw.view, kw, card };
+  const urlKey = searchParams.toString();
+  // The last query this page pushed, and the URL it was pushed from. router.push commits later (a transition,
+  // slow on a cold server), so a second click before then must build on the pushed query, not the rendered one,
+  // or it drops the first pick. Once the URL changes (the push landed, or Back), the rendered query wins again.
+  const pending = useRef<{ from: string; q: SynergyQuery } | null>(null);
 
   /** Moves to another view or selection. Writes the resolved values, so the URL always names what is shown. */
   function go(patch: Partial<SynergyQuery>) {
-    router.push(queryHref(pathname ?? `/decks/${deckId}/synergy`, { ...current, ...patch }), { scroll: false });
+    const base = pending.current?.from === urlKey ? pending.current.q : current;
+    const next = { ...base, ...patch };
+    pending.current = { from: urlKey, q: next };
+    router.push(queryHref(pathname ?? `/decks/${deckId}/synergy`, next), { scroll: false });
   }
 
   function onTabKey(e: KeyboardEvent<HTMLButtonElement>, index: number) {
