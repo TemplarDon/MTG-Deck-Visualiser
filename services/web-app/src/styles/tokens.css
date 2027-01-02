@@ -44,6 +44,18 @@
   --star-line: rgb(159 176 255 / 0.35); /* constellation lines */
   --scrim: rgb(11 14 26 / 0.75); /* night behind an overlay */
 
+  /* One segmented control everywhere (build plan step 8): Synergy views, Cards to add / cut, Group by, View, S/M/L,
+     the side panel and Enablers / Payoffs. Page-level tabs (the deck bar) keep their underline instead. */
+  --seg-bg: var(--bg-header);
+  --seg-border: var(--border);
+  --seg-radius: var(--radius);
+  --seg-item-radius: var(--radius-sm);
+  --seg-text: var(--text-soft);
+  --seg-hover: var(--surface-raised);
+  --seg-on-bg: var(--select-bg);
+  --seg-on-text: var(--select-text);
+  --seg-on-ring: inset 0 0 0 1px var(--select);
+
   /* mana colours (pip background / text) */
   --mana-w-bg: #f3e7b8; --mana-w-fg: #2a2410;
   --mana-u-bg: #9cc3ec; --mana-u-fg: #0b1a2b;
@@ -57,7 +69,23 @@
   --font-body: var(--font-plex-sans), "IBM Plex Sans", sans-serif;
   --font-mono: var(--font-plex-mono), "IBM Plex Mono", monospace;
 
+  /* type sizes (build plan step 10). Nothing below 12px. */
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-md: 14px;
+  --text-base: 15px;
+  --text-lg: 16px;
+  --text-xl: 18px;
+  --text-2xl: 22px;
+  --text-3xl: 30px;
+  --text-4xl: 34px;
+
+  /* shadows: 1 for things raised a little (tooltips, hubs), 2 for menus, dialogs and the card preview */
+  --shadow-1: 0 4px 18px rgb(0 0 0 / 0.3);
+  --shadow-2: 0 14px 32px rgb(0 0 0 / 0.55);
+
   /* shape and motion */
+  --radius-xs: 4px;
   --radius-sm: 6px;
   --radius: 10px;
   --radius-lg: 14px;

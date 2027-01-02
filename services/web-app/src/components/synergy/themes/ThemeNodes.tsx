@@ -1,5 +1,6 @@
 "use client";
-/** Custom React Flow nodes for the Themes canvas: a theme hub (a named pill) and a card (art or a dot, name on demand). */
+/** Custom React Flow nodes for the Themes canvas, drawn as a constellation: a theme hub is a named star in the theme's
+ *  colour, and a card is its art or a dot, name on demand (build plan step 9). */
 import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
 import { motion, useReducedMotion } from "motion/react";
 import { memo } from "react";
@@ -23,14 +24,8 @@ function HubNodeView({ data }: NodeProps<Node>) {
   const reduced = useReducedMotion();
   return (
     <motion.div
-      className={styles.hub}
-      style={{
-        width: "100%",
-        height: "100%",
-        background: d.active ? d.color : "var(--surface)",
-        borderColor: d.color,
-        color: d.active ? "var(--bg)" : "var(--text-strong)",
-      }}
+      className={d.active ? `${styles.hub} ${styles.hubOn}` : styles.hub}
+      style={{ width: "100%", height: "100%" }}
       initial={reduced ? false : { opacity: 0, scale: 0.8 }}
       animate={{ opacity: 1, scale: 1 }}
       transition={{ duration: reduced ? 0 : 0.35, delay: reduced ? 0 : d.index * 0.03 }}
@@ -43,9 +38,9 @@ function HubNodeView({ data }: NodeProps<Node>) {
         aria-pressed={d.active}
         onClick={d.onSelect}
       >
-        <span className={styles.hubTag} style={{ background: d.color }} aria-hidden="true">
-          {d.abbr}
-        </span>
+        <svg className={styles.hubStar} width="26" height="26" viewBox="0 0 24 24" aria-hidden="true" style={{ color: d.color }}>
+          <path d="M12 0 14.6 9.4 24 12 14.6 14.6 12 24 9.4 14.6 0 12 9.4 9.4Z" fill="currentColor" />
+        </svg>
         <span className={styles.hubName}>{d.name}</span>
         {d.ai ? <AiKeywordTag /> : null}
         <span className={styles.hubCount} aria-hidden="true">

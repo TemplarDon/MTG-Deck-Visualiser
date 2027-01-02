@@ -75,27 +75,30 @@ function parseBody(body: string): Block[] {
   return blocks;
 }
 
-function Sections({ sections }: { sections: Section[] }) {
+/** The sections side by side. Short: the first (Game plan) in full and the others cut to a few lines. */
+function Sections({ sections, short = false }: { sections: Section[]; short?: boolean }) {
   return (
     <div className={s.sectionGrid}>
-      {sections.map((sec) => (
+      {sections.map((sec, n) => (
         <div key={sec.heading} className={s.sectionItem}>
           <h3 className={s.sectionHead}>{sec.heading}</h3>
-          {parseBody(sec.body).map((b, i) =>
-            b.kind === "list" ? (
-              <ul key={i} className={s.bullets}>
-                {b.items.map((item, j) => (
-                  <li key={j}>
-                    <CardText text={item} />
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p key={i} className={s.sectionBody}>
-                <CardText text={b.text} />
-              </p>
-            ),
-          )}
+          <div className={short && n > 0 ? s.sectionCut : undefined}>
+            {parseBody(sec.body).map((b, i) =>
+              b.kind === "list" ? (
+                <ul key={i} className={s.bullets}>
+                  {b.items.map((item, j) => (
+                    <li key={j}>
+                      <CardText text={item} />
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p key={i} className={s.sectionBody}>
+                  <CardText text={b.text} />
+                </p>
+              ),
+            )}
+          </div>
         </div>
       ))}
     </div>
@@ -115,6 +118,8 @@ export function AIReview({ deckId }: { deckId: number }) {
   const summary = useReview(deckId, "summary");
   const deep = useReview(deckId, "deep");
   const [open, setOpen] = useState(readOpenChoice);
+  // Open at the Game plan with the other sections cut short; "Read all" shows them in full (finding B3).
+  const [readAll, setReadAll] = useState(false);
   const [requesting, setRequesting] = useState(false);
   const [deepError, setDeepError] = useState<string | null>(null);
 
@@ -181,7 +186,16 @@ export function AIReview({ deckId }: { deckId: number }) {
             </div>
           ) : null}
 
-          {sum && summaryReady ? <Sections sections={sum.sections ?? []} /> : null}
+          {sum && summaryReady ? (
+            <>
+              <Sections sections={sum.sections ?? []} short={!readAll} />
+              {(sum.sections ?? []).length > 1 ? (
+                <button type="button" className={s.readAll} aria-expanded={readAll} onClick={() => setReadAll((v) => !v)}>
+                  {readAll ? "Show less" : "Read all"}
+                </button>
+              ) : null}
+            </>
+          ) : null}
 
           {sum && (sum.status === "off" || sum.status === "failed") ? (
             <Note

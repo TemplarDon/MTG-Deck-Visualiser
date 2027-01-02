@@ -5,13 +5,15 @@ import { colourNames } from "@/components/ui";
 import { useRouter } from "next/navigation";
 import { DeleteDeckButton } from "@/components/ui/DeleteDeckButton";
 import { RecheckDeckAI } from "@/components/ai/RecheckDeckAI";
+import { artImage } from "@/components/ui/cardImage";
 import s from "./deck.module.css";
 
 const SITE_NAMES: Record<string, string> = { archidekt: "Archidekt", text: "Text list" };
 
 /**
- * Kicker line (colours, source), the deck name, and on the right the card controls, Re-check all cards with AI
- * and Delete deck. onAIStarted runs once a re-check of every card has been queued.
+ * The commander banner: the commander's painting on the right, fading into the night on the left, with the kicker line
+ * (colours, source) and the deck's tools over it. The deck name is already in the deck bar above, so the h1 is for
+ * screen readers only (build plan steps 6 and 7). onAIStarted runs once a re-check of every card has been queued.
  */
 export function DeckHeader({ deck, controls, onAIStarted }: { deck: DeckDetail; controls?: ReactNode; onAIStarted?: () => void }) {
   const router = useRouter();
@@ -19,8 +21,15 @@ export function DeckHeader({ deck, controls, onAIStarted }: { deck: DeckDetail; 
   const colours = colourNames(deck.analysis.stats.color_identity);
   // A text list has no page to link to, so it shows as "Text list" with no link and no "link" suffix.
   const isText = deck.source_site === "text";
+  const commander = deck.analysis.cards.find((c) => c.board === "commander");
+  const art = artImage(commander?.image_uris);
   return (
-    <header className={s.header}>
+    <header className={`${s.header} starfield`}>
+      {art ? (
+        // Plain img on purpose: the picture is decoration behind the header, and Scryfall URLs are used as-is.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img className={s.headerArt} src={art} alt="" aria-hidden="true" decoding="async" />
+      ) : null}
       <div className={s.kicker}>
         Commander · {colours} · Imported from{" "}
         {deck.source_url ? (
@@ -35,7 +44,7 @@ export function DeckHeader({ deck, controls, onAIStarted }: { deck: DeckDetail; 
         )}
       </div>
       <div className={s.titleRow}>
-        <h1 className={s.title}>{deck.name}</h1>
+        <h1 className="visually-hidden">{deck.name}</h1>
         <div className={s.headTools}>
           <RecheckDeckAI deckId={deck.id} onStarted={() => onAIStarted?.()} />
           <DeleteDeckButton deckId={deck.id} deckName={deck.name} onDeleted={() => router.push("/")} />

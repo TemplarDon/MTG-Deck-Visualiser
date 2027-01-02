@@ -17,6 +17,7 @@ import { SidePanel, type PanelName } from "@/components/deck/SidePanel";
 import { StaleBanner } from "@/components/deck/StaleBanner";
 import { DeckThemes, SummaryTiles } from "@/components/deck/SummaryTiles";
 import ai from "@/components/deck/ai.module.css";
+import { StarDivider } from "@/components/ui/StarDivider";
 import s from "@/components/deck/deck.module.css";
 import { registerCards } from "@/components/ui/cardRegistry";
 
@@ -150,6 +151,7 @@ export default function DeckPage() {
       <div className={s.body}>
         <div className={ai.row}>
           <AIReview deckId={deck.id} />
+          <StarDivider className={ai.rowDivider} />
         </div>
         <CardStacks cards={analysis.cards} keywords={analysis.keywords} mode={mode} view={view} size={size} selectedId={selected} onSelect={selectCard} />
         <SidePanel

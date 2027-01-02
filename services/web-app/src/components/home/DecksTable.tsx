@@ -8,6 +8,7 @@ import s from "./home.module.css";
 import { DeleteDeckButton } from "@/components/ui/DeleteDeckButton";
 import { registerCards } from "@/components/ui/cardRegistry";
 import { CardText } from "@/components/ui/CardText";
+import { artImage } from "@/components/ui/cardImage";
 
 /** Commander names joined with " & ", e.g. "Tymna & Kraum". */
 function commanderNames(deck: DeckSummary): string {
@@ -22,6 +23,24 @@ function bracketNote(deck: DeckSummary): { text: string; warn: boolean } | null 
   return { text: "matches your aim", warn: false };
 }
 
+/** A strip of the commander's painting at the start of the row, so the list reads as a shelf of decks. */
+function DeckArt({ deck }: { deck: DeckSummary }) {
+  const src = deck.commanders.map((c) => artImage(c.image_uris)).find(Boolean);
+  if (!src) return <span className={s.art} aria-hidden="true" />;
+  // Plain img on purpose: Scryfall URLs are used as-is.
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img className={s.art} src={src} alt="" aria-hidden="true" loading="lazy" decoding="async" />;
+}
+
+/** A small 0-10 meter under the power number. */
+function PowerMeter({ power }: { power: number }) {
+  return (
+    <span className={s.meter} aria-hidden="true">
+      <span className={s.meterFill} style={{ width: `${Math.max(0, Math.min(10, power)) * 10}%` }} />
+    </span>
+  );
+}
+
 function DeckRow({ deck, onDeleted }: { deck: DeckSummary; onDeleted: (id: number) => void }) {
   registerCards(deck.commanders);
   const note = bracketNote(deck);
@@ -29,9 +48,12 @@ function DeckRow({ deck, onDeleted }: { deck: DeckSummary; onDeleted: (id: numbe
     <tr>
       <th scope="row" className={s.rowHead}>
         <Link href={`/decks/${deck.id}`} className={s.nameLink}>
-          <span className={s.deckName}>{deck.name}</span>
-          <span className={s.deckMeta}>
-            <CardText text={commanderNames(deck)} /> · {openedText(deck)}
+          <DeckArt deck={deck} />
+          <span className={s.nameText}>
+            <span className={s.deckName}>{deck.name}</span>
+            <span className={s.deckMeta}>
+              <CardText text={commanderNames(deck)} /> · {openedText(deck)}
+            </span>
           </span>
         </Link>
       </th>
@@ -49,6 +71,7 @@ function DeckRow({ deck, onDeleted }: { deck: DeckSummary; onDeleted: (id: numbe
           <>
             <span className={s.power}>{deck.power.toFixed(1)}</span>
             <span className={s.powerScale}> / 10</span>
+            <PowerMeter power={deck.power} />
           </>
         ) : (
           <span className={s.none}>n/a</span>
@@ -114,12 +137,12 @@ export function DecksTable({
     <table className={s.table} aria-label="Saved decks">
       <thead>
         <tr>
-          <th scope="col" style={{ width: "34%" }}>Deck</th>
-          <th scope="col" style={{ width: "14%" }}>Colours</th>
+          <th scope="col" style={{ width: "42%" }}>Deck</th>
+          <th scope="col" style={{ width: "10%" }}>Colours</th>
           <th scope="col" style={{ width: "18%" }}>Bracket</th>
           <th scope="col" style={{ width: "12%" }}>Power</th>
-          <th scope="col" style={{ width: "12%" }}>Source</th>
-          <th scope="col" style={{ width: "10%" }}>Actions</th>
+          <th scope="col" style={{ width: "10%" }}>Source</th>
+          <th scope="col" style={{ width: "8%" }}>Actions</th>
         </tr>
       </thead>
       <tbody>

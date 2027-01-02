@@ -207,8 +207,10 @@ export function buildThemeFlow(input: ThemeFlowInput): ThemeFlow {
       data: data as unknown as Record<string, unknown>,
     };
     cardNodes.push(partner ? partnerNode(node, partner.color, partner.delay) : node);
-    for (const h of hubs) {
+    for (const [n, h] of hubs.entries()) {
       const onEdge = spot ? selected : h === hubKeyword || selected;
+      // Constellation lines: a card's line to its own theme is solid, a bridge card's lines to its other themes dashed.
+      const bridge = n > 0;
       const color = keywordOf(model, h).color;
       edges.push({
         id: `${cardNodeId(id)}>${hubId(h)}`,
@@ -220,7 +222,7 @@ export function buildThemeFlow(input: ThemeFlowInput): ThemeFlow {
           : { type: "default", animated: !spot && h === hubKeyword }),
         className: onEdge ? undefined : "is-faded",
         selectable: false,
-        style: { stroke: color, strokeWidth: selected ? 2 : 1.2, opacity: 0.6 },
+        style: { stroke: color, strokeWidth: selected ? 2 : 1.1, opacity: 0.55, strokeDasharray: bridge ? "4 5" : undefined },
       });
     }
   }

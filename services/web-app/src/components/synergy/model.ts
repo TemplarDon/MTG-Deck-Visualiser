@@ -4,13 +4,14 @@
  */
 import type { AnalysedCard, DeckAnalysis, KeywordDef, KeywordMap, Themes } from "@/api/client";
 import { cardsById } from "@/components/deck/model";
+import { NEUTRAL_COLOUR } from "@/components/graph/tokens";
 
 export type KeywordStat = KeywordMap["keywords"][number];
 export type KeywordPair = KeywordMap["pairs"][number];
 export type Theme = Themes["themes"][number];
 
 /** Colour for a keyword id that the analysis doesn't define. */
-const FALLBACK_COLOUR = "#8E94A2";
+const FALLBACK_COLOUR = NEUTRAL_COLOUR;
 
 export type SynergyModel = {
   analysis: DeckAnalysis;

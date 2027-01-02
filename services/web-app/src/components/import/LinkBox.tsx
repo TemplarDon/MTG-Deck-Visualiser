@@ -46,20 +46,19 @@ export function LinkBox({ url, onUrlChange, onFetch, fetching, hasIssue }: Props
       </form>
 
       {sources.data ? (
-        <ul className={s.sites} aria-label="Supported sites">
-          {sources.data.sources.map((site) =>
-            site.status === "supported" ? (
-              <li key={site.id} className={`${s.site} ${s.siteOn}`}>
-                <span aria-hidden="true">✓</span>
-                {site.name}
-              </li>
-            ) : (
-              <li key={site.id} className={`${s.site} ${s.siteLater}`}>
-                {`${site.name} · ${site.note}`}
-              </li>
-            ),
-          )}
-        </ul>
+        // One line instead of a pill per site (finding B7): the sites that work now, then those that come later.
+        <p className={s.sites} aria-label="Supported sites">
+          <span className={s.siteOn}>
+            <span aria-hidden="true">✓ </span>
+            {sources.data.sources.filter((x) => x.status === "supported").map((x) => x.name).join(", ")} now
+          </span>
+          {sources.data.sources.some((x) => x.status !== "supported") ? (
+            <span className={s.siteLater}>
+              {" · "}
+              {sources.data.sources.filter((x) => x.status !== "supported").map((x) => x.name).join(", ")} later
+            </span>
+          ) : null}
+        </p>
       ) : null}
     </div>
   );

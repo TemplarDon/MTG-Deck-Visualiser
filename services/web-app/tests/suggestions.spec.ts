@@ -31,7 +31,7 @@ test("the gaps say what is short and list cards to add", async ({ page }) => {
 
 test("a category shows its own cards with the themes they support", async ({ page }) => {
   const removal = data.categories.find((c) => c.id === "removal")!;
-  await page.getByRole("button", { name: "Removal", exact: true }).click();
+  await page.getByLabel("Role").selectOption({ label: "Removal" });
   const section = page.getByRole("region", { name: "Removal", exact: true });
   await expect(section.getByRole("article")).toHaveCount(removal.cards.length);
   await expect(section.getByRole("article").first()).toContainText(removal.cards[0].themes.join(" · "));

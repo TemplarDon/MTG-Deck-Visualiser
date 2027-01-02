@@ -1,21 +1,21 @@
 .wrap { display: flex; flex-direction: column; gap: 10px; }
 .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
 .badge {
-  padding: 2px 8px; border-radius: 6px; border: 1px dashed var(--warn-border);
-  color: var(--warn-text); font: 600 11px var(--font-mono); text-transform: uppercase; letter-spacing: .04em;
+  padding: 2px 8px; border-radius: var(--radius-sm); border: 1px dashed var(--warn-border);
+  color: var(--warn-text); font: 600 var(--text-xs) var(--font-mono); text-transform: uppercase; letter-spacing: .04em;
 }
 .group { display: flex; align-items: center; gap: 8px; }
-.groupLabel { color: var(--text-muted); font-size: 13px; }
-.seg { display: flex; gap: 2px; padding: 3px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
+.groupLabel { color: var(--text-muted); font-size: var(--text-sm); }
+.seg { display: flex; gap: 2px; padding: 3px; background: var(--seg-bg); border: 1px solid var(--seg-border); border-radius: var(--seg-radius); }
 .segBtn, .segOn {
-  min-height: 30px; padding: 0 12px; border: 0; border-radius: 7px; font-size: 13px;
-  background: transparent; color: var(--text-muted); transition: background-color var(--ease), color var(--ease);
+  min-height: 30px; padding: 0 12px; border: 0; border-radius: var(--seg-item-radius); font-size: var(--text-sm);
+  background: transparent; color: var(--seg-text); transition: background-color var(--ease), color var(--ease);
 }
-.segBtn:hover { background: var(--surface-active); color: var(--text); }
-.segOn { background: var(--surface-raised); color: var(--text); font-weight: 600; }
-.check { display: inline-flex; align-items: center; gap: 6px; color: var(--text-soft); font-size: 13px; cursor: pointer; }
+.segBtn:hover { background: var(--seg-hover); color: var(--text); }
+.segOn { background: var(--seg-on-bg); color: var(--seg-on-text); box-shadow: var(--seg-on-ring); font-weight: 600; }
+.check { display: inline-flex; align-items: center; gap: 6px; color: var(--text-soft); font-size: var(--text-sm); cursor: pointer; }
 .check input { accent-color: var(--select); width: 16px; height: 16px; }
-.legend { margin: 0; color: var(--text-muted); font-size: 13px; line-height: 1.5; max-width: 980px; }
+.legend { margin: 0; color: var(--text-muted); font-size: var(--text-sm); line-height: 1.5; max-width: 980px; }
 .legend b { color: var(--text-soft); }
 .canvas {
   position: relative; width: 100%; overflow: hidden;

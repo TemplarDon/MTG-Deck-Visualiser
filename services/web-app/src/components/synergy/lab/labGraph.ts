@@ -14,6 +14,7 @@ import { keywordOf, type SynergyModel } from "../model";
 import { strengthLabel, strengthStroke } from "../strength";
 import { isStrong } from "@/components/graph/motion";
 import { artImage } from "@/components/ui/cardImage";
+import { NEUTRAL_COLOUR } from "@/components/graph/tokens";
 
 export type LabNode = {
   id: string;
@@ -40,7 +41,7 @@ export type LabLink = {
 
 export type LabGraph = { nodes: LabNode[]; links: LabLink[] };
 
-const NEUTRAL = "#8E94A2";
+const NEUTRAL = NEUTRAL_COLOUR;
 
 function rolesOf(card: AnalysedCard, keyword: string): Set<string> {
   return new Set(card.tags.filter((t) => t.keyword === keyword).map((t) => t.role));

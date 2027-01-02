@@ -8,6 +8,8 @@ import { ApiError, BRACKET_NAMES } from "@/api/client";
 import type { KeywordDef } from "@/api/client";
 import { KeywordInfo } from "./KeywordInfo";
 import { AiKeywordTag, isAiKeyword } from "./AiKeyword";
+import { ManaSymbol } from "./ManaSymbol";
+export { ManaCost, ManaSymbol } from "./ManaSymbol";
 import s from "./ui.module.css";
 
 const MANA: Record<string, { bg: string; fg: string; name: string }> = {
@@ -28,7 +30,7 @@ export function colourNames(identity: string[]): string {
 }
 
 /**
- * Colour identity circles. Pass `colors` (e.g. ["B","R","G"]); an empty list shows one C circle.
+ * Colour identity as mana symbols. Pass `colors` (e.g. ["B","R","G"]); an empty list shows one C circle.
  * Pass `counts` to show a number beside each circle (pip counts).
  */
 export function ManaPips({ colors, counts }: { colors: string[]; counts?: Record<string, number> }) {
@@ -36,8 +38,8 @@ export function ManaPips({ colors, counts }: { colors: string[]; counts?: Record
   return (
     <span className={s.pips} role="img" aria-label={colourNames(colors)}>
       {list.map((c) => (
-        <span key={c} className={s.pip} style={{ background: MANA[c]?.bg, color: MANA[c]?.fg, "--pip": MANA[c]?.bg } as CSSProperties}>
-          {c}
+        <span key={c} className={counts ? s.pipWithCount : s.pipBare} style={{ "--pip": MANA[c]?.bg } as CSSProperties}>
+          <ManaSymbol symbol={c} size={counts ? 18 : 20} label={false} />
           {counts ? <span className={s.pipCount}>{counts[c] ?? 0}</span> : null}
         </span>
       ))}

@@ -4,15 +4,17 @@
 .statusBar {
   display: flex; flex-direction: column; gap: 8px; margin: 0 0 16px;
   padding: 12px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
-  font-size: 13px; color: var(--text-soft);
+  font-size: var(--text-sm); color: var(--text-soft);
 }
 .statusWarn { position: relative; padding-left: 34px; border-color: var(--warn-border); background: var(--warn-bg); color: var(--warn-text); }
 .statusWarn::before { content: "\25B2" / ""; position: absolute; left: 14px; top: 15px; color: var(--warn-text); font-size: 11px; line-height: 1; }
-.progressTrack { height: 4px; border-radius: 2px; background: var(--surface-active); overflow: hidden; }
+.progressTrack { height: 4px; border-radius: var(--radius-xs); background: var(--surface-active); overflow: hidden; }
 .progressFill { display: block; height: 100%; background: var(--ai-text); transition: width var(--ease); }
 
 /* Panel above the card stacks: a full-width row inside the Deck page body. */
-.row { flex: 1 1 100%; min-width: 0; }
+.row { position: relative; flex: 1 1 100%; min-width: 0; }
+/* The star divider sits in the gap under the AI row, so it adds no height above the cards. */
+.rowDivider { position: absolute; left: 0; right: 0; bottom: -16px; }
 
 .panel {
   display: flex; flex-direction: column; gap: 12px; padding: 16px 18px;
@@ -20,23 +22,23 @@
 }
 .panelHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
 .titleGroup { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.title { margin: 0; font-size: 16px; font-family: var(--font-display); color: var(--text-strong); }
+.title { margin: 0; font-size: var(--text-lg); font-family: var(--font-display); color: var(--text-strong); }
 .modelLabel {
-  padding: 2px 8px; border-radius: 6px; border: 1px solid var(--border);
-  font: 500 11px var(--font-mono); color: var(--text-muted);
+  padding: 2px 8px; border-radius: var(--radius-sm); border: 1px solid var(--border);
+  font: 500 var(--text-xs) var(--font-mono); color: var(--text-muted);
 }
 .toggle { min-height: 36px; padding: 0 10px; border-radius: var(--radius-sm); color: var(--text-soft); }
-.caveat { margin: 0; font-size: 12px; color: var(--text-muted); }
+.caveat { margin: 0; font-size: var(--text-xs); color: var(--text-muted); }
 .body { display: flex; flex-direction: column; gap: 14px; }
 /* Sections sit side by side on wide screens, one per row on phones. */
 .sectionGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 16px 24px; padding-top: 12px; border-top: 1px solid var(--border); }
 .sectionItem { min-width: 0; }
-.sectionHead { margin: 0 0 4px; font-size: 14px; font-family: var(--font-display); color: var(--text-strong); }
-.sectionBody { margin: 0; font-size: 13px; line-height: 1.55; color: var(--text-soft); }
+.sectionHead { margin: 0 0 4px; font-size: var(--text-md); font-family: var(--font-display); color: var(--text-strong); }
+.sectionBody { margin: 0; font-size: var(--text-sm); line-height: 1.55; color: var(--text-soft); }
 .sectionBody + .sectionBody { margin-top: 6px; }
-.bullets { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.55; color: var(--text-soft); }
-.muted { margin: 0; font-size: 13px; color: var(--text-muted); }
-.warnText { margin: 0; font-size: 13px; color: var(--warn-text); }
+.bullets { margin: 0; padding-left: 18px; font-size: var(--text-sm); line-height: 1.55; color: var(--text-soft); }
+.muted { margin: 0; font-size: var(--text-sm); color: var(--text-muted); }
+.warnText { margin: 0; font-size: var(--text-sm); color: var(--warn-text); }
 .skel { height: 14px; margin: 6px 0; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 
@@ -44,9 +46,20 @@
 .tagList { display: flex; flex-direction: column; gap: 8px; }
 .tagItem { display: flex; flex-direction: column; gap: 4px; }
 .source {
-  padding: 0 6px; border-radius: 4px; border: 1px solid var(--border-strong);
-  font: 600 11px var(--font-body); color: var(--text-soft);
+  padding: 0 6px; border-radius: var(--radius-xs); border: 1px solid var(--border-strong);
+  font: 600 var(--text-xs) var(--font-body); color: var(--text-soft);
 }
 .sourceAi { border-color: var(--ai-border); color: var(--ai-text); background: var(--ai-bg); }
 .linkRow { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; }
 .insightLink { display: inline-flex; align-items: center; min-height: 40px; font-weight: 600; }
+
+/* The AI summary opens short: every section after the first is cut to about three lines and fades out. */
+.sectionCut {
+  max-height: 4.6em; overflow: hidden;
+  mask-image: linear-gradient(to bottom, #000 55%, transparent);
+}
+.readAll {
+  align-self: flex-start; min-height: 32px; padding: 0; border: 0; background: transparent;
+  color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 3px;
+}
+.readAll:hover { color: var(--accent-hover); }

@@ -1,11 +1,11 @@
 .head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; }
-.title { font-size: 34px; }
-.sub { margin: 6px 0 0; color: var(--text-soft); font-size: 15px; }
+.title { font-size: var(--text-4xl); }
+.sub { margin: 6px 0 0; color: var(--text-soft); font-size: var(--text-base); }
 
 .importBtn {
   display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 22px;
   border-radius: var(--radius); background: var(--accent); color: var(--accent-ink);
-  font-weight: 700; font-size: 15px; text-decoration: none;
+  font-weight: 700; font-size: var(--text-base); text-decoration: none;
 }
 .importBtn:hover { background: var(--accent-hover); color: var(--accent-ink); }
 
@@ -17,23 +17,31 @@
 .table th, .table td {
   text-align: left; vertical-align: middle; padding: 14px 16px; border-bottom: 1px solid var(--border);
 }
-.table thead th { color: var(--text-muted); font-size: 12px; font-weight: 600; }
+.table thead th { color: var(--text-muted); font-size: var(--text-xs); font-weight: 600; }
 .table tbody tr { transition: background-color var(--ease); }
 .table tbody tr:hover { background: var(--surface-hover); }
 .table tbody tr:last-child > * { border-bottom: 0; }
 .rowHead { font-weight: 400; }
 
-.nameLink { display: block; text-decoration: none; color: var(--text); }
-.deckName { display: block; font-family: var(--font-display); font-weight: 700; font-size: 16px; }
-.deckMeta { display: block; margin-top: 2px; color: var(--text-muted); font-size: 13px; }
+.nameLink { display: flex; align-items: center; gap: 14px; text-decoration: none; color: var(--text); }
+.nameText { min-width: 0; }
+/* The commander's painting as a strip: the shelf look of My decks. */
+.art {
+  flex: none; display: block; width: 96px; height: 48px; border-radius: var(--radius-sm);
+  object-fit: cover; object-position: center 30%; background: var(--surface-raised); border: 1px solid var(--border);
+}
+.meter { display: block; width: 72px; height: 4px; margin-top: 6px; border-radius: var(--radius-xs); background: var(--surface-active); overflow: hidden; }
+.meterFill { display: block; height: 100%; background: var(--data); }
+.deckName { display: block; font-family: var(--font-display); font-weight: 700; font-size: var(--text-lg); }
+.deckMeta { display: block; margin-top: 2px; color: var(--text-muted); font-size: var(--text-sm); }
 
 .bracketCell { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
-.okText { color: var(--ok-text); font-size: 12px; }
-.warnText { color: var(--warn-text); font-size: 12px; }
-.finishLink { font-size: 13px; font-weight: 600; text-decoration: none; }
-.power { font: 600 16px var(--font-mono); }
-.powerScale { color: var(--text-muted); font-size: 12px; }
-.source { color: var(--text-soft); font-size: 13px; }
+.okText { color: var(--ok-text); font-size: var(--text-xs); }
+.warnText { color: var(--warn-text); font-size: var(--text-xs); }
+.finishLink { font-size: var(--text-sm); font-weight: 600; text-decoration: none; }
+.power { font: 600 var(--text-lg) var(--font-mono); }
+.powerScale { color: var(--text-muted); font-size: var(--text-xs); }
+.source { color: var(--text-soft); font-size: var(--text-sm); }
 .none { color: var(--text-muted); }
 
 .skelRow { height: 56px; margin: 14px 16px; }
@@ -41,7 +49,7 @@
 
 .footer {
   display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px;
-  color: var(--text-muted); font-size: 13px; line-height: 1.5;
+  color: var(--text-muted); font-size: var(--text-sm); line-height: 1.5;
 }
 
 .empty {

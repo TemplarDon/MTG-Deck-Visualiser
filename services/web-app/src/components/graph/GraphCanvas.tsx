@@ -20,6 +20,7 @@ import { useEffect } from "react";
 import { CameraFocus } from "./CameraFocus";
 import { rippleEdgeTypes } from "./Ripple";
 import { useForcePhysics } from "./useForcePhysics";
+import { NEUTRAL_COLOUR } from "./tokens";
 import {
   Background,
   BackgroundVariant,
@@ -120,8 +121,8 @@ export function GraphCanvas({
               pannable
               zoomable
               position="bottom-right"
-              nodeColor={(n) => (minimapColor ? minimapColor(n) : ((n.data as { color?: string })?.color ?? "#8E94A2"))}
-              maskColor="rgba(17, 19, 24, 0.7)"
+              nodeColor={(n) => (minimapColor ? minimapColor(n) : ((n.data as { color?: string })?.color ?? NEUTRAL_COLOUR))}
+              maskColor="rgb(11 14 26 / 0.7)"
               style={{ background: "var(--bg-header)" }}
             />
           ) : null}

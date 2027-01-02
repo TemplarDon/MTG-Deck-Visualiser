@@ -20,6 +20,8 @@ import { useTrial } from "./useTrial";
 import s from "./suggestions.module.css";
 import { fullCardImage } from "@/components/ui/cardImage";
 
+const ROLE_IDS = new Set(["ramp", "card_advantage", "removal", "board_wipes", "counterspells", "protection", "tutors"]);
+
 const GAPS = "gaps";
 
 export function SuggestionsPage() {
@@ -66,7 +68,9 @@ function Loaded({ deckId, deck, data }: { deckId: number; deck: DeckDetail; data
   registerCards([...data.gaps, ...data.categories].flatMap((g) => g.cards));
 
   const category = data.categories.find((c) => c.id === group);
-  const groups = [{ id: GAPS, name: "Engine gaps" }, ...data.categories];
+  // Card types stay as chips; the jobs a card does (config/rules/suggestions.yaml) go in one Role menu (finding B5).
+  const groups = [{ id: GAPS, name: "Engine gaps" }, ...data.categories.filter((c) => !ROLE_IDS.has(c.id))];
+  const roles = data.categories.filter((c) => ROLE_IDS.has(c.id));
   const commanders = cards.filter((c) => c.board === "commander");
   const trialCount = state.trial.add.length + state.trial.cut.length;
   const target = deck.intent.target_bracket;
@@ -133,6 +137,19 @@ function Loaded({ deckId, deck, data }: { deckId: number; deck: DeckDetail; data
                     {g.name}
                   </button>
                 ))}
+                {roles.length ? (
+                  <label className={roles.some((r) => r.id === group) ? `${s.roleMenu} ${s.chipOn}` : s.roleMenu}>
+                    <span>Role</span>
+                    <select value={roles.some((r) => r.id === group) ? group : ""} onChange={(e) => setGroup(e.target.value || GAPS)}>
+                      <option value="">Any</option>
+                      {roles.map((r) => (
+                        <option key={r.id} value={r.id}>
+                          {r.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ) : null}
               </div>
               {category ? (
                 <section aria-label={category.name}>

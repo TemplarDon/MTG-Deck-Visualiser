@@ -8,6 +8,7 @@ import { cardPicture, hoverCard } from "@/components/ui/cardRegistry";
 import { reducedMotion } from "@/components/graph/motion";
 import { CARD_BACK, pulseAt, ripplesOf, WAVE_MS, waveAt, WAVES } from "./effects";
 import { newPicture } from "@/components/ui/cardImage";
+import { canvasColours } from "@/components/graph/tokens";
 
 type Props = {
   graph: LabGraph;
@@ -114,7 +115,7 @@ export default function Lab2D({ graph, width, height, showDirection, selectedId,
       if (t !== null) {
         const tail = Math.max(0, t - 0.22);
         ctx.globalAlpha = 1;
-        ctx.strokeStyle = "#f7f5f0";
+        ctx.strokeStyle = canvasColours().strong;
         ctx.lineWidth = 3.5 / scale;
         ctx.beginPath();
         ctx.moveTo(from.x + dx * tail, from.y + dy * tail);
@@ -125,7 +126,7 @@ export default function Lab2D({ graph, width, height, showDirection, selectedId,
     if (elapsed < WAVE_MS * WAVES) {
       const t = (elapsed % WAVE_MS) / WAVE_MS;
       ctx.globalAlpha = 1 - t;
-      ctx.strokeStyle = "#f7f5f0";
+      ctx.strokeStyle = canvasColours().strong;
       ctx.lineWidth = 2 / scale;
       ctx.beginPath();
       ctx.arc(from.x, from.y, Math.sqrt(from.val) * 4 + 30 * t, 0, 2 * Math.PI);
@@ -167,7 +168,7 @@ export default function Lab2D({ graph, width, height, showDirection, selectedId,
       graphData={data}
       width={width}
       height={height}
-      backgroundColor="#1a1d24"
+      backgroundColor={canvasColours().surface}
       nodeId="id"
       nodeVal={(n) => n.val}
       nodeLabel={(n) => n.kind === "card" && cardPicture(n.id) ? "" : `${n.name}<br/><span style="opacity:.75">${n.sub}</span>`}
@@ -233,7 +234,7 @@ export default function Lab2D({ graph, width, height, showDirection, selectedId,
         ctx.beginPath();
         ctx.arc(x, y, r, 0, 2 * Math.PI);
         ctx.lineWidth = n.id === selectedId ? 3 / scale + 1 : 1.5;
-        ctx.strokeStyle = n.id === selectedId ? "#f7f5f0" : n.color;
+        ctx.strokeStyle = n.id === selectedId ? canvasColours().strong : n.color;
         ctx.stroke();
         // Name above the bubble: always for keywords, for cards when zoomed in or related to the focus.
         if (n.kind === "keyword" || scale > 1.6 || (focus && neighbours.has(n.id))) {
@@ -241,7 +242,7 @@ export default function Lab2D({ graph, width, height, showDirection, selectedId,
           ctx.font = `600 ${size}px "IBM Plex Sans", sans-serif`;
           ctx.textAlign = "center";
           ctx.textBaseline = "bottom";
-          ctx.fillStyle = "#ece9e2";
+          ctx.fillStyle = canvasColours().text;
           ctx.fillText(n.name, x, y - r - 2 / scale);
         }
         ctx.globalAlpha = 1;

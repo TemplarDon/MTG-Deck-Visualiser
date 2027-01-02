@@ -3,7 +3,7 @@
 .tilt[data-tilt] { z-index: 2; }
 .tilt[data-tilt] .face {
   transform: perspective(800px) translateY(-4px) rotateX(var(--rx)) rotateY(var(--ry)) scale(var(--lift, 1.03));
-  box-shadow: 0 14px 28px rgb(0 0 0 / 0.55);
+  box-shadow: var(--shadow-2);
   /* follow the pointer closely; the slower easing is for arriving and leaving */
   transition: transform 60ms linear, box-shadow var(--ease);
 }

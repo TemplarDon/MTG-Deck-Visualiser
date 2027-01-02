@@ -9,8 +9,6 @@ import "@/components/graph/graph.css";
 import { CameraFocus } from "@/components/graph/CameraFocus";
 import { rippleEdgeTypes } from "@/components/graph/Ripple";
 import {
-  Background,
-  BackgroundVariant,
   Controls,
   ReactFlow,
   ReactFlowProvider,
@@ -38,7 +36,7 @@ type Props = {
 export function ThemesCanvas({ nodes, edges, links, ariaLabel, focusId, fitKey, onPaneClick }: Props) {
   const physics = useForcePhysics(nodes, edges, { padding: 6 });
   return (
-    <div className={`graph-canvas is-live ${styles.canvas}`} role="figure" aria-label={ariaLabel}>
+    <div className={`graph-canvas is-live starfield ${styles.canvas}`} role="figure" aria-label={ariaLabel}>
       <ReactFlowProvider>
         <ReactFlow
           nodes={physics.nodes}
@@ -60,7 +58,6 @@ export function ThemesCanvas({ nodes, edges, links, ariaLabel, focusId, fitKey, 
           deleteKeyCode={null}
           proOptions={{ hideAttribution: false }}
         >
-          <Background variant={BackgroundVariant.Dots} gap={22} size={1.2} color="var(--border)" />
           <Controls showInteractive={false} position="bottom-left" />
           <CameraFocus nodeId={focusId} fitKey={fitKey} />
           {/* A late fit after the nodes settle would pull the camera off the picked card. */}

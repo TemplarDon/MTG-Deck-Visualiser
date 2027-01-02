@@ -9,7 +9,7 @@
 }
 .graph-canvas .react-flow {
   --xy-background-color: var(--surface);
-  --xy-node-border-radius: 12px;
+  --xy-node-border-radius: var(--radius);
   --xy-controls-button-background-color: var(--surface-raised);
   --xy-controls-button-background-color-hover: var(--surface-active);
   --xy-controls-button-color: var(--text);

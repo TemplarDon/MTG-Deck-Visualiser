@@ -8,6 +8,7 @@ import { api } from "@/api/client";
 import type { DeckSummary } from "@/api/client";
 import { ManaPips, useAsync } from "@/components/ui";
 import { BrandMark } from "@/components/ui/BrandMark";
+import { deckTint } from "@/components/ui/deckTint";
 import styles from "./AppHeader.module.css";
 import { registerCards } from "@/components/ui/cardRegistry";
 import { CommanderReveal } from "./CommanderReveal";
@@ -41,11 +42,12 @@ function commanderImage(deck?: DeckSummary): string | undefined {
   return deck?.commanders.map((c) => smallCardImage(c.image_uris) ?? fullCardImage(c.image_uris)).find(Boolean) ?? undefined;
 }
 
-/** A left-to-right gradient through the deck's colour identity, for the top bar glow. */
-function identityGradient(colors: string[]): string {
-  const stops = (colors.length ? colors : ["C"]).map((c) => `var(--mana-${c.toLowerCase()}-bg)`);
-  if (stops.length === 1) stops.push(stops[0]);
-  return `linear-gradient(90deg, ${stops.join(", ")})`;
+/** The deck's colour identity as equal segments, one per colour (not a gradient), for the top stripe. */
+function identityStripe(colors: string[]): string {
+  const list = colors.length ? colors : ["C"];
+  const step = 100 / list.length;
+  const parts = list.map((c, i) => `var(--mana-${c.toLowerCase()}-bg) ${(i * step).toFixed(2)}% ${((i + 1) * step).toFixed(2)}%`);
+  return `linear-gradient(90deg, ${parts.join(", ")})`;
 }
 
 /** Small card-shaped picture of the deck's commander; a plain swatch when no image is known. */
@@ -73,6 +75,17 @@ function DeckBar({ deckId, pathname, oracleId }: { deckId: number; pathname: str
   const onReveal = useCallback(() => setFlipped(true), []);
   const commanderSrc = commanderImage(current);
   const glow = current !== undefined && (flipped || !commanderSrc);
+
+  // The deck tint: every chart on this deck's pages reads --data, so set it page-wide while the deck is open.
+  const tint = current ? deckTint(current.color_identity) : null;
+  useEffect(() => {
+    if (!tint) return;
+    const root = document.documentElement;
+    root.style.setProperty("--data", tint);
+    return () => {
+      root.style.removeProperty("--data");
+    };
+  }, [tint]);
 
   // Close the switcher on Escape or on a click outside it.
   useEffect(() => {
@@ -111,7 +124,7 @@ function DeckBar({ deckId, pathname, oracleId }: { deckId: number; pathname: str
           aria-hidden="true"
           className={styles.identityGlow}
           data-testid="identity-glow"
-          style={{ "--identity": identityGradient(current.color_identity) } as CSSProperties}
+          style={{ "--identity": identityStripe(current.color_identity) } as CSSProperties}
         />
       ) : null}
       <div className={styles.reviewing}>
@@ -212,7 +225,7 @@ export function AppHeader() {
 
   return (
     <header className={styles.header}>
-      <div className={styles.top}>
+      <div className={`${styles.top} starfield`}>
         <Link href="/" className={styles.brand}>
           <BrandMark size={30} />
           <span className={styles.brandName}>

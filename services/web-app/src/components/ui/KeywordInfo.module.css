@@ -9,10 +9,10 @@
 
 .popup {
   position: fixed; z-index: 1000;
-  padding: 12px 14px; border-radius: 10px;
+  padding: 12px 14px; border-radius: var(--radius);
   background: var(--bg-header); border: 1px solid var(--border-strong); border-top: 3px solid;
-  box-shadow: 0 10px 30px rgb(0 0 0 / 0.45);
-  color: var(--text); font-size: 13px; line-height: 1.45; text-align: left; white-space: normal;
+  box-shadow: var(--shadow-2);
+  color: var(--text); font-size: var(--text-sm); line-height: 1.45; text-align: left; white-space: normal;
   animation: pop 140ms ease-out;
 }
 @keyframes pop { from { opacity: 0; } to { opacity: 1; } }
@@ -21,11 +21,11 @@
 .head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
 .abbr {
   display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 18px;
-  border-radius: 4px; color: var(--bg); font: 600 10px var(--font-mono);
+  border-radius: var(--radius-xs); color: var(--bg); font: 600 var(--text-xs) var(--font-mono);
 }
-.name { font: 700 14px var(--font-display); color: var(--text-strong); }
-.kind { margin-left: auto; color: var(--text-muted); font-size: 11px; }
+.name { font: 700 var(--text-md) var(--font-display); color: var(--text-strong); }
+.kind { margin-left: auto; color: var(--text-muted); font-size: var(--text-xs); }
 .meaning { margin: 0 0 10px; color: var(--text-soft); }
 .roles { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; margin: 0; }
-.roles dt { color: var(--text-muted); font-size: 12px; font-weight: 600; }
+.roles dt { color: var(--text-muted); font-size: var(--text-xs); font-weight: 600; }
 .roles dd { margin: 0; }

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { api, ApiError } from "@/api/client";
 import type { AnalysedCard, CardInsight as Insight, DeckDetail } from "@/api/client";
-import { Badge, ErrorState, useAsync } from "@/components/ui";
+import { Badge, ErrorState, ManaCost, useAsync } from "@/components/ui";
 import { cardsById } from "@/components/deck/model";
 import { boardLabel } from "./labels";
 import { InsightPartners } from "./InsightPartners";
@@ -124,7 +124,7 @@ function Loaded({
               <img className={`cardback ${s.art}`} src={art} alt={card.name} loading="lazy" />
             </TiltCard>
           ) : null}
-          {card.mana_cost ? <p className={`${s.mana} mono`}>{card.mana_cost}</p> : null}
+          {card.mana_cost ? <p className={s.mana}><ManaCost cost={card.mana_cost} /></p> : null}
           <p className={s.typeLine}>{card.type_line}</p>
           {card.oracle_text ? <p className={s.oracle}>{card.oracle_text}</p> : null}
           {inDeck.board === "maybe" ? (

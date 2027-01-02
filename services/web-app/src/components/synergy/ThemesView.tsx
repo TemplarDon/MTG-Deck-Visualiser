@@ -12,6 +12,8 @@ import { ThemesCanvas } from "./themes/ThemesCanvas";
 import { buildThemeFlow, cardNodeId, layoutThemes, themeMemberships } from "./themes/themeGraph";
 import styles from "./synergy.module.css";
 
+const TOP_THEMES = 8;
+
 type Props = {
   model: SynergyModel;
   /** The selected keyword id. Themes uses it as the hub; a keyword that is not a hub falls back to the first theme. */
@@ -64,6 +66,11 @@ export function ThemesView({ model, kw, card, picked, onHub: pickHub, onCard: pi
     [model, themes, memberships, points, hubId, card, spotlight, onHub, onCard],
   );
 
+  // The top themes as chips, the rest behind "N more" (finding B5). The picked theme always shows.
+  const [allChips, setAllChips] = useState(false);
+  const chips = allChips ? themes : themes.filter((t, i) => i < TOP_THEMES || t.keyword === hubId);
+  const hidden = themes.length - chips.length;
+
   const core = theme ? cardsOf(model, theme.core_ids) : [];
   const bridges = theme ? cardsOf(model, theme.bridge_ids) : [];
 
@@ -71,7 +78,7 @@ export function ThemesView({ model, kw, card, picked, onHub: pickHub, onCard: pi
     <div className={styles.split}>
       <div className={styles.mainCol}>
         <div role="group" aria-label="Themes" className={styles.themeChips}>
-          {themes.map((t) => {
+          {chips.map((t) => {
             const def = keywordOf(model, t.keyword);
             const on = t.keyword === hubId;
             return (
@@ -92,6 +99,11 @@ export function ThemesView({ model, kw, card, picked, onHub: pickHub, onCard: pi
               </button>
             );
           })}
+          {hidden > 0 || allChips ? (
+            <button type="button" className={styles.moreChip} aria-expanded={allChips} onClick={() => setAllChips((v) => !v)}>
+              {allChips ? "Fewer themes" : `${hidden} more`}
+            </button>
+          ) : null}
         </div>
         <ThemesCanvas
           ariaLabel="Theme map"

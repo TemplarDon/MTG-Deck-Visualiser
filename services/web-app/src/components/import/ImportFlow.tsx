@@ -207,19 +207,21 @@ export function ImportFlow({ initialImport, initialIssue }: Props) {
           ) : null}
         </div>
 
-        <PreviewPanel fetching={fetching} imp={imp} />
-      </div>
-
-      <div className={s.cta}>
-        {submitIssue ? (
-          <div role="alert" className={`${s.issue} ${s.ctaIssue}`}>
-            {submitIssue}
+        {/* "Visualise deck" sits under the preview, where the eye ends up (finding B7). */}
+        <div className={s.right}>
+          <PreviewPanel fetching={fetching} imp={imp} />
+          <div className={s.cta}>
+            {submitIssue ? (
+              <div role="alert" className={`${s.issue} ${s.ctaIssue}`}>
+                {submitIssue}
+              </div>
+            ) : null}
+            <span className={s.ctaNote}>{ctaNote}</span>
+            <Button variant="primary" size="large" disabled={!canVisualise} onClick={visualise}>
+              Visualise deck →
+            </Button>
           </div>
-        ) : null}
-        <span className={s.ctaNote}>{ctaNote}</span>
-        <Button variant="primary" size="large" disabled={!canVisualise} onClick={visualise}>
-          Visualise deck →
-        </Button>
+        </div>
       </div>
     </div>
   );
