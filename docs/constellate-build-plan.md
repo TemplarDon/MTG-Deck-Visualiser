@@ -70,7 +70,7 @@ All ten steps are live since 2 January 2027 (commits 9819b6d, b92e21a, 69cf78f).
 
 ## v6 layout pass (2 January 2027)
 
-The ten steps above missed part of the layout on the v6 boards ("Theme review: now vs proposed"). This pass builds it. Not committed or deployed.
+The ten steps above missed part of the layout on the v6 boards ("Theme review: now vs proposed"). This pass builds it, in 78ab593, live since 2 January 2027.
 
 - **Deck page, as on the v6 Deck board.** The commander hero runs the full width under the deck bar, with the kicker line ("Commander deck · … · imported from Archidekt"), the deck name as a visible 48px h1 (this reverses B2) and the tools. Bracket and Power are raised panels with a card-frame inner line. Deck synergy has a bar in the deck tint. The star divider sits under the stats. Themes and "✓ 7 of 7 checks pass · Show" share one line, and checks that need a look still show below it. The AI summary is one row: the title and model on the left, the Game plan as one paragraph with "Read all (…)" in the middle, and Hide on the right. On Counter Intelligence++ at 1440×900 the cards start at y 750, against 1090 after step 7.
 - **Colour roles, as on the v6 roles board.** A picked option is raised and neutral, with a line in the deck tint underneath (`--seg-on-*`). A picked filter chip has a light border, white text and no fill (`--chip-on-*`). A picked card and cards being tried stay periwinkle. A main button that can't run yet is grey, not dim gold.
