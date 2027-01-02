@@ -23,12 +23,14 @@ Project docs for MTG Deck Visualiser. Documents that began life as Claude artifa
 | [mvp5-dev-split-plan.md](mvp5-dev-split-plan.md) | Step 5.1 in detail: the dev copy |
 | [azure-deploy-plan.md](azure-deploy-plan.md) | Option 1 for moving live: one Azure VM, with images built by GitHub Actions into ACR. After 5.1. Not built |
 | [railway-deploy-plan.md](railway-deploy-plan.md) | Option 2 for moving live: Railway, built from the repo. Has the Azure or Railway comparison. After 5.1. Not built |
+| [ui-theme-review.md](ui-theme-review.md) | Theme, UX and layout review (Jan 2, 2027), and the direction chosen: rename to Commander Constellate, with an astral theme, the Five colours mark, Nunito and night-indigo colours. Not built |
 
 ## Mockups, experiments and samples
 
 | Folder | What it holds |
 |---|---|
-| [mockups/v5/](mockups/v5/README.md) | Latest UI mockups (v5), including the Suggestions and Chat screens |
+| [mockups/theme-review/](mockups/theme-review/README.md) | Latest mockups: v6 (the app now, next to the proposed fixes) and v7 (Commander Constellate, astral: brand board, icon options, Deck, My decks, Synergy). They render on the canvas |
+| [mockups/v5/](mockups/v5/README.md) | UI mockups (v5), including the Suggestions and Chat screens. This is what is built now |
 | [mockups/balance/](mockups/balance/index.html) | Mockup of the Balance view, with two real decks (opens in a browser) |
 | [mockups/chat/](mockups/chat/index.html) | Mockup of the Chat tab, in six situations (opens in a browser) |
 | [experiments-3d/](experiments-3d/) | Three standalone 3D UI experiments (open the .html files in a browser) |
@@ -64,7 +66,7 @@ Not copied: the first mockup canvas (UI fixes, MVP3 and MVP4, superseded by v5 o
 
 Still live on claude.ai, for anything that did not export well (pictures, interactive mockups):
 
-- Mockups canvas (all versions v1-v5): https://claude.ai/artifact/XhLhgeTHRxSCpebTUQrRzJ
+- Mockups canvas (all versions v1-v7): https://claude.ai/artifact/XhLhgeTHRxSCpebTUQrRzJ
 - UI/UX review with screenshots: https://claude.ai/artifact/2dYWkm39xGSqpbFgVuAkfH
 - Card Table: https://claude.ai/artifact/RYasSAysxduVvYqTrvXQNb
 - Constellation: https://claude.ai/artifact/XYnVWNbvJ63ARc3DBYFNZp
