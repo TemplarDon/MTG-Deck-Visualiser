@@ -75,33 +75,65 @@ function parseBody(body: string): Block[] {
   return blocks;
 }
 
-/** The sections side by side. Short: the first (Game plan) in full and the others cut to a few lines. */
-function Sections({ sections, short = false }: { sections: Section[]; short?: boolean }) {
+function Blocks({ body }: { body: string }) {
+  return (
+    <>
+      {parseBody(body).map((b, i) =>
+        b.kind === "list" ? (
+          <ul key={i} className={s.bullets}>
+            {b.items.map((item, j) => (
+              <li key={j}>
+                <CardText text={item} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p key={i} className={s.sectionBody}>
+            <CardText text={b.text} />
+          </p>
+        ),
+      )}
+    </>
+  );
+}
+
+/** The sections side by side, each under its heading. */
+function Sections({ sections }: { sections: Section[] }) {
   return (
     <div className={s.sectionGrid}>
-      {sections.map((sec, n) => (
+      {sections.map((sec) => (
         <div key={sec.heading} className={s.sectionItem}>
           <h3 className={s.sectionHead}>{sec.heading}</h3>
-          <div className={short && n > 0 ? s.sectionCut : undefined}>
-            {parseBody(sec.body).map((b, i) =>
-              b.kind === "list" ? (
-                <ul key={i} className={s.bullets}>
-                  {b.items.map((item, j) => (
-                    <li key={j}>
-                      <CardText text={item} />
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p key={i} className={s.sectionBody}>
-                  <CardText text={b.text} />
-                </p>
-              ),
-            )}
-          </div>
+          <Blocks body={sec.body} />
         </div>
       ))}
     </div>
+  );
+}
+
+/**
+ * The summary as it opens (canvas v6 Deck board): the first section (Game plan) as one paragraph, with its heading
+ * run in, and a link that opens the rest, named so the player knows what is behind it.
+ */
+function ShortSummary({ sections, onReadAll }: { sections: Section[]; onReadAll: () => void }) {
+  const [first, ...rest] = sections;
+  if (!first) return null;
+  const text = parseBody(first.body)
+    .map((b) => (b.kind === "list" ? b.items.join(" ") : b.text))
+    .join(" ");
+  const restNames = rest.map((r) => r.heading.toLowerCase().replace(/^how the /, "").replace(/^key /, ""));
+  return (
+    <p className={s.shortSummary}>
+      <strong>{first.heading}.</strong> <CardText text={text} />
+      {rest.length > 0 ? (
+        <>
+          {" "}
+          <button type="button" className={s.readAll} aria-expanded={false} onClick={onReadAll}>
+            Read all ({restNames.join(", ")})
+          </button>
+        </>
+      ) : null}
+    </p>
   );
 }
 
@@ -153,21 +185,21 @@ export function AIReview({ deckId }: { deckId: number }) {
 
   return (
     <section className={s.panel} aria-labelledby="ai-summary-title">
-      <div className={s.panelHead}>
-        <div className={s.titleGroup}>
-          <h2 id="ai-summary-title" className={s.title}>
-            AI summary
-          </h2>
-          <span className={s.modelLabel}>{modelLabel}</span>
-        </div>
-        <Button className={s.toggle} aria-expanded={open} aria-controls="ai-summary-body" onClick={toggle}>
-          {open ? "Hide" : "Show"}
-        </Button>
+      <div className={s.titleGroup}>
+        <h2 id="ai-summary-title" className={s.title}>
+          AI summary
+        </h2>
+        <span className={s.modelLabel}>{modelLabel}</span>
       </div>
+      <Button className={s.toggle} aria-expanded={open} aria-controls="ai-summary-body" onClick={toggle}>
+        {open ? "Hide" : "Show"}
+      </Button>
 
       {open ? (
         <div id="ai-summary-body" className={s.body}>
-          <p className={s.caveat}>Written by AI from the analysis above. Bracket and power are calculated by rules.</p>
+          {readAll || !summaryReady ? (
+            <p className={s.caveat}>Written by AI from the analysis above. Bracket and power are calculated by rules.</p>
+          ) : null}
 
           {summary.review === null && !summary.error ? (
             <div aria-busy="true">
@@ -186,14 +218,15 @@ export function AIReview({ deckId }: { deckId: number }) {
             </div>
           ) : null}
 
-          {sum && summaryReady ? (
+          {sum && summaryReady && !readAll ? (
+            <ShortSummary sections={sum.sections ?? []} onReadAll={() => setReadAll(true)} />
+          ) : null}
+          {sum && summaryReady && readAll ? (
             <>
-              <Sections sections={sum.sections ?? []} short={!readAll} />
-              {(sum.sections ?? []).length > 1 ? (
-                <button type="button" className={s.readAll} aria-expanded={readAll} onClick={() => setReadAll((v) => !v)}>
-                  {readAll ? "Show less" : "Read all"}
-                </button>
-              ) : null}
+              <Sections sections={sum.sections ?? []} />
+              <button type="button" className={s.readAll} aria-expanded={true} onClick={() => setReadAll(false)}>
+                Show less
+              </button>
             </>
           ) : null}
 
@@ -204,7 +237,7 @@ export function AIReview({ deckId }: { deckId: number }) {
             />
           ) : null}
 
-          {summaryReady ? (
+          {summaryReady && readAll ? (
             <div className={s.actions}>
               {deepReady ? null : (
                 <Button onClick={requestDeep} disabled={deepBusy}>

@@ -1,5 +1,6 @@
 .head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; }
 .title { font-size: var(--text-4xl); }
+.headActions { display: flex; align-items: center; gap: 12px; }
 .sub { margin: 6px 0 0; color: var(--text-soft); font-size: var(--text-base); }
 
 .importBtn {
@@ -60,3 +61,33 @@
 .empty p { margin: 0; }
 
 .actionsCell { text-align: right; width: 1%; white-space: nowrap; }
+
+/* Shelf / Table switch, the same segmented control as the Deck page. */
+.segGroup { display: flex; gap: 2px; padding: 3px; background: var(--seg-bg); border: 1px solid var(--seg-border); border-radius: var(--seg-radius); }
+.seg {
+  min-height: 36px; padding: 0 14px; border: 0; border-radius: var(--seg-item-radius); background: transparent;
+  color: var(--seg-text); font-weight: 500; transition: background-color var(--ease), color var(--ease);
+}
+.seg:hover { background: var(--seg-hover); color: var(--text); }
+.segOn, .segOn:hover { background: var(--seg-on-bg); color: var(--seg-on-text); box-shadow: var(--seg-on-ring); font-weight: 600; }
+
+/* The shelf: one tile per deck, in the deck's own tint (the line on top and the power meter). */
+.shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; margin: 24px 0 0; padding: 0; list-style: none; }
+.tile {
+  --tile-tint: var(--border-strong);
+  display: flex; flex-direction: column; min-width: 0; overflow: hidden;
+  background: var(--surface); border: 1px solid var(--border); border-top: 3px solid var(--tile-tint); border-radius: var(--radius-lg);
+  transition: border-color var(--ease), transform var(--ease);
+}
+.tile:hover { border-color: var(--border-strong); border-top-color: var(--tile-tint); }
+.tileLink { display: flex; flex-direction: column; color: var(--text); text-decoration: none; }
+.tileLink:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.tileArt { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; object-position: center 25%; background: var(--surface-raised); }
+.tileBody { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px 0; min-width: 0; }
+.tileBody .deckName { overflow-wrap: anywhere; }
+.tileVerdict { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.tileFacts { display: flex; flex-direction: column; gap: 10px; padding: 10px 14px 12px; margin-top: auto; }
+.tilePower { display: flex; align-items: center; gap: 6px; }
+.tileMeter { flex: 1; height: 4px; margin: 0 6px; border-radius: var(--radius-xs); background: var(--surface-active); overflow: hidden; }
+.tileMeter > span { display: block; height: 100%; background: var(--tile-tint); }
+.tilePending .tileArt { aspect-ratio: 16 / 9; background: repeating-linear-gradient(135deg, var(--surface-raised) 0 10px, var(--surface) 10px 20px); }

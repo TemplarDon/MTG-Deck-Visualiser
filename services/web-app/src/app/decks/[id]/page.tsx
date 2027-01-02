@@ -11,7 +11,7 @@ import { AIStatusBar } from "@/components/deck/AIStatusBar";
 import { CardControls, CardStacks } from "@/components/deck/CardStacks";
 import { useDeckView } from "@/components/deck/useDeckView";
 import { DeckHeader } from "@/components/deck/DeckHeader";
-import { HealthChecks } from "@/components/deck/HealthChecks";
+import { ChecksSummary, HealthChecks } from "@/components/deck/HealthChecks";
 import { cardsById, type GroupMode } from "@/components/deck/model";
 import { SidePanel, type PanelName } from "@/components/deck/SidePanel";
 import { StaleBanner } from "@/components/deck/StaleBanner";
@@ -20,6 +20,7 @@ import ai from "@/components/deck/ai.module.css";
 import { StarDivider } from "@/components/ui/StarDivider";
 import s from "@/components/deck/deck.module.css";
 import { registerCards } from "@/components/ui/cardRegistry";
+import { useRememberPips } from "@/components/ui/deckTint";
 
 function messageOf(e: unknown): string {
   return e instanceof ApiError ? e.message : "Something went wrong.";
@@ -30,11 +31,13 @@ export default function DeckPage() {
   const params = useParams();
   const deckId = Number(params.id);
   const { data: deck, error, reload, setData } = useAsync(() => api.getDeck(deckId), `deck-${deckId}`);
+  useRememberPips(deckId, deck?.analysis.stats.pips);
 
   const [selected, setSelected] = useState<string | null>(null);
   const [mode, setMode] = useState<GroupMode>("type");
   const { view, setView, size, setSize } = useDeckView();
   const [panel, setPanel] = useState<PanelName>("bracket");
+  const [checksOpen, setChecksOpen] = useState(false);
   const [targetSaving, setTargetSaving] = useState(false);
   const [targetError, setTargetError] = useState<string | null>(null);
   const [reanalysing, setReanalysing] = useState(false);
@@ -128,8 +131,6 @@ export default function DeckPage() {
 
   return (
     <div className="page-wide">
-      <AIStatusBar ai={deck.ai} />
-      {deck.stale ? <StaleBanner busy={reanalysing} error={reanalyseError} onReanalyse={reanalyse} /> : null}
       <DeckHeader
         deck={deck}
         onAIStarted={reload}
@@ -145,13 +146,19 @@ export default function DeckPage() {
           />
         }
       />
+      <AIStatusBar ai={deck.ai} />
+      {deck.stale ? <StaleBanner busy={reanalysing} error={reanalyseError} onReanalyse={reanalyse} /> : null}
       <SummaryTiles deck={deck} onOpenBracket={openBracket} />
-      <DeckThemes themes={analysis.deck_themes} keywords={analysis.keywords} />
-      <HealthChecks health={analysis.health} byId={byId} />
+      <StarDivider className={s.summaryDivider} />
+      {/* Themes and the checks summary share one line; checks that need a look, or all of them on Show, go below. */}
+      <div className={s.themeCheckRow}>
+        <DeckThemes themes={analysis.deck_themes} keywords={analysis.keywords} />
+        <ChecksSummary health={analysis.health} open={checksOpen} onToggle={() => setChecksOpen((v) => !v)} />
+      </div>
+      <HealthChecks health={analysis.health} byId={byId} showPassing={checksOpen} />
       <div className={s.body}>
         <div className={ai.row}>
           <AIReview deckId={deck.id} />
-          <StarDivider className={ai.rowDivider} />
         </div>
         <CardStacks cards={analysis.cards} keywords={analysis.keywords} mode={mode} view={view} size={size} selectedId={selected} onSelect={selectCard} />
         <SidePanel

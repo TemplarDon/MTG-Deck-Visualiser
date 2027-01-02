@@ -19,6 +19,7 @@ import { useReasons } from "./useReasons";
 import { useTrial } from "./useTrial";
 import s from "./suggestions.module.css";
 import { fullCardImage } from "@/components/ui/cardImage";
+import { useRememberPips } from "@/components/ui/deckTint";
 
 const ROLE_IDS = new Set(["ramp", "card_advantage", "removal", "board_wipes", "counterspells", "protection", "tutors"]);
 
@@ -28,6 +29,7 @@ export function SuggestionsPage() {
   const { id } = useParams<{ id: string }>();
   const deckId = Number(id);
   const deck = useAsync(() => api.getDeck(deckId), `deck-${deckId}`);
+  useRememberPips(deckId, deck.data?.analysis.stats.pips);
   const suggestions = useAsync(() => api.getSuggestions(deckId), `suggestions-${deckId}`);
 
   const error = deck.error ?? suggestions.error;

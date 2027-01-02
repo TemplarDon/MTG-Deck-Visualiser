@@ -23,7 +23,7 @@ Project docs for MTG Deck Visualiser. Documents that began life as Claude artifa
 | [mvp5-dev-split-plan.md](mvp5-dev-split-plan.md) | Step 5.1 in detail: the dev copy |
 | [azure-deploy-plan.md](azure-deploy-plan.md) | Option 1 for moving live: one Azure VM, with images built by GitHub Actions into ACR. After 5.1. Not built |
 | [railway-deploy-plan.md](railway-deploy-plan.md) | Option 2 for moving live: Railway, built from the repo. Has the Azure or Railway comparison. After 5.1. Not built |
-| [constellate-build-plan.md](constellate-build-plan.md) | How the Commander Constellate astral theme is built, in 10 steps. All built 2 January 2027; not deployed |
+| [constellate-build-plan.md](constellate-build-plan.md) | How the Commander Constellate astral theme is built, in 10 steps. All built and live 2 January 2027 |
 | [ui-theme-review.md](ui-theme-review.md) | Theme, UX and layout review (Jan 2, 2027), and the direction chosen: rename to Commander Constellate, with an astral theme, the Five colours mark, Nunito and night-indigo colours. Not built |
 
 ## Mockups, experiments and samples

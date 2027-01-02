@@ -74,6 +74,14 @@
 }
 
 .themeChips { display: flex; flex-wrap: wrap; gap: 8px; }
+.themeChipsWrap { position: relative; min-width: 0; overflow: hidden; padding: 2px; margin: -2px; }
+.themeChipsOneRow { flex-wrap: nowrap; overflow: hidden; }
+.themeChipsOneRow > * { flex: none; }
+/* every chip laid out once, off screen, so the row knows how many fit */
+.themeChipsMeasure {
+  position: absolute; top: 0; left: 0; display: flex; gap: 8px; width: max-content;
+  visibility: hidden; pointer-events: none;
+}
 .moreChip {
   min-height: 36px; padding: 0 14px; border: 1px dashed var(--border-strong); border-radius: 999px;
   background: transparent; color: var(--text-soft); font-size: var(--text-sm); font-weight: 600;

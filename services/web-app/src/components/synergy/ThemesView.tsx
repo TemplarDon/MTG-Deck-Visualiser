@@ -4,7 +4,7 @@
  * The selected theme is the keyword in the URL; a card in the URL is selected too.
  */
 import { AiKeywordTag, KeywordInfo, isAiKeyword } from "@/components/ui";
-import { useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { AnalysedCard } from "@/api/client";
 import { CardRow, KeywordPill, MirrorList } from "./parts";
 import { keywordOf, type SynergyModel } from "./model";
@@ -12,7 +12,9 @@ import { ThemesCanvas } from "./themes/ThemesCanvas";
 import { buildThemeFlow, cardNodeId, layoutThemes, themeMemberships } from "./themes/themeGraph";
 import styles from "./synergy.module.css";
 
-const TOP_THEMES = 8;
+/** How much room the "N more themes" chip needs at the end of the row. */
+const MORE_ROOM = 150;
+const CHIP_GAP = 8;
 
 type Props = {
   model: SynergyModel;
@@ -66,10 +68,56 @@ export function ThemesView({ model, kw, card, picked, onHub: pickHub, onCard: pi
     [model, themes, memberships, points, hubId, card, spotlight, onHub, onCard],
   );
 
-  // The top themes as chips, the rest behind "N more" (finding B5). The picked theme always shows.
+  // One row of theme chips, biggest first, as many as fit; the rest behind "N more themes" (canvas v6 Synergy board).
+  // A hidden copy of every chip is measured to find how many fit. The picked theme always shows.
   const [allChips, setAllChips] = useState(false);
-  const chips = allChips ? themes : themes.filter((t, i) => i < TOP_THEMES || t.keyword === hubId);
+  const [fit, setFit] = useState(themes.length);
+  const rowRef = useRef<HTMLDivElement>(null);
+  const measureRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const row = rowRef.current;
+    const measure = measureRef.current;
+    if (!row || !measure) return;
+    const count = () => {
+      const widths = [...measure.children].map((c) => (c as HTMLElement).offsetWidth);
+      const room = row.clientWidth;
+      const total = widths.reduce((a, w) => a + w + CHIP_GAP, 0) - CHIP_GAP;
+      if (total <= room) return setFit(widths.length);
+      let used = 0;
+      let n = 0;
+      for (const w of widths) {
+        if (used + w + CHIP_GAP + MORE_ROOM > room) break;
+        used += w + CHIP_GAP;
+        n += 1;
+      }
+      setFit(Math.max(1, n));
+    };
+    count();
+    const ro = new ResizeObserver(count);
+    ro.observe(row);
+    return () => ro.disconnect();
+  }, [themes, model]);
+  const hubIndex = themes.findIndex((t) => t.keyword === hubId);
+  const chips = allChips
+    ? themes
+    : hubIndex >= fit
+      ? [...themes.slice(0, Math.max(0, fit - 1)), themes[hubIndex]]
+      : themes.slice(0, fit);
   const hidden = themes.length - chips.length;
+
+  const chipBody = (t: (typeof themes)[number]) => {
+    const def = keywordOf(model, t.keyword);
+    return (
+      <>
+        <span className={styles.badgeDot} style={{ background: def.color }} aria-hidden="true">
+          {def.abbr}
+        </span>
+        {def.name}
+        {isAiKeyword(def) ? <AiKeywordTag /> : null}
+        <span className={styles.themeChipCount}>{t.card_count}</span>
+      </>
+    );
+  };
 
   const core = theme ? cardsOf(model, theme.core_ids) : [];
   const bridges = theme ? cardsOf(model, theme.bridge_ids) : [];
@@ -77,33 +125,36 @@ export function ThemesView({ model, kw, card, picked, onHub: pickHub, onCard: pi
   return (
     <div className={styles.split}>
       <div className={styles.mainCol}>
-        <div role="group" aria-label="Themes" className={styles.themeChips}>
-          {chips.map((t) => {
-            const def = keywordOf(model, t.keyword);
-            const on = t.keyword === hubId;
-            return (
-              <button
-                key={t.keyword}
-                type="button"
-                aria-pressed={on}
-                onClick={() => onHub(t.keyword)}
-                className={`${styles.themeChip} ${on ? styles.themeChipOn : ""}`}
-                style={{ borderColor: on ? def.color : undefined }}
-              >
-                <span className={styles.badgeDot} style={{ background: def.color }} aria-hidden="true">
-                  {def.abbr}
-                </span>
-                {def.name}
-                {isAiKeyword(def) ? <AiKeywordTag /> : null}
-                <span className={styles.themeChipCount}>{t.card_count}</span>
+        <div className={styles.themeChipsWrap}>
+          <div ref={measureRef} className={styles.themeChipsMeasure} aria-hidden="true">
+            {themes.map((t) => (
+              <span key={t.keyword} className={styles.themeChip}>
+                {chipBody(t)}
+              </span>
+            ))}
+          </div>
+          <div ref={rowRef} role="group" aria-label="Themes" className={`${styles.themeChips} ${allChips ? "" : styles.themeChipsOneRow}`}>
+            {chips.map((t) => {
+              const on = t.keyword === hubId;
+              return (
+                <button
+                  key={t.keyword}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => onHub(t.keyword)}
+                  className={`${styles.themeChip} ${on ? styles.themeChipOn : ""}`}
+                  style={{ borderColor: on ? keywordOf(model, t.keyword).color : undefined }}
+                >
+                  {chipBody(t)}
+                </button>
+              );
+            })}
+            {hidden > 0 || allChips ? (
+              <button type="button" className={styles.moreChip} aria-expanded={allChips} onClick={() => setAllChips((v) => !v)}>
+                {allChips ? "Fewer themes" : `${hidden} more themes`} <span aria-hidden="true">{allChips ? "▴" : "▾"}</span>
               </button>
-            );
-          })}
-          {hidden > 0 || allChips ? (
-            <button type="button" className={styles.moreChip} aria-expanded={allChips} onClick={() => setAllChips((v) => !v)}>
-              {allChips ? "Fewer themes" : `${hidden} more`}
-            </button>
-          ) : null}
+            ) : null}
+          </div>
         </div>
         <ThemesCanvas
           ariaLabel="Theme map"

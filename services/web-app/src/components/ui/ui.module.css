@@ -46,6 +46,8 @@
 .button:disabled { opacity: .5; cursor: not-allowed; }
 .primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--accent-ink); }
+/* A main action that can't run yet is grey, not dim gold: gold means "you can do this now". */
+.primary:disabled { opacity: 1; background: var(--surface-raised); border-color: var(--border); color: var(--text-muted); }
 .large { min-height: 48px; padding: 0 22px; font-size: var(--text-base); }
 
 .error {

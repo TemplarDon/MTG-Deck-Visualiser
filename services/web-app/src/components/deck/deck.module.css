@@ -1,22 +1,20 @@
 /* Deck overview. Colours, fonts and radii come from tokens.css variables only. */
 
 /* Header */
-/* The commander banner. The painting sits behind the right side only and fades out to the left, where the text is. */
+/* The commander hero. Full width under the deck bar; the painting fills the right side and fades out to the left,
+   where the text is. Never behind card pictures. */
 .header {
   position: relative; isolation: isolate; overflow: hidden;
-  display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; padding: 14px 18px;
-  border: 1px solid var(--border); border-radius: var(--radius-lg); background-color: var(--surface);
+  display: flex; flex-direction: column; gap: 14px; margin: -28px -32px 20px; padding: 36px 32px 30px;
+  border-bottom: 1px solid var(--border); background-color: var(--bg-header);
 }
 .headerArt {
-  position: absolute; inset: 0 0 0 auto; z-index: -1; width: min(62%, 760px); height: 100%;
-  object-fit: cover; object-position: center 28%; opacity: 0.5; filter: saturate(0.9) brightness(0.8);
-  mask-image: linear-gradient(to right, transparent, rgb(0 0 0 / 0.35) 45%, #000 85%);
+  position: absolute; inset: 0 0 0 auto; z-index: -1; width: min(62%, 980px); height: 100%;
+  object-fit: cover; object-position: center 22%; opacity: 0.6; filter: saturate(0.9) brightness(0.8);
+  mask-image: linear-gradient(to right, transparent, rgb(0 0 0 / 0.5) 35%, #000 75%);
 }
-.kicker {
-  color: var(--text-muted); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 1.2px;
-  overflow-wrap: anywhere;
-}
-.title { font-family: var(--font-display); font-size: var(--text-3xl); font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
+.kicker { color: var(--text-soft); font-size: var(--text-md); overflow-wrap: anywhere; }
+.title { font: 800 48px/1.05 var(--font-display); letter-spacing: -0.01em; color: var(--text-strong); overflow-wrap: anywhere; text-shadow: 0 2px 12px var(--bg); }
 
 /* Stale banner */
 .banner {
@@ -46,7 +44,15 @@
 }
 .tileInteractive { cursor: pointer; }
 .tileInteractive:hover { border-color: var(--border-strong); }
-.tileWarn { border-color: var(--warn-border); }
+/* Bracket and power are the two verdicts: a raised panel with a thin inner line, like a card frame (finding A6). */
+.tiles .verdict {
+  padding: 14px 18px; background: var(--surface-raised); border: 1px solid var(--border-strong); border-radius: var(--radius-lg);
+  box-shadow: inset 0 0 0 3px var(--surface-raised), inset 0 0 0 4px var(--border);
+}
+.tiles .verdict:hover { border-color: var(--text-muted); }
+.tiles .tileWarn { border-color: var(--warn-border); }
+.synBar { height: 4px; margin: 8px 0 6px; border-radius: 2px; background: var(--surface-active); overflow: hidden; }
+.synBar > span { display: block; height: 100%; background: var(--data); }
 .tileTop { display: flex; justify-content: space-between; gap: 8px; color: var(--text-muted); font-size: var(--text-xs); }
 .tileValue { display: flex; align-items: baseline; gap: 8px; margin-top: 4px; font: 600 var(--text-2xl) var(--font-mono); }
 .tileOf { font: 400 var(--text-md) var(--font-body); color: var(--text-muted); }
@@ -67,15 +73,18 @@
   display: flex; flex-wrap: wrap; margin-bottom: 16px;
   background: var(--bg-header); border: 1px solid var(--border); border-radius: var(--radius-lg);
 }
-.passLine {
-  display: flex; flex: 1 1 100%; align-items: center; gap: 12px; min-width: 0; padding: 10px 16px;
-  border-bottom: 1px solid var(--border); font-size: var(--text-md); color: var(--text-soft);
+/* Themes on the left, the checks summary on the right, in one box. */
+.themeCheckRow {
+  display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 16px; margin-bottom: 12px; padding: 8px 12px 8px 14px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
 }
-.passLine:last-child { border-bottom: 0; }
-.passText { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.passText strong { color: var(--text); font-weight: 600; }
+.themeCheckRow .themes { flex: 1 1 480px; min-width: 0; margin: 0; padding: 4px 0; border: 0; background: transparent; }
+.checkSummary { display: flex; align-items: center; gap: 12px; margin-left: auto; font-size: var(--text-sm); }
+.checkSummaryOk { color: var(--ok-text); }
+.checkSummaryWarn { color: var(--warn-text); }
+.summaryDivider { margin: 4px 0 14px; }
 .passToggle {
-  flex: none; min-height: 32px; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+  flex: none; min-height: 30px; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
   background: transparent; color: var(--text-soft); font-size: var(--text-sm); transition: background-color var(--ease);
 }
 .passToggle:hover { background: var(--surface-raised); color: var(--text); }
@@ -366,9 +375,10 @@
 
 @media (max-width: 640px) {
   .title { font-size: var(--text-2xl); }
+  .header { margin: -24px -16px 16px; padding: 24px 16px; }
 }
 
-.titleRow { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
+.titleRow { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
 .headTools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
 
 /* Keep the side panel (Bracket check / Card) in view while the card columns scroll. */

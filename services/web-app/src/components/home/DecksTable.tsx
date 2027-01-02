@@ -9,14 +9,15 @@ import { DeleteDeckButton } from "@/components/ui/DeleteDeckButton";
 import { registerCards } from "@/components/ui/cardRegistry";
 import { CardText } from "@/components/ui/CardText";
 import { artImage } from "@/components/ui/cardImage";
+import { deckTint } from "@/components/ui/deckTint";
 
 /** Commander names joined with " & ", e.g. "Tymna & Kraum". */
-function commanderNames(deck: DeckSummary): string {
+export function commanderNames(deck: DeckSummary): string {
   return deck.commanders.map((c) => c.name).join(" & ");
 }
 
 /** The note beside the bracket chip: "aim 3 · 1 over", "matches your aim", or nothing. */
-function bracketNote(deck: DeckSummary): { text: string; warn: boolean } | null {
+export function bracketNote(deck: DeckSummary): { text: string; warn: boolean } | null {
   if (deck.bracket == null || deck.target_bracket == null) return null;
   const over = deck.over_by ?? 0;
   if (over > 0) return { text: `aim ${deck.target_bracket} · ${over} over`, warn: true };
@@ -33,10 +34,10 @@ function DeckArt({ deck }: { deck: DeckSummary }) {
 }
 
 /** A small 0-10 meter under the power number. */
-function PowerMeter({ power }: { power: number }) {
+function PowerMeter({ power, tint }: { power: number; tint: string }) {
   return (
     <span className={s.meter} aria-hidden="true">
-      <span className={s.meterFill} style={{ width: `${Math.max(0, Math.min(10, power)) * 10}%` }} />
+      <span className={s.meterFill} style={{ width: `${Math.max(0, Math.min(10, power)) * 10}%`, background: tint }} />
     </span>
   );
 }
@@ -71,7 +72,7 @@ function DeckRow({ deck, onDeleted }: { deck: DeckSummary; onDeleted: (id: numbe
           <>
             <span className={s.power}>{deck.power.toFixed(1)}</span>
             <span className={s.powerScale}> / 10</span>
-            <PowerMeter power={deck.power} />
+            <PowerMeter power={deck.power} tint={deckTint(deck.color_identity)} />
           </>
         ) : (
           <span className={s.none}>n/a</span>

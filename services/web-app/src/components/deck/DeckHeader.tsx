@@ -11,9 +11,9 @@ import s from "./deck.module.css";
 const SITE_NAMES: Record<string, string> = { archidekt: "Archidekt", text: "Text list" };
 
 /**
- * The commander banner: the commander's painting on the right, fading into the night on the left, with the kicker line
- * (colours, source) and the deck's tools over it. The deck name is already in the deck bar above, so the h1 is for
- * screen readers only (build plan steps 6 and 7). onAIStarted runs once a re-check of every card has been queued.
+ * The commander hero (canvas v6/v7 Deck board): the commander's painting on the right, fading into the night on the
+ * left, with the kicker line (colours, source), the deck name and the deck's tools over it. It runs the full width of
+ * the page, right under the deck bar. onAIStarted runs once a re-check of every card has been queued.
  */
 export function DeckHeader({ deck, controls, onAIStarted }: { deck: DeckDetail; controls?: ReactNode; onAIStarted?: () => void }) {
   const router = useRouter();
@@ -31,10 +31,10 @@ export function DeckHeader({ deck, controls, onAIStarted }: { deck: DeckDetail; 
         <img className={s.headerArt} src={art} alt="" aria-hidden="true" decoding="async" />
       ) : null}
       <div className={s.kicker}>
-        Commander · {colours} · Imported from{" "}
+        Commander deck · {colours.toLowerCase()} · imported from{" "}
         {deck.source_url ? (
           <a href={deck.source_url} target="_blank" rel="noreferrer">
-            {site} link
+            {site}
             <span className="visually-hidden"> (opens in a new tab)</span>
           </a>
         ) : isText ? (
@@ -44,7 +44,7 @@ export function DeckHeader({ deck, controls, onAIStarted }: { deck: DeckDetail; 
         )}
       </div>
       <div className={s.titleRow}>
-        <h1 className="visually-hidden">{deck.name}</h1>
+        <h1 className={s.title}>{deck.name}</h1>
         <div className={s.headTools}>
           <RecheckDeckAI deckId={deck.id} onStarted={() => onAIStarted?.()} />
           <DeleteDeckButton deckId={deck.id} deckName={deck.name} onDeleted={() => router.push("/")} />

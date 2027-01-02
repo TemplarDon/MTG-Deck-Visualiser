@@ -33,7 +33,7 @@
   border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text-soft); font-size: var(--text-sm);
 }
 .roleMenu select { min-height: 30px; border: 0; border-radius: 999px; background: var(--surface-raised); color: var(--text); font: inherit; padding: 0 8px; }
-.chipOn { border-color: var(--select); background: var(--select-bg); color: var(--select-text); font-weight: 600; }
+.chipOn { border-color: var(--chip-on-border); background: transparent; color: var(--chip-on-text); font-weight: 600; }
 
 .note { margin: 0 0 12px; max-width: 75ch; color: var(--text-muted); }
 .gap { margin-bottom: 32px; }

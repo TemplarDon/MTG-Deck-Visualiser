@@ -7,6 +7,7 @@ import { expect, test } from "@playwright/test";
 test("My decks lists every deck with its bracket and power, and the pending import", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "My decks" })).toBeVisible();
+  await page.getByRole("button", { name: "Table" }).click();
   await expect(page.getByText("2 Commander decks saved on this computer")).toBeVisible();
 
   const table = page.getByRole("table", { name: "Saved decks" });
@@ -32,7 +33,20 @@ test("My decks lists every deck with its bracket and power, and the pending impo
 test("My decks has no horizontal page scroll at 375 px", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/");
+  await page.getByRole("button", { name: "Table" }).click();
   await expect(page.getByRole("table", { name: "Saved decks" })).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test("My decks opens on the shelf, one tile per deck, and remembers Table", async ({ page }) => {
+  await page.goto("/");
+  const shelf = page.getByRole("list", { name: "Saved decks" });
+  await expect(shelf.getByRole("listitem")).toHaveCount(3);
+  const korvold = shelf.getByRole("listitem").filter({ hasText: "Korvold Land Sacrifice" });
+  await expect(korvold.getByText("aim 3 · 1 over")).toBeVisible();
+  await expect(korvold.getByRole("link", { name: /Korvold Land Sacrifice/ })).toHaveAttribute("href", "/decks/1");
+  await page.getByRole("button", { name: "Table" }).click();
+  await page.reload();
+  await expect(page.getByRole("table", { name: "Saved decks" })).toBeVisible();
 });

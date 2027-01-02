@@ -207,20 +207,21 @@ export function ImportFlow({ initialImport, initialIssue }: Props) {
           ) : null}
         </div>
 
-        {/* "Visualise deck" sits under the preview, where the eye ends up (finding B7). */}
+        {/* "Visualise deck" closes the preview box, where the eye ends up (finding B7, canvas v6 Import board). */}
         <div className={s.right}>
-          <PreviewPanel fetching={fetching} imp={imp} />
-          <div className={s.cta}>
-            {submitIssue ? (
-              <div role="alert" className={`${s.issue} ${s.ctaIssue}`}>
-                {submitIssue}
-              </div>
-            ) : null}
-            <span className={s.ctaNote}>{ctaNote}</span>
-            <Button variant="primary" size="large" disabled={!canVisualise} onClick={visualise}>
-              Visualise deck →
-            </Button>
-          </div>
+          <PreviewPanel fetching={fetching} imp={imp}>
+            <div className={s.cta}>
+              {submitIssue ? (
+                <div role="alert" className={`${s.issue} ${s.ctaIssue}`}>
+                  {submitIssue}
+                </div>
+              ) : null}
+              <span className={s.ctaNote}>{ctaNote}</span>
+              <Button variant="primary" size="large" disabled={!canVisualise} onClick={visualise}>
+                Visualise deck →
+              </Button>
+            </div>
+          </PreviewPanel>
         </div>
       </div>
     </div>

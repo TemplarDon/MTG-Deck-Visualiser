@@ -17,6 +17,7 @@ import { Message, type TrialControls } from "./Message";
 import { useChat } from "./useChat";
 import { countText, dayText, starterQuestions } from "./words";
 import s from "./chat.module.css";
+import { useRememberPips } from "@/components/ui/deckTint";
 
 const LONGEST_QUESTION = 2000;
 const MOST_TRIAL_CARDS = 100;
@@ -25,6 +26,7 @@ export function ChatPage() {
   const { id } = useParams<{ id: string }>();
   const deckId = Number(id);
   const deck = useAsync(() => api.getDeck(deckId), `deck-${deckId}`);
+  useRememberPips(deckId, deck.data?.analysis.stats.pips);
   const chat = useChat(deckId);
   const { list } = chat;
 

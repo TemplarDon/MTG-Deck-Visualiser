@@ -11,6 +11,9 @@ test("the AI summary shows its four headings and the AI caveat", async ({ page }
   await page.goto("/decks/1");
   const panel = page.getByRole("region", { name: "AI summary" });
   await expect(panel).toBeVisible();
+  // The summary opens on the game plan; Read all shows every section.
+  await expect(panel.getByText("Game plan.", { exact: true })).toBeVisible();
+  await panel.getByRole("button", { name: /^Read all/ }).click();
   await expect(
     panel.getByText("Written by AI from the analysis above. Bracket and power are calculated by rules."),
   ).toBeVisible();
@@ -21,6 +24,7 @@ test("the AI summary shows its four headings and the AI caveat", async ({ page }
 
 test("Deep review shows its sections within 10 seconds", async ({ page }) => {
   await page.goto("/decks/1");
+  await page.getByRole("region", { name: "AI summary" }).getByRole("button", { name: /^Read all/ }).click();
   await page.getByRole("button", { name: "Deep review (uses a larger model)" }).click();
   await expect(page.getByRole("heading", { level: 2, name: "Deep review" })).toBeVisible({ timeout: 10_000 });
   await expect(

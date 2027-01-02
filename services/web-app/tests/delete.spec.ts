@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test("deleting a deck from My decks asks first, then removes the row", async ({ page }) => {
   await page.goto("/");
+  await page.getByRole("button", { name: "Table" }).click();
   const rows = page.locator("table tbody tr");
   await rows.first().waitFor();
   const before = await rows.count();

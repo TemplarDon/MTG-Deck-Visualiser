@@ -30,7 +30,8 @@
 
   /* Colour roles. Each colour has one job:
      action (--accent)  buttons, links, focus rings and the commander star: "you can press this"
-     selection          the option, tab or card that is picked, and cards being tried
+     selection          raised neutral with a tint line for picked options (--seg-on-*), a light border for picked
+                        chips (--chip-on-*), and periwinkle (--select) for a picked card and cards being tried
      AI                 anything AI wrote or chose
      warning (--warn-*) something to look at, always with a mark, not colour alone
      data               chart bars and scores */
@@ -52,9 +53,14 @@
   --seg-item-radius: var(--radius-sm);
   --seg-text: var(--text-soft);
   --seg-hover: var(--surface-raised);
-  --seg-on-bg: var(--select-bg);
-  --seg-on-text: var(--select-text);
-  --seg-on-ring: inset 0 0 0 1px var(--select);
+  /* the picked option is raised and neutral, with a line in the deck tint underneath (canvas v6, colour roles 2) */
+  --seg-on-bg: var(--surface-active);
+  --seg-on-text: var(--text-strong);
+  --seg-on-ring: inset 0 -2px 0 var(--data), inset 0 0 0 1px var(--border-strong);
+
+  /* a picked filter chip: light border, white text, no fill (canvas v6, colour roles 3) */
+  --chip-on-border: var(--text-soft);
+  --chip-on-text: var(--text-strong);
 
   /* mana colours (pip background / text) */
   --mana-w-bg: #f3e7b8; --mana-w-fg: #2a2410;

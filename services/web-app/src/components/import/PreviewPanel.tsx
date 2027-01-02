@@ -1,4 +1,5 @@
 "use client";
+import type { ReactNode } from "react";
 /** The right-hand panel: fetching skeleton, the deck preview, or the empty prompt. */
 import type { Import } from "@/api/client";
 import { colourNames } from "@/components/ui";
@@ -95,7 +96,7 @@ function Preview({ imp }: { imp: Import }) {
 }
 
 /** Shows what the owner's link is, or the state the page is in. */
-export function PreviewPanel({ fetching, imp }: Props) {
+export function PreviewPanel({ fetching, imp, children }: Props & { children?: ReactNode }) {
   // A pasted list has source "text" and no link. Otherwise the deck came from Archidekt, the only supported site.
   const title = fetching
     ? "Fetching"
@@ -117,6 +118,7 @@ export function PreviewPanel({ fetching, imp }: Props) {
           here.
         </p>
       )}
+      {children}
     </section>
   );
 }

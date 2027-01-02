@@ -16,11 +16,13 @@ import { registerCards } from "@/components/ui/cardRegistry";
 import { CardText } from "@/components/ui/CardText";
 import { TiltCard } from "@/components/ui/TiltCard";
 import { largeCardImage } from "@/components/ui/cardImage";
+import { useRememberPips } from "@/components/ui/deckTint";
 
 /** Read-only insight for one card in one deck: loads the card and the deck, then shows the sections. */
 export function CardInsight({ deckId, oracleId }: { deckId: number; oracleId: string }) {
   const insight = useAsync(() => api.getCardInsight(deckId, oracleId), `insight-${deckId}-${oracleId}`);
   const deck = useAsync(() => api.getDeck(deckId), `deck-${deckId}`);
+  useRememberPips(deckId, deck.data?.analysis.stats.pips);
 
   if (insight.error instanceof ApiError && insight.error.status === 404) {
     return (

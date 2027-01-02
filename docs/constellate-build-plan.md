@@ -66,4 +66,17 @@ Each step is shippable on its own and leaves the app consistent. Effort: S is un
 | 9 | Built, not committed. Themes hubs are named stars in the theme colour on a star field. A bridge card's lines to its other themes are dashed. **Changed from the plan:** the dashed lines use the theme colours, not gold, because gold means "press this" since step 2. C3: canvas colours come from `components/graph/tokens.ts`, which reads `tokens.css` once. |
 | 10 | Built, not committed. Type tokens `--text-xs` (12px) to `--text-4xl` (34px), with nothing below 12px except the decorative ▲. `--radius-xs` (4px) is added for chips; other radii map onto the existing three. `--shadow-1` and `--shadow-2` replace five hand-written shadows. |
 
-After all ten steps: typecheck, lint and 117 e2e tests pass, with no errors in the browser console on `next dev` against the running stack.
+All ten steps are live since 2 January 2027 (commits 9819b6d, b92e21a, 69cf78f). After all ten steps: typecheck, lint and 117 e2e tests pass, with no errors in the browser console on `next dev` against the running stack.
+
+## v6 layout pass (2 January 2027)
+
+The ten steps above missed part of the layout on the v6 boards ("Theme review: now vs proposed"). This pass builds it. Not committed or deployed.
+
+- **Deck page, as on the v6 Deck board.** The commander hero runs the full width under the deck bar, with the kicker line ("Commander deck · … · imported from Archidekt"), the deck name as a visible 48px h1 (this reverses B2) and the tools. Bracket and Power are raised panels with a card-frame inner line. Deck synergy has a bar in the deck tint. The star divider sits under the stats. Themes and "✓ 7 of 7 checks pass · Show" share one line, and checks that need a look still show below it. The AI summary is one row: the title and model on the left, the Game plan as one paragraph with "Read all (…)" in the middle, and Hide on the right. On Counter Intelligence++ at 1440×900 the cards start at y 750, against 1090 after step 7.
+- **Colour roles, as on the v6 roles board.** A picked option is raised and neutral, with a line in the deck tint underneath (`--seg-on-*`). A picked filter chip has a light border, white text and no fill (`--chip-on-*`). A picked card and cards being tried stay periwinkle. A main button that can't run yet is grey, not dim gold.
+- **Deck tint, as on the v6 tint board.** One or two colours: the colour with the most pips. Three or more: a muted gold. The deck bar reads the pips from the deck page through `useRememberPips`.
+- **Synergy Themes.** The theme chips fit on one row, biggest first, with "N more themes ▾". The graph starts at y 362, against 410.
+- **My decks.** Shelf (new, the default) or Table, remembered on this computer. Each tile shows the commander's painting, the name, the bracket and aim, the pips, and power with a meter. The top line and the meter use the deck's own tint.
+- **Import.** "Visualise deck" closes the preview box.
+
+Typecheck, lint and 118 e2e tests pass. One test is new (the shelf). `deck-ai`, `home` and `delete` now press Read all or Table first.

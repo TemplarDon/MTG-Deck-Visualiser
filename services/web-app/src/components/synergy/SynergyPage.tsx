@@ -17,6 +17,7 @@ import { LabView } from "./lab/LabView";
 import { queryHref, readQuery, type SynergyQuery, type View } from "./query";
 import styles from "./synergy.module.css";
 import { registerCards } from "@/components/ui/cardRegistry";
+import { useRememberPips } from "@/components/ui/deckTint";
 
 const TABS: { view: View; label: string; sub: string }[] = [
   { view: "balance", label: "Balance", sub: "Enablers and payoffs" },
@@ -29,6 +30,7 @@ export function SynergyPage() {
   const { id } = useParams<{ id: string }>();
   const deckId = Number(id);
   const deck = useAsync(() => api.getDeck(deckId), `deck-${deckId}`);
+  useRememberPips(deckId, deck.data?.analysis.stats.pips);
 
   if (deck.error) {
     return (

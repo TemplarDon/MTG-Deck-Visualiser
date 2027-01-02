@@ -69,7 +69,7 @@
   border: 1px solid var(--border); background: var(--bg-header); color: var(--text-soft); cursor: pointer;
   transition: background-color var(--ease), border-color var(--ease), color var(--ease);
 }
-.targetOn { border-color: var(--select); background: var(--select-bg); color: var(--select-text); }
+.targetOn { border-color: var(--chip-on-border); background: transparent; color: var(--chip-on-text); }
 .targetNum { font: 700 var(--text-base) var(--font-mono); }
 .targetName { font-size: var(--text-xs); }
 .prefill { margin-top: -8px; color: var(--text-muted); font-size: var(--text-xs); }
@@ -86,7 +86,7 @@
   border: 1px solid var(--border); background: transparent; color: var(--text-soft);
   transition: background-color var(--ease), border-color var(--ease), color var(--ease);
 }
-.optionOn { border-color: var(--select); background: var(--select-bg); color: var(--select-text); }
+.optionOn { border-color: var(--chip-on-border); background: transparent; color: var(--chip-on-text); }
 
 /* Preview panel */
 .panelTitle { font-family: var(--font-display); font-weight: 700; font-size: var(--text-lg); }
@@ -127,7 +127,7 @@
 }
 
 /* Footer row with the visualise button */
-.cta { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+.cta { display: flex; flex-direction: column; align-items: stretch; gap: 8px; margin-top: 4px; padding-top: 14px; border-top: 1px solid var(--border); }
 .cta > button { width: 100%; }
 .ctaNote { color: var(--text-muted); font-size: var(--text-sm); }
 .ctaIssue { width: 100%; }

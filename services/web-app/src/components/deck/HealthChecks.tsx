@@ -1,5 +1,3 @@
-"use client";
-import { useState } from "react";
 import type { CSSProperties } from "react";
 import type { AnalysedCard, HealthCheck } from "@/api/client";
 import { StatusWord } from "./StatusWord";
@@ -7,31 +5,32 @@ import { healthTone, healthWord } from "./model";
 import s from "./deck.module.css";
 import { CardText } from "@/components/ui/CardText";
 
-/**
- * The deck checks. Checks that need a look are shown in full. Passing checks fold into one line, such as
- * "7 of 7 checks pass · Cards, Lands, …", with a button to show them (build plan step 7, finding B1).
- */
-export function HealthChecks({ health, byId }: { health: HealthCheck[]; byId: Map<string, AnalysedCard> }) {
-  const [open, setOpen] = useState(false);
-  const passing = health.filter((c) => c.status === "pass");
-  const rest = health.filter((c) => c.status !== "pass");
-  const shown = open ? health : rest;
+/** "✓ 7 of 7 checks pass" with a Show button, on the themes line (canvas v6 Deck board). */
+export function ChecksSummary({ health, open, onToggle }: { health: HealthCheck[]; open: boolean; onToggle: () => void }) {
+  if (!health.length) return null;
+  const passing = health.filter((c) => c.status === "pass").length;
+  const all = passing === health.length;
   return (
-    <section aria-label="Deck checks" className={s.checks}>
-      {passing.length > 0 ? (
-        <div className={s.passLine}>
-          <StatusWord tone="ok">Pass</StatusWord>
-          <span className={s.passText}>
-            <strong>
-              {passing.length} of {health.length} checks pass
-            </strong>{" "}
-            · {passing.map((c) => c.label).join(", ")}
-          </span>
-          <button type="button" className={s.passToggle} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-            {open ? "Hide passing checks" : "Show all checks"}
-          </button>
-        </div>
-      ) : null}
+    <div className={s.checkSummary}>
+      <span className={all ? s.checkSummaryOk : s.checkSummaryWarn}>
+        <span aria-hidden="true">{all ? "✓" : "▲"}</span> {passing} of {health.length} checks pass
+      </span>
+      <button type="button" className={s.passToggle} aria-expanded={open} aria-controls="deck-checks" onClick={onToggle}>
+        {open ? "Hide" : "Show"}
+      </button>
+    </div>
+  );
+}
+
+/**
+ * The deck checks in full. Checks that need a look always show; passing checks only after Show (finding B1).
+ * Nothing shows when every check passes and Show is off.
+ */
+export function HealthChecks({ health, byId, showPassing }: { health: HealthCheck[]; byId: Map<string, AnalysedCard>; showPassing: boolean }) {
+  const shown = showPassing ? health : health.filter((c) => c.status !== "pass");
+  if (!shown.length) return null;
+  return (
+    <section aria-label="Deck checks" id="deck-checks" className={s.checks}>
       {shown.map((check, i) => (
         <div key={check.id} className={s.check} style={{ "--i": i } as CSSProperties}>
           <span className={`${s.tick} ${check.status === "pass" ? s.burst : ""}`}>

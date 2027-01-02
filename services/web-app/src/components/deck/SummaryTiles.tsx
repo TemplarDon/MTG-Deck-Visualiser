@@ -88,6 +88,9 @@ export function SummaryTiles({
           {averageSynergy(cards)}
           <span className={s.tileOf}>/ 100 avg</span>
         </div>
+        <div className={s.synBar} aria-hidden="true">
+          <span style={{ width: `${Math.max(0, Math.min(100, averageSynergy(cards)))}%` }} />
+        </div>
         <div className={s.tileSub}>
           {engineCardCount(cards)} of {stats.nonlands} spells feed the engine
         </div>
@@ -95,7 +98,7 @@ export function SummaryTiles({
 
       <button
         type="button"
-        className={`${s.tile} ${s.tileInteractive} ${aim.over ? s.tileWarn : ""}`}
+        className={`${s.tile} ${s.tileInteractive} ${s.verdict} ${aim.over ? s.tileWarn : ""}`}
         onClick={onOpenBracket}
         aria-label={`Bracket ${bracket.estimate}, ${bracket.estimate_name}, estimated. ${aim.text}. Open bracket check`}
         data-testid="tile-bracket"
@@ -113,7 +116,7 @@ export function SummaryTiles({
 
       <button
         type="button"
-        className={`${s.tile} ${s.tileInteractive}`}
+        className={`${s.tile} ${s.tileInteractive} ${s.verdict}`}
         onClick={onOpenBracket}
         aria-label={`Power level ${power.score.toFixed(1)} out of 10. Open bracket check`}
         data-testid="tile-power"

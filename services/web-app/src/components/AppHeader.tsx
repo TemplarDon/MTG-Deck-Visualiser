@@ -8,7 +8,7 @@ import { api } from "@/api/client";
 import type { DeckSummary } from "@/api/client";
 import { ManaPips, useAsync } from "@/components/ui";
 import { BrandMark } from "@/components/ui/BrandMark";
-import { deckTint } from "@/components/ui/deckTint";
+import { deckTint, useDeckPips } from "@/components/ui/deckTint";
 import styles from "./AppHeader.module.css";
 import { registerCards } from "@/components/ui/cardRegistry";
 import { CommanderReveal } from "./CommanderReveal";
@@ -77,7 +77,8 @@ function DeckBar({ deckId, pathname, oracleId }: { deckId: number; pathname: str
   const glow = current !== undefined && (flipped || !commanderSrc);
 
   // The deck tint: every chart on this deck's pages reads --data, so set it page-wide while the deck is open.
-  const tint = current ? deckTint(current.color_identity) : null;
+  const pips = useDeckPips(deckId);
+  const tint = current ? deckTint(current.color_identity, pips) : null;
   useEffect(() => {
     if (!tint) return;
     const root = document.documentElement;
