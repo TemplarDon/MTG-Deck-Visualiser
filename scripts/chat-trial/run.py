@@ -1,6 +1,6 @@
 """The chat trial: the app's own chat agent answers a fixed set of questions about saved decks, and the page shows the
 answers, where each card came from and what it cost. First built for step 6.1 of docs/archive/mvp4-chat-plan.md; now
-step 7 of docs/chat-card-search-plan.md.
+step 7 of docs/archive/chat-card-search-plan.md.
 
   python run.py --list                 saved decks (no AI)
   python run.py --deck 3 --dry-run     the questions and the size of the deck brief (no AI)

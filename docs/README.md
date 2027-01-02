@@ -22,8 +22,6 @@ Project docs for MTG Deck Visualiser. Documents that began life as Claude artifa
 | [mvp5-plan.md](mvp5-plan.md) | MVP5: a dev copy apart from live, then invite-only accounts with Ory Kratos. Not built |
 | [mvp5-dev-split-plan.md](mvp5-dev-split-plan.md) | Step 5.1 in detail: the dev copy |
 | [azure-deploy-plan.md](azure-deploy-plan.md) | Option 1 for moving live: one Azure VM, with images built by GitHub Actions into ACR. After 5.1. Not built |
-| [chat-card-search-plan.md](chat-card-search-plan.md) | Chat cards only from searches: oracle tag search, `find_tags`, and where each card came from. Built Jan 2, 2027 except the paid trial; not live |
-| [chat-workflow-tools-plan.md](chat-workflow-tools-plan.md) | Chat: fixed steps in code. `find_cards` (tags, words and cards like a card in one call), `check_staples`, and the before and after line written by code. Not built |
 | [railway-deploy-plan.md](railway-deploy-plan.md) | Option 2 for moving live: Railway, built from the repo. Has the Azure or Railway comparison. After 5.1. Not built |
 
 ## Mockups, experiments and samples
@@ -42,6 +40,9 @@ Donovan's take on the 3D experiments: Skyline suits an AI-overview summary page;
 
 | Doc | What it is |
 |---|---|
+| [archive/chat-card-tools-post-mortem.md](archive/chat-card-tools-post-mortem.md) | The chat's card tools: trial results, what went well and badly, and the items left open when it was closed (Jan 2, 2027) |
+| [archive/chat-workflow-tools-plan.md](archive/chat-workflow-tools-plan.md) | Chat workflow tools: `find_cards`, `find_similar`, job counts in `get_suggestions`, a smaller prompt. Built and deployed, except the before and after line by code |
+| [archive/chat-card-search-plan.md](archive/chat-card-search-plan.md) | Chat cards only from searches: oracle tag search, `find_tags`, and where each card came from. Built and deployed |
 | [archive/mvp4-post-mortem.md](archive/mvp4-post-mortem.md) | What MVP4 built, what went well and badly, lessons for MVP5 |
 | [archive/mvp4-plan.md](archive/mvp4-plan.md) | MVP4 card suggestions, cut list and AI explanations. Built |
 | [archive/mvp4-chat-plan.md](archive/mvp4-chat-plan.md) | The chat: why it works this way, SDK comparison, trial results. Built, except word by word answers |

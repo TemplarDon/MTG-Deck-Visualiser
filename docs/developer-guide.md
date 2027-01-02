@@ -193,6 +193,7 @@ Still open, from the [code review](archive/code-review.md), the post-mortems and
 | Missing cards | If a card id leaves Scryfall's data, its deck probably can't be opened. Not reproduced |
 | Python images | They run as root and include `pytest` |
 | Chat | The conversation title narrows as the window does: about 100 pixels at 1,100 wide, and nothing at 1,000 (checked on the mock app, 2026-12-31). The three columns keep fixed widths. Answers don't appear word by word ([planned](archive/mvp4-chat-plan.md#improvement-resumable-streams), not built) |
+| Chat cards | A card the AI remembers and then searches by name counts as found by a search, so evidence can be made up. Card-finding answers differ between repeats (trial, Jan 2, 2027). See the [post-mortem](archive/chat-card-tools-post-mortem.md#remaining-items) |
 | Suggestions | A payoff tag doesn't say what it needs, so "Whenever a Dragon enters" counts for any creature |
 | Tuning | The power weights are still the first defaults. Bands, targets and weights can't be changed in the app |
 | To decide | Whether the GitHub repository stays public, and what the chat really costs per month (check OpenAI's usage page) |

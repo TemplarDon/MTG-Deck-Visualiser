@@ -1,6 +1,6 @@
 # Chat: cards only from searches
 
-Dec 31, 2026. Built Jan 2, 2027 (steps 1 to 6 below; commit only, not live). Builds on [chat-design.md](chat-design.md), which now describes it under "Where did the card come from?".
+Dec 31, 2026. Built Jan 2, 2027 (steps 1 to 6 below) and deployed the same day with [chat-workflow-tools-plan.md](chat-workflow-tools-plan.md); the trial passed. Results and what is left: [chat-card-tools-post-mortem.md](chat-card-tools-post-mortem.md). Builds on [chat-design.md](../chat-design.md), which now describes it under "Where did the card come from?".
 
 **Left:** running the paid trial (step 7), and going live. Both are Donovan's to do.
 
@@ -149,5 +149,5 @@ Tags with little meaning for a search (`cycle-*`, `*-errata`, `unprinted-token`)
 ## Out of scope
 
 - Embeddings or a vector database. Look again only if tag and text searches miss obvious cards in the trial.
-- The deep review: being removed ([remove-deep-review-plan.md](remove-deep-review-plan.md)).
+- The deep review: being removed ([remove-deep-review-plan.md](../remove-deep-review-plan.md)).
 - Engine suggestions and their AI explanations: already chosen by code and checked against the deck and the suggestion list (`llm/reasons.py`).

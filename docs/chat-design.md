@@ -199,7 +199,7 @@ When text is missing, code fetches it and sends it back with "Correct your answe
 
 ### Where did the card come from?
 
-Built Jan 2, 2027 from [chat-card-search-plan.md](chat-card-search-plan.md). The AI ranks and explains cards that tools gave it; it never adds a card from memory.
+Built Jan 2, 2027 from [chat-card-search-plan.md](archive/chat-card-search-plan.md) and [chat-workflow-tools-plan.md](archive/chat-workflow-tools-plan.md). The AI ranks and explains cards that tools gave it; it never adds a card from memory.
 
 The gate keeps `Run.found`: for each card a finder returned, the tool, its inputs and the position in the result. Only cards still in the result after shortening count. The first source wins.
 
@@ -207,7 +207,7 @@ The gate keeps `Run.found`: for each card a finder returned, the tool, its input
 | --- | --- | --- |
 | In the deck | `deck` | Always |
 | Named in the question (two or more capitalised words) or on the trial list | `question` | Yes |
-| `search_cards` | `search`, with the filters in `search` | Yes |
+| `search_cards`, `find_cards`, `find_similar` | `search`, with the filters in `search`: the tags a `find_cards` card holds, or `like_card` for `find_similar` | Yes |
 | `get_suggestions` (the cards it showed) | `suggestions` | Yes |
 | `find_combos` (missing pieces) | `combos` | Yes |
 | An earlier answer in this chat that had a `found_by` | `earlier_answer` | Yes. Only turns not yet folded into the notes |

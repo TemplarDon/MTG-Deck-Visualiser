@@ -1,6 +1,6 @@
 """What the trial reports about an answer. The app's own checks (llm/agent/check.py) have already run: this only puts
-their results in words, counts where the cards came from (docs/chat-card-search-plan.md, step 7), and measures
-what the answers cost and how alike repeats are (docs/chat-workflow-tools-plan.md, step 9)."""
+their results in words, counts where the cards came from (docs/archive/chat-card-search-plan.md, step 7), and measures
+what the answers cost and how alike repeats are (docs/archive/chat-workflow-tools-plan.md, step 9)."""
 
 from __future__ import annotations
 

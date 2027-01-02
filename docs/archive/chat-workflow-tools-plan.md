@@ -1,6 +1,6 @@
 # Chat: workflow tools
 
-Jan 2, 2027. Plan, not built. Goals: reliable answers, lower cost, and room for weaker models. Builds on [chat-card-search-plan.md](chat-card-search-plan.md) and [chat-design.md](chat-design.md).
+Jan 2, 2027. Built and deployed Jan 2, 2027, except step 5 (skipped); closed the same day. Results and what is left: [chat-card-tools-post-mortem.md](chat-card-tools-post-mortem.md). Goals: reliable answers, lower cost, and room for weaker models. Builds on [chat-card-search-plan.md](chat-card-search-plan.md) and [chat-design.md](../chat-design.md).
 
 ## Goal
 
