@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import html
+import json
 import re
 import time
 from datetime import datetime
@@ -92,6 +93,14 @@ def page(records: list[dict], budget: trial.Budget) -> str:
         rows.append(f"<tr><td>{e(m)}<td>{len(done)} of {len(mine)}<td>${sum(r['cost'] or 0 for r in done) / n:.4f}"
                     f"<td>{sum(r['seconds'] for r in done) / n:.0f} s<td>{max((r['seconds'] for r in done), default=0):.0f} s"
                     f"<td>{sum(bool(r['found']) for r in done)}</tr>")
+    spend = []
+    for m in models:
+        mine = [r for r in records if r["model"] == m]
+        u, alike = checks.usage(mine), checks.repeats(mine)
+        same = f"{sum(alike.values()) / len(alike):.2f} over {len(alike)} questions" if alike else "asked once"
+        spend.append(f"<tr><td>{e(m)}<td>{u['tool_calls']}<td>{u['ai_calls']}<td>{u['input_tokens']:,}<td>{u['cached_tokens']:,}"
+                     f"<td>{u['output_tokens']:,}<td>{same}</tr>"
+                     + "".join(f"<tr><td><td colspan=6><small>{v:.2f}: {e(q)}</small></tr>" for q, v in alike.items()))
     evidence = []
     for m in models:
         mine = [r for r in records if r["model"] == m]
@@ -124,6 +133,8 @@ section{{margin:40px 0}}.g{{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 td,th{{text-align:left;padding:6px 20px 6px 0}}summary{{cursor:pointer;margin-top:12px;color:#9aa4af}}</style>
 <h1>Chat trial</h1><p>Charged so far over all runs, by our count: ${budget.spent:.3f}. Yellow notes are things the code could not confirm. They are not always mistakes.</p>
 <table><tr><th>Model<th>Answered<th>Average cost<th>Average time<th>Slowest<th>With notes</tr>{''.join(rows)}</table>
+<h2>Per answer</h2><p>Averages per answered question. Input tokens include the cached ones. Alike: of the cards to add any repeat names, the share every repeat names (1.00 is the same cards every time).</p>
+<table><tr><th>Model<th>Tool calls<th>AI calls<th>Input tokens<th>Cached<th>Output tokens<th>Alike</tr>{''.join(spend)}</table>
 <h2>Where cards came from</h2><p>Passed: every question answered, no answer keeps a card no search found, and every answer to a question about what cards do names a card from a tag search.</p>
 <table><tr><th>Model<th>Test<th>Outside cards with a source<th>Sources<th>From tag searches<th>find_cards / find_similar / search_cards / find_tags / get_cards calls<th>No search found: sent back / left</tr>{''.join(evidence)}</table>{''.join(body)}</html>"""
 
@@ -157,10 +168,16 @@ def main() -> None:
     records = asyncio.run(run(decks, models, budget, args.only, args.repeat, env.get("LLM_API_KEY", "")))
     file = OUT / f"trial-{datetime.now():%Y%m%d-%H%M%S}.html"
     file.write_text(page(records, budget), encoding="utf-8")
+    summary = {}
     for name in models:
-        ok, _ = checks.passed([r for r in records if r["model"] == name],
-                              {r["question"] for r in records if r["kind"] in OPEN_ENDED})
-        print(f"{name}: {'passed' if ok else 'not passed'}. {checks.evidence([r for r in records if r['model'] == name])}")
+        mine = [r for r in records if r["model"] == name]
+        ok, _ = checks.passed(mine, {r["question"] for r in records if r["kind"] in OPEN_ENDED})
+        summary[name] = {"passed": ok, **checks.usage(mine), "alike": checks.repeats(mine), "evidence": checks.evidence(mine)}
+        print(f"{name}: {'passed' if ok else 'not passed'}. {checks.usage(mine)} alike {checks.repeats(mine)}")
+        print(f"  {checks.evidence(mine)}")
+    # The figures only, no answers or deck cards: to compare one run with another.
+    file.with_suffix(".json").write_text(json.dumps({"prompt": trial.loop.PROMPT_VERSION, "repeat": args.repeat, "models": summary},
+                                                    indent=1), encoding="utf-8")
     print(f"{time.monotonic() - started:.0f} s, ${budget.spent:.3f}. Read it: {file}")
 
 

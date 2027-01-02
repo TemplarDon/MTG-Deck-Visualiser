@@ -1,5 +1,6 @@
 """What the trial reports about an answer. The app's own checks (llm/agent/check.py) have already run: this only puts
-their results in words, and counts where the cards came from (docs/chat-card-search-plan.md, step 7)."""
+their results in words, counts where the cards came from (docs/chat-card-search-plan.md, step 7), and measures
+what the answers cost and how alike repeats are (docs/chat-workflow-tools-plan.md, step 9)."""
 
 from __future__ import annotations
 
@@ -52,6 +53,36 @@ def evidence(records: list[dict]) -> dict:
         "not_found_left": sum(c["problem"] == "not_found" for c in cards),
         "answers_with_not_found": sum(any(c["problem"] == "not_found" for c in outside(r)) for r in done),
     }
+
+
+def usage(records: list[dict]) -> dict:
+    """Averages per answered question: tool calls, AI calls and tokens (input includes cached)."""
+    done = [r for r in records if r["answer"] is not None]
+    n = len(done) or 1
+    tokens = [t for r in done for t in r["tokens"]]
+    return {
+        "answers": len(done),
+        "tool_calls": round(sum(len(r["steps"]) for r in done) / n, 1),
+        "ai_calls": round(len(tokens) / n, 1),
+        "input_tokens": round(sum(t.input for t in tokens) / n),
+        "cached_tokens": round(sum(t.cached for t in tokens) / n),
+        "output_tokens": round(sum(t.output for t in tokens) / n),
+    }
+
+
+def repeats(records: list[dict]) -> dict[str, float]:
+    """For each question asked more than once: the cards to add that every answer names, out of all the cards to add
+    any of them names. 1.0 when they all name the same cards, or none. Unanswered repeats are left out."""
+    asked: dict[str, list[set[str]]] = {}
+    for r in records:
+        if r["answer"] is not None:
+            asked.setdefault(r["question"], []).append({c["name"] for c in r["cards"] if c["role"] == "add"})
+    out = {}
+    for question, answers in asked.items():
+        if len(answers) > 1:
+            every, any_ = set.intersection(*answers), set.union(*answers)
+            out[question] = round(len(every) / len(any_), 2) if any_ else 1.0
+    return out
 
 
 def passed(records: list[dict], open_ended: set[str]) -> tuple[bool, list[str]]:

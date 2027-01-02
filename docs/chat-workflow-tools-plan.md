@@ -200,6 +200,7 @@ So about 21,800 characters (about 5,500 tokens) go out before any tool result, t
 ### 9. Trial (`scripts/chat-trial`)
 
 - `checks.py` gains tool calls, AI calls and tokens (input, cached, output) per answer, and, with `--repeat`, how alike the repeats are: for each question, the cards to add that all repeats share out of all they name.
+- Built Jan 2, 2027. The page has a "Per answer" table: tool calls, AI calls, input, cached and output tokens, and "Alike" (the cards to add every repeat names, out of all any repeat names), per question and on average. Each run also writes `trial-<time>.json` beside the page, with these figures only and no answers or deck cards, so two runs can be compared.
 - Run deck 58 with `--repeat 3` before and after, on gpt-6.2-sol: about $1.70 each, so each run needs a fresh `spent.txt` or a higher limit. **Donovan runs it.**
 - Pass if the pass test still holds, tool calls and input tokens per answer go down, and the repeats are more alike.
 - The same run on gpt-6.1-terra shows whether the smaller prompt lets a cheaper model pass. It is the first step of the model comparison, not all of it.

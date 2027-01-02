@@ -144,6 +144,23 @@ def test_whole_run_and_page(deck):
     assert "<b>Sol Ring</b>" in text and "<script>" not in text and "Where cards came from" in text
     assert "Not passed" in text           # the questions about what cards do named no tag-searched cards
     assert all(r["cost"] for r in records) and budget.spent == pytest.approx(sum(r["cost"] for r in records))
+    assert "Per answer" in text and "asked once" in text
+
+
+def test_usage_and_how_alike_repeats_are(deck):
+    model, _ = fake(lambda n, _: [("get_suggestions", {"kind": "add"})] if n == 1 else answer())
+    budget = trial.Budget(2)
+    records = asyncio.run(runner.run([deck], {"gpt-6.2-sol": trial.Guarded(model, "gpt-6.2-sol", budget)}, budget, only=1))
+    assert checks.usage(records) == {"answers": 1, "tool_calls": 1.0, "ai_calls": 2.0, "input_tokens": 2000,
+                                     "cached_tokens": 400, "output_tokens": 200}
+    def said(question, *adds):
+        return {"question": question, "answer": "x", "cards": [{"name": n, "role": "add"} for n in adds]
+                + [{"name": "Cut Me", "role": "cut"}]}
+    repeated = [said("Q1", "A", "B"), said("Q1", "A", "C"), said("Q1", "A"), said("Q2"), said("Q2"), said("Q3", "A"),
+                {"question": "Q1", "answer": None, "cards": []}]
+    assert checks.repeats(repeated) == {"Q1": 0.33, "Q2": 1.0}         # Q3 was asked once; a failed repeat is left out
+    text = runner.page([{**records[0]}, {**records[0]}], budget)
+    assert "1.00 over 1 questions" in text
 
 
 # ---- spending ----------------------------------------------------------------------------------------------------
