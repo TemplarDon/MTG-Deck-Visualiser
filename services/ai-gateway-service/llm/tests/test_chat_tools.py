@@ -343,10 +343,36 @@ def test_get_cards_finds_nothing(full, conn_factory):
     assert run.texts_given and not run.found
 
 
+def test_job_counts_are_the_health_checks_counts(full):
+    run, _ = full
+    health = {h.id.value: len(h.oracle_ids) for h in run.analysis.health}
+    assert run.catalogue.in_deck("ramp", run.analysis) == health["ramp"]
+    assert run.catalogue.in_deck("card_advantage", run.analysis) == health["draw"]       # draw only, as health counts
+    assert run.catalogue.in_deck("removal", run.analysis) == health["removal"]
+
+
+def test_job_minimums_come_from_the_rules_files():
+    minimums = catalogue.load().minimums
+    assert set(minimums) == {"ramp", "card_advantage", "removal", "board_wipes"}
+    assert minimums["card_advantage"][1] == {"draw"} and minimums["board_wipes"] == (2, frozenset({"wipe"}))
+
+
+def test_suggestions_say_how_many_deck_cards_do_each_job(full):
+    run, _ = full
+    categories = call(run, "get_suggestions", kind="add")["categories"]
+    assert categories["ramp"]["in_deck"] == 29 and categories["ramp"]["minimum"] == 8
+    assert categories["removal"]["minimum"] == 5 and categories["board_wipes"]["minimum"] == 2
+    assert "in_deck" in categories["protection"] and "minimum" not in categories["protection"]
+    assert set(categories["creatures"]) == {"best_cards"}                      # not a job
+    one = call(run, "get_suggestions", kind="add", category="card advantage")
+    assert one["in_deck"] == 8 and one["minimum"] == 8 and one["cards"]
+    assert set(call(run, "get_suggestions", kind="add", category="lands")) == {"category", "cards"}
+
+
 def test_suggestions_record_what_the_ai_saw(full):
     run, _ = full
     overview = call(run, "get_suggestions", kind="add")
-    shown = {n for g in overview["gaps"] for n in g["best_cards"]} | {n for ns in overview["categories"].values() for n in ns}
+    shown = {n for g in overview["gaps"] for n in g["best_cards"]} | {n for c in overview["categories"].values() for n in c["best_cards"]}
     assert {run.index.names[i] for i in run.found} == shown
     assert {e.source for e in run.found.values()} == {"suggestions"}
     call(run, "get_suggestions", kind="cut")

@@ -201,13 +201,23 @@ def get_suggestions(run: Run, inputs: GetSuggestions) -> ToolResult:
     if inputs.category:
         wanted = one_of(inputs.category.replace(" ", "_"), [c.id for c in found.categories], "category")
         cards = [c for g in found.categories if g.id == wanted for c in g.cards]
-        return ToolResult({"category": wanted, "cards": [_suggested(c) for c in cards]}, found=_ids(cards))
+        return ToolResult({"category": wanted, **_job_count(run, wanted), "cards": [_suggested(c) for c in cards]},
+                          found=_ids(cards))
     gaps, categories = [g.cards[:5] for g in found.gaps], [c.cards[:3] for c in found.categories]
     return ToolResult({
         "gaps": [{"gap": g.title, "theme": g.theme, "reason": g.reason, "best_cards": [c.name for c in cards]}
                  for g, cards in zip(found.gaps, gaps, strict=True)],
-        "categories": {c.id: [card.name for card in cards] for c, cards in zip(found.categories, categories, strict=True)}},
+        "categories": {c.id: {**_job_count(run, c.id), "best_cards": [card.name for card in cards]}
+                       for c, cards in zip(found.categories, categories, strict=True)}},
         found=_ids([c for cards in gaps + categories for c in cards]))
+
+
+def _job_count(run: Run, category: str) -> dict:
+    """For a category that is a job: how many deck cards do it, and its minimum where there is one."""
+    if category not in run.catalogue.jobs:
+        return {}
+    minimum = run.catalogue.minimums.get(category)
+    return {"in_deck": run.catalogue.in_deck(category, run.analysis), **({"minimum": minimum[0]} if minimum else {})}
 
 
 def _ids(cards: list[SuggestedCard]) -> dict[str, str]:
@@ -293,7 +303,8 @@ TOOLS = (
          GetCardRole, get_card_role),
     Tool("get_suggestions",
          "The app's own suggestions: gaps in the deck with cards that fill them, or cards to consider cutting with the "
-         "reason. The lists are separate. Card texts are not included.",
+         "reason. The lists are separate. For staples: each job category (ramp, removal and so on) says how many deck "
+         "cards do it and the minimum where there is one. Card texts are not included.",
          GetSuggestions, get_suggestions),
     Tool("try_changes",
          "Bracket, power, synergy, health and themes of this deck before and after adding and cutting cards, by name, up "

@@ -120,7 +120,7 @@ What this fixes: in run 1 the Memory Plunder question fell back to a word search
 
 For "which staples am I missing?". Decided Jan 2, 2027: no new tool. `get_suggestions` already has a category for each job (ramp, card_advantage, removal, board_wipes, counterspells, protection, tutors), 10 cards each. They are ranked by support for the deck's themes times popularity, and plain staples fill the room left, most played first. The AI lacks only how far the deck is from each job's minimum.
 
-Each category that is a job gains `in_deck` (how many of the deck's non-land cards do it, counted as `get_deck_cards` does with `catalogue.jobs_of`) and `minimum` where there is one. The minimums are the health ones in `thresholds.yaml` (ramp 8, draw 8, removal 5) and `job_minimums` in `suggestions.yaml` (wipes 2), as `analysis/suggest.py` `job_minimums` reads them. Both show in the summary call, the one with no gap or category, beside the top 3 cards of each category.
+Each category that is a job gains `in_deck` (how many of the deck's commander and main cards that are not lands do it, counted as the deck health checks count, so the chat and the Deck page give the same number; card advantage counts `draw` only, like its health check) and `minimum` where there is one. The minimums are the health ones in `thresholds.yaml` (ramp 8, draw 8, removal 5) and `job_minimums` in `suggestions.yaml` (wipes 2), as `analysis/suggest.py` `job_minimums` reads them. Both show in the summary call, the one with no gap or category, beside the top 3 cards of each category.
 
 - One call answers the staples question, and the same deck gets the same answer every time.
 - The chat suggests the same cards as the deck page's Suggestions tab.
