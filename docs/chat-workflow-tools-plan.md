@@ -135,9 +135,10 @@ Decided Jan 2, 2027: not built. It only acts when the AI skips `try_changes` for
 
 | Now | After |
 | --- | --- |
-| "look up tags with find_tags, then always search with the one or two that fit best…" | "To find cards that do something, use find_cards. For cards like a named card, use find_similar. Use find_tags and search_cards only when those can't say what you need." |
-| "When asked which staples are missing, check all five jobs: search once for each…" | "When asked which staples are missing, use get_suggestions, then say which jobs are covered and recommend cards for the ones that are not." |
-| (none) | From the trial: "When the deck is full, a card to add still has the role add. Name as many cards to cut, or say the owner should choose the cuts." |
+| "look up tags with find_tags, then always search with the one or two that fit best…" | "To find cards that do something, call find_cards with about, in the words cards use. Then call it again with the tags that fit as tags. For cards like a named card, use find_similar. Use find_tags and search_cards only when these can't say what you need." |
+| "When asked which staples are missing, check all five jobs: search once for each…" | "When asked which staples are missing, call get_suggestions: each job says how many deck cards do it and its minimum. Then say which jobs are already covered, and recommend cards for the ones that are not." |
+| "When the deck is full, keep it at 100 cards: as many cards to cut as to add." | From the trial: "When the deck is full, a card you recommend still has the role `add`. Keep the deck at 100 cards: name as many cards to cut, or say the owner should choose the cuts." |
+| "Find cards for the deck with search_cards or get_suggestions." and the list of tools that give card text | Also name find_cards and find_similar. Built Jan 2, 2027 (step 6). The trial counts find_similar cards as found by a tag search |
 
 Tool descriptions for `find_cards` and `find_similar`, and `get_suggestions` mentions the job counts. The prompt version changes with the file.
 

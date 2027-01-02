@@ -90,6 +90,21 @@ def test_a_tag_search_answer_says_where_its_card_came_from(deck):
     assert checks.tag_searched(card) and checks.check(r) == [] and len(r["tokens"]) == 3
 
 
+def test_a_find_similar_card_counts_as_found_by_tags(deck):
+    name = outside_name(deck)
+    def script(n, results):
+        if n == 1:
+            return [("find_similar", {"card": name})]
+        return answer("Add it.", [(results[0]["cards"][0]["name"], "add")])
+    model, _ = fake(script)
+    r = trial.ask(model, deck, "Cards like it?")
+    if "error" in json.loads(r["steps"][0]["result"]):    # the small test DB may hold no card sharing its tags
+        pytest.skip("no cards like it in the test database")
+    [card] = r["cards"]
+    assert card["search"]["like_card"] == name and checks.tag_searched(card) and checks.check(r) == []
+    assert checks.evidence([r])["find_similar_calls"] == 1
+
+
 def test_a_recalled_card_is_sent_back_and_counted(deck):
     name = outside_name(deck)
     model, seen = fake(lambda n, _: answer("Add it.", [(name, "add")]))

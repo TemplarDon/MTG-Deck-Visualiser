@@ -98,7 +98,7 @@ def page(records: list[dict], budget: trial.Budget) -> str:
         ok, why = checks.passed(mine, {r["question"] for r in mine if r["kind"] in OPEN_ENDED})
         ev = checks.evidence(mine)
         evidence.append(f"<tr><td>{e(m)}<td>{'Passed' if ok else 'Not passed'}<td>{ev['with_evidence']} of {ev['outside_cards']}"
-                        f"<td>{e(ev['by_source'])}<td>{ev['tag_searched']}<td>{ev['search_cards_calls']} / {ev['find_tags_calls']} / {ev['get_cards_calls']}"
+                        f"<td>{e(ev['by_source'])}<td>{ev['tag_searched']}<td>{ev['find_cards_calls']} / {ev['find_similar_calls']} / {ev['search_cards_calls']} / {ev['find_tags_calls']} / {ev['get_cards_calls']}"
                         f"<td>{ev['not_found_sent_back']} / {ev['not_found_left']}</tr>"
                         + "".join(f"<tr><td><td colspan=6 class=warn>{e(w)}</tr>" for w in why))
     body = []
@@ -125,7 +125,7 @@ td,th{{text-align:left;padding:6px 20px 6px 0}}summary{{cursor:pointer;margin-to
 <h1>Chat trial</h1><p>Charged so far over all runs, by our count: ${budget.spent:.3f}. Yellow notes are things the code could not confirm. They are not always mistakes.</p>
 <table><tr><th>Model<th>Answered<th>Average cost<th>Average time<th>Slowest<th>With notes</tr>{''.join(rows)}</table>
 <h2>Where cards came from</h2><p>Passed: every question answered, no answer keeps a card no search found, and every answer to a question about what cards do names a card from a tag search.</p>
-<table><tr><th>Model<th>Test<th>Outside cards with a source<th>Sources<th>From tag searches<th>search_cards / find_tags / get_cards calls<th>No search found: sent back / left</tr>{''.join(evidence)}</table>{''.join(body)}</html>"""
+<table><tr><th>Model<th>Test<th>Outside cards with a source<th>Sources<th>From tag searches<th>find_cards / find_similar / search_cards / find_tags / get_cards calls<th>No search found: sent back / left</tr>{''.join(evidence)}</table>{''.join(body)}</html>"""
 
 
 def main() -> None:

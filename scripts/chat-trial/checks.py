@@ -18,7 +18,9 @@ def outside(record: dict) -> list[dict]:
 
 
 def tag_searched(card: dict) -> bool:
-    return card.get("found_by") == "search" and bool((card.get("search") or {}).get("oracle_tags"))
+    """Found by a search on oracle tags: search_cards or find_cards with tags, or find_similar, which compares tags."""
+    search = card.get("search") or {}
+    return card.get("found_by") == "search" and bool(search.get("oracle_tags") or search.get("like_card"))
 
 
 def check(record: dict) -> list[str]:
@@ -41,6 +43,8 @@ def evidence(records: list[dict]) -> dict:
         "with_evidence": sum(bool(c.get("found_by")) for c in cards),
         "by_source": dict(Counter(c.get("found_by") or "none" for c in cards).most_common()),
         "tag_searched": sum(tag_searched(c) for c in cards),
+        "find_cards_calls": calls["find_cards"],
+        "find_similar_calls": calls["find_similar"],
         "search_cards_calls": calls["search_cards"],
         "find_tags_calls": calls["find_tags"],
         "get_cards_calls": calls["get_cards"],
