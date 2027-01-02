@@ -54,22 +54,50 @@ Then `scripts/gen.sh`.
 
 ### 2. `find_cards` (chat tool, `agent/tools/cards.py`)
 
-One call for "cards that do X" and "cards like X".
+For "cards that do X" and "cards like X". Code looks through every tag that fits and every card those tags hold. The AI judges which tags fit and which cards to recommend: code never cuts the list to its own best guess.
+
+**Why the AI chooses the tags** (measured Jan 2, 2027, by `oracle_tags.find` on the live data):
+
+| Words | Tags the lookup matches | Cards in the top 25 of them | The right tag |
+| --- | --- | --- | --- |
+| "copy abilities" | 170 | 16,739 | `copy-ability`, 1st |
+| "lands that ramp" | 134 | 2,822 | `land-ramp`, 1st |
+| "cast cards from opponents" | 161 | 4,011 | `theft-cast`, 3rd |
+| "cast spells you don't own" | over 1,000 | 2,493 | `theft-cast`, 33rd |
+| "cheaper spells" | 85 | 4,813 | `cost-reducer`, 42nd |
+| "save mana" | 112 | 4,107 | `cost-reducer` not matched |
+
+A tag matches if any word is in its name or description, so the lookup finds the right tag but not always near the top. Searching every match gives thousands of cards, and searching only the top few misses the right tag. Only words in every tag name is too strict: "save mana" and "protect my commander" then match nothing. So code gives the AI the whole list of tags, and the AI picks from it.
 
 | Input | |
 | --- | --- |
-| `about` | A few words on what the cards do, e.g. "cast spells you don't own". Optional when `like_card` is given |
+| `about` | A few words on what the cards do, e.g. "cast cards from opponents" |
+| `tags` | Tags the AI chose from an earlier result, up to 10 |
 | `like_card` | A card name, in the deck or not |
 | `job`, `card_type`, `min_mana_value`, `max_mana_value` | As in `search_cards` |
 
-Inside, always in this order, all within the one call:
-1. `like_card`: a `like_oracle_id` search.
-2. `about`: the tag lookup, then one search for each of the best 3 tags, then one search by the words. Several searches, not one with 3 tags, so the AI sees which tag found what and code doesn't have to judge which tag fits. The tag ranking is not reliable enough for that ("save mana" ranks `phyrexian-mana-ability` first).
-3. Results are merged with each card once, by the first search that found it, up to 15, with the card text. Each card says what found it (`"found_by": "tag theft-cast"`, `"like Memory Plunder, shares 7 tags"`, `"words"`).
+One of `about`, `tags` or `like_card` is needed. The search always keeps to the deck's colours and Commander legality, and leaves out cards already in the deck.
 
-Evidence: each card is recorded with the inner search's filters, e.g. `{"oracle_tags": ["theft-cast"]}` or `{"like_card": "Memory Plunder"}`. The page then says "Found by a search: tag theft-cast" or "Found by a search: cards like Memory Plunder" (`components/chat/words.ts` `filtersText` learns `like_card`).
+**With `about`:**
+1. Every tag the lookup matches, up to 40, each with its one-line description and card count. This is about 2,500 characters.
+2. The 10 cards that hold the most of those tags, each weighted by how rare it is, with the tags each card holds.
+3. A search by the words in `about`, best 10 by the usual order.
 
-Cost: one tool call instead of two to four. The searches inside use the same prepared deck, which `search.py` keeps for 120 seconds, so they are quick.
+The AI then picks the tags that fit and calls `find_cards` again with `tags`, or recommends from the cards already shown.
+
+**With `tags`:** every card that holds at least one chosen tag, ranked by the chosen tags it holds (each weighted by how rare it is), then most played.
+- The best 30 are shown by name with their tags, and the best 10 also with their text.
+- The result says how many cards there are in all. When there are more than 30, the AI can narrow by `job`, `card_type` or mana value, or read any card's text with `get_cards`.
+
+**With `like_card`:** the `like_oracle_id` search (step 1), shown the same way as with `tags`, with the tags each card shares. It can be given together with `about` or `tags`, and then both lists come back.
+
+Each card says what found it (`"found_by": "tags theft-cast, cast-from-graveyard"`, `"like Memory Plunder, shares 7 tags"`, `"words"`).
+
+Evidence: each card shown, with or without its text, is recorded with the search that found it, e.g. `{"oracle_tags": ["theft-cast"]}` or `{"like_card": "Memory Plunder"}`. The page then says "Found by a search: tag theft-cast" or "Found by a search: cards like Memory Plunder" (`components/chat/words.ts` `filtersText` learns `like_card`).
+
+What this fixes: the first call already brings back cards. If the AI stops after one call, as it did with `find_tags` on the Tasha question, it still has searched cards to recommend.
+
+Cost: usually two calls, one with `about` and one with `tags`, where today it is two to four. The searches inside use the same prepared deck, which `search.py` keeps for 120 seconds, so they are quick.
 
 `find_tags` and `search_cards` stay, for searches that don't fit.
 
@@ -139,7 +167,7 @@ So about 21,800 characters (about 5,500 tokens) go out before any tool result, t
 | Where | What |
 | --- | --- |
 | `analysis/tests/test_search.py` | `like_oracle_id` (step 1) |
-| `llm/tests/test_chat_tools.py` | `find_cards`: the order inside, merging, what each card says found it, evidence per inner search, `like_card` for a card in and out of the deck, a bad name. `check_staples`: all five jobs, deck cards counted, evidence |
+| `llm/tests/test_chat_tools.py` | `find_cards`: `about` gives tags, a tag preview and a word search; `tags` searches every tag chosen and ranks by tags held; the total when over 30; what each card says found it, evidence for names shown without text, `like_card` for a card in and out of the deck, a bad name. `check_staples`: all five jobs, deck cards counted, evidence |
 | `llm/tests/test_chat_check.py` | The before and after line added by code, the AI's own line replaced, a refused what-if |
 | `llm/tests/chat_fakes.py` | The fake analysis service answers `like_oracle_id` |
 | Web app | `words.ts` for `find_cards`, `check_staples` and `like_card`; a Playwright check of the line under a card |
@@ -155,7 +183,8 @@ So about 21,800 characters (about 5,500 tokens) go out before any tool result, t
 
 - **Still the AI's choice:** which tool to call, and which of the cards found to recommend. This plan makes the common paths fixed, not the whole answer.
 - **Tag coverage:** `like_card` and the tag searches depend on Scryfall's volunteer tags. New cards may have few tags at first, so `find_cards` always runs a word search as well.
-- **Result size:** `find_cards` can return 15 cards with text, near the 8,000-character limit for one result. The gate already drops whole cards from the end and says so.
+- **Result size:** 40 tags plus 20 cards, or 30 names plus 10 cards with text, comes near the 8,000-character limit for one result. The gate already drops whole cards from the end and says so.
+- **Words the lookup can't match:** "save mana" never finds `cost-reducer`. The tool description asks for words as cards write them ("costs less", "spells cost"). If the trial still misses tags, that is the case for embeddings.
 - **Two more tools** in every request add about 300 tokens of descriptions, paid for by shorter descriptions of the others.
 - **A rule removed can be missed.** The trial compares answers before and after. A rule comes back only if the trial shows it was needed, and then as a check in code where it can be.
 
@@ -175,7 +204,7 @@ So about 21,800 characters (about 5,500 tokens) go out before any tool result, t
 | Question | Proposal |
 | --- | --- |
 | Should code replace the AI's "Before and after" line, or only add one when it is missing? | Replace it: the figures then always match the What if panel |
-| How many tags should `find_cards` search? | 3, and a word search. Fewer misses good cards; more fills the result |
+| How many tags should `find_cards` search? | Decided Jan 2, 2027: code shows every tag that fits (up to 40), and searches every tag the AI picks. The AI narrows the list; code does not |
 | Should `like_card` be its own tool? | No: an input of `find_cards`, so the AI has one tool for finding cards |
 | How small should the prompt get? | 6,000 characters or less, from 9,563. Cut further only if the trial on a cheaper model needs it |
 
