@@ -150,7 +150,7 @@ What every AI call sends now, measured Jan 2, 2027 (characters; about 4 per toke
 
 | Part | Now | Sent | Target |
 | --- | --- | --- | --- |
-| `prompt.md` | 9,563 (1,838 words, 54 rules) | Every call | 6,000 or less |
+| `prompt.md` | 9,563 (1,838 words, 54 rules) | Every call | 6,000 at most; as short as the trial allows |
 | Tool descriptions and inputs (9 tools) | 7,159 | Every call | No more than now, with 12 tools |
 | Answer format | 998 | Every call | The same |
 | Deck brief | 4,096 for deck 58 | Every call | 3,000 or less |
@@ -218,10 +218,10 @@ So about 21,800 characters (about 5,500 tokens) go out before any tool result, t
 
 | Question | Proposal |
 | --- | --- |
-| Should code replace the AI's "Before and after" line, or only add one when it is missing? | Replace it: the figures then always match the What if panel |
+| Should code replace the AI's "Before and after" line, or only add one when it is missing? | Decided Jan 2, 2027: replace it, so the figures always match the What if panel |
 | How many tags should `find_cards` search? | Decided Jan 2, 2027: code shows every tag that fits (up to 40), and searches every tag the AI picks. The AI narrows the list; code does not |
 | Should `like_card` be its own tool? | Decided Jan 2, 2027: yes, `find_similar` |
-| How small should the prompt get? | 6,000 characters or less, from 9,563. Cut further only if the trial on a cheaper model needs it |
+| How small should the prompt get? | Decided Jan 2, 2027: 6,000 characters at most, from 9,563, and as short as it can be while the trial still passes. Every rule has to earn its place |
 
 ## Out of scope
 
