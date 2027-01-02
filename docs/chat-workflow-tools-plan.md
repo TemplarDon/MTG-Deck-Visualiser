@@ -127,14 +127,9 @@ Each category that is a job gains `in_deck` (how many of the deck's commander an
 - Counted in the gateway from the analysis it already has, so no contract change.
 - If a most-played-only list is wanted later, a `most_played` input on `get_suggestions` would give it.
 
-### 5. Before and after by code (`agent/check.py`, `agent/worker.py`)
+### 5. Before and after by code: skipped
 
-After the final answer, if it has cards to add or cut and no `try_changes` ran with exactly those cards (`matches_answer` is false or there are no changes), code runs the what-if with the answer's cards. This is one analysis call and no AI call.
-- The What if panel then shows the right figures for the answer.
-- Code writes the "Before and after:" line from those figures and adds it to the end of `text`, in place of any the AI wrote. The AI's own line is dropped, because it could disagree with the figures.
-- Cards with a problem are left out of the what-if. If the what-if is refused, nothing is added and a note records it.
-
-The prompt keeps asking for `try_changes` before the AI says what a change does. The AI still needs the figures to write about them; code only makes the last line right.
+Decided Jan 2, 2027: not built. It only acts when the AI skips `try_changes` for its exact cards, a branch off the happy path, and it would add a what-if call and rewrite the answer's text after the AI has written it. The prompt keeps asking for `try_changes` with the exact cards and for the "Before and after:" line, and the trial checks both. Look again if the trial keeps missing the line.
 
 ### 6. Prompt (`agent/prompt.md`)
 
@@ -142,7 +137,6 @@ The prompt keeps asking for `try_changes` before the AI says what a change does.
 | --- | --- |
 | "look up tags with find_tags, then always search with the one or two that fit best…" | "To find cards that do something, use find_cards. For cards like a named card, use find_similar. Use find_tags and search_cards only when those can't say what you need." |
 | "When asked which staples are missing, check all five jobs: search once for each…" | "When asked which staples are missing, use get_suggestions, then say which jobs are covered and recommend cards for the ones that are not." |
-| "Then one line that starts "Before and after:" with bracket, power and synergy." | Removed. The app adds it |
 | (none) | From the trial: "When the deck is full, a card to add still has the role add. Name as many cards to cut, or say the owner should choose the cuts." |
 
 Tool descriptions for `find_cards` and `find_similar`, and `get_suggestions` mentions the job counts. The prompt version changes with the file.
@@ -168,7 +162,7 @@ So about 21,800 characters (about 5,500 tokens) go out before any tool result, t
 | Facts | 1,994 | The find_tags and search workflow (`find_cards` does it); "ask for everything at once"; the Game Changer reminder (the page marks Game Changers). The legality and colour rule shortens to one line, since code sends back any card that breaks it |
 | Judgement | 2,279 | The staples workflow (`get_suggestions` has the job counts). The rest is made shorter, with one sentence for each idea |
 | Ideas and unfinished decks | 1,317 | "Never suggest more cards than there are open slots" and "Basic lands can't be tried" become checks in code, with notes; shorter wording for the rest |
-| Shape of the answer | 1,896 | The "Before and after:" line (code writes it). The list of answer kinds keeps one line each |
+| Shape of the answer | 1,896 | Shorter wording. The "Before and after:" line stays, since step 5 was skipped. The list of answer kinds keeps one line each |
 | Style | 549 | Kept. Code already notes breaks, so no rule is added |
 | What comes first, This conversation, Limits | 1,186 | Kept, with shorter wording |
 
@@ -186,7 +180,6 @@ So about 21,800 characters (about 5,500 tokens) go out before any tool result, t
 | --- | --- |
 | `analysis/tests/test_search.py` | `like_oracle_id` (step 1) |
 | `llm/tests/test_chat_tools.py` | `find_cards`: `about` gives tags, a tag preview and a word search; `tags` searches every tag chosen and ranks by tags held; the total when over 25; what each card says found it, evidence for names shown without text. `find_similar`: a card in and out of the deck, a card with no tags, a bad name, the filters. `get_suggestions`: `in_deck` and `minimum` on job categories only, a job with no minimum |
-| `llm/tests/test_chat_check.py` | The before and after line added by code, the AI's own line replaced, a refused what-if |
 | `llm/tests/chat_fakes.py` | The fake analysis service answers `like_oracle_id` |
 | Web app | `words.ts` for `find_cards`, `find_similar` and `like_card`; a Playwright check of the line under a card |
 
@@ -211,7 +204,7 @@ So about 21,800 characters (about 5,500 tokens) go out before any tool result, t
 
 1. `like_oracle_id` in `/search`, contracts, `scripts/gen.sh`, analysis tests
 2. `find_cards`, `find_similar` and job counts in `get_suggestions`, with gateway tests
-3. Before and after by code, with tests
+3. (Before and after by code: skipped)
 4. Prompt and tool descriptions (step 6), then the smaller prompt, descriptions and brief (step 7)
 5. Page words and Playwright
 6. `bash scripts/test-all.sh`
@@ -222,7 +215,7 @@ So about 21,800 characters (about 5,500 tokens) go out before any tool result, t
 
 | Question | Proposal |
 | --- | --- |
-| Should code replace the AI's "Before and after" line, or only add one when it is missing? | Decided Jan 2, 2027: replace it, so the figures always match the What if panel |
+| Should code replace the AI's "Before and after" line, or only add one when it is missing? | Decided Jan 2, 2027: replace it. Later the same day step 5 was skipped, so the AI keeps writing the line |
 | How many tags should `find_cards` search? | Decided Jan 2, 2027: code shows every tag that fits (up to 40), and searches every tag the AI picks. The AI narrows the list; code does not |
 | Should `like_card` be its own tool? | Decided Jan 2, 2027: yes, `find_similar` |
 | A `check_staples` tool, or job counts in `get_suggestions`? | Decided Jan 2, 2027: job counts in `get_suggestions`. Less work, one tool fewer, and the same cards as the deck page |
