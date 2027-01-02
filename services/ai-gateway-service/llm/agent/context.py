@@ -23,13 +23,21 @@ class Turn:
 
 
 def brief(run: Run) -> str:
-    """The deck: names, costs and types, and the app's main figures. No card texts and no numbers that identify it."""
+    """The deck: names and costs under their type group, and the app's main figures. No card texts, no full type
+    lines (get_deck_cards has them) and no numbers that identify it."""
     a = run.analysis
     total = a.stats.total_cards
     commanders = [run.in_deck[i].name for i in run.commanders]
     slots = open_slots(total)
-    lines = [f"- {c.qty}x {c.name} | {c.mana_cost or 'no cost'} | {c.type_line}"
-             for c in sorted(run.in_deck.values(), key=lambda c: (c.group.value, c.name)) if c.oracle_id not in run.commanders]
+    cards = sorted((c for c in run.in_deck.values() if c.oracle_id not in run.commanders), key=lambda c: (c.group.value, c.name))
+    basics = [c for c in cards if c.type_line.startswith("Basic")]
+    lines = []
+    for group in dict.fromkeys(c.group.value for c in cards):
+        lines.append(f"{group}:")
+        lines += [f"- {'' if c.qty == 1 else f'{c.qty}x '}{c.name}" + ("" if _land(c) else f" {c.mana_cost or '(no cost)'}")
+                  for c in cards if c.group.value == group and c not in basics]
+    if basics:
+        lines.append("- Basic lands: " + ", ".join(f"{c.qty} {c.name}" for c in basics))
     problems = "; ".join(h.message for h in health_checks(a.health, total) if h.status.value != "pass") or "none"
     colours = "not known yet" if run.colours is None else "".join(a.stats.color_identity) or "colourless"
     return "\n".join([
@@ -42,6 +50,10 @@ def brief(run: Run) -> str:
         "Themes: " + (", ".join(f"{t.name} {t.percent}%" for t in (a.deck_themes or [])[:6]) or "none yet"),
         f"{'Still short of the targets for a full deck' if slots else 'Health problems'}: {problems}",
         "Cards:", *lines])
+
+
+def _land(card) -> bool:
+    return "Land" in card.type_line.split(" // ")[0]
 
 
 def _asked(changes: list[dict], text: str) -> str:

@@ -123,7 +123,14 @@ def test_steps_are_reported_as_they_happen(conn_factory):
 def test_brief_of_a_full_deck(full):
     text = context.brief(full)
     assert "This deck is full" in text and "Colours: " in text and "target: 3" in text
-    assert text.count("\n- ") == len(full.in_deck) - len(full.commanders)
+    basics = [c for c in full.in_deck.values() if c.type_line.startswith("Basic")]
+    assert basics and text.count("\n- ") == len(full.in_deck) - len(full.commanders) - len(basics) + 1
+    assert "- Basic lands: " + ", ".join(f"{c.qty} {c.name}" for c in sorted(basics, key=lambda c: c.name)) in text
+    land = next(c for c in full.in_deck.values() if "Land" in c.type_line and c not in basics and c.qty == 1)
+    spell = next(c for c in full.in_deck.values() if c.group.value == "Instant" and c.qty == 1 and c.mana_cost)
+    assert f"\n- {land.name}\n" in text and f"\nInstant:\n" in text and f"\n- {spell.name} {spell.mana_cost}" in text
+    typed = next(c for c in full.in_deck.values() if " — " in c.type_line and "Land" not in c.type_line)
+    assert typed.type_line not in text                                    # get_deck_cards has the full type line
 
 
 def test_brief_of_an_unfinished_deck(conn_factory):

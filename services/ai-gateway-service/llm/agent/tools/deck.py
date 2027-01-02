@@ -8,7 +8,7 @@ from typing import Literal
 from pydantic import Field
 
 from llm.agent.gate import Inputs, Run, Tool, ToolError, ToolResult
-from llm.agent.tools.cards import JOBS
+from llm.agent.tools.cards import JOB_HELP
 from llm.agent.tools.common import health_checks, one_of, open_slots, resolve_all
 from mtg_common.analysis_models import AnalysedCard, DeckMeasures, SuggestedCard
 
@@ -17,9 +17,9 @@ COMBOS_READ = 10         # per added card
 
 
 class GetDeckCards(Inputs):
-    job: str | None = Field(None, description=f"What the card does: {JOBS}.")
+    job: str | None = Field(None, description=JOB_HELP)
     theme: str | None = Field(None, description="A theme or mechanic of the deck, by its name in the app.")
-    card_type: str | None = Field(None, max_length=60, description="Words that must all be in the type line.")
+    card_type: str | None = Field(None, max_length=60, description="Words all in the type line.")
     min_mana_value: float | None = Field(None, ge=0)
     max_mana_value: float | None = Field(None, ge=0)
     board: Literal["deck", "maybe"] = Field("deck", description="deck, or maybe for the maybeboard.")
@@ -178,8 +178,8 @@ def get_card_role(run: Run, inputs: GetCardRole) -> ToolResult:
 
 class GetSuggestions(Inputs):
     kind: Literal["add", "cut"]
-    gap: str | None = Field(None, description="With add: the title of one gap from an earlier call, for all its cards.")
-    category: str | None = Field(None, description=f"With add: one category, e.g. {JOBS}, creatures or lands.")
+    gap: str | None = Field(None, description="With add: one gap's title, for all its cards.")
+    category: str | None = Field(None, description="With add: one category: a job, creatures, lands and so on.")
 
 
 def _suggested(c: SuggestedCard) -> dict:
@@ -226,7 +226,7 @@ def _ids(cards: list[SuggestedCard]) -> dict[str, str]:
 
 class TryChanges(Inputs):
     add: list[str] = Field(description="Names of cards to add. May be empty.")
-    cut: list[str] = Field(description="Names of deck cards to cut, repeated for each copy. May be empty.")
+    cut: list[str] = Field(description="Names of deck cards to cut, once for each copy. May be empty.")
 
 
 def _measures(m: DeckMeasures) -> dict:
@@ -246,7 +246,10 @@ def try_changes(run: Run, inputs: TryChanges) -> ToolResult:
     details = run.cards.details(add)
     problems = []
     for i in dict.fromkeys(add):
-        if i in run.in_deck:
+        if i in run.in_deck and run.in_deck[i].type_line.startswith("Basic"):
+            problems.append(f"{run.index.names[i]} is a basic land already in the deck and can't be tried: "
+                            "say how many lands to aim for instead")
+        elif i in run.in_deck:
             problems.append(f"{run.index.names[i]} is already in the deck")
         elif not details[i]["legal_in_commander"]:
             problems.append(f"{details[i]['name']} is not legal in Commander")
@@ -292,22 +295,20 @@ def _completed(run: Run, add: list[str], cut: list[str]) -> list[dict]:
 
 TOOLS = (
     Tool("get_deck_cards",
-         "The deck's own cards with their full text, jobs and synergy score, by any mix of filters. Without filters the "
-         "whole deck comes back, which is too long to fit, so filter.",
+         "The deck's own cards by filters, with text, jobs and synergy score. Filter: the whole deck is too long.",
          GetDeckCards, get_deck_cards),
     Tool("get_deck_report",
-         "One section of the app's report on this deck, with the reasons behind the figures.",
+         "One section of the app's report on this deck, with the reasons for its figures.",
          GetDeckReport, get_deck_report),
     Tool("get_card_role",
          "What one card does in this deck: its text, jobs, mechanics, synergy score, best partners and any AI note.",
          GetCardRole, get_card_role),
     Tool("get_suggestions",
-         "The app's own suggestions: gaps in the deck with cards that fill them, or cards to consider cutting with the "
-         "reason. The lists are separate. For staples: each job category (ramp, removal and so on) says how many deck "
-         "cards do it and the minimum where there is one. Card texts are not included.",
+         "The app's suggestions, no text: gaps with cards to fill them, each job's count and minimum, or cards to "
+         "cut with the reason.",
          GetSuggestions, get_suggestions),
     Tool("try_changes",
-         "Bracket, power, synergy, health and themes of this deck before and after adding and cutting cards, by name, up "
-         "to 40 in all. bracket_reasons says which rules raise the bracket, combos_completed which added cards complete known combos. Changes nothing in the saved deck.",
+         "Bracket, power, synergy, health and themes before and after adding and cutting up to 40 cards, with what "
+         "raises the bracket and which cards complete combos. Saves nothing.",
          TryChanges, try_changes),
 )

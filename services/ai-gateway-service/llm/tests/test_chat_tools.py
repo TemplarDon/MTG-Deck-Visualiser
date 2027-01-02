@@ -55,6 +55,17 @@ def test_there_are_eleven_tools_and_none_takes_a_number_for_a_deck():
         assert not [f for f in fields if any(w in f for w in ("id", "version", "deck", "chat"))], tool.name
 
 
+def test_the_ai_is_sent_inputs_without_titles_or_nulls():
+    for tool in TOOLS:
+        sent = json.dumps(tool.schema())
+        assert '"title"' not in sent and '"null"' not in sent and '"default": null' not in sent, tool.name
+        full = tool.inputs.model_json_schema()
+        assert tool.schema()["properties"].keys() == full["properties"].keys()
+        assert tool.schema().get("required", []) == full.get("required", [])
+    about = BY_NAME["find_cards"].schema()["properties"]["about"]
+    assert about["type"] == "string" and about["maxLength"] == 200 and "description" in about
+
+
 def test_the_jobs_named_to_the_ai_are_the_apps_jobs():
     assert set(card_tools.JOBS.split(", ")) == set(catalogue.load().jobs)
 
@@ -510,6 +521,8 @@ def test_try_changes_refuses_what_the_deck_cannot_do(full, conn_factory):
              ({"add": [], "cut": [new]}, "not in the deck"), ({"add": [], "cut": [COMMANDER]}, "commander"),
              ({"add": [new, new], "cut": []}, "only be added once"), ({"add": [], "cut": [SPELL, SPELL]}, "only 1"),
              ({"add": [], "cut": []}, "1 to 40"), ({"add": ["a"] * 41, "cut": []}, "1 to 40")]
+    basic = next(c.name for c in run.in_deck.values() if c.type_line.startswith("Basic"))
+    cases.append(({"add": [basic], "cut": []}, "how many lands to aim for"))
     illegal = outside(conn_factory, "full", "NOT legal_commander")
     if illegal:
         cases.append(({"add": [illegal[0]], "cut": []}, "not legal"))

@@ -28,14 +28,15 @@ SMALL_WORDS = frozenset("""a an and any are as at be by can card cards do does f
     with work works you your""".split())
 COMBO_LIMIT = 10
 JOBS = "ramp, card_advantage, removal, board_wipes, counterspells, protection, tutors"
+JOB_HELP = f"One of {JOBS}."
 
 
 class SearchCards(Inputs):
     words: str | None = Field(None, max_length=200, description="Words that must all be in the card's name or rules text.")
-    job: str | None = Field(None, description=f"What the card does: {JOBS}.")
-    theme: str | None = Field(None, description="A deck theme or mechanic by its name in the app, e.g. Aristocrats. The deck need not have it yet.")
-    oracle_tags: list[str] | None = Field(None, max_length=5, description="1 to 5 Scryfall oracle tags from find_tags. A card needs one of them.")
-    card_type: str | None = Field(None, max_length=60, description="Words that must all be in the type line, e.g. Artifact Creature.")
+    job: str | None = Field(None, description=JOB_HELP)
+    theme: str | None = Field(None, description="A theme or mechanic by its name in the app, e.g. Aristocrats.")
+    oracle_tags: list[str] | None = Field(None, max_length=5, description="1 to 5 tags from find_tags; a card needs one.")
+    card_type: str | None = Field(None, max_length=60, description="Words all in the type line.")
     min_mana_value: float | None = Field(None, ge=0)
     max_mana_value: float | None = Field(None, ge=0)
     most_played_first: bool = Field(False, description="true ranks by popularity alone, for finding staples. false ranks by fit with the deck's themes.")
@@ -66,12 +67,11 @@ def search_cards(run: Run, inputs: SearchCards) -> ToolResult:
 
 class FindCards(Inputs):
     about: str | None = Field(None, max_length=200, description=(
-        "What the cards do, in the words cards use, e.g. cast cards from opponents or costs less. Gives tags to "
-        "choose from and a first look at cards."))
+        "What the cards do, in the words cards use, e.g. costs less."))
     tags: list[str] | None = Field(None, max_length=CHOSEN_TAGS, description=(
-        "1 to 10 tags you chose from an earlier find_cards result. Searches all of them."))
-    job: str | None = Field(None, description=f"What the card does: {JOBS}.")
-    card_type: str | None = Field(None, max_length=60, description="Words that must all be in the type line, e.g. Artifact Creature.")
+        "1 to 10 tags from an earlier find_cards result."))
+    job: str | None = Field(None, description=JOB_HELP)
+    card_type: str | None = Field(None, max_length=60, description="Words all in the type line.")
     min_mana_value: float | None = Field(None, ge=0)
     max_mana_value: float | None = Field(None, ge=0)
 
@@ -156,8 +156,8 @@ def _by_tags(run: Run, chosen: list[str], filters: dict) -> tuple[dict, dict, di
 
 class FindSimilar(Inputs):
     card: str = Field(min_length=1, max_length=200, description="A card's name, in the deck or not.")
-    job: str | None = Field(None, description=f"What the card does: {JOBS}.")
-    card_type: str | None = Field(None, max_length=60, description="Words that must all be in the type line, e.g. Artifact Creature.")
+    job: str | None = Field(None, description=JOB_HELP)
+    card_type: str | None = Field(None, max_length=60, description="Words all in the type line.")
     min_mana_value: float | None = Field(None, ge=0)
     max_mana_value: float | None = Field(None, ge=0)
 
@@ -213,7 +213,7 @@ def get_cards(run: Run, inputs: GetCards) -> ToolResult:
 
 
 class FindCombos(Inputs):
-    names: list[str] = Field(min_length=1, max_length=3, description="1 to 3 card names. Finds combos that use all of them.")
+    names: list[str] = Field(min_length=1, max_length=3, description="1 to 3 card names, all in each combo.")
 
 
 def find_combos(run: Run, inputs: FindCombos) -> ToolResult:
@@ -233,29 +233,25 @@ def find_combos(run: Run, inputs: FindCombos) -> ToolResult:
 
 TOOLS = (
     Tool("find_cards",
-         "Find real cards that are not in the deck by what they do. First call it with about: it gives every tag that "
-         "matches, the cards having the most of them and cards with the words. Then call it with the tags that fit: it "
-         "searches all of them, most of them first, with the text of the first 10. Legal cards in the deck's colours only.",
+         "Find cards for the deck by what they do. With about: matching tags and a first look at cards. With tags: "
+         "cards having the most of them, with text for the first 10.",
          FindCards, find_cards),
     Tool("find_similar",
-         "Find real cards that are not in the deck and do what a named card does: those sharing the most of its rare "
-         "tags first, with the tags they share and the text of the first 8. Legal cards in the deck's colours only.",
+         "Find cards for the deck that do what a named card does, those sharing its rarest tags first, with text "
+         "for the first 8.",
          FindSimilar, find_similar),
     Tool("search_cards",
-         "Find real cards that are not in the deck, by any mix of filters, oracle_tags included. Only legal cards in the deck's colours come "
-         "back, with their full text: best fit for the deck's themes first, or most played first. Up to 15, and `total` says how many match.",
+         "Find cards for the deck by filters find_cards lacks, such as words in the text, a theme or most played "
+         "first. Up to 15, with text.",
          SearchCards, search_cards),
     Tool("find_tags",
-         "Scryfall oracle tags that match a few words about what cards do, with how many cards have each. Give the tags "
-         "to search_cards as oracle_tags. Finds no cards itself.",
+         "Tags matching a few words, for search_cards' oracle_tags. Finds no cards.",
          FindTags, find_tags),
     Tool("get_cards",
-         "Read cards by name: the deck's own cards, and cards a search, suggestion or combo gave you, or the owner named. "
-         "Full text, cost, legality, Game Changer, approximate price, popularity rank (1 is the most played), rulings, "
-         "and whether they fit the deck. It reads cards; it does not find new ones.",
+         "Read cards you already have by name: text, cost, legality, Game Changer, price, popularity rank (1 is "
+         "the most played), rulings and fit with the deck.",
          GetCards, get_cards),
     Tool("find_combos",
-         "Known combos that use the named cards: what they make, and which pieces the deck has and lacks. Those with the "
-         "fewest missing pieces come first. Card texts are not included.",
+         "Known combos using the named cards: what they make and which pieces the deck lacks, fewest missing first.",
          FindCombos, find_combos),
 )

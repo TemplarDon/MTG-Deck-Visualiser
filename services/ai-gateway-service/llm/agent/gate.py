@@ -116,6 +116,25 @@ class Tool:
     inputs: type[Inputs]
     work: Callable[[Run, Any], ToolResult]
 
+    def schema(self) -> dict[str, Any]:
+        """The inputs as the AI is sent them: no titles, and an input that may be left out is not also offered as
+        null. The gate still checks every call against the full model."""
+        return _compact(self.inputs.model_json_schema())
+
+
+def _compact(node: Any) -> Any:
+    if isinstance(node, list):
+        return [_compact(n) for n in node]
+    if not isinstance(node, dict):
+        return node
+    out = {k: _compact(v) for k, v in node.items() if k != "title" and not (k == "default" and v is None)}
+    kinds = out.get("anyOf")
+    if kinds and len(kinds) == 2 and {"type": "null"} in kinds:
+        [kind] = [k for k in kinds if k != {"type": "null"}]
+        del out["anyOf"]
+        out = {**kind, **out}
+    return out
+
 
 def as_json(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False, separators=(",", ":"))

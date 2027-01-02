@@ -173,6 +173,19 @@ So about 21,800 characters (about 5,500 tokens) go out before any tool result, t
 
 **Fewer calls:** `find_cards` and `get_suggestions` with job counts each do in one or two calls what took 2 to 5. The gate's result limit stays at 8,000, but `find_cards` gives text for its best 10 cards and names only for the rest.
 
+**Built Jan 2, 2027**, measured on deck 58 with the captured request of one find_cards question:
+
+| Part | Before | After |
+| --- | --- | --- |
+| `prompt.md` | 9,718 | 5,686 |
+| Tool definitions (11 tools) | 10,497 | 6,868 |
+| Deck brief | 4,096 | 2,388 |
+| First AI call in all | 23,000 | 15,977 |
+
+- The tools are sent to the AI without titles, and an input that may be left out is no longer also offered as null (`gate.Tool.schema`). The gate still checks each call against the full model.
+- The deck brief lists cards under their type group, by name and cost. Full type lines are left to `get_deck_cards`. Single copies drop the "1x", lands drop their cost, and basic lands share one line.
+- Rules left out of the prompt: legality and colours (code sends back such cards), "ask for everything at once", the Game Changer reminder, and the open-slots rule (the answer notes flag it). The basic-land rule moved into `try_changes`, whose refusal now says to give a land count.
+
 **Checked by the trial** (step 9): input, cached and output tokens per answer, and AI calls per answer, before and after. The pass test must still hold.
 
 ### 8. Tests

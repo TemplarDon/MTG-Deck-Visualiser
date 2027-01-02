@@ -143,7 +143,7 @@ class _ToolsUntilTheLimit(AbstractCapability):
 def _sdk_tool(tool: gate.Tool) -> SdkTool:
     async def call(ctx: RunContext[_Deps], **args: Any) -> str:
         return await gate.run_tool(ctx.deps.run, tool, args)
-    return SdkTool.from_schema(call, tool.name, tool.description, tool.inputs.model_json_schema(), takes_ctx=True)
+    return SdkTool.from_schema(call, tool.name, tool.description, tool.schema(), takes_ctx=True)
 
 
 # Two retries for the answer: one for the lookup check, one for a broken format (see _Progress). Tool inputs are checked
