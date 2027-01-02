@@ -14,13 +14,16 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  color: var(--text);
+  color: var(--text-strong);
   text-decoration: none;
   font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 18px;
+  font-weight: 800;
+  font-size: 20px;
+  letter-spacing: -0.01em;
 }
-.brand:hover { color: var(--text-strong); }
+.brandName { white-space: nowrap; }
+.brandLead { font-weight: 600; color: var(--text-soft); transition: color var(--ease); }
+.brand:hover .brandLead { color: var(--text); }
 .nav { display: flex; flex-wrap: wrap; gap: 4px; }
 .link {
   color: var(--text-muted);

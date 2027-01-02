@@ -1,6 +1,6 @@
-# MTG Deck Visualiser
+# Commander Constellate
 
-Import a Commander deck from an Archidekt link or a pasted list and see its synergies, Commander Bracket and power level.
+The app in this repository (MTG Deck Visualiser). Import a Commander deck from an Archidekt link or a pasted list and see its synergies, Commander Bracket and power level.
 It also suggests cards to add and cut, and has an optional AI that explains the deck and answers questions about it. Runs in Docker. New to the code? Start with [docs/developer-guide.md](docs/developer-guide.md).
 
 ## Run it

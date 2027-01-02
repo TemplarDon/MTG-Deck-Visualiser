@@ -7,6 +7,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { api } from "@/api/client";
 import type { DeckSummary } from "@/api/client";
 import { ManaPips, useAsync } from "@/components/ui";
+import { BrandMark } from "@/components/ui/BrandMark";
 import styles from "./AppHeader.module.css";
 import { registerCards } from "@/components/ui/cardRegistry";
 import { CommanderReveal } from "./CommanderReveal";
@@ -213,11 +214,10 @@ export function AppHeader() {
     <header className={styles.header}>
       <div className={styles.top}>
         <Link href="/" className={styles.brand}>
-          <svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="var(--accent)" strokeWidth="2" aria-hidden="true">
-            <rect x="3" y="6" width="12" height="17" rx="2" />
-            <rect x="9" y="3" width="12" height="17" rx="2" fill="var(--bg-header)" />
-          </svg>
-          <span>Deck Visualiser</span>
+          <BrandMark size={30} />
+          <span className={styles.brandName}>
+            <span className={styles.brandLead}>Commander</span> Constellate
+          </span>
         </Link>
         <nav aria-label="Main" className={styles.nav}>
           {links.map((l) => (

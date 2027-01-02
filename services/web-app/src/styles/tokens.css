@@ -1,33 +1,41 @@
-/* Design tokens from the v4 mockups (docs/archive/mockups). Dark theme only.
+/* Design tokens: Commander Constellate, astral (canvas v7, docs/constellate-build-plan.md). Dark theme only.
    Use these variables; never hard-code a colour that has a token. */
 :root {
   /* surfaces */
-  --bg: #111318;
-  --bg-header: #15181e;
-  --surface: #1a1d24;
-  --surface-hover: #1f232b;
-  --surface-raised: #232733;
-  --surface-active: #2a2f3b;
-  --border: #2e3340;
-  --border-strong: #4a5060;
+  --bg: #0b0e1a;             /* night */
+  --bg-header: #0e1222;
+  --surface: #141a2e;        /* dusk */
+  --surface-hover: #182038;
+  --surface-raised: #1b2239;
+  --surface-active: #242c48;
+  --border: #283152;
+  --border-strong: #3d4a75;
 
   /* text */
-  --text: #ece9e2;
-  --text-strong: #f7f5f0;
-  --text-soft: #c9ccd3;
-  --text-muted: #a3a8b4;
+  --text: #e9ebf5;
+  --text-strong: #f7f8ff;
+  --text-soft: #c3c8dc;
+  --text-muted: #9aa1bd;
 
-  /* accent (amber) */
-  --accent: #f0a04b;
-  --accent-hover: #ffc27d;
-  --accent-ink: #1a1206;          /* text on an accent button */
-  --accent-soft-bg: #2a2218;      /* selected chip background */
-  --accent-soft-text: #f7d6ae;
-  --warn-text: #f0c089;
-  --warn-bg: #3a2a18;
-  --warn-border: #8a6a3a;
-  --ok-text: #9ed3ae;
-  --bad-text: #e8697a;
+  /* accent (starlight gold): buttons, links, the commander star */
+  --accent: #f3c969;
+  --accent-hover: #ffe1a0;
+  --accent-ink: #1b1505;          /* text on an accent button */
+  --accent-soft-bg: #2a2616;      /* selected chip background */
+  --accent-soft-text: #f8e2a8;
+  --warn-text: #ff8f6e;         /* flare */
+  --warn-bg: #3a1d1d;
+  --warn-border: #a04c3c;
+  --ok-text: #8fe0b5;
+  --bad-text: #ff6b81;
+
+  /* roles added for the astral theme (step 2 of the build plan moves uses onto them) */
+  --ai-text: #d6a8ff;           /* nebula: anything AI wrote or chose */
+  --ai-bg: #2a1f44;
+  --ai-border: #7a58b8;
+  --data: #9cc3ec;              /* chart bars; a deck page sets it from the commander's colours */
+  --star-line: rgb(159 176 255 / 0.35); /* constellation lines */
+  --scrim: rgb(11 14 26 / 0.75); /* night behind an overlay */
 
   /* mana colours (pip background / text) */
   --mana-w-bg: #f3e7b8; --mana-w-fg: #2a2410;
@@ -38,7 +46,7 @@
   --mana-c-bg: #d5d1c8; --mana-c-fg: #1a1714;
 
   /* type */
-  --font-display: var(--font-space-grotesk), "Space Grotesk", sans-serif;
+  --font-display: var(--font-nunito), "Nunito", sans-serif; /* names and titles only, never body text */
   --font-body: var(--font-plex-sans), "IBM Plex Sans", sans-serif;
   --font-mono: var(--font-plex-mono), "IBM Plex Mono", monospace;
 
