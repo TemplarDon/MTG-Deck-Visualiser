@@ -22,16 +22,18 @@ const REPORTS: Record<string, string> = {
   mana: "the mana", combos: "the combos", ai_summary: "the AI summary",
 };
 
-const tags = (v: unknown) => (names(v).length ? `${names(v).length === 1 ? "tag" : "tags"} ${names(v).join(" or ")}` : "");
+const tags = (v: unknown) => (names(v).length ? `${names(v).length === 1 ? "tag" : "tags"} ${names(v).join(", ")}` : "");
 
-/** The filters of a search in words, e.g. "tag copy-ability, mana value up to 3". The AI wrote them. */
+/** The filters of a search in words, e.g. "like Memory Plunder, tag copy-ability, mana value up to 3". The AI wrote
+ * them, except like_card and the tags a find_cards card holds, which the gateway records. */
 export function filtersText(i: Record<string, unknown>): string {
   const num = (v: unknown) => (typeof v === "number" ? v : undefined);
   const [low, high] = [num(i.min_mana_value), num(i.max_mana_value)];
   const mana = low !== undefined && high !== undefined ? (low === high ? `mana value ${low}` : `mana value ${low} to ${high}`)
     : high !== undefined ? `mana value up to ${high}` : low !== undefined ? `mana value ${low} or more` : "";
   const words = text(i.words) ? `“${text(i.words)}”` : "";
-  return [tags(i.oracle_tags), text(i.job), text(i.theme), text(i.card_type), words, mana, i.most_played_first === true ? "most played first" : ""]
+  const like = typeof i.like_card === "string" && i.like_card ? `like ${i.like_card}` : "";
+  return [like, tags(i.oracle_tags), text(i.job), text(i.theme), text(i.card_type), words, mana, i.most_played_first === true ? "most played first" : ""]
     .filter(Boolean).join(", ");
 }
 
@@ -42,6 +44,16 @@ function wording({ tool, inputs: i }: Step): [string, string] {
     case "search_cards": {
       const what = filtersText(i) || "cards";
       return [`Searching for cards: ${what}`, `Searched for cards: ${what}`];
+    }
+    case "find_cards": {
+      const rest = filtersText({ ...i, words: undefined, oracle_tags: i.tags });
+      const what = text(i.about) ? `that ${text(i.about)}${rest ? `, ${rest}` : ""}` : rest ? `with ${rest}` : "";
+      return [`Looking for cards ${what || "for the deck"}`, `Looked for cards ${what || "for the deck"}`];
+    }
+    case "find_similar": {
+      const rest = filtersText({ ...i, card: undefined });
+      const what = `cards like ${text(i.card) || "a card"}${rest ? `, ${rest}` : ""}`;
+      return [`Looking for ${what}`, `Looked for ${what}`];
     }
     case "find_tags":
       return [`Looking up card tags for “${text(i.words)}”`, `Looked up card tags for “${text(i.words)}”`];

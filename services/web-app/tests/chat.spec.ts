@@ -232,6 +232,19 @@ test("the message box stays in view and only the messages scroll", async ({ page
   await expect(messages(page).getByText("A long answer")).toBeInViewport();
 });
 
+test("cards like a named card and cards by what they do say how they were found", async ({ page }) => {
+  await ask(page, "Cards like this one?");
+  const toAdd = messages(page).getByRole("region", { name: "Cards to add" });
+  await expect(toAdd.getByRole("listitem").first()).toContainText(`Found by a search: like ${cut1.name}, mana value up to 3`, DONE);
+  await expect(toAdd.getByRole("listitem").nth(1)).toContainText("Found by a search: tags theft-cast, tutor-from-opponent");
+  await expect(toAdd.getByRole("listitem").nth(2)).toContainText("Found by a search: “cast card opponent”");
+  await messages(page).getByText("Looked at 3 things").click();
+  const steps = messages(page).getByRole("listitem");
+  await expect(steps.filter({ hasText: `Looked for cards like ${cut1.name}, mana value up to 3` })).toHaveCount(1);
+  await expect(steps.filter({ hasText: "Looked for cards that cast cards from opponents" })).toHaveCount(1);
+  await expect(steps.filter({ hasText: "Looked for cards with tags theft-cast, tutor-from-opponent" })).toHaveCount(1);
+});
+
 test("cards from outside the deck say how they were found, and one no search found can't be tried", async ({ page }) => {
   await ask(page, "Search for ramp");
   const toAdd = messages(page).getByRole("region", { name: "Cards to add" });

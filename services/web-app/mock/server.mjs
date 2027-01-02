@@ -205,6 +205,14 @@ function askChat(res, chat, { question = "", trial_add = [], trial_cut = [] }) {
         chatCard(add[1], "add", "It is what you asked about.", { found_by: "question" }),
         chatCard(recalled, "add", "A card the AI remembered.", { found_by: undefined, checked: false, problem: "not_found" }),
         ...cut.map((c) => chatCard(c, "cut", c.reason))] } : {}),
+      // "like" in the question: cards like a named card, then cards by what they do.
+      ...(/\blike\b/i.test(text) ? {
+        steps: [step("find_similar", { card: cut[0].name, max_mana_value: 3 }, "ok"), step("find_cards", { about: "cast cards from opponents" }, "ok"),
+          step("find_cards", { tags: ["theft-cast", "tutor-from-opponent"] }, "ok")],
+        cards: [
+          chatCard(add[0], "add", "It does what the other card does.", { found_by: "search", search: { like_card: cut[0].name, max_mana_value: 3 } }),
+          chatCard(add[1], "add", "It casts what it steals.", { found_by: "search", search: { oracle_tags: ["theft-cast", "tutor-from-opponent"] } }),
+          chatCard(recalled, "add", "Its text has the words.", { found_by: "search", search: { words: "cast card opponent" } })] } : {}),
       changes: { add: plain(add), cut: plain(cut), before, after, matches_answer: true },
     });
   });
