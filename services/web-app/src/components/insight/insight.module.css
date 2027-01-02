@@ -75,12 +75,12 @@
 .statRow { display: flex; flex-wrap: wrap; gap: 18px; }
 .statLabel { color: var(--text-muted); font-size: 12px; }
 .statValue { font: 600 22px var(--font-mono); }
-.statAccent { color: var(--accent); }
+.statAccent { color: var(--data); }
 .statNote { margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--border); color: var(--text-muted); font-size: 12px; line-height: 1.5; }
 .partnersNote { margin: 0 0 12px; color: var(--text-muted); font-size: 13px; line-height: 1.5; }
 .strength { display: inline-flex; align-items: center; gap: 8px; }
 .strengthBar { width: 64px; height: 6px; border-radius: 3px; background: var(--surface-active); overflow: hidden; }
-.strengthFill { display: block; height: 100%; background: var(--accent); }
+.strengthFill { display: block; height: 100%; background: var(--data); }
 .strengthNum { font: 600 12px var(--font-mono); color: var(--text-soft); }
 
 .why { min-height: 32px; padding: 0 4px; background: none; border: 0; color: var(--text-muted); font: inherit; font-size: 12px; text-decoration: underline; cursor: pointer; }

@@ -42,7 +42,9 @@
   display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 14px;
   border-radius: var(--radius); background: var(--warn-bg); border: 1px solid var(--warn-border);
   color: var(--text); line-height: 1.5;
+  position: relative; padding-left: 36px;
 }
+.issue::before { content: "\25B2" / ""; position: absolute; left: 14px; top: 18px; color: var(--warn-text); font-size: 11px; line-height: 1; }
 .issueTitle { font-weight: 600; color: var(--warn-text); }
 
 /* Choices (needs input) */
@@ -58,7 +60,7 @@
 .choiceText { display: flex; flex-direction: column; min-width: 0; }
 .choiceSub { color: var(--text-muted); font-size: 12px; }
 .thumb { width: 44px; height: 62px; object-fit: cover; border-radius: 4px; flex: none; }
-.radio { flex: none; width: 16px; height: 16px; accent-color: var(--accent); }
+.radio { flex: none; width: 16px; height: 16px; accent-color: var(--select); }
 
 /* Target bracket */
 .titleRow { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
@@ -69,13 +71,13 @@
   border: 1px solid var(--border); background: var(--bg-header); color: var(--text-soft); cursor: pointer;
   transition: background-color var(--ease), border-color var(--ease), color var(--ease);
 }
-.targetOn { border-color: var(--accent); background: var(--accent-soft-bg); color: var(--accent-soft-text); }
+.targetOn { border-color: var(--select); background: var(--select-bg); color: var(--select-text); }
 .targetNum { font: 700 15px var(--font-mono); }
 .targetName { font-size: 11px; }
 .prefill { margin-top: -8px; color: var(--text-muted); font-size: 12px; }
 .warnBox {
   display: flex; gap: 10px; padding: 12px; border-radius: var(--radius); font-size: 13px; line-height: 1.5;
-  background: var(--warn-bg); border: 1px solid var(--warn-border); color: var(--accent-soft-text);
+  background: var(--warn-bg); border: 1px solid var(--warn-border); color: var(--warn-text);
 }
 .warnMark { flex: none; font-weight: 700; }
 .more { display: flex; flex-direction: column; gap: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
@@ -86,7 +88,7 @@
   border: 1px solid var(--border); background: transparent; color: var(--text-soft);
   transition: background-color var(--ease), border-color var(--ease), color var(--ease);
 }
-.optionOn { border-color: var(--accent); background: var(--accent-soft-bg); color: var(--accent-soft-text); }
+.optionOn { border-color: var(--select); background: var(--select-bg); color: var(--select-text); }
 
 /* Preview panel */
 .panelTitle { font-family: var(--font-display); font-weight: 700; font-size: 16px; }
@@ -107,7 +109,8 @@
   display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 8px;
   border-radius: 6px; font-size: 12px;
 }
-.chipGc { background: var(--warn-bg); color: var(--accent-soft-text); }
+.chipGc { background: var(--warn-bg); color: var(--warn-text); }
+.chipGc::before { content: "\25B2" / ""; font-size: 9px; }
 .chipCb { background: var(--surface-raised); color: var(--text-soft); }
 .chipNone { color: var(--text-soft); background: var(--surface-raised); }
 .abbr { font: 700 10px var(--font-mono); }
@@ -137,7 +140,8 @@
 .legendRow + * { clear: both; }
 .mono { font-family: var(--font-mono); }
 .stateOk { font-size: 12px; font-weight: 600; color: var(--ok-text); }
-.stateTodo { font-size: 12px; font-weight: 600; color: var(--accent-soft-text); }
+.stateTodo { font-size: 12px; font-weight: 600; color: var(--warn-text); }
+.stateTodo::before { content: "\25B2" / ""; margin-right: 5px; font-size: 9px; }
 
 /* Input tabs (Link / Paste or file) */
 .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); }
@@ -148,7 +152,7 @@
 }
 .tab:hover { color: var(--text); }
 .tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.tabOn { border-bottom-color: var(--accent); color: var(--text); }
+.tabOn { border-bottom-color: var(--select); color: var(--text); }
 
 /* Paste or file */
 .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }

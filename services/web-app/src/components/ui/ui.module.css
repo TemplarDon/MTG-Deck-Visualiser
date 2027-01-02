@@ -10,7 +10,8 @@
   display: inline-flex; align-items: center; height: 24px; padding: 0 8px;
   border-radius: var(--radius-sm); font: 600 12px var(--font-mono); white-space: nowrap;
 }
-.chipHigh { background: var(--warn-bg); color: var(--accent-soft-text); }
+.chipHigh { background: var(--warn-bg); color: var(--warn-text); }
+.chipHigh::before { content: "\25B2" / ""; margin-right: 5px; font-size: 9px; }
 .chipPlain { background: var(--surface-raised); color: var(--text); }
 .chipNone { border: 1px dashed var(--border-strong); color: var(--text-muted); }
 
@@ -43,6 +44,8 @@
 
 .error {
   border: 1px solid var(--warn-border); background: var(--warn-bg); color: var(--text);
-  border-radius: var(--radius); padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start;
+  border-radius: var(--radius); padding: 16px 18px 16px 40px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start;
+  position: relative;
 }
+.error::before { content: "\25B2" / ""; position: absolute; left: 18px; top: 21px; color: var(--warn-text); font-size: 11px; line-height: 1; }
 .errorTitle { font-weight: 600; color: var(--warn-text); }

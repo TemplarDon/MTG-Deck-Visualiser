@@ -43,12 +43,12 @@
 .live li { display: flex; }
 .now { color: var(--text); }
 .mark { flex: none; width: 20px; color: var(--ok-text); }
-.now .mark { color: var(--accent); }
+.now .mark { color: var(--ai-text); }
 
 .answer { display: flex; flex-direction: column; gap: 12px; font-size: 15px; line-height: 1.6; overflow-wrap: anywhere; }
 .answer p { margin: 0; }
 .answer p [data-card], .points [data-card], .deckChange [data-card], .triedList [data-card] {
-  text-decoration: underline dotted var(--accent); text-underline-offset: 3px;
+  text-decoration: underline dotted var(--ai-text); text-underline-offset: 3px;
 }
 .points { display: grid; gap: 4px; margin: 0; padding-left: 20px; }
 .steps { color: var(--text-muted); font-size: 13px; }
@@ -73,9 +73,10 @@
   background: transparent; font-size: 13px; font-weight: 600; transition: background-color var(--ease), border-color var(--ease);
 }
 .try:hover { background: var(--surface-raised); }
-.tryOn, .tryOn:hover { border-color: var(--accent); background: var(--accent-soft-bg); color: var(--accent-soft-text); }
+.tryOn, .tryOn:hover { border-color: var(--select); background: var(--select-bg); color: var(--select-text); }
 
-.notice { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 12px 14px; border-radius: var(--radius); background: var(--warn-bg); color: var(--warn-text); }
+.notice { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 12px 14px; border-radius: var(--radius); background: var(--warn-bg); color: var(--warn-text); position: relative; padding-left: 34px; }
+.notice::before { content: "\25B2" / ""; position: absolute; left: 14px; top: 16px; color: var(--warn-text); font-size: 11px; line-height: 1; }
 .notice p { margin: 0; }
 .rule, .deckChange summary { display: flex; align-items: center; gap: 12px; margin-bottom: 0; color: var(--text-muted); font-size: 12px; list-style: none; }
 .rule::before, .rule::after, .deckChange summary::before, .deckChange summary::after { flex: 1; height: 1px; background: var(--border); content: ""; }

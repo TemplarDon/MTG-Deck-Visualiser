@@ -204,7 +204,7 @@
 .optionText { flex: 1; min-width: 0; }
 .optionName { display: block; font-weight: 600; }
 .optionMeta { display: block; color: var(--text-muted); font-size: 12px; }
-.tick { width: 14px; color: var(--accent); font-weight: 700; }
+.tick { width: 14px; color: var(--select); font-weight: 700; }
 .allDecks {
   display: block;
   margin-top: 4px;
@@ -231,7 +231,7 @@
 .tab:hover { background: var(--surface-raised); color: var(--text); }
 .tabActive {
   background: var(--surface-raised);
-  border-bottom-color: var(--accent);
+  border-bottom-color: var(--select);
   color: var(--text);
   font-weight: 600;
 }

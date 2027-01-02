@@ -55,5 +55,6 @@ Each step is shippable on its own and leaves the app consistent. Effort: S is un
 
 | Step | State |
 |---|---|
-| 1 | Built 2 January 2027, not committed or deployed. Typecheck, lint and 117 e2e tests pass. Checked on `next dev` against the running stack. Until step 2, gold still marks the mana curve, selected tabs and chips. |
-| 2 to 10 | Not started |
+| 1 | Built 2 January 2027 in 9819b6d, not deployed. Typecheck, lint and 117 e2e tests pass. Checked on `next dev` against the running stack. Until step 2, gold still marks the mana curve, selected tabs and chips. |
+| 2 | Built 2 January 2027, not committed or deployed. Tokens: `--select`, `--select-bg` and `--select-text` (periwinkle) for picked options, tabs, cards and cards being tried, and the AI tokens for AI labels, AI progress, "Explain with AI" and cards named in chat answers. Bars, scores and combos use `--data`. Warnings use `--warn-*` with a ▲ mark (the stale banner, AI status, import issues, error boxes, chat notices, B4+ and Game Changer chips, "Needs you"). Gold is left on 22 uses: buttons, links, focus rings and the mark's star. `--accent-soft-text` is gone. Typecheck, lint and 117 e2e tests pass. |
+| 3 to 10 | Not started |

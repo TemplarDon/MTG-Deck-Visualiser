@@ -17,23 +17,30 @@
   --text-soft: #c3c8dc;
   --text-muted: #9aa1bd;
 
-  /* accent (starlight gold): buttons, links, the commander star */
+  /* action (starlight gold): buttons, links, focus rings, the commander star. Nothing else. */
   --accent: #f3c969;
   --accent-hover: #ffe1a0;
   --accent-ink: #1b1505;          /* text on an accent button */
-  --accent-soft-bg: #2a2616;      /* selected chip background */
-  --accent-soft-text: #f8e2a8;
+  --accent-soft-bg: #2a2616;      /* hover behind an outlined action button */
   --warn-text: #ff8f6e;         /* flare */
   --warn-bg: #3a1d1d;
   --warn-border: #a04c3c;
   --ok-text: #8fe0b5;
   --bad-text: #ff6b81;
 
-  /* roles added for the astral theme (step 2 of the build plan moves uses onto them) */
+  /* Colour roles. Each colour has one job:
+     action (--accent)  buttons, links, focus rings and the commander star: "you can press this"
+     selection          the option, tab or card that is picked, and cards being tried
+     AI                 anything AI wrote or chose
+     warning (--warn-*) something to look at, always with a mark, not colour alone
+     data               chart bars and scores */
+  --select: #8fa2ff;            /* periwinkle: selected borders, underlines and marks */
+  --select-bg: #1f2a52;
+  --select-text: #dfe4ff;
   --ai-text: #d6a8ff;           /* nebula: anything AI wrote or chose */
   --ai-bg: #2a1f44;
   --ai-border: #7a58b8;
-  --data: #9cc3ec;              /* chart bars; a deck page sets it from the commander's colours */
+  --data: #9cc3ec;              /* chart bars and scores; step 3 sets it per deck from the commander's colours */
   --star-line: rgb(159 176 255 / 0.35); /* constellation lines */
   --scrim: rgb(11 14 26 / 0.75); /* night behind an overlay */
 

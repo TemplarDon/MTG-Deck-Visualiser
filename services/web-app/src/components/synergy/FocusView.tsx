@@ -222,7 +222,7 @@ function FocusGraphView({ deckId, model, centre, search, onSearch, onCard, onKey
                       {p.name}
                     </span>
                     <span className={styles.weightBar} aria-hidden="true">
-                      <span className={styles.weightFill} style={{ width: `${p.strength}%`, opacity: st.opacity, background: "var(--accent)" }} />
+                      <span className={styles.weightFill} style={{ width: `${p.strength}%`, opacity: st.opacity, background: "var(--data)" }} />
                     </span>
                     <span className={styles.pillCount}>{p.combo ? "Combo" : p.strength}</span>
                   </button>

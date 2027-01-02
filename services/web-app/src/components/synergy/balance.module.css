@@ -20,18 +20,18 @@
 .rowTitle { display: flex; align-items: center; gap: 6px; font: 700 16px/1.25 var(--font-display); }
 
 .count { font: 600 15px var(--font-mono); }
-.plus { color: var(--accent); }
+.plus { color: var(--select); }
 .minus { color: var(--text-muted); }
 .pips { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 7px; }
 .pip { width: 8px; height: 12px; border-radius: 2px; background: var(--text-soft); }
-.pipAdd { background: var(--accent); }
+.pipAdd { background: var(--select); }
 .pipCut { background: transparent; border: 1px solid var(--border-strong); }
 .key { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 12px 0 8px; color: var(--text-muted); font-size: 12px; }
 .key span { display: flex; align-items: center; gap: 6px; }
 
 .trial {
   position: sticky; bottom: 16px; display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  margin-top: 16px; padding: 12px 18px; background: var(--bg-header); border: 1px solid var(--accent); border-radius: var(--radius);
+  margin-top: 16px; padding: 12px 18px; background: var(--bg-header); border: 1px solid var(--select); border-radius: var(--radius);
 }
 .primary {
   display: inline-flex; align-items: center; min-height: 42px; padding: 0 18px; border-radius: var(--radius);
@@ -67,7 +67,7 @@
   background: transparent; font-size: 13px;
 }
 .try:hover { background: var(--surface-raised); }
-.try[aria-pressed="true"] { background: var(--accent-soft-bg); border-color: var(--accent); color: var(--accent-soft-text); font-weight: 600; }
+.try[aria-pressed="true"] { background: var(--select-bg); border-color: var(--select); color: var(--select-text); font-weight: 600; }
 
 .sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .list { max-height: 310px; margin-top: 8px; overflow: auto; border-top: 1px solid var(--border); }

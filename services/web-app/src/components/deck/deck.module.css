@@ -14,6 +14,8 @@
   padding: 12px 16px; margin-bottom: 16px;
   border: 1px solid var(--warn-border); background: var(--warn-bg); border-radius: var(--radius);
 }
+.banner { position: relative; padding-left: 38px; }
+.banner::before { content: "\25B2" / ""; position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--warn-text); font-size: 11px; line-height: 1; }
 .bannerError { color: var(--bad-text); font-size: 13px; }
 
 /* Deck themes */
@@ -43,7 +45,7 @@
 .aimWarn { display: block; margin-top: 4px; color: var(--warn-text); font-size: 12px; font-weight: 600; }
 .curve { display: flex; align-items: flex-end; gap: 6px; height: 46px; margin-top: 8px; }
 .curveCol { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 3px; }
-.curveBar { width: 100%; background: var(--accent); border-radius: 3px 3px 0 0; }
+.curveBar { width: 100%; background: var(--data); border-radius: 3px 3px 0 0; }
 .curveLabel { font: 500 10px var(--font-mono); color: var(--text-muted); }
 .pipsWrap { margin-top: 12px; }
 .powerBar { position: relative; height: 6px; margin-top: 8px; border-radius: 3px; background: var(--surface-active); }
@@ -109,6 +111,7 @@
 }
 .toneOk { color: var(--ok-text); background: var(--surface-raised); }
 .toneWarn { color: var(--warn-text); background: var(--warn-bg); border-color: var(--warn-border); }
+.toneWarn::before { content: "\25B2" / ""; margin-right: 5px; font-size: 9px; }
 .toneBad { color: var(--bad-text); background: var(--surface-raised); border-color: var(--bad-text); }
 
 /* Body: stacks and side panel */
@@ -243,7 +246,7 @@
 .estBox {
   flex: none; width: 64px; height: 64px; border-radius: 12px;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
-  background: var(--warn-bg); color: var(--accent-soft-text);
+  background: var(--surface-active); color: var(--text-strong);
 }
 .estNum { font: 700 28px/1 var(--font-mono); }
 .estLabel { margin-top: 2px; font-size: 10px; }
@@ -262,18 +265,18 @@
 .combos { margin: 8px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: 12px; color: var(--text-soft); }
 /* Commander Spellbook combos glow softly; the glow sits outside the box so the text stays plain. */
 .combo {
-  padding: 8px 10px; border: 1px solid var(--warn-border); border-radius: 8px; background: var(--accent-soft-bg);
-  box-shadow: 0 0 12px -2px color-mix(in srgb, var(--accent) 45%, transparent);
+  padding: 8px 10px; border: 1px solid color-mix(in srgb, var(--data) 45%, transparent); border-radius: 8px; background: var(--surface-raised);
+  box-shadow: 0 0 12px -2px color-mix(in srgb, var(--data) 45%, transparent);
 }
 .infinite {
   display: inline-block; margin-right: 6px; padding: 0 7px; border-radius: 999px;
-  background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 11px;
+  background: var(--data); color: var(--bg); font-weight: 700; font-size: 11px;
   position: relative;
 }
 /* The ring animates only transform and opacity, which cost no repaint (an animated box-shadow repaints every frame). */
 .infinite::after {
   content: ""; position: absolute; inset: -3px; border-radius: inherit; pointer-events: none; opacity: 0;
-  border: 3px solid var(--accent); animation: pulseRing 1.8s ease-out infinite;
+  border: 3px solid var(--data); animation: pulseRing 1.8s ease-out infinite;
 }
 @keyframes pulseRing {
   from { opacity: .7; transform: scale(.92, .8); }
@@ -302,7 +305,7 @@
 .subRow { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 .subName { width: 92px; flex: none; }
 .barTrack { flex: 1; min-width: 40px; height: 6px; border-radius: 3px; background: var(--surface-active); overflow: hidden; }
-.barFill { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
+.barFill { display: block; height: 100%; border-radius: 3px; background: var(--data); }
 .subValue { width: 30px; flex: none; text-align: right; font: 600 12px var(--font-mono); }
 .subWeight { width: 36px; flex: none; text-align: right; font-size: 11px; color: var(--text-muted); }
 .powerNote {
@@ -363,7 +366,7 @@
 }
 .tile:hover { border-color: var(--border-strong); }
 .tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.tileOn { border-color: var(--accent); }
+.tileOn { border-color: var(--select); }
 .tileFace {
   display: block; width: 100%; aspect-ratio: 488 / 680; overflow: hidden;
   border-radius: 10px; background: var(--surface-raised);
