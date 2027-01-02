@@ -116,13 +116,16 @@ Each card says `"found_by": "like Memory Plunder, shares 7 tags"`. Evidence is r
 
 What this fixes: in run 1 the Memory Plunder question fell back to a word search. This is one call, and the same card gets the same list every time.
 
-### 4. `check_staples` (chat tool, `agent/tools/deck.py`)
+### 4. Job counts in `get_suggestions` (chat tool, `agent/tools/deck.py`)
 
-No inputs. For each of the five jobs (ramp, card_advantage, removal, board_wipes, protection):
-- how many deck cards do it, with their names (from `catalogue.jobs_of`, as `get_deck_cards` does), and the health check for it where there is one;
-- the 5 most played cards for the job that the deck lacks (`search` with `job` and `most_played_first`), with their text.
+For "which staples am I missing?". Decided Jan 2, 2027: no new tool. `get_suggestions` already has a category for each job (ramp, card_advantage, removal, board_wipes, counterspells, protection, tutors), 10 cards each. They are ranked by support for the deck's themes times popularity, and plain staples fill the room left, most played first. The AI lacks only how far the deck is from each job's minimum.
 
-Every card it shows is recorded as found by that search. One call instead of five, and the same every time.
+Each category that is a job gains `in_deck` (how many of the deck's non-land cards do it, counted as `get_deck_cards` does with `catalogue.jobs_of`) and `minimum` where there is one. The minimums are the health ones in `thresholds.yaml` (ramp 8, draw 8, removal 5) and `job_minimums` in `suggestions.yaml` (wipes 2), as `analysis/suggest.py` `job_minimums` reads them. Both show in the summary call, the one with no gap or category, beside the top 3 cards of each category.
+
+- One call answers the staples question, and the same deck gets the same answer every time.
+- The chat suggests the same cards as the deck page's Suggestions tab.
+- Counted in the gateway from the analysis it already has, so no contract change.
+- If a most-played-only list is wanted later, a `most_played` input on `get_suggestions` would give it.
 
 ### 5. Before and after by code (`agent/check.py`, `agent/worker.py`)
 
@@ -138,11 +141,11 @@ The prompt keeps asking for `try_changes` before the AI says what a change does.
 | Now | After |
 | --- | --- |
 | "look up tags with find_tags, then always search with the one or two that fit best…" | "To find cards that do something, use find_cards. For cards like a named card, use find_similar. Use find_tags and search_cards only when those can't say what you need." |
-| "When asked which staples are missing, check all five jobs: search once for each…" | "When asked which staples are missing, use check_staples, then say which jobs are covered and recommend cards for the ones that are not." |
+| "When asked which staples are missing, check all five jobs: search once for each…" | "When asked which staples are missing, use get_suggestions, then say which jobs are covered and recommend cards for the ones that are not." |
 | "Then one line that starts "Before and after:" with bracket, power and synergy." | Removed. The app adds it |
 | (none) | From the trial: "When the deck is full, a card to add still has the role add. Name as many cards to cut, or say the owner should choose the cuts." |
 
-Tool descriptions for `find_cards` and `check_staples`. The prompt version changes with the file.
+Tool descriptions for `find_cards` and `find_similar`, and `get_suggestions` mentions the job counts. The prompt version changes with the file.
 
 ### 7. Smaller requests
 
@@ -151,7 +154,7 @@ What every AI call sends now, measured Jan 2, 2027 (characters; about 4 per toke
 | Part | Now | Sent | Target |
 | --- | --- | --- | --- |
 | `prompt.md` | 9,563 (1,838 words, 54 rules) | Every call | 6,000 at most; as short as the trial allows |
-| Tool descriptions and inputs (9 tools) | 7,159 | Every call | No more than now, with 12 tools |
+| Tool descriptions and inputs (9 tools) | 7,159 | Every call | No more than now, with 11 tools |
 | Answer format | 998 | Every call | The same |
 | Deck brief | 4,096 for deck 58 | Every call | 3,000 or less |
 | Tool results | Up to 8,000 each | Every later call, and they add up | Fewer calls, so less repeated |
@@ -163,7 +166,7 @@ So about 21,800 characters (about 5,500 tokens) go out before any tool result, t
 | Section of `prompt.md` | Now | What leaves |
 | --- | --- | --- |
 | Facts | 1,994 | The find_tags and search workflow (`find_cards` does it); "ask for everything at once"; the Game Changer reminder (the page marks Game Changers). The legality and colour rule shortens to one line, since code sends back any card that breaks it |
-| Judgement | 2,279 | The staples workflow (`check_staples`). The rest is made shorter, with one sentence for each idea |
+| Judgement | 2,279 | The staples workflow (`get_suggestions` has the job counts). The rest is made shorter, with one sentence for each idea |
 | Ideas and unfinished decks | 1,317 | "Never suggest more cards than there are open slots" and "Basic lands can't be tried" become checks in code, with notes; shorter wording for the rest |
 | Shape of the answer | 1,896 | The "Before and after:" line (code writes it). The list of answer kinds keeps one line each |
 | Style | 549 | Kept. Code already notes breaks, so no rule is added |
@@ -173,7 +176,7 @@ So about 21,800 characters (about 5,500 tokens) go out before any tool result, t
 
 **Deck brief (`agent/context.py` `brief`):** basic lands become one line ("Basic lands: 12 Island, 10 Swamp"), and the type line is dropped for other lands. The deck figures stay as they are.
 
-**Fewer calls:** `find_cards` and `check_staples` each do in one call what took 2 to 5. The gate's result limit stays at 8,000, but `find_cards` gives text for its best 10 cards and names only for the rest.
+**Fewer calls:** `find_cards` and `get_suggestions` with job counts each do in one or two calls what took 2 to 5. The gate's result limit stays at 8,000, but `find_cards` gives text for its best 10 cards and names only for the rest.
 
 **Checked by the trial** (step 9): input, cached and output tokens per answer, and AI calls per answer, before and after. The pass test must still hold.
 
@@ -182,10 +185,10 @@ So about 21,800 characters (about 5,500 tokens) go out before any tool result, t
 | Where | What |
 | --- | --- |
 | `analysis/tests/test_search.py` | `like_oracle_id` (step 1) |
-| `llm/tests/test_chat_tools.py` | `find_cards`: `about` gives tags, a tag preview and a word search; `tags` searches every tag chosen and ranks by tags held; the total when over 30; what each card says found it, evidence for names shown without text. `find_similar`: a card in and out of the deck, a card with no tags, a bad name, the filters. `check_staples`: all five jobs, deck cards counted, evidence |
+| `llm/tests/test_chat_tools.py` | `find_cards`: `about` gives tags, a tag preview and a word search; `tags` searches every tag chosen and ranks by tags held; the total when over 30; what each card says found it, evidence for names shown without text. `find_similar`: a card in and out of the deck, a card with no tags, a bad name, the filters. `get_suggestions`: `in_deck` and `minimum` on job categories only, a job with no minimum |
 | `llm/tests/test_chat_check.py` | The before and after line added by code, the AI's own line replaced, a refused what-if |
 | `llm/tests/chat_fakes.py` | The fake analysis service answers `like_oracle_id` |
-| Web app | `words.ts` for `find_cards`, `find_similar`, `check_staples` and `like_card`; a Playwright check of the line under a card |
+| Web app | `words.ts` for `find_cards`, `find_similar` and `like_card`; a Playwright check of the line under a card |
 
 ### 9. Trial (`scripts/chat-trial`)
 
@@ -200,13 +203,13 @@ So about 21,800 characters (about 5,500 tokens) go out before any tool result, t
 - **Tag coverage:** `find_similar` and the tag searches depend on Scryfall's volunteer tags. New cards may have few tags at first, so `find_cards` always runs a word search as well.
 - **Result size:** 40 tags plus 20 cards, or 30 names plus 10 cards with text, comes near the 8,000-character limit for one result. The gate already drops whole cards from the end and says so.
 - **Words the lookup can't match:** "save mana" never finds `cost-reducer`. The tool description asks for words as cards write them ("costs less", "spells cost"). If the trial still misses tags, that is the case for embeddings.
-- **Three more tools** in every request add about 450 tokens of descriptions, paid for by shorter descriptions of the others.
+- **Two more tools** in every request add about 300 tokens of descriptions, paid for by shorter descriptions of the others.
 - **A rule removed can be missed.** The trial compares answers before and after. A rule comes back only if the trial shows it was needed, and then as a check in code where it can be.
 
 ## Order
 
 1. `like_oracle_id` in `/search`, contracts, `scripts/gen.sh`, analysis tests
-2. `find_cards`, `find_similar` and `check_staples`, with gateway tests
+2. `find_cards`, `find_similar` and job counts in `get_suggestions`, with gateway tests
 3. Before and after by code, with tests
 4. Prompt and tool descriptions (step 6), then the smaller prompt, descriptions and brief (step 7)
 5. Page words and Playwright
@@ -221,6 +224,7 @@ So about 21,800 characters (about 5,500 tokens) go out before any tool result, t
 | Should code replace the AI's "Before and after" line, or only add one when it is missing? | Decided Jan 2, 2027: replace it, so the figures always match the What if panel |
 | How many tags should `find_cards` search? | Decided Jan 2, 2027: code shows every tag that fits (up to 40), and searches every tag the AI picks. The AI narrows the list; code does not |
 | Should `like_card` be its own tool? | Decided Jan 2, 2027: yes, `find_similar` |
+| A `check_staples` tool, or job counts in `get_suggestions`? | Decided Jan 2, 2027: job counts in `get_suggestions`. Less work, one tool fewer, and the same cards as the deck page |
 | How small should the prompt get? | Decided Jan 2, 2027: 6,000 characters at most, from 9,563, and as short as it can be while the trial still passes. Every rule has to earn its place |
 
 ## Out of scope
